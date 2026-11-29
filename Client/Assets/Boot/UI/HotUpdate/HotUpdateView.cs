@@ -169,7 +169,7 @@ namespace Boot.UI
 
         public void SetProgress(float progress)
         {
-            float fraction = BootDownloadProgress.Normalize(progress);
+            float fraction = DownloadProgress.Normalize(progress);
             _progressSlider.value = fraction;
             _progressText.text = $"{(int)(fraction * 100)}%";
         }

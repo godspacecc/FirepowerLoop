@@ -47,7 +47,7 @@ namespace Boot
 
             try
             {
-                BootDiagnosticArtifact.WriteLatest(logPath, BuildContent(failure));
+                DiagnosticArtifact.WriteLatest(logPath, BuildContent(failure));
                 return true;
             }
             catch (Exception exception)

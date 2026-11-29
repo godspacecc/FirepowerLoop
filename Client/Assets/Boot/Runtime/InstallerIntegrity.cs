@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 namespace SharedBoot
 {
     /// <summary>供 Boot 与独立构建验证使用的安装包大小和 SHA-256 校验。</summary>
-    internal static class BootInstallerIntegrity
+    internal static class InstallerIntegrity
     {
         internal static string Digest(string path)
         {

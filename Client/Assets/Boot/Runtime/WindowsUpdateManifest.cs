@@ -72,6 +72,6 @@ namespace Boot
             { return null; }
         }
 
-        public bool VerifyFile(string path) => BootInstallerIntegrity.Matches(path, sizeBytes, sha256);
+        public bool VerifyFile(string path) => InstallerIntegrity.Matches(path, sizeBytes, sha256);
     }
 }

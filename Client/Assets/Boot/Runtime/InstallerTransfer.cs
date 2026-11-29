@@ -8,9 +8,9 @@ using UnityEngine.Networking;
 namespace SharedBoot
 {
     /// <summary>供启动界面使用的下载量、速度和预计剩余时间。</summary>
-    internal readonly struct BootDownloadProgress
+    internal readonly struct DownloadProgress
     {
-        internal BootDownloadProgress(ulong bytes, ulong total, ulong speed)
+        internal DownloadProgress(ulong bytes, ulong total, ulong speed)
         {
             Bytes = bytes;
             Total = total;
@@ -28,12 +28,12 @@ namespace SharedBoot
     }
 
     /// <summary>将安装包下载到请求独占的临时文件，校验通过后才提交到缓存。</summary>
-    internal static class BootInstallerTransfer
+    internal static class InstallerTransfer
     {
         internal static string TemporaryPath(string path) => path + ".part-" + Guid.NewGuid().ToString("N");
 
         internal static async UniTask DownloadAsync(string url, string temporary, long size,
-            Action<BootDownloadProgress> report, CancellationToken cancellation, TimeSpan? totalTimeout = null)
+            Action<DownloadProgress> report, CancellationToken cancellation, TimeSpan? totalTimeout = null)
         {
             cancellation.ThrowIfCancellationRequested();
             if (size <= 0)
@@ -72,7 +72,7 @@ namespace SharedBoot
                     sampleTime = now;
                 }
 
-                report(new BootDownloadProgress(bytes, total, speed));
+                report(new DownloadProgress(bytes, total, speed));
                 if (operation.isDone)
                     break;
 
@@ -88,14 +88,14 @@ namespace SharedBoot
         internal static bool Publish(string temporary, string path, long size, string digest,
             CancellationToken cancellation)
         {
-            if (!BootInstallerIntegrity.Matches(temporary, size, digest))
+            if (!InstallerIntegrity.Matches(temporary, size, digest))
                 return false;
             cancellation.ThrowIfCancellationRequested();
             try
             {
                 if (File.Exists(path))
                 {
-                    if (!BootInstallerIntegrity.Matches(path, size, digest))
+                    if (!InstallerIntegrity.Matches(path, size, digest))
                     {
                         cancellation.ThrowIfCancellationRequested();
                         File.Replace(temporary, path, null);
@@ -107,7 +107,7 @@ namespace SharedBoot
                 }
                 return true;
             }
-            catch (IOException) when (BootInstallerIntegrity.Matches(path, size, digest)) { return true; }
+            catch (IOException) when (InstallerIntegrity.Matches(path, size, digest)) { return true; }
         }
 
         internal static void CleanTemporary(string temporary)

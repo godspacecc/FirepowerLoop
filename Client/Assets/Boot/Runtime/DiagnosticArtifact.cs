@@ -5,7 +5,7 @@ using System.Text;
 namespace SharedBoot
 {
     /// <summary>按启动诊断约定限制单行文本，并原子替换最近一次报告。</summary>
-    internal static class BootDiagnosticArtifact
+    internal static class DiagnosticArtifact
     {
         internal static string BoundedLine(string text, int length)
         {

@@ -305,7 +305,7 @@ namespace Boot
             }
 
             const int MaxFieldLength = 160;
-            return BootDiagnosticArtifact.BoundedLine(text, MaxFieldLength);
+            return DiagnosticArtifact.BoundedLine(text, MaxFieldLength);
         }
 
         private static string BuildUnexpectedCopyDetails(string summary, Exception exception)

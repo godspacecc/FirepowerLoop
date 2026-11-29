@@ -125,7 +125,7 @@ namespace Boot
         /// <summary>true 表示已验证提交，false 表示失败，null 表示玩家取消；仅临时文件由本次下载清理。</summary>
         private async UniTask<bool?> DownloadAsync(string server, WindowsUpdateManifest manifest, string path, CancellationToken owner)
         {
-            string temporary = BootInstallerTransfer.TemporaryPath(path);
+            string temporary = InstallerTransfer.TemporaryPath(path);
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(owner);
             view.RenderApkDownload(() => cancellation.Cancel());
             view.SetProgress(0);
@@ -134,14 +134,14 @@ namespace Boot
             try
             {
                 string url = server.TrimEnd('/') + "/app-updates/windows/" + manifest.installerFileName;
-                await BootInstallerTransfer.DownloadAsync(url, temporary, manifest.sizeBytes, progress =>
+                await InstallerTransfer.DownloadAsync(url, temporary, manifest.sizeBytes, progress =>
                 {
                     view.SetProgress(progress.Fraction);
                     view.SetSize(progress.Bytes, progress.Total);
                     view.SetDownloadEstimate(progress.Speed, progress.RemainingSeconds);
                 }, cancellation.Token);
                 view.RenderBusy("正在校验安装包……");
-                if (!await UniTask.RunOnThreadPool(() => BootInstallerTransfer.Publish(temporary, path,
+                if (!await UniTask.RunOnThreadPool(() => InstallerTransfer.Publish(temporary, path,
                         manifest.sizeBytes, manifest.sha256, owner), cancellationToken: owner))
                     return false;
                 UpdatePackageCache.RecordVerified(Path.GetDirectoryName(path), ".exe", manifest.sha256,
@@ -157,7 +157,7 @@ namespace Boot
             }
             finally
             {
-                BootInstallerTransfer.CleanTemporary(temporary);
+                InstallerTransfer.CleanTemporary(temporary);
             }
         }
 

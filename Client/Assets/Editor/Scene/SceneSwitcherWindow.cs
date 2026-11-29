@@ -19,7 +19,7 @@ namespace Game
         private Vector2 _scrollPosition;
         private string _searchText = string.Empty;
 
-        [MenuItem("Tools/场景/场景切换", false, 310)]
+        [MenuItem("Tools/场景/切换", false, 310)]
         public static void OpenWindow()
         {
             var window = GetWindow<SceneSwitcherWindow>();

@@ -67,6 +67,6 @@ namespace Boot
         }
 
         /// <summary>下载结束和复用缓存前校验磁盘实际内容；任何读取失败均拒绝安装。</summary>
-        public bool VerifyFile(string path) => BootInstallerIntegrity.Matches(path, sizeBytes, sha256);
+        public bool VerifyFile(string path) => InstallerIntegrity.Matches(path, sizeBytes, sha256);
     }
 }
