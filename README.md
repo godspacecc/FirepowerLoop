@@ -1,36 +1,26 @@
 # FirepowerLoop
 
-低多边形风格的俯视角僵尸生存射击游戏。当前主菜单的“开始游戏”进入角色选择，再进入幸存者模式：角色自动射击，玩家在敌人围攻下生存、收集掉落并选择本局强化。界面显示生存时间、生命、金币和三个武器槽；死亡后可再来一局或返回主菜单。
+低多边形风格的俯视角僵尸生存射击游戏。
 
 ## 当前可玩内容
 
-- 主菜单提供开始游戏、商店、设置和退出；选角界面提供免费默认主角及可解锁外观。
-- 幸存者模式包含经验升级、强化选择和支援武器。本局强化与角色购买是不同机制：金币余额、已购买角色和上次选择会保存在本项目的本地存档中。
-- 主分支维护幸存者玩法和可复用的联机基础，包括登录、匹配、房间及聊天。旧单人闯关、经典挑战及进房后的旧双人战斗保留于 [`codex/deferred-game-modes`](https://github.com/godspacecc/FirepowerLoop/tree/codex/deferred-game-modes) 分支。
-- 不提供基地、远征、撤离、搜刮背包、仓库或制造玩法，不读取或迁移 AnotherDay 玩家数据。
-
-以上入口已于 2026-11-07 从本工程 Boot 实际运行核对，覆盖主菜单、选角、幸存者自动射击、强化及死亡结算。实拍与图标候选预览保存在本地 [Backup/Artifacts/AppIcon-20261107](Backup/Artifacts/AppIcon-20261107/)；这些资料不一定随 Git 分发。
+从主菜单开始游戏后，玩家选择角色并进入农场。角色自动攻击敌人，玩家在战斗中移动收集掉落；掉落分为经验和金币，经验用于升级并选择本局强化，金币可在局外商店购买角色。生命耗尽后进入结算，可以再来一局或返回主菜单。
 
 ## 开发与启动
 
-- Unity 工程：`Client`。打开该目录后使用 `Assets/Game/Scenes/Boot.unity` 启动。
-- 预览及验证资料：[Backup/Artifacts](Backup/Artifacts/)，存放于 Unity 工程外；目录用途见[备用资料说明](Backup/README.md)。
-- 配置源：`Config/Defines`、`Config/DataCsv`；唯一生成入口：`Config/gen.bat`。
-- 协议源：`Config/Proto`；生成入口：`Tools/gen-protocol.ps1`。
-- 游戏服务：`Server/GameServer`，本地 GameGate 默认 `31011`，诊断服务 `31012`。
-- 资源发布：本项目 `Server/ResourceServer/ResourceFiles`；默认资源服务 `8001`。
-- 资源准备：幸存者入场会检查 `arcade`、`game-player` 和 `survivor` 标签。资源准备失败时返回可操作的菜单。EditorSimulateMode 的加载结果对应当前编辑器环境。
-- 发布模式：`FIREPOWERLOOP_OFFLINE_SINGLE_PLAYER` 控制纯离线单人发布策略，隐藏联机及更新入口；未启用此标记的编辑器／内部候选版本保留更新相关功能。
-- Android 增量更新：首包保存 Boot 内容指纹；Boot 代码、资源或启动场景变化后，“Host代码+资源更新”会在切换平台与编译发布前停止，必须重新执行“首包完整打包”并安装新 APK。旧首包记录没有指纹时同样需要重新打首包。
-- 应用标识：`com.firepowerloop.game`；产品名：`FirepowerLoop`，存档使用本应用的 persistentDataPath，不扫描旧项目。
-- 游戏版本与 YooAsset 资源版本分别维护；具体发布版本以当前工程配置和发布台账为准，不以本说明中的历史版本为准。
+- **运行客户端：**用 Unity Hub 打开 `Client`，打开 `Assets/Game/Scenes/Boot.unity`，点击 Play。
+- **客户端代码：**主要位于 `Client/Assets/Game/Scripts`；Unity 编辑器工具位于 `Client/Assets/Editor`。
+- **玩法和地图资料：**实施进度见[执行总清单](Docs/Plans/执行总清单.md)，地图内容见[关卡配置目录](Docs/当前项目/关卡配置/README.md)。
+- **修改游戏配置：**配置源在 `Config/Defines` 和 `Config/DataCsv`。修改后运行 `Config/gen.bat`，生成客户端和服务端配置；不要直接修改生成文件。
+- **修改通信协议：**协议源在 `Config/Proto`，使用 `Tools/gen-protocol.ps1` 生成对应代码。
+- **本地服务端：**服务端工程位于 `Server/GameServer`。在 Unity 菜单 `Tools/游戏服务器/启动本地联机服务器` 启动本地服务。
+- **构建和发布资源：**用 `Tools/打包/资源/生成资源包` 构建资源；PC 和 Android 资源服务的生成、更新、启动入口分别位于 `Tools/服务器/PC` 和 `Tools/服务器/Android`。
 
-## 维护与验证边界
+## 技术与工程能力
 
-`Docs/Plans` 中街机工作材料是历史上下文，是否完成以当前代码和验证记录为准。从复制工程保留的公共代码、配置与工具按本项目分别维护，不自动同步另一工程。搜打撤任务不属于本项目路线图。
+客户端基于 Unity 和 C#，使用 QFramework 组织模块。资源通过 YooAsset 构建和管理，配置由 Luban 统一生成，协议由 `Config/Proto` 维护并通过脚本生成。项目使用 HybridCLR 支持热更新，并提供 Unity 编辑器工具处理资源构建、资源服发布及 PC／Android 构建。
 
-旧美术资源、场景和 UI 序列化 View 按资源保留约定留存；文件存在不代表该内容仍由当前入口加载或向玩家开放。当前玩法与进度见[执行总清单](Docs/Plans/执行总清单.md)，判断运行行为时仍须核对实际入口、配置和加载实例。
-
-配置由唯一入口双端生成，不手改生成代码或 bytes。协议变更后客户端与服务端需同步生成和更新；不导入或迁移 AnotherDay 玩家数据。
-
-本次核对为 Unity 编辑器内的短流程，不代表连续整局、双人实机对局或发布包验收通过。Unity Player 打包由用户手动执行。复制的旧热更新 DLL 不作为本项目可发布产物，发布前必须由正式流程重新生成。
+- **框架分层：**按 Model/System/Controller/View 分层：Model 持有业务状态，System 负责规则与状态变更，Controller 衔接用户输入和界面。Command 表达业务请求，由对应 System 执行；System 完成状态变更后发布 Event，供其他模块订阅。Utility 封装可复用的通用能力和基础设施适配，不持有业务流程。
+- **UI：**`BaseUICtrl` 管理 View 实例及其生命周期，业务层不直接依赖 Prefab 或控件。界面按 `UIRoot` 的层级统一挂载。
+- **红点：**红点状态不由业务代码直接写入，而是从业务 Model 推导。状态变更沿“业务事件 → 规则模块计算 → `RedPointSystem` 刷新与聚合 → UI 订阅呈现”流动。
+- **联机基础：**客户端通过 TCP 连接 GameGate，由 `NetworkRuntime` 在主线程处理 RPC 和服务端推送；协议从 `Config/Proto` 生成。服务端以 Account/Player Actor 管理注册、登录、玩家 ID 和会话世代，账号数据持久化到 MongoDB。房间由 Room Directory 分配房间码，Room Actor 权威维护成员、房主及连接状态，并支持断线宽限期内恢复。
