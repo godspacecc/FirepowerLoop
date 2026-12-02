@@ -6,17 +6,10 @@ namespace Game
 {
     public class MobileControlLayoutUI : BaseUI
     {
-        public Button AimButton;
-        public MobileLayoutStickHandle AimPreview;
-        public CanvasGroup AimPreviewOpacity;
-        public MobileLayoutStickHandle BombPreview;
         public Button CancelButton;
         public Button CollapseToolbarButton;
         public RectTransform ControlSafeArea;
-        public MobileLayoutStickHandle DashPreview;
-        public MobileLayoutStickHandle DonateLifePreview;
         public Button ExpandToolbarButton;
-        public MobileLayoutStickHandle FieldUpgradePreview;
         public TextMeshProUGUI HintText;
         public RectTransform LayoutArea;
         public Button MoveButton;

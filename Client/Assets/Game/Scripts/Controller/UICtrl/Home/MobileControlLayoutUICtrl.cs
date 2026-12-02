@@ -5,33 +5,29 @@ using UnityEngine.EventSystems;
 
 namespace Game
 {
-    /// <summary>全屏实尺编辑本机触屏草稿；使用正式HUD的动作和共享几何，不发送玩法输入。</summary>
+    /// <summary>全屏实尺编辑移动摇杆与暂停键；使用共享几何，不发送玩法输入。</summary>
     public sealed class MobileControlLayoutUICtrl : BaseUICtrl
     {
         private MobileControlLayoutUI UI => (MobileControlLayoutUI)BaseUI;
         /// <summary>可见期间的独立草稿；保存成功前不写入权威设备设置。</summary>
         private MobileControlLayoutData draft;
-        private bool moveSelected = true;
         private MobileLayoutButton? buttonSelected;
         private bool trial;
         private bool updateRegistered;
         private Vector2 lastAreaSize;
-        /// <summary>按暂停、炸弹、冲刺顺序保存Prefab底色，结束选中后恢复与实战一致的显示。</summary>
+        /// <summary>保存暂停键预览底色，结束选中后恢复显示。</summary>
         private Color[] iconButtonColors;
-        private MobileStickLayoutData Selected => moveSelected ? draft.Move : draft.Aim;
+        private MobileStickLayoutData Selected => draft.Move;
         protected override string Path() => "Home/MobileControlLayout";
         public override UILayer Layer() => UILayer.Dialog;
 
         protected override void OnInit()
         {
-            UI.MoveButton.onClick.AddListener(() => Select(true));
-            UI.AimButton.onClick.AddListener(() => Select(false));
-            UI.MovePreview.Selected = () => { if (!trial) Select(true); };
-            UI.AimPreview.Selected = () => { if (!trial) Select(false); };
-            UI.MovePreview.Dragged = point => DragStick(true, point);
-            UI.AimPreview.Dragged = point => DragStick(false, point);
+            UI.MoveButton.onClick.AddListener(SelectMove);
+            UI.MovePreview.Selected = () => { if (!trial) SelectMove(); };
+            UI.MovePreview.Dragged = DragStick;
             var buttons = ButtonPreviews();
-            iconButtonColors = new[] { UI.PausePreview, UI.BombPreview, UI.DashPreview }
+            iconButtonColors = new[] { UI.PausePreview }
                 .Select(handle => handle.GetComponent<UnityEngine.UI.Image>().color).ToArray();
             for (var i = 0; i < buttons.Length; i++) BindButton(buttons[i], (MobileLayoutButton)i);
             UI.SizeSlider.onValueChanged.AddListener(value =>
@@ -53,7 +49,7 @@ namespace Game
         {
             if (!this.GetSystem<MobileInputSystem>().IsMobileInputMode) { Hide(); return; }
             draft = this.GetModel<MobileControlLayoutModel>().ToData();
-            moveSelected = true; buttonSelected = null;
+            buttonSelected = null;
             SetToolbarExpanded(true);
             Canvas.ForceUpdateCanvases(); SetTrial(false);
             LifeCycle.RegisterUpdate(RefreshOnResize); updateRegistered = true;
@@ -65,7 +61,7 @@ namespace Game
         { if (updateRegistered) { LifeCycle.UnregisterUpdate(RefreshOnResize); updateRegistered = false; } }
         private void RefreshOnResize()
         { if (UI.ControlSafeArea.rect.size != lastAreaSize) { ResetGestures(); Render(); } }
-        private void Select(bool move) { moveSelected = move; buttonSelected = null; Render(); }
+        private void SelectMove() { buttonSelected = null; Render(); }
 
         /// <summary>预览只捕获编辑意图；不复制正式按钮或持续开火组件的回调。</summary>
         private void BindButton(MobileLayoutStickHandle handle, MobileLayoutButton id)
@@ -79,15 +75,15 @@ namespace Game
             };
         }
         private MobileLayoutStickHandle[] ButtonPreviews() => new[]
-        { UI.PausePreview, UI.BombPreview, UI.DashPreview, UI.FieldUpgradePreview, UI.DonateLifePreview };
+        { UI.PausePreview };
         private void ResetGestures()
         {
-            UI.MovePreview.ResetGesture(); UI.AimPreview.ResetGesture();
+            UI.MovePreview.ResetGesture();
             foreach (var handle in ButtonPreviews()) handle.ResetGesture();
         }
         private void SetTrial(bool enabled)
         {
-            trial = enabled; ResetGestures(); UI.MovePreview.Trial = UI.AimPreview.Trial = trial;
+            trial = enabled; ResetGestures(); UI.MovePreview.Trial = trial;
             foreach (var handle in ButtonPreviews()) handle.Trial = trial;
             Render();
         }
@@ -115,12 +111,12 @@ namespace Game
             position = new Vector2(Mathf.Clamp01(local.x / size.x), Mathf.Clamp01(local.y / size.y));
             return true;
         }
-        private void DragStick(bool move, Vector2 screenPoint)
+        private void DragStick(Vector2 screenPoint)
         {
             if (!TryPosition(screenPoint, out var position)) return;
-            var data = move ? draft.Move : draft.Aim;
-            data.X = position.x; data.Y = position.y; data.Sanitize(move);
-            moveSelected = move; buttonSelected = null; Render();
+            var data = draft.Move;
+            data.X = position.x; data.Y = position.y; data.Sanitize();
+            buttonSelected = null; Render();
         }
 
         private void Render()
@@ -129,20 +125,17 @@ namespace Game
             lastAreaSize = UI.ControlSafeArea.rect.size;
             if (lastAreaSize.x <= 0 || lastAreaSize.y <= 0) return;
             var buttons = ButtonPreviews();
-            UI.AimPreview.gameObject.SetActive(true);
-            var obstacles = MobileControlLayoutGeometry.RenderArcadeButtons(UI.LayoutArea, draft,
-                buttons.Select(handle => (RectTransform)handle.transform).ToArray());
+            MobileControlLayoutGeometry.RenderButton(UI.LayoutArea, (RectTransform)UI.PausePreview.transform, draft.Pause);
+            var obstacles = new[] { MobileControlLayoutGeometry.Bounds(UI.LayoutArea, (RectTransform)UI.PausePreview.transform) };
             for (var i = 0; i < buttons.Length; i++)
                 buttons[i].GetComponent<UnityEngine.UI.Image>().color = buttonSelected == (MobileLayoutButton)i
                     ? new Color(.9f, .4f, .2f, .95f) : i < iconButtonColors.Length
                     ? iconButtonColors[i] : new Color(.2f, .4f, .5f, .85f);
-            MobileControlLayoutGeometry.Render(UI.LayoutArea, (RectTransform)UI.MovePreview.transform, UI.MovePreviewOpacity, draft.Move, true, obstacles);
-            MobileControlLayoutGeometry.Render(UI.LayoutArea, (RectTransform)UI.AimPreview.transform, UI.AimPreviewOpacity, draft.Aim, false, obstacles);
+            MobileControlLayoutGeometry.Render(UI.LayoutArea, (RectTransform)UI.MovePreview.transform, UI.MovePreviewOpacity, draft.Move, obstacles);
             UI.SizeSlider.SetValueWithoutNotify(Selected.Scale); UI.OpacitySlider.SetValueWithoutNotify(Selected.Opacity);
             UI.SizeValue.text = $"{Mathf.RoundToInt(Selected.Scale * 100)}%";
             UI.OpacityValue.text = $"{Mathf.RoundToInt(Selected.Opacity * 100)}%";
-            UI.MoveButton.interactable = !trial && (!moveSelected || buttonSelected.HasValue);
-            UI.AimButton.interactable = !trial && (moveSelected || buttonSelected.HasValue);
+            UI.MoveButton.interactable = !trial && buttonSelected.HasValue;
             UI.SizeSlider.interactable = UI.OpacitySlider.interactable = !trial && !buttonSelected.HasValue;
             UI.TrialText.text = Loc.T(trial ? "ui.mobile_layout.edit" : "ui.mobile_layout.trial");
             UI.HintText.text = Loc.T(trial ? "ui.mobile_layout.trial_hint" : "ui.mobile_layout.edit_hint");

@@ -18,32 +18,32 @@ namespace Game.Tests
     public sealed class MobileControlLayoutTests
     {
         [Test]
-        public void ArcadeButtons_RoundTripKeepsRealActionsAndIgnoresRetiredActions()
+        public void LegacyArcadeLayoutFields_AreIgnoredWhenSettingsAreSaved()
         {
             var data = JsonConvert.DeserializeObject<MobileControlLayoutData>(
                 "{\"pause\":{\"x\":0.7,\"y\":0.8},\"bomb\":{\"x\":0.68,\"y\":0.42},\"dash\":{\"x\":0.75,\"y\":0.55},\"fieldUpgrade\":{\"x\":0.6,\"y\":0.7},\"donateLife\":{\"x\":0.65,\"y\":0.65},\"exitFirstPerson\":{\"x\":0.8,\"y\":0.6},\"firstPersonFire\":{\"x\":0.85,\"y\":0.25},\"inventory\":{\"x\":0.3,\"y\":0.3}}");
             var saved = JObject.FromObject(data.Clone());
-            Assert.That((float?)saved["bomb"]?["x"], Is.EqualTo(.68f));
-            foreach (var key in new[] { "pause", "bomb", "dash", "fieldUpgrade", "donateLife" })
-                Assert.That(saved[key], Is.Not.Null, key);
-            foreach (var key in new[] { "inventory", "build", "attack", "reload", "exitFirstPerson", "firstPersonFire" }) Assert.That(saved[key], Is.Null, key);
+            Assert.That((float?)saved["pause"]?["x"], Is.EqualTo(.7f));
+            Assert.That(saved["move"], Is.Not.Null);
+            foreach (var key in new[] { "aim", "bomb", "dash", "fieldUpgrade", "donateLife", "inventory", "build", "attack", "reload", "exitFirstPerson", "firstPersonFire" })
+                Assert.That(saved[key], Is.Null, key);
         }
 
         [Test]
-        public void ArcadeEditor_FormalReferencesExposeRealActionsWithoutBaseControls()
+        public void Editor_FormalReferencesExposeOnlyCurrentControls()
         {
             var root = PrefabUtility.LoadPrefabContents("Assets/Game/Prefabs/UI/Home/MobileControlLayout.prefab");
             try
             {
                 var collector = root.GetComponent<ReferenceCollector>();
                 var ui = root.GetComponent<MobileControlLayoutUI>();
-                foreach (var key in new[] { "PausePreview", "BombPreview", "DashPreview", "FieldUpgradePreview", "DonateLifePreview", "PreviewViewport" })
+                foreach (var key in new[] { "PausePreview", "MovePreview", "PreviewViewport" })
                 {
                     Assert.That(collector.data.Any(item => item.key == key), Is.True, key);
                     var value = typeof(MobileControlLayoutUI).GetField(key)?.GetValue(ui) as Object;
                     Assert.That(value, Is.Not.Null, key);
                 }
-                foreach (var key in new[] { "ExitFirstPersonPreview", "FirstPersonFirePreview", "ModeButton", "ModeText", "InventoryPreview", "BuildPreview", "AttackPreview", "ReloadPreview", "StatusPreview", "HealthPreview", "WeaponPreview" })
+                foreach (var key in new[] { "AimButton", "AimPreview", "AimPreviewOpacity", "BombPreview", "DashPreview", "DonateLifePreview", "FieldUpgradePreview", "ExitFirstPersonPreview", "FirstPersonFirePreview", "ModeButton", "ModeText", "InventoryPreview", "BuildPreview", "AttackPreview", "ReloadPreview", "StatusPreview", "HealthPreview", "WeaponPreview" })
                     Assert.That(collector.data.Any(item => item.key == key), Is.False, key);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
@@ -110,40 +110,32 @@ namespace Game.Tests
         }
 
         [Test]
-        public void ArcadeDefaults_MoveBothThumbsInwardAndMatchEditorProjection()
+        public void MobileDefault_MoveStickRemainsWithinItsScreenHalf()
         {
             var layout = new MobileControlLayoutData().Sanitize();
             foreach (var size in new[] { new Vector2(1920, 1080), new Vector2(2400, 1080), new Vector2(1800, 900) })
             {
-                var move = MobileControlLayoutGeometry.Fit(size, layout.Move, true);
-                var aim = MobileControlLayoutGeometry.Fit(size, layout.Aim, false);
+                var move = MobileControlLayoutGeometry.Fit(size, layout.Move);
                 Assert.That(move.x / size.x, Is.GreaterThanOrEqualTo(.17f));
-                Assert.That(aim.x / size.x, Is.LessThanOrEqualTo(.83f));
                 Assert.That(move.y / size.y, Is.GreaterThanOrEqualTo(.23f));
-                Assert.That(aim.y, Is.EqualTo(move.y).Within(.01f));
-                Assert.That(MobileControlLayoutGeometry.Fit(size, layout.OrdinaryStick(true), true), Is.EqualTo(move));
-                Assert.That(MobileControlLayoutGeometry.Fit(size, layout.OrdinaryStick(false), false), Is.EqualTo(aim));
             }
         }
 
         [Test]
-        public void LegacyDefaultSticks_MigrateIdempotentlyWithoutOverwritingCustomThumbs()
+        public void LegacyMoveStick_MigratesWithoutRestoringAimStick()
         {
             var layout = JsonConvert.DeserializeObject<MobileControlLayoutData>(
                 "{\"move\":{\"x\":0.114583336,\"y\":0.18981482,\"scale\":1.3,\"opacity\":0.6},\"aim\":{\"x\":0.8802083,\"y\":0.18981482}}").Sanitize();
             Assert.That(layout.Move.X, Is.GreaterThan(.17f));
-            Assert.That(layout.Aim.X, Is.LessThan(.83f));
+            Assert.That(JObject.FromObject(layout)["aim"], Is.Null);
             Assert.That(layout.Move.Scale, Is.EqualTo(1.3f));
             Assert.That(layout.Move.Opacity, Is.EqualTo(.6f));
             var saved = JsonConvert.SerializeObject(layout);
             Assert.That(JsonConvert.SerializeObject(layout.Sanitize()), Is.EqualTo(saved));
             layout.Move.X = .28f; layout.Move.Y = .31f;
-            layout.Aim.X = .76f; layout.Aim.Y = .29f;
             var copy = layout.Clone();
             Assert.That(copy.Move.X, Is.EqualTo(.28f));
             Assert.That(copy.Move.Y, Is.EqualTo(.31f));
-            Assert.That(copy.Aim.X, Is.EqualTo(.76f));
-            Assert.That(copy.Aim.Y, Is.EqualTo(.29f));
         }
 
 
@@ -152,11 +144,11 @@ namespace Game.Tests
         {
             var data = JsonConvert.DeserializeObject<SettingsData>("{\"mobileControlLayout\":{\"move\":{\"x\":0.3,\"y\":0.2},\"pause\":{\"x\":0.7,\"y\":0.8},\"bomb\":{\"x\":0.8,\"y\":0.4}}}").Sanitize();
             var saved = JObject.FromObject(data.Clone())["mobileControlLayout"];
-            Assert.That((float)saved["bomb"]["x"], Is.EqualTo(.8f));
+            Assert.That(saved["bomb"], Is.Null);
             Assert.That((float)saved["pause"]["x"], Is.EqualTo(.7f));
             Assert.That((float)saved["move"]["x"], Is.EqualTo(.3f));
             var legacy = JsonConvert.DeserializeObject<SettingsData>("{\"version\":1}").Sanitize();
-            Assert.That(legacy.MobileControlLayout.Bomb, Is.Not.Null);
+            Assert.That(JObject.FromObject(legacy.MobileControlLayout)["fieldUpgrade"], Is.Null);
         }
         [Test]
         public void Editor_ButtonDragsSaveCancelAndResetWithoutExecutingGameplayActions()
@@ -166,7 +158,7 @@ namespace Game.Tests
             try
             {
                 ctrl.Show();
-                var previews = new[] { ui.PausePreview, ui.BombPreview, ui.DashPreview, ui.FieldUpgradePreview, ui.DonateLifePreview };
+                var previews = new[] { ui.PausePreview };
                 var area = ui.LayoutArea;
                 for (var i = 0; i < previews.Length; i++)
                 {
@@ -174,7 +166,7 @@ namespace Game.Tests
                     previews[i].Selected();
                     previews[i].Dragged(RectTransformUtility.WorldToScreenPoint(null, point));
                     Assert.That(ui.SizeSlider.interactable, Is.False, "按钮只调整位置");
-                    Assert.That(previews[i].GetComponent<Button>(), Is.Null, "预览不能带真实暂停、背包或攻击回调");
+                    Assert.That(previews[i].GetComponent<Button>(), Is.Null, "预览不能带真实游戏操作回调");
                     Assert.That(previews[i].GetComponent<MobileCombatPressView>(), Is.Null);
                 }
                 Assert.That(architecture.GetModel<MobileControlLayoutModel>().ToData().Pause.X, Is.EqualTo(1818f / 1920f), "草稿不能提前写入权威设置");
@@ -222,8 +214,7 @@ namespace Game.Tests
             try
             {
                 ctrl.Show();
-                var targets = new[] { ui.PausePreview.transform, ui.BombPreview.transform, ui.DashPreview.transform,
-                    ui.FieldUpgradePreview.transform, ui.DonateLifePreview.transform, ui.MovePreview.transform, ui.AimPreview.transform };
+                var targets = new[] { ui.PausePreview.transform, ui.MovePreview.transform };
                 var bounds = targets.Select(t => MobileControlLayoutGeometry.Bounds(ui.LayoutArea, (RectTransform)t)).ToArray();
                 for (var i = 0; i < bounds.Length; i++)
                 {
@@ -279,7 +270,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void LegacySettings_DefaultsAndCloneAreIndependent()
+        public void LegacySettings_DefaultsAndCloneIgnoreRemovedLayoutData()
         {
             var old = JsonConvert.DeserializeObject<SettingsData>("{\"version\":1}").Sanitize();
             Assert.That(old.MobileControlLayout.Move.Scale, Is.EqualTo(1));
@@ -288,24 +279,22 @@ namespace Game.Tests
             var invalid = new MobileControlLayoutData
             {
                 Move = new MobileStickLayoutData { X = float.NaN, Y = float.PositiveInfinity, Scale = -1, Opacity = 0 },
-                Aim = null
             }.Sanitize();
             Assert.That(invalid.Move.X, Is.EqualTo(.18f));
             Assert.That(invalid.Move.Scale, Is.EqualTo(0.7f));
             Assert.That(invalid.Move.Opacity, Is.EqualTo(0.25f));
-            Assert.That(invalid.Aim, Is.Not.Null);
+            Assert.That(JObject.FromObject(invalid)["aim"], Is.Null);
         }
 
         [Test]
-        public void SettingsFile_RoundTripKeepsBothSticks()
+        public void SettingsFile_RoundTripKeepsCurrentControlsAndHud()
         {
             var root = Path.Combine(Path.GetTempPath(), "MobileLayout", Guid.NewGuid().ToString("N"));
             try
             {
                 var store = new SettingsFileStore(root);
                 var data = new SettingsData(); data.MobileControlLayout.Move.X = 0.3f;
-                data.MobileControlLayout.Aim.Opacity = 0.4f;
-                data.MobileControlLayout.Bomb.X = .7f;
+                data.MobileControlLayout.Pause.X = .7f;
                 data.MobileControlLayout.Status.X = .2f;
                 data.MobileControlLayout.Health.Scale = 1.4f;
                 data.MobileControlLayout.Weapon.Y = .35f;
@@ -313,8 +302,7 @@ namespace Game.Tests
                 var read = new SettingsFileStore(root).LoadOrDefault(out var result);
                 Assert.That(result, Is.EqualTo(SettingsLoadResult.LoadedPrimary));
                 Assert.That(read.MobileControlLayout.Move.X, Is.EqualTo(0.3f));
-                Assert.That(read.MobileControlLayout.Aim.Opacity, Is.EqualTo(0.4f));
-                Assert.That(read.MobileControlLayout.Bomb.X, Is.EqualTo(.7f));
+                Assert.That(read.MobileControlLayout.Pause.X, Is.EqualTo(.7f));
                 Assert.That(read.MobileControlLayout.Status.X, Is.EqualTo(.2f));
                 Assert.That(read.MobileControlLayout.Health.Scale, Is.EqualTo(1.4f));
                 Assert.That(read.MobileControlLayout.Weapon.Y, Is.EqualTo(.35f));
@@ -325,21 +313,16 @@ namespace Game.Tests
         [TestCase(1920, 1080, 0.7f)]
         [TestCase(1920, 1080, 1.5f)]
         [TestCase(2146, 966, 1.5f)]
-        public void Geometry_AvoidsEdgesButtonsAndOtherStick(int width, int height, float scale)
+        public void Geometry_AvoidsEdgesAndButtons(int width, int height, float scale)
         {
             var size = new Vector2(width, height);
             var obstacles = new[] { new Rect(80, 355, 140, 70), new Rect(width - 230, 352, 150, 76) };
             var left = new MobileStickLayoutData { X = 0, Y = 0, Scale = scale };
-            var right = new MobileStickLayoutData { X = 1, Y = 0, Scale = scale };
-            var a = MobileControlLayoutGeometry.Fit(size, left, true, obstacles);
-            var b = MobileControlLayoutGeometry.Fit(size, right, false, obstacles);
+            var a = MobileControlLayoutGeometry.Fit(size, left, obstacles);
             var extent = 165 * scale;
             Assert.That(a.x, Is.GreaterThanOrEqualTo(extent));
             Assert.That(a.y, Is.GreaterThanOrEqualTo(extent));
-            Assert.That(b.x + extent, Is.LessThanOrEqualTo(width));
             Assert.That(MobileControlLayoutGeometry.IsFree(a, scale, obstacles), Is.True);
-            Assert.That(MobileControlLayoutGeometry.IsFree(b, scale, obstacles), Is.True);
-            Assert.That(b.x - a.x, Is.GreaterThan(180 * scale));
         }
 
         [Test]
@@ -363,9 +346,9 @@ namespace Game.Tests
                     {
                         Assert.That(root.GetComponentsInChildren<UnityEngine.InputSystem.OnScreen.OnScreenControl>(true), Is.Empty);
                         var editor = root.GetComponent<MobileControlLayoutUI>();
-                        Assert.That(editor.MovePreview.Knob, Is.Not.Null); Assert.That(editor.AimPreview.Knob, Is.Not.Null);
+                        Assert.That(editor.MovePreview.Knob, Is.Not.Null);
                         Assert.That(editor.MovePreview.Knob.gameObject.activeSelf, Is.True);
-                        Assert.That(editor.AimPreview.Knob.gameObject.activeSelf, Is.True);
+                        Assert.That(editor.transform.Find("LayoutArea/PreviewViewport/ArcadePreviewArea/AimPreview"), Is.Null);
                         Assert.That(root.GetComponent<Image>().raycastTarget, Is.True);
                     }
                 }
@@ -410,7 +393,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void Editor_SaveCommitsBothSticksAndTrialIsIsolated()
+        public void Editor_SaveCommitsMoveStickAndTrialIsIsolated()
         {
             var architecture = CreateEditorArchitecture();
             var root = CreateEditor(out var ctrl, out var ui);
@@ -418,7 +401,7 @@ namespace Game.Tests
             {
                 ctrl.Show();
                 ui.SizeSlider.value = 1.4f;
-                ui.AimButton.onClick.Invoke(); ui.OpacitySlider.value = 0.4f;
+                ui.MoveButton.onClick.Invoke(); ui.OpacitySlider.value = 0.4f;
                 ui.TrialButton.onClick.Invoke();
                 Assert.That(ui.SizeSlider.interactable, Is.False);
                 Assert.That(ui.MovePreview.Trial, Is.True);
@@ -432,7 +415,7 @@ namespace Game.Tests
                 Assert.That(ui.MovePreview.Knob.anchoredPosition, Is.EqualTo(Vector2.zero));
                 ui.SaveButton.onClick.Invoke();
                 var saved = architecture.GetModel<MobileControlLayoutModel>().ToData();
-                Assert.That(saved.Move.Scale, Is.EqualTo(1.4f)); Assert.That(saved.Aim.Opacity, Is.EqualTo(0.4f));
+                Assert.That(saved.Move.Scale, Is.EqualTo(1.4f)); Assert.That(saved.Pause, Is.Not.Null);
                 Assert.That(ctrl.IsShow(), Is.False);
                 ctrl.Show(); Assert.That(ui.SizeSlider.value, Is.EqualTo(1.4f)); ctrl.Hide();
             }

@@ -5,18 +5,6 @@ namespace Game
     /// <summary>将设备布局适配到实际安全区；避免初始触摸面覆盖固定按钮，移动行程保留在屏幕内。</summary>
     public static class MobileControlLayoutGeometry
     {
-        /// <summary>编辑页与实战按相同动作顺序适配按钮；隐藏的技能和捐命保留位置。</summary>
-        public static Rect[] RenderArcadeButtons(RectTransform area, MobileControlLayoutData data, RectTransform[] buttons)
-        {
-            var occupied = new System.Collections.Generic.List<Rect>();
-            for (var i = 0; i < buttons.Length; i++)
-            {
-                RenderButton(area, buttons[i], data.Button((MobileLayoutButton)i), occupied.ToArray());
-                occupied.Add(Bounds(area, buttons[i]));
-            }
-            return occupied.ToArray();
-        }
-
         /// <summary>独立信息栏按保存的中心与缩放适配屏幕边界；保留 Prefab 锚点，不修改设置值。</summary>
         public static void RenderHud(RectTransform area, RectTransform target, MobileHudLayoutData data)
         {
@@ -63,15 +51,14 @@ namespace Game
         public const float StickSize = 180f;
         public const float Travel = 75f;
 
-        /// <summary>按安全区 Canvas 单位限制中心；触摸面避让固定按钮，左右摇杆留在各自半区。</summary>
+        /// <summary>按安全区 Canvas 单位限制移动摇杆中心；触摸面避让固定按钮并留在屏幕左半区。</summary>
         /// <returns>安全区左下为原点的中心位置；只产生显示适配值，不修改传入设置。</returns>
-        public static Vector2 Fit(Vector2 size, MobileStickLayoutData data, bool move, params Rect[] obstacles)
+        public static Vector2 Fit(Vector2 size, MobileStickLayoutData data, params Rect[] obstacles)
         {
             var radius = (StickSize * 0.5f + Travel) * data.Scale;
             var min = new Vector2(radius, radius);
             var max = new Vector2(size.x - radius, Mathf.Min(size.y - radius, size.y * 0.45f));
-            if (move) max.x = Mathf.Min(max.x, size.x * 0.48f - StickSize * data.Scale * 0.5f);
-            else min.x = Mathf.Max(min.x, size.x * 0.52f + StickSize * data.Scale * 0.5f);
+            max.x = Mathf.Min(max.x, size.x * 0.48f - StickSize * data.Scale * 0.5f);
             max = Vector2.Max(min, max);
             var desired = new Vector2(Mathf.Clamp(data.X * size.x, min.x, max.x),
                 Mathf.Clamp(data.Y * size.y, min.y, max.y));
@@ -109,9 +96,9 @@ namespace Game
         }
 
         public static void Render(RectTransform area, RectTransform wrapper, CanvasGroup opacity,
-            MobileStickLayoutData data, bool move, params Rect[] obstacles)
+            MobileStickLayoutData data, params Rect[] obstacles)
         {
-            var center = Fit(area.rect.size, data, move, obstacles);
+            var center = Fit(area.rect.size, data, obstacles);
             wrapper.anchorMin = wrapper.anchorMax = Vector2.zero;
             wrapper.pivot = Vector2.one * 0.5f;
             wrapper.anchoredPosition = center;

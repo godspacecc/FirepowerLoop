@@ -29,7 +29,9 @@ namespace Game
             "quick-slot.3",
             "quick-slot.4",
             "quick-slot.5",
-            "quick-slot.6"
+            "quick-slot.6",
+            "arcade.field-upgrade",
+            "arcade.donate-life"
         };
         [JsonProperty("version")]
         public int Version { get; set; } = CurrentVersion;

@@ -17,9 +17,9 @@ namespace Game
         public MobileStickLayoutData Clone() => new MobileStickLayoutData
         { X = X, Y = Y, Scale = Scale, Opacity = Opacity };
 
-        internal void Sanitize(bool move)
+        internal void Sanitize()
         {
-            X = Finite(X, move ? .18f : .82f, move ? 0f : 0.52f, move ? 0.48f : 1f);
+            X = Finite(X, .18f, 0f, 0.48f);
             Y = Finite(Y, .24f, 0f, 0.55f);
             Scale = Finite(Scale, 1f, 0.7f, 1.5f);
             Opacity = Finite(Opacity, 1f, 0.25f, 1f);
@@ -29,8 +29,8 @@ namespace Game
             float.IsNaN(value) || float.IsInfinity(value) ? fallback : Mathf.Clamp(value, min, max);
     }
 
-    /// <summary>现役街机触屏动作的稳定身份；顺序同时用于编辑预览和实战布局，不依赖显示文字。</summary>
-    public enum MobileLayoutButton { Pause, Bomb, Dash, FieldUpgrade, DonateLife }
+    /// <summary>可在本机布局编辑器中调整的位置；不依赖显示文字。</summary>
+    public enum MobileLayoutButton { Pause }
 
     /// <summary>按钮中心在安全区内的比例位置；不保存 Unity 对象，不提供大小或透明度设置。</summary>
     [Serializable]
@@ -65,45 +65,32 @@ namespace Game
         }
     }
 
-    /// <summary>本机共用摇杆、按钮与玩家信息布局；旧设置补默认值，保留已有设备设置。</summary>
+    /// <summary>本机移动摇杆、暂停键与信息栏布局；读取时忽略旧街机专用布局字段。</summary>
     [Serializable]
     public sealed class MobileControlLayoutData
     {
         [JsonProperty("move")] public MobileStickLayoutData Move { get; set; } =
             new MobileStickLayoutData { X = .18f, Y = .24f };
-        [JsonProperty("aim")] public MobileStickLayoutData Aim { get; set; } =
-            new MobileStickLayoutData { X = .82f, Y = .24f };
         [JsonProperty("pause")] public MobileButtonLayoutData Pause { get; set; } = DefaultButton(MobileLayoutButton.Pause);
-        [JsonProperty("bomb")] public MobileButtonLayoutData Bomb { get; set; } = DefaultButton(MobileLayoutButton.Bomb);
-        [JsonProperty("dash")] public MobileButtonLayoutData Dash { get; set; } = DefaultButton(MobileLayoutButton.Dash);
-        [JsonProperty("fieldUpgrade")] public MobileButtonLayoutData FieldUpgrade { get; set; } = DefaultButton(MobileLayoutButton.FieldUpgrade);
-        [JsonProperty("donateLife")] public MobileButtonLayoutData DonateLife { get; set; } = DefaultButton(MobileLayoutButton.DonateLife);
         [JsonProperty("status")] public MobileHudLayoutData Status { get; set; } = DefaultHud(MobileLayoutHud.Status);
         [JsonProperty("health")] public MobileHudLayoutData Health { get; set; } = DefaultHud(MobileLayoutHud.Health);
         [JsonProperty("weapon")] public MobileHudLayoutData Weapon { get; set; } = DefaultHud(MobileLayoutHud.Weapon);
 
         public MobileControlLayoutData Clone() => new MobileControlLayoutData
         {
-            Move = Move?.Clone(), Aim = Aim?.Clone(), Pause = Pause?.Clone(), Bomb = Bomb?.Clone(),
-            Dash = Dash?.Clone(), FieldUpgrade = FieldUpgrade?.Clone(), DonateLife = DonateLife?.Clone(),
+            Move = Move?.Clone(), Pause = Pause?.Clone(),
             Status = Status?.Clone(), Health = Health?.Clone(), Weapon = Weapon?.Clone()
         }.Sanitize();
 
         public MobileButtonLayoutData Button(MobileLayoutButton id) => id switch
         {
-            MobileLayoutButton.Pause => Pause, MobileLayoutButton.Bomb => Bomb,
-            MobileLayoutButton.Dash => Dash, MobileLayoutButton.FieldUpgrade => FieldUpgrade,
-            MobileLayoutButton.DonateLife => DonateLife,
+            MobileLayoutButton.Pause => Pause,
             _ => throw new ArgumentOutOfRangeException(nameof(id))
         };
 
         private static MobileButtonLayoutData DefaultButton(MobileLayoutButton id) => id switch
         {
             MobileLayoutButton.Pause => new MobileButtonLayoutData { X = 1818f / 1920f, Y = 1016f / 1080f },
-            MobileLayoutButton.Bomb => new MobileButtonLayoutData { X = 1818f / 1920f, Y = 910f / 1080f },
-            MobileLayoutButton.Dash => new MobileButtonLayoutData { X = 1818f / 1920f, Y = 794f / 1080f },
-            MobileLayoutButton.FieldUpgrade => new MobileButtonLayoutData { X = 1818f / 1920f, Y = 678f / 1080f },
-            MobileLayoutButton.DonateLife => new MobileButtonLayoutData { X = .6875f, Y = .75f },
             _ => throw new ArgumentOutOfRangeException(nameof(id))
         };
 
@@ -143,26 +130,15 @@ namespace Game
             return value;
         }
 
-        /// <summary>所有预览与实战使用同一摇杆中心；返回副本，不再应用历史基地偏移。</summary>
-        public MobileStickLayoutData OrdinaryStick(bool move) => (move ? Move : Aim).Clone();
-
         public MobileControlLayoutData Sanitize()
         {
             Move ??= new MobileControlLayoutData().Move;
-            Aim ??= new MobileControlLayoutData().Aim;
-            Move.Sanitize(true);
-            Aim.Sanitize(false);
-            MigrateDefaultStick(Move, true);
-            MigrateDefaultStick(Aim, false);
+            Move.Sanitize();
+            MigrateDefaultStick(Move);
             Pause ??= DefaultButton(MobileLayoutButton.Pause);
-            Bomb ??= DefaultButton(MobileLayoutButton.Bomb);
-            Dash ??= DefaultButton(MobileLayoutButton.Dash);
-            FieldUpgrade ??= DefaultButton(MobileLayoutButton.FieldUpgrade);
-            DonateLife ??= DefaultButton(MobileLayoutButton.DonateLife);
             // 仅迁移旧默认按钮位置；保留玩家主动拖动保存的位置。
             MigrateDefaultButton(Pause, .95f, .93f, MobileLayoutButton.Pause);
             MigrateDefaultButton(Pause, .05f, .93f, MobileLayoutButton.Pause);
-            MigrateDefaultButton(FieldUpgrade, .6875f, 1000f / 1080f, MobileLayoutButton.FieldUpgrade);
             foreach (MobileLayoutButton id in Enum.GetValues(typeof(MobileLayoutButton))) Button(id).Sanitize(DefaultButton(id));
             Status ??= DefaultHud(MobileLayoutHud.Status);
             Health ??= DefaultHud(MobileLayoutHud.Health);
@@ -181,11 +157,11 @@ namespace Game
         }
 
         /// <summary>仅迁移旧版原始默认中心；保留尺寸、透明度及任何已自定义的位置，重复加载结果不变。</summary>
-        private static void MigrateDefaultStick(MobileStickLayoutData value, bool move)
+        private static void MigrateDefaultStick(MobileStickLayoutData value)
         {
-            var oldX = move ? 220f / 1920f : 1690f / 1920f;
+            const float oldX = 220f / 1920f;
             if (!Mathf.Approximately(value.X, oldX) || !Mathf.Approximately(value.Y, 205f / 1080f)) return;
-            value.X = move ? .18f : .82f;
+            value.X = .18f;
             value.Y = .24f;
         }
     }

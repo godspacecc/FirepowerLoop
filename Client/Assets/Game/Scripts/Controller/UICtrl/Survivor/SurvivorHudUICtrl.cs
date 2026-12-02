@@ -83,7 +83,7 @@ namespace Game
             if(UI.JoystickLayoutArea.rect.width<=0||UI.JoystickLayoutArea.rect.height<=0)return;
             var layout=this.GetModel<MobileControlLayoutModel>().ToData();
             var obstacles=new[]{MobileControlLayoutGeometry.Bounds(UI.JoystickLayoutArea,(RectTransform)UI.BtnPause.transform)};
-            MobileControlLayoutGeometry.Render(UI.JoystickLayoutArea,(RectTransform)UI.MoveJoystickRoot.transform,UI.MoveOpacity,layout.Move,true,obstacles);
+            MobileControlLayoutGeometry.Render(UI.JoystickLayoutArea,(RectTransform)UI.MoveJoystickRoot.transform,UI.MoveOpacity,layout.Move,obstacles);
         }
         /// <summary>只展示当前快照；每次覆盖文字和条值，不缓存领域状态。</summary>
         private void Refresh()

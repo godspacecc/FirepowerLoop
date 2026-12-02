@@ -48,6 +48,8 @@ namespace Game.Tests
             Assert.IsFalse(sanitized.Any(item => item.ActionId == "map.toggle"));
             Assert.IsFalse(sanitized.Any(item => item.ActionId == "flashlight.toggle"));
             Assert.IsFalse(sanitized.Any(item => item.ActionId == "test-command.toggle"));
+            Assert.IsFalse(sanitized.Any(item => item.ActionId == "arcade.field-upgrade"));
+            Assert.IsFalse(sanitized.Any(item => item.ActionId == "arcade.donate-life"));
         }
 
         [Test]

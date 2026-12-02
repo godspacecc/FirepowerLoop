@@ -316,7 +316,7 @@ namespace Game.Tests
             EnterPlaying();
             var hotKeys = Game.Interface.GetSystem<HotKeySystem>();
 
-            Assert.IsTrue(hotKeys.BeginRebind(HotKeyActionIds.UseFieldUpgrade).Success);
+            Assert.IsTrue(hotKeys.BeginRebind(HotKeyActionIds.TogglePause).Success);
             var result = hotKeys.ReceiveBindingPath(HotKeyDefaults.Escape);
 
             Assert.IsFalse(result.Success);
@@ -334,10 +334,7 @@ namespace Game.Tests
             Assert.That(bindings.Single(item => item.BindingPath == HotKeyDefaults.Escape).ActionId,
                 Is.EqualTo(HotKeyActionIds.TogglePause));
             Assert.That(bindings.Any(item => item.BindingPath == "<Keyboard>/tab" || item.ActionId == "inventory.toggle"), Is.False);
-            Assert.That(bindings.Single(item => item.BindingPath == "<Keyboard>/f").ActionId,
-                Is.EqualTo(HotKeyActionIds.UseFieldUpgrade));
-            Assert.That(bindings.Single(item => item.BindingPath == "<Keyboard>/r").ActionId,
-                Is.EqualTo(HotKeyActionIds.DonateLife));
+            Assert.That(bindings.Any(item => item.BindingPath == "<Keyboard>/f" || item.BindingPath == "<Keyboard>/r"), Is.False);
             Assert.That(bindings.Single(item => item.BindingPath == HotKeyDefaults.F1).ActionId,
                 Is.EqualTo(HotKeyActionIds.ToggleRuntimeLog));
             Assert.That(bindings.Any(item => item.BindingPath == "<Keyboard>/c"), Is.False);
