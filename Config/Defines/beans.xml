@@ -579,7 +579,6 @@
         <var name="EnemyHealthGrowthPerMinute" type="float"/>
         <var name="EnemyDamageGrowthPerMinute" type="float"/>
         <var name="EnemySpeedGrowthPerMinute" type="float"/>
-        <var name="MaxAliveEnemies" type="int"/>
         <var name="MaxProjectiles" type="int"/>
         <var name="MaxDrops" type="int"/>
         <var name="InitialExperienceThreshold" type="int"/>

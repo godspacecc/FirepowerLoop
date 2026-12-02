@@ -34,7 +34,6 @@ public sealed partial class SurvivorRuleConfig : Luban.BeanBase
         EnemyHealthGrowthPerMinute = _buf.ReadFloat();
         EnemyDamageGrowthPerMinute = _buf.ReadFloat();
         EnemySpeedGrowthPerMinute = _buf.ReadFloat();
-        MaxAliveEnemies = _buf.ReadInt();
         MaxProjectiles = _buf.ReadInt();
         MaxDrops = _buf.ReadInt();
         InitialExperienceThreshold = _buf.ReadInt();
@@ -84,7 +83,6 @@ public sealed partial class SurvivorRuleConfig : Luban.BeanBase
     public readonly float EnemyHealthGrowthPerMinute;
     public readonly float EnemyDamageGrowthPerMinute;
     public readonly float EnemySpeedGrowthPerMinute;
-    public readonly int MaxAliveEnemies;
     public readonly int MaxProjectiles;
     public readonly int MaxDrops;
     public readonly int InitialExperienceThreshold;
@@ -138,7 +136,6 @@ public sealed partial class SurvivorRuleConfig : Luban.BeanBase
         + "EnemyHealthGrowthPerMinute:" + EnemyHealthGrowthPerMinute + ","
         + "EnemyDamageGrowthPerMinute:" + EnemyDamageGrowthPerMinute + ","
         + "EnemySpeedGrowthPerMinute:" + EnemySpeedGrowthPerMinute + ","
-        + "MaxAliveEnemies:" + MaxAliveEnemies + ","
         + "MaxProjectiles:" + MaxProjectiles + ","
         + "MaxDrops:" + MaxDrops + ","
         + "InitialExperienceThreshold:" + InitialExperienceThreshold + ","

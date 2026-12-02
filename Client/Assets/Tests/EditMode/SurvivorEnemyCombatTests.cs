@@ -122,13 +122,13 @@ namespace Game.Tests
             Assert.That(e.ConfigId,Is.EqualTo("enemy.arcade.zombie.gaunt"));Assert.That(e.MaxHealth,Is.EqualTo(90));
             Assert.That(e.Speed,Is.EqualTo(1.8f*1.7f).Within(.001));Assert.That(e.Damage,Is.EqualTo(12));
         }
-        /// <summary>爬出不依赖隐藏出生点；已有敌人达到旧上限时仍可生成。</summary>
+        /// <summary>爬出不依赖隐藏出生点；幸存者敌人不受已退役的总量配置限制。</summary>
         [Test] public void GroundSpawnIgnoresHiddenLaneAndFormerAliveLimit()
         {
             Prepare();Set("view",new View{Hidden=false});Call("Spawn");
             var enemies=Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");Assert.That(enemies.Count,Is.EqualTo(1));enemies.Clear();
-            Set("view",new View());for(int i=0;i<config.MaxAliveEnemies;i++)enemies.Add(1000+i,new ArcadeEnemyRuntime());
-            Call("Spawn");Assert.That(enemies.Count,Is.EqualTo(config.MaxAliveEnemies+1));
+            Set("view",new View());for(int i=0;i<60;i++)enemies.Add(1000+i,new ArcadeEnemyRuntime());
+            Call("Spawn");Assert.That(enemies.Count,Is.EqualTo(61));
         }
         [Test] public void ZombieGrabDamagesAfterWindupAndCancelsOutOfRange()
         {

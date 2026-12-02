@@ -65,8 +65,6 @@ namespace FirepowerLoop.Arcade
         public float EnemyDamageGrowthPerMinute { get; private set; }
         /// <summary>来自幸存者权威规则表的 EnemySpeedGrowthPerMinute。</summary>
         public float EnemySpeedGrowthPerMinute { get; private set; }
-        /// <summary>来自幸存者权威规则表的 MaxAliveEnemies。</summary>
-        public int MaxAliveEnemies { get; private set; }
         /// <summary>来自幸存者权威规则表的 MaxProjectiles。</summary>
         public int MaxProjectiles { get; private set; }
         /// <summary>分裂弹与爆炸表现的独立预算，来自幸存者权威配置。</summary>
@@ -121,7 +119,6 @@ namespace FirepowerLoop.Arcade
             if (float.IsNaN(r.EnemyHealthGrowthPerMinute) || float.IsInfinity(r.EnemyHealthGrowthPerMinute) || r.EnemyHealthGrowthPerMinute < 0) throw new ArgumentException("幸存者 EnemyHealthGrowthPerMinute 必须为有限非负数");
             if (float.IsNaN(r.EnemyDamageGrowthPerMinute) || float.IsInfinity(r.EnemyDamageGrowthPerMinute) || r.EnemyDamageGrowthPerMinute < 0) throw new ArgumentException("幸存者 EnemyDamageGrowthPerMinute 必须为有限非负数");
             if (float.IsNaN(r.EnemySpeedGrowthPerMinute) || float.IsInfinity(r.EnemySpeedGrowthPerMinute) || r.EnemySpeedGrowthPerMinute < 0) throw new ArgumentException("幸存者 EnemySpeedGrowthPerMinute 必须为有限非负数");
-            if (float.IsNaN(r.MaxAliveEnemies) || float.IsInfinity(r.MaxAliveEnemies) || r.MaxAliveEnemies <= 0) throw new ArgumentException("幸存者 MaxAliveEnemies 必须为有限正数");
             if (float.IsNaN(r.MaxProjectiles) || float.IsInfinity(r.MaxProjectiles) || r.MaxProjectiles <= 0) throw new ArgumentException("幸存者 MaxProjectiles 必须为有限正数");
             if (float.IsNaN(r.MaxDrops) || float.IsInfinity(r.MaxDrops) || r.MaxDrops <= 0) throw new ArgumentException("幸存者 MaxDrops 必须为有限正数");
             if (float.IsNaN(r.InitialExperienceThreshold) || float.IsInfinity(r.InitialExperienceThreshold) || r.InitialExperienceThreshold <= 0) throw new ArgumentException("幸存者 InitialExperienceThreshold 必须为有限正数");
@@ -187,7 +184,6 @@ namespace FirepowerLoop.Arcade
                 EnemyHealthGrowthPerMinute = r.EnemyHealthGrowthPerMinute,
                 EnemyDamageGrowthPerMinute = r.EnemyDamageGrowthPerMinute,
                 EnemySpeedGrowthPerMinute = r.EnemySpeedGrowthPerMinute,
-                MaxAliveEnemies = r.MaxAliveEnemies,
                 MaxProjectiles = r.MaxProjectiles,
                 MaxSplitProjectiles=r.MaxSplitProjectiles,MaxBlastEffects=r.MaxBlastEffects,
                 MaxDrops = r.MaxDrops,
