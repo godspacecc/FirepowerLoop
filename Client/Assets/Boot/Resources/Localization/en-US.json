@@ -1,0 +1,7 @@
+{
+  "entries": [
+    { "key": "boot.main.initializing", "text": "Initializing the game…" },
+    { "key": "boot.config.loading", "text": "Loading game configuration…" },
+    { "key": "boot.home.loading", "text": "Preparing the start screen…" }
+  ]
+}

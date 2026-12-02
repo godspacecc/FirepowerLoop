@@ -121,6 +121,7 @@ namespace Game.Tests.Flow
             }));
 
             AssertStaticBoolMethod(nameof(Launcher.TryReportMainStage), typeof(BootMainStartupStage));
+            AssertStaticBoolMethod(nameof(BootHost.ReportMainStage), typeof(BootMainStartupStage));
             AssertStaticBoolMethod(nameof(Launcher.TryReportMainReady));
             AssertStaticBoolMethod(nameof(Launcher.TryReportMainFailure));
         }
@@ -131,6 +132,7 @@ namespace Game.Tests.Flow
             var fixture = CreateLauncherFixture();
             try
             {
+                FoundationText.UseLanguage("zh-CN");
                 string source = File.ReadAllText(LauncherPath);
                 Assert.That(source.IndexOf("_updateView.RenderNormal(\"正在进入游戏……\")", StringComparison.Ordinal),
                     Is.LessThan(source.IndexOf("ResourceSceneLoader.LoadMainAsync()", StringComparison.Ordinal)));
@@ -153,6 +155,10 @@ namespace Game.Tests.Flow
                 Assert.That(fixture.View.gameObject.activeSelf, Is.True);
 
                 fixture.Status.text = string.Empty;
+                FoundationText.UseLanguage("en-US");
+                Assert.That(Launcher.TryReportMainStage(BootMainStartupStage.InitializingGame), Is.True);
+                Assert.That(fixture.Status.text, Is.EqualTo("Initializing the game…"));
+                FoundationText.UseLanguage("zh-CN");
                 Assert.That(Launcher.TryReportMainStage(BootMainStartupStage.LoadingGameConfig), Is.True);
                 Assert.That(fixture.Status.text, Is.EqualTo("正在加载游戏配置……"));
                 Assert.That(Launcher.TryReportMainStage(BootMainStartupStage.PreparingStartUI), Is.True);
@@ -165,6 +171,7 @@ namespace Game.Tests.Flow
             }
             finally
             {
+                FoundationText.UseLanguage("zh-CN");
                 UnityEngine.Object.DestroyImmediate(fixture.Root);
                 UnityEngine.Object.DestroyImmediate(fixture.CanvasRoot);
             }
@@ -345,11 +352,11 @@ namespace Game.Tests.Flow
         public void GameStartReportsStagesAndReadyOnlyAfterVisibleStartUi()
         {
             string source = File.ReadAllText(GameStartPath);
-            Assert.That(source.IndexOf("BootHost.ReportProgress(\"正在初始化游戏……\")", StringComparison.Ordinal),
+            Assert.That(source.IndexOf("BootHost.ReportMainStage(BootMainStartupStage.InitializingGame)", StringComparison.Ordinal),
                 Is.LessThan(source.IndexOf("_ = Game.Interface", StringComparison.Ordinal)));
-            Assert.That(source.IndexOf("BootHost.ReportProgress(\"正在加载游戏配置……\")", StringComparison.Ordinal),
+            Assert.That(source.IndexOf("BootHost.ReportMainStage(BootMainStartupStage.LoadingGameConfig)", StringComparison.Ordinal),
                 Is.LessThan(source.IndexOf("DataLoader.Init()", StringComparison.Ordinal)));
-            Assert.That(source.IndexOf("BootHost.ReportProgress(\"正在准备开始界面……\")", StringComparison.Ordinal),
+            Assert.That(source.IndexOf("BootHost.ReportMainStage(BootMainStartupStage.PreparingStartUI)", StringComparison.Ordinal),
                 Is.LessThan(source.IndexOf("UIHelper.ShowUI<FloatUICtrl>()", StringComparison.Ordinal)));
             Assert.That(source, Does.Not.Contain("UIHelper.ShowUI<PlayerConditionHudUICtrl>()"));
             Assert.That(source, Does.Contain("StartUICtrl startCtrl = UIHelper.ShowUI<StartUICtrl>();"));

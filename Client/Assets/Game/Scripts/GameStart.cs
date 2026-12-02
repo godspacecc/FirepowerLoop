@@ -16,7 +16,7 @@ namespace Game
 
         private void Awake()
         {
-            BootHost.ReportProgress("正在初始化游戏……");
+            BootHost.ReportMainStage(BootMainStartupStage.InitializingGame);
             try
             {
                 _ = Game.Interface;
@@ -57,7 +57,7 @@ namespace Game
                 Game.Interface.GetSystem<ResourceUpdateSystem>()
                     .InitializeStartupInfo(startupInfo);
                 MissingCharCollector.Init();
-                BootHost.ReportProgress("正在加载游戏配置……");
+                BootHost.ReportMainStage(BootMainStartupStage.LoadingGameConfig);
                 if (!DataLoader.Init())
                 {
                     ReportMainStartupFailure("DataLoader.Init 返回 false。");
@@ -66,7 +66,7 @@ namespace Game
 
                 Game.Interface.GetSystem<SettingsSystem>().LoadAndApply();
                 MobileRenderScaleRuntime.ApplyForCurrentPlatform();
-                BootHost.ReportProgress("正在准备开始界面……");
+                BootHost.ReportMainStage(BootMainStartupStage.PreparingStartUI);
                 UIHelper.ShowUI<TestCmdButtonUICtrl>();
                 UIHelper.ShowUI<FloatUICtrl>();
                 StartUICtrl startCtrl = UIHelper.ShowUI<StartUICtrl>();
