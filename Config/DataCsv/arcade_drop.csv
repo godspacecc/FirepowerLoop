@@ -1,5 +1,6 @@
 ##var,Id,MinArena,MaxArena,Weight,Kind,ProductId,VisualPrefabName,Amount,DurationSeconds,MaxOwned,EnemyMinArena
 ##type,string,int,int,int,ArcadeDropKind,string,string,int,float,int,int
+##,标识,最小场地,最大场地,权重,种类,Product标识,表现预制体名称,数量,时长秒数,最大Owned,敌人最小场地
 ,arcade.drop.gold.small,1,0,38,RunGold,arcade.gold,ArcadeDropCoin,100,0,0,1
 ,arcade.drop.bomb,1,0,8,Bomb,arcade.resource.bomb,ArcadeDropBomb,1,0,9,0
 ,arcade.drop.dash,1,0,12,Dash,arcade.resource.dash,ArcadeDropDash,1,0,9,0

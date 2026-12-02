@@ -1,5 +1,6 @@
 ##var,Id,Name,Desc,NameKey,DescKey,IconName,ItemType,MaxStackAmount,UseEffect,UseValue,UseDurationSeconds,ActionKind,ActionTarget,WearSlot,AppearanceId
 ##type,int,string,string,string,string,string,ItemType,int,ItemUseEffect,int,float,ItemActionKind,string,ClothingSlot,string
+##,标识,名称,说明,名称键,说明键,图标名称,物品类型,最大堆叠数量,使用效果,使用数值,使用时长秒数,Action种类,Action目标,WearSlot,外观标识
 ,5,短剑,可靠的近战武器,item.weapon.short_sword.name,item.weapon.short_sword.desc,icon_equip_short_sword,Weapon,1,None,0,0,None,,None,
 ,6,弓,可靠的远程武器,item.weapon.bow.name,item.weapon.bow.desc,icon_equip_arrow,Weapon,1,None,0,0,None,,None,
 ,7,箭矢,弓使用的弹药,item.ammunition.arrow.name,item.ammunition.arrow.desc,icon_equip_arrows,Ammunition,20,None,0,0,None,,None,

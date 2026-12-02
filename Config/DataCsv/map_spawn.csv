@@ -1,3 +1,4 @@
 ##var,Id,MapId,ObjectType,ConfigId,PositionX,PositionY,PositionZ,RotationY
 ##type,string,string,MapSpawnObjectType,string,float,float,float,float
+##,标识,地图标识,Object类型,配置标识,位置X,位置Y,位置Z,旋转Y
 ,player.arcade.main,map.firepowerloop.arcade,Player,player.graybox.default,0,0.1,0,0

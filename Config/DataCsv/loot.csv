@@ -1,5 +1,6 @@
 ##var,Id,PrefabName,ItemId,Amount
 ##type,string,string,int,int
+##,标识,预制体名称,物品标识,数量
 ,loot.weapon.short-sword,TestResourcePickup,5,1
 ,loot.weapon.bow,TestResourcePickup,6,1
 ,loot.ammunition.arrow,TestResourcePickup,7,1

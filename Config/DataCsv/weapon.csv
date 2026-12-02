@@ -1,5 +1,6 @@
 ##var,ItemId,WeaponKind,AttackDamage,AttackCooldownSeconds,AttackRange,MeleeArcDegrees,ProjectileConfigId,AmmoItemId,MagazineCapacity,ReloadSeconds,ReloadWholeMagazine
 ##type,int,WeaponKind,int,float,float,float,string,int,int,float,bool
+##,物品标识,武器种类,攻击伤害,攻击冷却秒数,攻击范围,MeleeArc角度,投射物配置标识,Ammo物品标识,MagazineCapacity,Reload秒数,ReloadWholeMagazine
 ,5,Melee,10,0.45,2.2,90,,0,0,0,false
 ,6,Projectile,10,0.75,14,0,projectile.arrow.basic,7,1,1,false
 ,15,Melee,10,0.45,2.2,90,,0,0,0,false

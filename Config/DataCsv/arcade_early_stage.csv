@@ -1,3 +1,4 @@
 ##var,ArenaConfigNumber,HalfWidth,HalfHeight,EnvironmentPrefabName,PortalX,PortalY,HerdPrefabName,HerdCount,HerdSpacing,HerdWindup,HerdSpeed,HerdDistance,HerdRadius,HerdFirstDelay,HerdPeriod,HerdPlayerDamage,HerdEnemyDamage
 ##type,int,float,float,string,float,float,string,int,float,float,float,float,float,float,float,float,float
+##,场地配置Number,Half宽度,Half高度,环境预制体名称,PortalX,PortalY,Herd预制体名称,Herd数量,HerdSpacing,HerdWindup,Herd速度,Herd距离,Herd半径,HerdFirstDelay,HerdPeriod,Herd玩家伤害,Herd敌人伤害
 ,1,30.5,30.5,SurvivorFarmVisual,0,0,,0,0,0,0,0,0,0,0,0,0

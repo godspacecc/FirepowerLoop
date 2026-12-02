@@ -1,5 +1,6 @@
 ##var,Id,PrefabName,MoveSpeed,MaxTravelDistance,RecoveryLootConfigId
 ##type,string,string,float,float,string
+##,标识,预制体名称,移动速度,最大飞行距离,RecoveryLoot配置标识
 ,projectile.arrow.basic,GrayboxArrow,14,14,loot.ammunition.arrow
 ,projectile.bullet.basic,GrayboxBullet,16,14,
 ,projectile.grenade.basic,GrayboxGrenade,9,10,loot.ammunition.grenade

@@ -1,2 +1,3 @@
 ##var,Id,ArenaConfigNumber,WaveNumber,Duration,EntryX,EntryY,EntryRadius,ReturnX,ReturnY,HalfWidth,HalfHeight,SpawnX,SpawnY,ExitX,ExitY,ExitRadius,PickupRadius,ProgressPerLevel,MaxMultiplier,LifeThreshold,MaxLives,Rewards,Enabled
 ##type,string,int,int,float,float,float,float,float,float,float,float,float,float,float,float,float,float,int,int,long,int,"(array#sep=;),(ArcadeTreasureRewardConfig#sep=|)",bool
+##,标识,场地配置Number,波次Number,时长,入口X,入口Y,入口半径,ReturnX,ReturnY,Half宽度,Half高度,生成X,生成Y,出口X,出口Y,出口半径,Pickup半径,ProgressPer等级,最大倍率,LifeThreshold,最大Lives,Rewards,启用状态

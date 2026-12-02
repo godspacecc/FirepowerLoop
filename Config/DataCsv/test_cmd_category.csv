@@ -1,5 +1,6 @@
 ##var,Id,Order,LabelText
 ##type,string,int,string
+##,标识,顺序,标签文本
 ,camera-view,400,视角与操作
 ,diagnostics,500,运行诊断
 ,mode-entry,100,模式入口

@@ -1,5 +1,6 @@
 ##var,Id,EnemyId,UnlockSeconds,PhaseSeconds,PhaseWeights,HealthMultiplier,DamageMultiplier,SpeedMultiplier,ScaleX,ScaleY,ScaleZ,AttackCooldownSeconds,SpecialKind,TriggerRange,WindupSeconds,BlastRadius,SpecialDamage,ProjectileSpeed,ProjectileLifetime,ShieldDurability,TurnDegreesPerSecond,EnchantIntervalSeconds,EnchantRadius,EnchantHealthFraction,EnchantSpeedFraction,EnchantMaxStacks,EnchantShieldGain,EnchantShieldCap
 ##type,string,string#ref=TbEnemy,float,float,"(array#sep=;),int",float,float,float,float,float,float,float,string,float,float,float,int,float,float,int,float,float,float,float,float,int,int,int
+##,标识,敌人标识,解锁秒数,阶段秒数,阶段Weights,生命倍率,伤害倍率,速度倍率,缩放X,缩放Y,缩放Z,攻击冷却秒数,Special种类,Trigger范围,Windup秒数,Blast半径,Special伤害,投射物速度,投射物存活时长,ShieldDurability,转向角度Per秒数,Enchant间隔秒数,Enchant半径,Enchant生命Fraction,Enchant速度Fraction,Enchant最大Stacks,EnchantShieldGain,EnchantShieldCap
 ,shambler,enemy.arcade.zombie.shambler,0,120,100;60;45;21;14;10,1,1,1,1,1,1,1,,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 ,gaunt,enemy.arcade.zombie.gaunt,120,120,0;40;30;30;27;21,0.9,1.5,1.7,0.9,0.82,0.9,1,,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 ,bloated,enemy.arcade.zombie.bloated,240,120,0;0;15;20;25;30,15,1.5,0.9,1.5,1.2,1.4,1,,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0

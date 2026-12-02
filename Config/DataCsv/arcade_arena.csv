@@ -1,3 +1,4 @@
 ##var,ArenaNumber,WaveGroupIds,Obstacles,IsBoss,BossId,ClearGold,EncounterSeedSalt,Hazards,NextArenaNumbers,FinalBossId,WaterMinY,WaterSpeedRatio,CampfireX,CampfireY,CampfireRadius,CampfireDamage,CampfireIntervalSeconds,RoundRestSeconds,ExitRestSeconds,Crates,ArmorWaveNumber,ArmorHealth,CrateTreasureWeightMultiplier,EnemySeaApproachDistance
 ##type,int,"(array#sep=;),string","(array#sep=;),(ArcadeObstacleConfig#sep=|)",bool,string,int,int,"(array#sep=;),(ArcadeHazardConfig#sep=|)","(array#sep=;),int",string,float,float,float,float,float,int,float,float,float,"(array#sep=;),(ArcadeCrateConfig#sep=|)",int,int,int,float
+##,场地编号,波次组标识列表,障碍物配置,是否首领,首领标识,清场金币,遭遇随机种子偏移量,危险区域配置,后续场地编号列表,最终首领标识,水域最小Y坐标,水流速度比例,篝火X坐标,篝火Y坐标,篝火半径,篝火伤害,篝火伤害间隔秒数,轮次休息秒数,出口休息秒数,箱子配置,护甲波次编号,护甲生命值,箱子宝箱权重倍率,敌人接近海面的距离
 ,1,arcade.group.zombie.rush.2;arcade.group.zombie.mixed.1;arcade.group.zombie.ranged.1;arcade.group.zombie.mixed.2,,false,,21,2222,,,,0,0,0,0,0,0,0,120,300,,0,0,0,0

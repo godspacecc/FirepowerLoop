@@ -1,4 +1,5 @@
 ##var,Id,EnemyGroupId,SkillCooldownSeconds,TelegraphSeconds,ChargeDurationSeconds,ChargeSpeedMultiplier,ImpactRadius,ImpactDamageMultiplier,RayIntervalSeconds,RayTelegraphSeconds,RaySpeed,RayDamageMultiplier,ReinforcementGroupId,ReinforcementIntervalSeconds
 ##type,string,string,float,float,float,float,float,float,float,float,float,float,string,float
+##,标识,敌人组标识,Skill冷却秒数,Telegraph秒数,Charge时长秒数,Charge速度倍率,Impact半径,Impact伤害倍率,Ray间隔秒数,RayTelegraph秒数,Ray速度,Ray伤害倍率,Reinforcement组标识,Reinforcement间隔秒数
 ,arcade.boss.brute-charge,arcade.group.boss.brute,4.5,0.9,0.75,3.2,1.15,1.8,0,0,0,0,,0
 ,arcade.boss.final,arcade.group.boss.final,4.5,0.9,0.75,3.2,1.15,1.8,2.8,0.7,10,1,arcade.group.rush.2,4

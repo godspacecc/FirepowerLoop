@@ -1,3 +1,4 @@
 ##var,Id,ProductId,EquipmentSlotId,ActiveVisualPrefabName,VisualOffsetX,VisualOffsetY,VisualOffsetZ
 ##type,string,string,string,string,float,float,float
+##,标识,Product标识,EquipmentSlot标识,Active表现预制体名称,表现偏移X,表现偏移Y,表现偏移Z
 ,arcade.support.visual.drone,arcade.support.drone,support,ArcadeSupportDroneVisual,0.9,1.3,-0.8

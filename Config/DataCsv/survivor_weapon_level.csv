@@ -1,5 +1,6 @@
 ##var,Id,Kind,Level,Damage,FireIntervalSeconds,Range,ProjectileSpeed,ProjectileLifetimeSeconds,AreaRadius,AreaDurationSeconds
 ##type,string,string,int,int,float,float,float,float,float,float
+##,标识,种类,等级,伤害,发射间隔秒数,范围,投射物速度,投射物存活时长秒数,Area半径,Area时长秒数
 ,survivor.rifle.1,Rifle,1,36,0.18,24,16,1.6,0,0
 ,survivor.drone.1,Drone,1,12,0.45,10,19,1.5,0,0
 ,survivor.drone.2,Drone,2,18,0.4,10,19,1.5,0,0

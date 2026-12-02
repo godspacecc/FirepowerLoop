@@ -1,5 +1,6 @@
 ##var,ItemId,PrefabName,AttachPoint,LocalPositionX,LocalPositionY,LocalPositionZ,LocalRotationX,LocalRotationY,LocalRotationZ,LocalScaleX,LocalScaleY,LocalScaleZ
 ##type,int,string,PlayerWeaponAttachPoint,float,float,float,float,float,float,float,float,float
+##,物品标识,预制体名称,AttachPoint,Local位置X,Local位置Y,Local位置Z,Local旋转X,Local旋转Y,Local旋转Z,Local缩放X,Local缩放Y,Local缩放Z
 ,5,GrayboxShortSword,MeleeWeapon,0,0,0,0,0,0,1,1,1
 ,6,GrayboxBow,LeftHandWeapon,0,0,0,0,0,0,1,1,1
 ,15,GreatswordShared,MeleeWeapon,0,0,0,0,0,0,1,1,1

@@ -1,5 +1,6 @@
 ##var,Weight,Id,Kind,AmountPerLevel,MaximumBonus,MaxLevel,EffectCountBase,EffectCountStep,EffectRadiusBase,EffectRadiusStep,EffectDamageBase,EffectDamageStep,EffectAngleDegrees,ExclusiveGroup,ActivationDelaySeconds,StatusDurationSeconds,StatusStrengthBase,StatusStrengthStep
 ##type,int,string,string,float,float,int,int,int,float,float,float,float,float,string,float,float,float,float
+##,权重,标识,种类,数量Per等级,最大Bonus,最大等级,效果数量Base,效果数量Step,效果半径Base,效果半径Step,效果伤害Base,效果伤害Step,效果角度角度,Exclusive组,ActivationDelay秒数,Status时长秒数,StatusStrengthBase,StatusStrengthStep
 ,10,survivor.health,Health,10,10000,0,0,0,0,0,0,0,0,,0,0,0,0
 ,10,survivor.moveSpeed,MoveSpeed,0.08,0.8,10,0,0,0,0,0,0,0,,0,0,0,0
 ,10,survivor.pickup,Pickup,0.25,3,12,0,0,0,0,0,0,0,,0,0,0,0

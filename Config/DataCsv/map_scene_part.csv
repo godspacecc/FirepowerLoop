@@ -1,2 +1,3 @@
 ##var,Id,MapId,ScenePath,Order
 ##type,string,string,string,int
+##,标识,地图标识,场景路径,顺序

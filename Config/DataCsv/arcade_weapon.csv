@@ -1,5 +1,6 @@
 ##var,Id,HeldVisualResourceName,ProjectileVisualResourceName,MuzzleFlash,ProjectileFirePointX,ProjectileFirePointY,ProjectileFirePointZ,Damage,FireIntervalSeconds,ProjectileSpeed,ProjectileLifetimeSeconds,ProjectileCount,SpreadDegrees,Behavior,MaxHits,ExplosionRadius,MeleeRange,MeleeArcDegrees
 ##type,string,string,string,bool,float,float,float,int,float,float,float,int,float,ArcadeWeaponBehavior,int,float,float,float
+##,标识,Held表现资源名称,投射物表现资源名称,MuzzleFlash,投射物发射PointX,投射物发射PointY,投射物发射PointZ,伤害,发射间隔秒数,投射物速度,投射物存活时长秒数,投射物数量,Spread角度,Behavior,最大Hits,Explosion半径,Melee范围,MeleeArc角度
 ,arcade.weapon.basic,ArcadeBasicRifle,ArcadeBulletBasic,true,0.000,0.000,0.575,36,0.18,16,1.60,1,0,Direct,1,0,0,0
 ,arcade.weapon.rapid,ArcadeRifle,ArcadeBulletRapid,true,-0.010,-0.040,0.630,28,0.10,18,1.50,1,0,Direct,1,0,0,0
 ,arcade.weapon.flamethrower,ArcadeFlamethrower,ArcadeFlameBurst,false,0.000,0.015,0.720,23,0.20,8,0.45,3,18,Piercing,8,0,0,0

@@ -1,5 +1,6 @@
 ##var,Id,Kind,ValuePerStack,MaxStacks
 ##type,string,ArcadeUpgradeKind,float,int
+##,标识,种类,数值Per堆叠,最大Stacks
 ,arcade.upgrade.damage,DamagePercent,0.12,5
 ,arcade.upgrade.fire-rate,FireRatePercent,0.10,5
 ,arcade.upgrade.move-speed,MoveSpeedPercent,0.08,4

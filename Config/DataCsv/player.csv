@@ -1,3 +1,4 @@
 ##var,Id,PrefabName,MaxHP,AttackDamage,AttackRange,AttackCooldownSeconds,MoveSpeed,TurnSpeed,BaseRecoveryPerSecond,UnarmedAttackDamage,UnarmedAttackRange,UnarmedAttackCooldownSeconds,UnarmedMeleeArcDegrees,BuildingOperateDistance
 ##type,string,string,int,int,float,float,float,float,float,int,float,float,float,float
+##,标识,预制体名称,最大生命值,攻击伤害,攻击范围,攻击冷却秒数,移动速度,转向速度,BaseRecoveryPer秒数,Unarmed攻击伤害,Unarmed攻击范围,Unarmed攻击冷却秒数,UnarmedMeleeArc角度,BuildingOperate距离
 ,player.graybox.default,GrayboxPlayer,100,10,2.2,0.45,5,720,5,3,1.4,0.6,75,3

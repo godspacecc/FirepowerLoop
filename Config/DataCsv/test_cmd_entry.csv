@@ -1,5 +1,6 @@
 ##var,Id,CategoryId,Order,LabelText,CommandTemplate,DescriptionText,UsageText,ExampleText
 ##type,string,string,int,string,string,string,string,string
+##,标识,类别标识,顺序,标签文本,命令模板,说明文本,用法文本,示例文本
 ,appearance.gallery,mode-entry,100,打开造型库,#gallery,"适用：Unity 编辑器和开发版 · 造型预览
 条件：位于主菜单。
 效果：打开角色、武器和动画预览。",用法：#gallery,示例：#gallery
