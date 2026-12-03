@@ -74,6 +74,18 @@ namespace Game.Tests
             var lamp=root.transform.Find("SurvivorPlayerLight").GetComponent<Light>();
             Assert.That(lamp.innerSpotAngle/lamp.spotAngle,Is.LessThanOrEqualTo(.4f));
         }
+        [Test] public void LocalLightDimsFromDuskToDeepNightButRemainsAvailable()
+        {
+            view.BeginSurvivorDayNight();Sample(90);
+            var lamp=root.transform.Find("SurvivorPlayerLight").GetComponent<Light>();
+            float duskIntensity=lamp.intensity;
+            Assert.That(duskIntensity,Is.EqualTo(147*.5f).Within(.01f));
+            Sample(180);
+            Assert.That(lamp.intensity,Is.GreaterThan(0));
+            Assert.That(lamp.intensity,Is.LessThan(duskIntensity));
+            Assert.That(lamp.intensity,Is.EqualTo(147*.35f).Within(.01f));
+            Sample(0);Assert.That(lamp.intensity,Is.Zero);
+        }
         [Test] public void EndRestoresAmbientAndReflectionAfterNight()
         {
             var mode=RenderSettings.ambientMode;var ambient=RenderSettings.ambientLight;

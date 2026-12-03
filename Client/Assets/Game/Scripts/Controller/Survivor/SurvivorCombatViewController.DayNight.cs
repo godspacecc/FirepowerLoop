@@ -138,7 +138,7 @@ namespace Game
             survivorPlayerLight.spotAngle = 2*Mathf.Atan(radius/SurvivorLampHeight)*Mathf.Rad2Deg;
             // 缩小全亮内锥，让局部灯在更长距离内自然衰减；灯光强度仍沿用现有昼夜规则。
             survivorPlayerLight.innerSpotAngle = 2*Mathf.Atan(radius*.3f/SurvivorLampHeight)*Mathf.Rad2Deg;
-            survivorPlayerLight.intensity = 147*night;
+            survivorPlayerLight.intensity = 147*SurvivorDayNightRules.PlayerLightWeight(night);
         }
 
         /// <summary>先归还全局光照，再由 End 销毁本局根；重复释放不触碰其它模式。</summary>
