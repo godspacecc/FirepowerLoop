@@ -24,3 +24,11 @@
 - **UI：**`BaseUICtrl` 管理 View 实例及其生命周期，业务层不直接依赖 Prefab 或控件。界面按 `UIRoot` 的层级统一挂载。
 - **红点：**红点状态不由业务代码直接写入，而是从业务 Model 推导。状态变更沿“业务事件 → 规则模块计算 → `RedPointSystem` 刷新与聚合 → UI 订阅呈现”流动。
 - **联机基础：**客户端通过 TCP 连接 GameGate，由 `NetworkRuntime` 在主线程处理 RPC 和服务端推送；协议从 `Config/Proto` 生成。服务端以 Account/Player Actor 管理注册、登录、玩家 ID 和会话世代，账号数据持久化到 MongoDB。房间由 Room Directory 分配房间码，Room Actor 权威维护成员、房主及连接状态，并支持断线宽限期内恢复。
+
+## 分支说明
+
+- **`main`：**当前开发与发布主线，维护幸存者玩法及可复用的联机基础。
+- **`origin/codex/deferred-game-modes`：**保留旧单人闯关、经典挑战及进入房间后的双人战斗实现，供后续查阅或复用；这些玩法不属于当前主线。
+- **`origin/codex/fix-pier-collision`：**旧海岛首关的专项修复记录，处理码头与木箱碰撞，以及玩家靠岸后的恢复位置；分支提交包含对应战斗逻辑、配置和定向检查。
+
+后两个分支目前都停留在 `main` 历史中的较早提交。它们用于查找对应阶段的代码，不代表当前维护版本；当前项目状态以 `main` 为准。
