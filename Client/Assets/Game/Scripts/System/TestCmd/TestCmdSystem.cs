@@ -24,6 +24,7 @@ namespace Game
         private const string ServerLoginRequiredText = "请先登录后使用服务器指令。";
         private const string UsageCameraText = "用法：camera topdown / camera shoulder / camera firstperson";
         private const string UsageMobileInputText = "用法：mobileinput on / mobileinput off";
+        private const string UsageSurvivorTimeText = "用法：#survivor time <0-360秒>";
 
         protected override void OnInit()
         {
@@ -131,7 +132,7 @@ namespace Game
 
             if (string.Equals(parts[0], "survivor", StringComparison.OrdinalIgnoreCase))
             {
-                return ExecuteSurvivorSpawn(trimmed, parts);
+                return ExecuteSurvivor(trimmed, parts);
             }
 
             if (string.Equals(parts[0], "log", StringComparison.OrdinalIgnoreCase))
@@ -342,11 +343,21 @@ namespace Game
                 true);
         }
 
-        /// <summary>校验刷怪开关参数后交由幸存者系统处理当前战斗。</summary>
-        private TestCmdExecutionResult ExecuteSurvivorSpawn(string original, string[] parts)
+        /// <summary>解析幸存者测试指令，并交由幸存者权威校验当前战斗状态。</summary>
+        private TestCmdExecutionResult ExecuteSurvivor(string original, string[] parts)
         {
+            if (parts.Length == 3 && string.Equals(parts[1], "time", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!TryParseStrictInt(parts[2], out var seconds) || seconds < 0 || seconds > SurvivorDayNightRules.CycleSeconds)
+                    return Finish(original, Warning(TestCmdResultCode.UsageError, UsageSurvivorTimeText), true);
+                bool changed = this.GetSystem<SurvivorSystem>().TrySetDayNightTimeForTests(seconds, out var timeMessage);
+                return Finish(original, changed
+                    ? Result(true, true, TestCmdResultCode.SurvivorDayNightTimeChanged, timeMessage)
+                    : Warning(TestCmdResultCode.StateRejected, timeMessage), true);
+            }
+
             if (parts.Length != 3 || !string.Equals(parts[1], "spawn", StringComparison.OrdinalIgnoreCase))
-                return Finish(original, Warning(TestCmdResultCode.UsageError, "用法：#survivor spawn on / off"), true);
+                return Finish(original, Warning(TestCmdResultCode.UsageError, "用法：#survivor spawn on / off；#survivor time <0-360秒>"), true);
 
             bool enabled = string.Equals(parts[2], "on", StringComparison.OrdinalIgnoreCase);
             if (!enabled && !string.Equals(parts[2], "off", StringComparison.OrdinalIgnoreCase))
@@ -442,6 +453,7 @@ namespace Game
                 case TestCmdResultCode.CameraModeChanged:
                 case TestCmdResultCode.MobileInputModeChanged:
                 case TestCmdResultCode.SurvivorSpawnChanged:
+                case TestCmdResultCode.SurvivorDayNightTimeChanged:
                 case TestCmdResultCode.AppearanceGalleryOpened:
                 case TestCmdResultCode.RuntimeLogOpenRequested:
                 case TestCmdResultCode.TerrainDiagnosticsComplete:

@@ -41,6 +41,8 @@ namespace Game
         private bool battlePrepared;
         /// <summary>本局测试刷怪开关；关闭时冻结近场与远场出生调度。</summary>
         private bool spawningEnabled = true;
+        /// <summary>仅供测试指令偏移昼夜表现时钟，不改幸存计时和玩法规则。</summary>
+        private double dayNightTimeOffset;
         // 菜单暂停独立于升级暂停，选择强化不能解除菜单暂停。
         private bool menuPaused;
         public string LastError {get;private set;}
@@ -87,7 +89,7 @@ namespace Game
             bool startingMission=missionMode;Stop();missionMode=startingMission;if(!missionMode&&!BeginGoldRun(out error))return false;var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth,config.UpgradeRefreshes);
             m.Loadout=new SurvivorLoadout(config.WeaponSlots,"Rifle");EnsureRifleMagazine();
             m.Health=m.MaximumHealth=config.PlayerMaxHealth;m.Kills=0;m.Score=0;m.Result=null;m.Active=true;m.Paused=false;m.RunCharacter=missionMode?0:m.SelectedCharacter;if(missionMode)m.RunGold=0;
-            runId=DateTime.UtcNow.Ticks;saved=false;menuPaused=false;identity=fireSequence=0;spawnClock=fireClock=hurtClock=0;LastError=null;
+            runId=DateTime.UtcNow.Ticks;saved=false;menuPaused=false;identity=fireSequence=0;spawnClock=fireClock=hurtClock=0;dayNightTimeOffset=0;LastError=null;
             navigation=new SurvivorNavigation(HalfWidth,HalfHeight,catalog.Rule.EnemyContactRadius,obstacles);PrepareSizedNavigation();
             // 拾取可达场也属于入口准备，不能等首批尸潮生成时在活动帧冷建整张网格。
             pickupNavigation=new SurvivorNavigation(HalfWidth,HalfHeight,catalog.Rule.PlayerRadius,obstacles);
@@ -99,7 +101,7 @@ namespace Game
             catch(Exception ex){Stop();error=ex.Message;return false;}
         }
         /// <summary>释放现场，不修改闯关进度；正常退出必须先结算。</summary>
-        public void Stop(){spawningEnabled=true;globalPickupInterval=0;globalGoldThroughId=0;missionMode=false;mission=null;missionSupplies=null;ClearSpecialEnemies();ClearMolotov();ClearSlimeBottle();ClearSupport();ClearDroneFlame();rifleFacingTarget=0;ResetRecovery();ResetHorde();battlePrepared=false;input?.Disable();if(ownsView)view?.End();ownsView=false;enemies.Clear();bullets.Clear();ClearModifiers();drops.Clear();goldDrops.Clear();goldRunToken=null;goldSequence=0;sizedNavigation.Clear();navigation=null;pickupNavigation=null;Model.Active=false;Model.Paused=false;Model.Loadout=null;Model.RifleRounds=Model.RifleCapacity=0;Model.RifleReloadRemaining=Model.RifleReloadDuration=0;Model.Choices=Array.Empty<int>();}
+        public void Stop(){spawningEnabled=true;dayNightTimeOffset=0;globalPickupInterval=0;globalGoldThroughId=0;missionMode=false;mission=null;missionSupplies=null;ClearSpecialEnemies();ClearMolotov();ClearSlimeBottle();ClearSupport();ClearDroneFlame();rifleFacingTarget=0;ResetRecovery();ResetHorde();battlePrepared=false;input?.Disable();if(ownsView)view?.End();ownsView=false;enemies.Clear();bullets.Clear();ClearModifiers();drops.Clear();goldDrops.Clear();goldRunToken=null;goldSequence=0;sizedNavigation.Clear();navigation=null;pickupNavigation=null;Model.Active=false;Model.Paused=false;Model.Loadout=null;Model.RifleRounds=Model.RifleCapacity=0;Model.RifleReloadRemaining=Model.RifleReloadDuration=0;Model.Choices=Array.Empty<int>();}
 
         /// <summary>允许在幸存者生存局暂停期间切换刷怪，离场后恢复默认。</summary>
         internal bool TrySetSpawningForTests(bool enabled, out string message)
@@ -112,6 +114,30 @@ namespace Game
 
             spawningEnabled = enabled;
             message = enabled ? "本局已恢复刷怪。" : "本局已暂停刷怪，场上的敌人会继续行动。";
+            return true;
+        }
+        /// <summary>仅偏移昼夜画面时钟；幸存计时、攻击范围与刷怪进度仍使用权威局内时间。</summary>
+        internal bool TrySetDayNightTimeForTests(int seconds, out string message)
+        {
+            if (missionMode || !battlePrepared || !Model.Active || Model.State == null || Model.State.Finished)
+            {
+                message = "请在已进入战场且尚未结算的幸存者生存局使用昼夜时间指令。";
+                return false;
+            }
+
+            if (seconds < 0 || seconds > SurvivorDayNightRules.CycleSeconds)
+            {
+                message = "昼夜时间必须在 0 到 360 秒之间。";
+                return false;
+            }
+
+            dayNightTimeOffset = seconds - Model.State.ElapsedSeconds;
+            if (config != null && view != null)
+            {
+                view.SetSurvivorTime(Model.State.ElapsedSeconds + dayNightTimeOffset);
+                ProjectVisibility();
+            }
+            message = $"昼夜画面时间已调整到 {seconds} 秒；生存计时与玩法规则未改变。";
             return true;
         }
         /// <summary>加载页释放之前复核完整战场；未准备好的现场不得交给玩家。</summary>
@@ -290,7 +316,7 @@ namespace Game
             if(!view.IsRoundLayoutReady||!view.IsSurvivorMolotovReady||m.Paused||this.GetModel<AppStateModel>().CurrentState.Value!=AppState.Playing||UIHelper.HasUIOpen)return;
             if(frameSeconds<=0)return;
             recoveryDamagedThisFrame=false;var previousPlayer=player;
-            float dt=Mathf.Min(frameSeconds,.05f);view.TickPlayerFeedback(dt);m.State.Advance(dt,false);view.SetSurvivorTime(m.State.ElapsedSeconds);fireClock-=dt;hurtClock-=dt;
+            float dt=Mathf.Min(frameSeconds,.05f);view.TickPlayerFeedback(dt);m.State.Advance(dt,false);view.SetSurvivorTime(m.State.ElapsedSeconds+dayNightTimeOffset);fireClock-=dt;hurtClock-=dt;
             if (missionMode || spawningEnabled) spawnClock -= dt;
             var movement=input.MoveInput*(float)(config.PlayerMoveSpeed*(1+Bonus("MoveSpeed")))*dt;
             if(movement.sqrMagnitude>0)player=Resolve(player+movement*ContactMoveMultiplier(),catalog.Rule.PlayerRadius);
@@ -464,7 +490,7 @@ namespace Game
         /// <summary>使用投影后的实际玩家位置同步照明中心。</summary>
         private void ProjectVisibility()
         {
-            view.SetSurvivorVisibility(SurvivorDayNightRules.NightWeight(Model.State.ElapsedSeconds),CurrentAimRange,player);
+            view?.SetSurvivorVisibility(SurvivorDayNightRules.NightWeight(Model.State.ElapsedSeconds+dayNightTimeOffset),CurrentAimRange,player);
         }
         /// <summary>自动索敌只在俯视画面和角色视线同时可达时选择目标。</summary>
         private bool CanSeeTarget(Vector2 position) => view.IsArenaTargetVisible(position) && view.IsSurvivorPointVisible(position);

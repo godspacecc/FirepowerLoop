@@ -42,6 +42,7 @@ namespace Game
         ,PlayerAppearanceChanged
         ,WeatherChanged
         ,SurvivorSpawnChanged
+        ,SurvivorDayNightTimeChanged
         ,OnlineEntryRequested
     }
 

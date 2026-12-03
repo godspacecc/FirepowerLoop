@@ -45,6 +45,29 @@ namespace Game.Tests
         }
 
         [Test]
+        public void SurvivorDayNightTimeCommandChangesOnlyThePresentationClock()
+        {
+            var model=Game.Interface.GetModel<SurvivorModel>();
+            var system=Game.Interface.GetSystem<SurvivorSystem>();
+            model.State=new SurvivorRunState(10,5);
+            model.State.Advance(37,false);
+            model.Active=true;
+            var flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            typeof(SurvivorSystem).GetField("battlePrepared",flags).SetValue(system,true);
+
+            var result=Game.Interface.GetSystem<TestCmdSystem>()
+                .ExecuteAsync("#survivor time 180",CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.That(result.Success,Is.True,result.Message);
+            Assert.That(model.State.ElapsedSeconds,Is.EqualTo(37));
+            Assert.That((double)typeof(SurvivorSystem).GetField("dayNightTimeOffset",flags).GetValue(system),Is.EqualTo(143).Within(.001));
+            var invalid=Game.Interface.GetSystem<TestCmdSystem>()
+                .ExecuteAsync("#survivor time 361",CancellationToken.None).GetAwaiter().GetResult();
+            Assert.That(invalid.Code,Is.EqualTo(TestCmdResultCode.UsageError));
+            Assert.That(model.State.ElapsedSeconds,Is.EqualTo(37));
+        }
+
+        [Test]
         public void RetiredGameplayCommandsAreUnavailableAndOnlineLobbyRequiresMainMenu()
         {
             var system = Game.Interface.GetSystem<TestCmdSystem>();
@@ -76,6 +99,7 @@ namespace Game.Tests
         {
             var table = new global::TbTestCmdEntry(new Luban.ByteBuf(File.ReadAllBytes("Assets/Game/Config/tbtestcmdentry.bytes")));
             Assert.That(table.GetOrDefault("appearance.gallery")?.CommandTemplate, Is.EqualTo("#gallery"));
+            Assert.That(table.GetOrDefault("survivor.day-night-time")?.CommandTemplate,Is.EqualTo("#survivor time 180"));
         }
 
         private string tempRoot;
