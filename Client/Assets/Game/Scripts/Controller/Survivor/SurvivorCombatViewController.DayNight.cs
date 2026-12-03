@@ -136,7 +136,8 @@ namespace Game
             survivorPlayerLight.transform.rotation = (mapRoot != null ? mapRoot.rotation : Quaternion.identity) * Quaternion.Euler(90,0,0);
             survivorPlayerLight.range = Mathf.Sqrt(radius*radius+SurvivorLampHeight*SurvivorLampHeight)+10;
             survivorPlayerLight.spotAngle = 2*Mathf.Atan(radius/SurvivorLampHeight)*Mathf.Rad2Deg;
-            survivorPlayerLight.innerSpotAngle = 2*Mathf.Atan(radius*.7f/SurvivorLampHeight)*Mathf.Rad2Deg;
+            // 缩小全亮内锥，让局部灯在更长距离内自然衰减；灯光强度仍沿用现有昼夜规则。
+            survivorPlayerLight.innerSpotAngle = 2*Mathf.Atan(radius*.3f/SurvivorLampHeight)*Mathf.Rad2Deg;
             survivorPlayerLight.intensity = 147*night;
         }
 

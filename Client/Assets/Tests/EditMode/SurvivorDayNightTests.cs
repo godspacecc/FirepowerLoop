@@ -68,6 +68,12 @@ namespace Game.Tests
             Assert.That(radius,Is.EqualTo(12).Within(.001));
             Sample(0);Assert.That(lamp.intensity,Is.Zero);
         }
+        [Test] public void LocalLightKeepsACompactBrightCoreAcrossAVisibleFalloff()
+        {
+            view.BeginSurvivorDayNight();Sample(180);
+            var lamp=root.transform.Find("SurvivorPlayerLight").GetComponent<Light>();
+            Assert.That(lamp.innerSpotAngle/lamp.spotAngle,Is.LessThanOrEqualTo(.4f));
+        }
         [Test] public void EndRestoresAmbientAndReflectionAfterNight()
         {
             var mode=RenderSettings.ambientMode;var ambient=RenderSettings.ambientLight;
