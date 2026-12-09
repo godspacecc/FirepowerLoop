@@ -424,7 +424,7 @@ namespace Game.Tests
         {
             string launcher = File.ReadAllText("Assets/Boot/Launcher.cs");
             string resourceBoot = File.ReadAllText("Assets/Boot/Res/ResourceBoot.cs");
-            string view = File.ReadAllText("Assets/Boot/UI/HotUpdate/HotUpdateView.cs");
+            string view = File.ReadAllText("Assets/Boot/UI/HotUpdateView.cs");
 
             Assert.That(launcher, Does.Not.Contain("_updateView?."));
             Assert.That(launcher, Does.Not.Contain("_updateView != null"));
