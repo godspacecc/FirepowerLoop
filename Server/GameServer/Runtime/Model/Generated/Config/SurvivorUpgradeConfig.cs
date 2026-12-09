@@ -34,6 +34,7 @@ public sealed partial class SurvivorUpgradeConfig : Luban.BeanBase
         StatusDurationSeconds = _buf.ReadFloat();
         StatusStrengthBase = _buf.ReadFloat();
         StatusStrengthStep = _buf.ReadFloat();
+        IconName = _buf.ReadString();
     }
 
     public static SurvivorUpgradeConfig DeserializeSurvivorUpgradeConfig(ByteBuf _buf)
@@ -59,6 +60,7 @@ public sealed partial class SurvivorUpgradeConfig : Luban.BeanBase
     public readonly float StatusDurationSeconds;
     public readonly float StatusStrengthBase;
     public readonly float StatusStrengthStep;
+    public readonly string IconName;
    
     public const int __ID__ = 382383880;
     public override int GetTypeId() => __ID__;
@@ -88,6 +90,7 @@ public sealed partial class SurvivorUpgradeConfig : Luban.BeanBase
         + "StatusDurationSeconds:" + StatusDurationSeconds + ","
         + "StatusStrengthBase:" + StatusStrengthBase + ","
         + "StatusStrengthStep:" + StatusStrengthStep + ","
+        + "IconName:" + IconName + ","
         + "}";
     }
 }

@@ -136,7 +136,12 @@ namespace FirepowerLoop.Arcade
                 throw new ArgumentException("幸存者经验掉率必须在0到1之间");
             if (!global::Game.ResourceAddress.TryFromFileName(global::Game.ResourceAddressKind.SceneObjectPrefab,r.ExperienceVisualPrefabName,false,out var experienceAddress,out var experienceError))
                 throw new ArgumentException("幸存者经验模型无效："+experienceError);
-            var upgrades = tables.TbSurvivorUpgrade.DataList.Select(x => new SurvivorUpgradeDefinition(x.Id, x.Kind, x.AmountPerLevel, x.MaximumBonus, x.MaxLevel,x.Weight,x.EffectCountBase,x.EffectCountStep,x.EffectRadiusBase,x.EffectRadiusStep,x.EffectDamageBase,x.EffectDamageStep,x.EffectAngleDegrees,x.ExclusiveGroup,x.ActivationDelaySeconds,x.StatusDurationSeconds,x.StatusStrengthBase,x.StatusStrengthStep)).ToArray();
+            var upgrades = tables.TbSurvivorUpgrade.DataList.Select(x =>
+            {
+                if (!global::Game.ResourceAddress.TryFromFileName(global::Game.ResourceAddressKind.ItemIcon, x.IconName, false, out var iconAddress, out var iconError))
+                    throw new ArgumentException($"幸存者强化 {x.Id} 图标配置无效：{iconError}");
+                return new SurvivorUpgradeDefinition(x.Id, x.Kind, x.AmountPerLevel, x.MaximumBonus, x.MaxLevel,x.Weight,x.EffectCountBase,x.EffectCountStep,x.EffectRadiusBase,x.EffectRadiusStep,x.EffectDamageBase,x.EffectDamageStep,x.EffectAngleDegrees,x.ExclusiveGroup,x.ActivationDelaySeconds,x.StatusDurationSeconds,x.StatusStrengthBase,x.StatusStrengthStep,iconAddress);
+            }).ToArray();
             // 有限项目选满后仍须有可选项；停用项不计入兜底候选。
             if (upgrades.Select(x => x.Kind).Distinct().Count() != upgrades.Length || !upgrades.Any(x => x.MaxLevel == 0 && x.Weight > 0)) throw new ArgumentException("幸存者需要至少一种启用的无限强化且类型不重复");
             if(r.MaxSplitProjectiles<0||r.MaxSplitProjectiles>=r.MaxProjectiles||r.MaxBlastEffects<1)
@@ -216,6 +221,8 @@ namespace FirepowerLoop.Arcade
         public float MaximumBonus { get; }
         /// <summary>强化配置 MaxLevel。</summary>
         public int MaxLevel { get; }
+        /// <summary>按 ItemIcon 类别前缀解析后的强化图标逻辑地址。</summary>
+        public string IconAddress { get; }
         /// <summary>候选无放回抽取权重；零表示停用，保留配置顺序与旧文案编号。</summary>
         public int Weight { get; }
         /// <summary>武器候选使用独立装备等级，不把全局属性层数当武器等级。</summary>
@@ -247,7 +254,7 @@ namespace FirepowerLoop.Arcade
         public SurvivorUpgradeDefinition(string id, string kind, float amountPerLevel, float maximumBonus, int maxLevel)
             :this(id,kind,amountPerLevel,maximumBonus,maxLevel,10) { }
         /// <summary>正式配置显式传入权重；旧构造仅保留既有调用兼容。</summary>
-        public SurvivorUpgradeDefinition(string id, string kind, float amountPerLevel, float maximumBonus, int maxLevel,int weight,int countBase=0,int countStep=0,float radiusBase=0,float radiusStep=0,float damageBase=0,float damageStep=0,float angleDegrees=0,string exclusiveGroup="",float activationDelaySeconds=0,float statusDurationSeconds=0,float statusStrengthBase=0,float statusStrengthStep=0)
+        public SurvivorUpgradeDefinition(string id, string kind, float amountPerLevel, float maximumBonus, int maxLevel,int weight,int countBase=0,int countStep=0,float radiusBase=0,float radiusStep=0,float damageBase=0,float damageStep=0,float angleDegrees=0,string exclusiveGroup="",float activationDelaySeconds=0,float statusDurationSeconds=0,float statusStrengthBase=0,float statusStrengthStep=0,string iconAddress="")
         {
             if (string.IsNullOrWhiteSpace(id) || !new[] { "Damage", "FireRate", "Health", "MoveSpeed", "Pickup","GlobalPickup","Rifle","Drone","Molotov","SlimeBottle","RocketSupport","DroneFlame","Magazine","Reload","RiflePierce","RifleExplosion","RifleSplit","DronePierce","DroneExplosion","DroneSplit","RifleMultishot","RecoveryStill","RecoverySafe","RecoveryAlways","RifleFire","RifleFrost" }.Contains(kind) || float.IsNaN(amountPerLevel) || float.IsInfinity(amountPerLevel) || amountPerLevel <= 0 || float.IsNaN(maximumBonus) || float.IsInfinity(maximumBonus) || maximumBonus <= 0 || maxLevel < 0 || weight<0) throw new ArgumentException("幸存者强化配置无效");
             if(float.IsNaN(activationDelaySeconds)||float.IsInfinity(activationDelaySeconds)||activationDelaySeconds<0)throw new ArgumentException("恢复等待时间必须是有限非负数");
@@ -256,6 +263,7 @@ namespace FirepowerLoop.Arcade
             if(new[]{statusDurationSeconds,statusStrengthBase,statusStrengthStep}.Any(v=>float.IsNaN(v)||float.IsInfinity(v)||v<0)||
                 ((kind=="RifleFire"||kind=="RifleFrost")&&(maxLevel!=3||statusDurationSeconds<=0||statusStrengthBase<=0||statusStrengthBase+2*statusStrengthStep>=1)))throw new ArgumentException("元素弹头参数无效");
             Id = id; Kind = kind; AmountPerLevel = amountPerLevel; MaximumBonus = maximumBonus; MaxLevel = maxLevel;Weight=weight;
+            IconAddress = iconAddress ?? string.Empty;
             EffectAngleDegrees=angleDegrees;effectCountBase=countBase;effectCountStep=countStep;effectRadiusBase=radiusBase;effectRadiusStep=radiusStep;effectDamageBase=damageBase;effectDamageStep=damageStep;
             if(kind=="DroneFlame" && (maxLevel!=1 || !(radiusBase>0 && radiusBase<=32) || !(damageBase>0 && damageBase<=100)
                 || !(angleDegrees>0 && angleDegrees<=180) || !(activationDelaySeconds>=.05f && activationDelaySeconds<=1)))

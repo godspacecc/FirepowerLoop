@@ -6,8 +6,9 @@ namespace Game
     public static class SurvivorUpgradeBoxCtrl
     {
         /// <summary>整卡选择与独立刷新分别绑定；复用时覆盖全部装饰、计数、可用状态与回调。</summary>
-        public static void Bind(SurvivorUpgradeBoxUI view,int id,int revision,SurvivorSystem system,Action<int,int> choose,int slot,int remaining,bool canRefresh,Action<int,int> refresh)
+        public static void Bind(SurvivorUpgradeBoxUI view,int id,int revision,SurvivorSystem system,Action<int,int> choose,int slot,int remaining,bool canRefresh,Action<int,int> refresh,Sprite upgradeIcon,Sprite fallbackIcon)
         {
+            view.UpgradeIcon.sprite=upgradeIcon!=null?upgradeIcon:fallbackIcon;
             BindDetails(view,id,revision,system,choose);
             view.FireBadge.SetActive(false);view.FrostBadge.SetActive(false);view.PierceBadge.SetActive(false);
             var accent=new Color(.82f,.66f,.35f);int level=0;string category="player";

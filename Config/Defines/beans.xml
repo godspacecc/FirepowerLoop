@@ -631,6 +631,8 @@
         <var name="StatusDurationSeconds" type="float"/>
         <var name="StatusStrengthBase" type="float"/>
         <var name="StatusStrengthStep" type="float"/>
+        <!-- UI 图标短名称，由运行时 ItemIcon 类型前缀解析。 -->
+        <var name="IconName" type="string"/>
     </bean>
     <!-- 幸存者独立武器逐级参数，不改变闯关限时支援。 -->
     <bean name="SurvivorWeaponLevelConfig" group="e">
