@@ -69,10 +69,10 @@ namespace Game
         {
             using var sample=HordeWakeMarker.Auto();
             if(!WantsEnemyPresentation(enemy,view.TryGetSurvivorViewBounds(out var bounds),bounds))
-            {enemies.Add(enemy.Id,enemy);EnchantStateFor(enemy);return true;}
+            {enemies.Add(enemy.Id,enemy);TrackStatusTarget(enemy);return true;}
             if(!view.TryWakeSurvivorEnemy(enemy.Id,enemy.ConfigId,enemy.Position,enemy.Health,enemy.MaxHealth,enemy.AttackSequence,out var error))
             {LastError=error??"尸潮角色展开失败";Model.Paused=true;input.Disable();Publish();return false;}
-            enemies.Add(enemy.Id,enemy);EnchantStateFor(enemy);presentedEnemies.Add(enemy.Id);view.SetEnemyScale(enemy.Id,Shape(enemy.ConfigId)?.VisualScale??Vector3.one);return true;
+            enemies.Add(enemy.Id,enemy);TrackStatusTarget(enemy);presentedEnemies.Add(enemy.Id);view.SetEnemyScale(enemy.Id,Shape(enemy.ConfigId)?.VisualScale??Vector3.one);return true;
         }
         /// <summary>显示准备带覆盖身体半径及短时移动；退出边界更宽，避免相机边缘反复借还。相机不可用时保守显示。</summary>
         private bool WantsEnemyPresentation(ArcadeEnemyRuntime enemy,bool hasBounds,Rect bounds)
@@ -103,8 +103,8 @@ namespace Game
                 view.SetEnemy(enemy.Id,enemy.ConfigId,enemy.Position,enemy.Health,enemy.MaxHealth,false,enemy.AttackSequence);
                 view.SetEnemyScale(enemy.Id,Shape(enemy.ConfigId)?.VisualScale??Vector3.one);
                 view.SetEnemyGroundEntry(enemy.Id,enemy.GroundEntry);
-                elementStatuses.TryGetValue(enemy.Id,out var element);
-                view.SetEnemyElementState(enemy.Id,element!=null&&element.BurnRemaining>0,element!=null&&element.FrostRemaining>0);
+                bool hasEffects=StatusEffectOwner.TryGetSnapshot(enemy.Id,out var effects);
+                view.SetEnemyElementState(enemy.Id,hasEffects&&effects.BurnRemaining>0,hasEffects&&effects.FrostRemaining>0);
                 if(!enemy.GroundEntry.Active&&FirepowerLoop.Arcade.ArcadeMeleeRules.IsZombie(enemy.ConfigId))
                     view.SetEnemyMelee(enemy.Id,enemy.MeleeWindupSeconds,enemy.MeleeWindupRemaining,enemy.MeleeRecoveryRemaining,SpecialFacing(enemy));
                 // 特殊快照最后覆盖通用空闲近战，避免法术前摇被同帧清零。

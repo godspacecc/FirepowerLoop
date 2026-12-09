@@ -46,7 +46,7 @@ namespace Game.Tests
                 Assert.That(w.Damage,Is.Zero);Assert.That(w.FireIntervalSeconds,Is.EqualTo(5));
                 Assert.That(w.AreaDurationSeconds,Is.EqualTo(3));
                 Assert.That(w.AreaRadius,Is.EqualTo(1.2f+(n-1)*.225f).Within(.00001));
-                Assert.That(u.StatusStrength(n),Is.EqualTo(.3f+(n-1)*.05f).Within(.00001));
+                Assert.That(u.AreaSlowStrength(n),Is.EqualTo(.3f+(n-1)*.05f).Within(.00001));
             }
         }
         /// <summary>正式表提供导弹独立五级伤害、爆炸半径和固定发射冷却。</summary>

@@ -192,9 +192,9 @@ namespace Game.Tests
             Call("TickSlimeBottle",.01f);Call("TickSlimeBottle",.8f);
             Set("slimeBottleClock",0f);Call("TickSlimeBottle",.01f);Call("TickSlimeBottle",.8f);
             Assert.That((float)CallResult("ElementMovementSeconds",e,.1f),Is.EqualTo(.07f).Within(.00001));
-            var states=Get<System.Collections.IDictionary>("elementStatuses");
-            var type=typeof(SurvivorSystem).GetNestedType("ElementStatus",BindingFlags.NonPublic);var frost=Activator.CreateInstance(type);
-            type.GetField("FrostRemaining").SetValue(frost,2f);type.GetField("SlowFraction").SetValue(frost,.5f);states.Add(e.Id,frost);
+            var application=config.FindEffectApplication("Upgrade","survivor.rifle.frost","DirectHit");
+            var status=architecture.GetSystem<SurvivorStatusEffectSystem>();status.Configure(config);status.TrackTarget(e.Id,e.MaxHealth,e.Speed);
+            Assert.That(status.Apply(e.Id,new SurvivorStatusEffectPayload(application.Effect.Id,2f,.5f),e.MaxHealth,e.Speed),Is.True);
             Assert.That((float)CallResult("ElementMovementSeconds",e,.1f),Is.EqualTo(.05f).Within(.00001));
             Call("TickSlimeBottle",3f);Assert.That((float)CallResult("SlimeMovementFraction",e),Is.Zero);
             Assert.That(e.Health,Is.EqualTo(100));
@@ -630,6 +630,7 @@ namespace Game.Tests
             var provider=new LubanRuntimeConfigProvider(()=>new Tables(name=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",name+".bytes")))));
             architecture.RegisterUtility<IRuntimeConfigProvider>(provider);
             economy=new SurvivorEconomySystem();architecture.RegisterSystem(economy);
+            architecture.RegisterSystem(new SurvivorStatusEffectSystem());
             Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);Assert.That(provider.TryGetArcadeCatalog(out var catalog,out error),Is.True,error);Assert.That(provider.TryGetEnemy(config.EnemyId,out var enemy,out error),Is.True,error);
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);view=new TestView();input=new PlayerInputCtrl();root=Path.Combine(Path.GetTempPath(),"SurvivorRuntimeTests-"+Guid.NewGuid().ToString("N"));
             Set("config",config);Set("catalog",catalog);Set("layout",config.Layout);Set("weapon",catalog.Weapons.Single(x=>x.Id==config.WeaponId));Set("enemyConfig",enemy);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());Set("view",view);Set("input",input);Set("store",new SurvivorResultFileStore(1,root));Set("runId",123L);
@@ -660,10 +661,23 @@ namespace Game.Tests
             var runtimeField=typeof(SurvivorSystem).GetField("enemyRuntime",Flags);
             Assert.That(runtimeField,Is.Not.Null,"战斗系统应持有唯一敌人运行模块");
             Assert.That(runtimeField.GetValue(system),Is.Not.Null);
-            foreach(string fieldName in new[]{"enemies","enemyRoster","enemyRandom","enemyConfigs","navigation","sizedNavigation","horde","activationRequests","presentedEnemies","enemySpatial","enemyCandidates","specialEnemies","hostileProjectiles","elementStatuses","enchantments","groundHitPoses","pickupNavigation"})
+            foreach(string fieldName in new[]{"enemies","enemyRoster","enemyRandom","enemyConfigs","navigation","sizedNavigation","horde","activationRequests","presentedEnemies","enemySpatial","enemyCandidates","specialEnemies","hostileProjectiles","groundHitPoses","pickupNavigation"})
             {
                 Assert.That(runtimeType.GetField(fieldName,Flags),Is.Not.Null,$"运行模块必须拥有 {fieldName}");
                 Assert.That(typeof(SurvivorSystem).GetField(fieldName,Flags),Is.Null,$"战斗系统不能直接持有 {fieldName}");
+            }
+        }
+        /// <summary>状态定义、实例和时钟由独立注册系统拥有，不再塞进敌人运行状态。</summary>
+        [Test] public void StatusEffectSystemOwnsStatusStateWithoutAddingFrameUpdate()
+        {
+            var type=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorStatusEffectSystem");
+            Assert.That(type,Is.Not.Null);Assert.That(typeof(AbstractSystem).IsAssignableFrom(type),Is.True);
+            Assert.That(architecture.GetSystem<SurvivorStatusEffectSystem>(),Is.Not.Null);
+            foreach(string fieldName in new[]{"elementStatuses","elementStatusIds","enchantments"})
+            {
+                Assert.That(type.GetField(fieldName,Flags),Is.Null);
+                Assert.That(typeof(SurvivorEnemyRuntime).GetField(fieldName,Flags),Is.Null);
+                Assert.That(typeof(SurvivorSystem).GetField(fieldName,Flags),Is.Null);
             }
         }
         /// <summary>弹丸与武器冷却由单一武器模块持有，不新增逐帧系统。</summary>

@@ -1,6 +1,5 @@
 using System;
-using System.Collections.Generic;
-using UnityEngine;
+using FirepowerLoop.Arcade;
 namespace Game
 {
     /// <summary>完整只读附魔快照；原生盾另由原盾端口投影，不得混用。</summary>
@@ -13,76 +12,74 @@ namespace Game
     }
     public sealed partial class SurvivorSystem
     {
-        /// <summary>只在实体出生或首次进入规则时捕获，完整投影不写回基础值。</summary>
-        private SurvivorEnemyRuntime.EnchantState EnchantStateFor(ArcadeEnemyRuntime enemy)
-        {
-            if(!enchantments.TryGetValue(enemy.Id,out var state))
-                enchantments.Add(enemy.Id,state=new SurvivorEnemyRuntime.EnchantState{BaseHealth=enemy.MaxHealth,BaseSpeed=enemy.Speed});
-            return state;
-        }
-        /// <summary>未来表现只消费不可变副本，不能修改层数或当前盾量。</summary>
+        /// <summary>对外仅投影状态系统的只读战斗结果。</summary>
         public bool TryGetEnchantSnapshot(int id,out SurvivorEnchantSnapshot snapshot)
         {
-            snapshot=default;if(!enemies.ContainsKey(id)||!enchantments.TryGetValue(id,out var s))return false;
-            snapshot=new SurvivorEnchantSnapshot(s.HealthStacks,s.SpeedStacks,s.Shield,s.BaseHealth,s.BaseSpeed);return true;
+            snapshot=default;
+            if(!enemies.ContainsKey(id)||!StatusEffectOwner.TryGetSnapshot(id,out var state))return false;
+            snapshot=new SurvivorEnchantSnapshot(state.HealthStacks,state.SpeedStacks,state.ShieldRemaining,state.BaseMaxHealth,state.BaseSpeed);return true;
         }
-        /// <summary>普通近战与附魔支持者共用移动规则，附魔不接管抓挠。</summary>
-        private static bool IsEnchantKind(string kind)=>kind=="EnchantHealth"||kind=="EnchantSpeed"||kind=="EnchantShield";
-        /// <summary>活动主循环中推进周期；已爬出实体按距离授予，不做视线判定。</summary>
+
+        /// <summary>由独立状态应用表识别光环源，并沿用敌池的范围与脉冲频率。</summary>
         private void AdvanceEnchantments(float dt)
         {
             if(missionMode||dt<=0||float.IsNaN(dt)||float.IsInfinity(dt))return;
             foreach(var source in enemies.Values)
             {
                 var shape=Shape(source.ConfigId);
-                if(source.Health<=0||source.GroundEntry.Active||shape==null||!IsEnchantKind(shape.SpecialKind))continue;
-                var state=EnchantStateFor(source);state.PulseElapsed+=dt;
-                if(state.PulseElapsed<shape.EnchantIntervalSeconds)continue;
-                // 大步长只保留有效授予次数；护盾在同一规则步无伤害穿插，额外周期不会带来更多补充。
-                double pulses=Math.Floor(state.PulseElapsed/shape.EnchantIntervalSeconds);
-                state.PulseElapsed%=shape.EnchantIntervalSeconds;
-                int grants=(int)Math.Min(shape.EnchantMaxStacks,pulses);
-                if(shape.SpecialKind=="EnchantShield")grants=(int)Math.Min((long)Math.Ceiling((double)shape.EnchantShieldCap/shape.EnchantShieldGain),pulses);
+                if(source.Health<=0||source.GroundEntry.Active||shape==null||shape.SpecialKind!="StatusAura")continue;
+                var application=config.FindEffectApplication("EnemyAura",shape.Id,"AuraPulse");if(application==null)continue;
+                TrackStatusTarget(source);
+                int pulses=StatusEffectOwner.AdvanceAuraPulse(source.Id,dt,shape.EnchantIntervalSeconds);if(pulses<=0)continue;
+                int pulseCap=application.Effect.StackPolicy=="CappedPool"
+                    ?(int)Math.Min(int.MaxValue,Math.Ceiling(application.Effect.ValueCap/application.MagnitudeAtLevel(1)))
+                    :application.Effect.MaxStacks;
+                int grants=(int)Math.Min(pulseCap,pulses);
                 foreach(var target in enemies.Values)
                 {
-                    if(target.Id==source.Id||target.Health<=0||target.GroundEntry.Active||(target.Position-source.Position).sqrMagnitude>(double)shape.EnchantRadius*shape.EnchantRadius)continue;
-                    GrantEnchantment(target,shape,grants);
+                    if(target.Id==source.Id||target.Health<=0||target.GroundEntry.Active||
+                        (target.Position-source.Position).sqrMagnitude>(double)shape.EnchantRadius*shape.EnchantRadius)continue;
+                    GrantEnchantment(target,application,grants);
                 }
-                view.PlaySurvivorEnchantPulse(source.Id,shape.SpecialKind,source.Position,shape.EnchantRadius);
+                view.PlaySurvivorEnchantPulse(source.Id,application.DisplayKind,source.Position,shape.EnchantRadius);
             }
         }
-        /// <summary>线性计算、整型饱和，生命只补本次新增上限；同帧多源逐次封顶。</summary>
-        private void GrantEnchantment(ArcadeEnemyRuntime enemy,SurvivorEnemyDefinition shape,int grants)
+
+        /// <summary>状态系统计算可复用增益；战斗系统只把结果写回敌人战斗字段。</summary>
+        private void GrantEnchantment(ArcadeEnemyRuntime enemy,SurvivorEffectApplicationDefinition application,int grants)
         {
-            var s=EnchantStateFor(enemy);
-            if(shape.SpecialKind=="EnchantHealth")
-            {
-                int stacks=(int)Math.Min(shape.EnchantMaxStacks,(long)s.HealthStacks+grants);
-                if(stacks>s.HealthStacks)
-                {
-                    int maximum=(int)Math.Min(int.MaxValue,Math.Round(s.BaseHealth*(1d+stacks*(double)shape.EnchantHealthFraction),MidpointRounding.AwayFromZero));
-                    int delta=Math.Max(0,maximum-enemy.MaxHealth);enemy.MaxHealth=maximum;
-                    enemy.Health=(int)Math.Min(maximum,(long)enemy.Health+delta);s.HealthStacks=stacks;
-                }
-            }
-            else if(shape.SpecialKind=="EnchantSpeed")
-            {
-                s.SpeedStacks=(int)Math.Min(shape.EnchantMaxStacks,(long)s.SpeedStacks+grants);
-                enemy.Speed=(float)Math.Min(float.MaxValue,s.BaseSpeed*(1d+s.SpeedStacks*(double)shape.EnchantSpeedFraction));
-            }
-            else s.Shield=(int)Math.Min(shape.EnchantShieldCap,(long)s.Shield+(long)grants*shape.EnchantShieldGain);
-            ProjectEnchantment(enemy);
+            if(grants<=0)return;
+            TrackStatusTarget(enemy);
+            var payload=new SurvivorStatusEffectPayload(application.Effect.Id,application.DurationAtLevel(1),application.MagnitudeAtLevel(1),grants);
+            if(StatusEffectOwner.Apply(enemy.Id,payload,enemy.MaxHealth,enemy.Speed))ProjectStatusEffects(enemy);
         }
-        /// <summary>消耗附魔池优先于原生盾；破盾攻击全部吸收，绝不溢出下一池。</summary>
+
+        /// <summary>读取投影后快照，保持原生盾与状态盾各自独立。</summary>
         private bool AbsorbEnchantShield(ArcadeEnemyRuntime enemy,int damage)
         {
-            if(!enchantments.TryGetValue(enemy.Id,out var s)||s.Shield<=0)return false;
-            s.Shield=Math.Max(0,s.Shield-damage);ProjectEnchantment(enemy);return true;
+            EnsureStatusEffectConfiguration();
+            if(!StatusEffectOwner.TryAbsorbShield(enemy.Id,damage,out _))return false;
+            ProjectStatusEffects(enemy);return true;
         }
-        /// <summary>金币仍使用出生强度；死亡移除状态前读取。</summary>
-        private int EnchantBirthHealth(ArcadeEnemyRuntime enemy)=>enchantments.TryGetValue(enemy.Id,out var s)?s.BaseHealth:enemy.MaxHealth;
-        /// <summary>近场恢复时只投影完整快照，不授予效果或补盾。</summary>
-        private void ProjectEnchantment(ArcadeEnemyRuntime enemy)
-        {if(TryGetEnchantSnapshot(enemy.Id,out var snapshot))view.SetSurvivorEnemyEnchantment(enemy.Id,snapshot);}
+
+        /// <summary>金币仍使用出生强度；状态从实体出生时保留此值。</summary>
+        private int EnchantBirthHealth(ArcadeEnemyRuntime enemy)
+        {EnsureStatusEffectConfiguration();return StatusEffectOwner.BirthHealth(enemy.Id,enemy.MaxHealth);}
+
+        /// <summary>同步生命上限、移速及现有状态表现；不把增益规则放进表现层。</summary>
+        private void ProjectStatusEffects(ArcadeEnemyRuntime enemy)
+        {
+            if(!StatusEffectOwner.TryGetSnapshot(enemy.Id,out var state))return;
+            if(state.MaxHealth!=enemy.MaxHealth)
+            {
+                int delta=Math.Max(0,state.MaxHealth-enemy.MaxHealth);enemy.MaxHealth=state.MaxHealth;
+                enemy.Health=(int)Math.Min(state.MaxHealth,(long)enemy.Health+delta);
+            }
+            enemy.Speed=state.Speed;
+            view.SetSurvivorEnemyEnchantment(enemy.Id,new SurvivorEnchantSnapshot(state.HealthStacks,state.SpeedStacks,state.ShieldRemaining,state.BaseMaxHealth,state.BaseSpeed));
+        }
+
+        /// <summary>兼容既有敌人恢复入口，重放当前状态但不额外授予效果。</summary>
+        private void ProjectEnchantment(ArcadeEnemyRuntime enemy)=>ProjectStatusEffects(enemy);
     }
 }

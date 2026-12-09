@@ -627,10 +627,9 @@
         <!-- 同组首次选择后锁定路线；恢复等待时间以有效战斗秒计。 -->
         <var name="ExclusiveGroup" type="string"/>
         <var name="ActivationDelaySeconds" type="float"/>
-        <!-- 元素弹头持续时间与各级强度，火焰为每秒弹伤比例，冰霜为减速比例。 -->
-        <var name="StatusDurationSeconds" type="float"/>
-        <var name="StatusStrengthBase" type="float"/>
-        <var name="StatusStrengthStep" type="float"/>
+        <!-- 粘液瓶区域专用减速曲线；不属于弹丸状态效果。 -->
+        <var name="AreaSlowBase" type="float"/>
+        <var name="AreaSlowStep" type="float"/>
         <!-- UI 图标短名称，由运行时 ItemIcon 类型前缀解析。 -->
         <var name="IconName" type="string"/>
     </bean>
@@ -685,12 +684,38 @@
         <!-- 附魔专用脉冲与线性层数参数，普通敌人为零。 -->
         <var name="EnchantIntervalSeconds" type="float"/>
         <var name="EnchantRadius" type="float"/>
-        <var name="EnchantHealthFraction" type="float"/>
-        <var name="EnchantSpeedFraction" type="float"/>
-        <var name="EnchantMaxStacks" type="int"/>
-        <var name="EnchantShieldGain" type="int"/>
-        <var name="EnchantShieldCap" type="int"/>
 
+    </bean>
+    <!-- 幸存者可复用状态行为；实例按行为与策略处理，不依赖武器或敌人类型。 -->
+    <bean name="SurvivorStatusEffectConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="Operation" type="string"/>
+        <var name="StackPolicy" type="string"/>
+        <var name="MaxStacks" type="int"/>
+        <var name="ValueCap" type="float"/>
+        <var name="DurationPolicy" type="string"/>
+    </bean>
+    <!-- 来源与效果解耦；每个来源和触发绑定一个效果定义。 -->
+    <bean name="SurvivorEffectApplicationConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="SourceKind" type="string"/>
+        <var name="SourceId" type="string"/>
+        <var name="Trigger" type="string"/>
+        <var name="EffectId" type="string#ref=TbSurvivorStatusEffect"/>
+        <var name="DurationSeconds" type="float"/>
+        <var name="DurationStepSeconds" type="float"/>
+        <var name="MagnitudeBase" type="float"/>
+        <var name="MagnitudeStep" type="float"/>
+        <var name="MagnitudeMode" type="string"/>
+        <var name="DisplayKind" type="string"/>
+        <var name="BadgeKind" type="string"/>
+        <var name="AccentColor" type="string"/>
+        <var name="TitleKey" type="string"/>
+        <var name="DetailKey" type="string"/>
+        <var name="CardStatKey" type="string"/>
+        <var name="CardTriggerKey" type="string"/>
+        <var name="CardNoteKey" type="string"/>
+        <var name="CardRouteKey" type="string"/>
     </bean>
     <!-- 永久角色商品，仅改变整套外观。 -->
     <bean name="SurvivorCharacterConfig" group="e">

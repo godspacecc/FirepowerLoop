@@ -94,6 +94,13 @@ namespace FirepowerLoop.Arcade
         public float NightAimRange { get; private set; }
         /// <summary>强化快照；MaxLevel为零表示可无限选择，效果由MaximumBonus渐近封顶。</summary>
         public IReadOnlyList<SurvivorUpgradeDefinition> Upgrades { get; private set; }
+        /// <summary>跨武器与敌人的共用效果操作定义。</summary>
+        public IReadOnlyList<SurvivorStatusEffectDefinition> StatusEffects { get; private set; }
+        /// <summary>把来源和触发条件映射到状态效果及展示文案。</summary>
+        public IReadOnlyList<SurvivorEffectApplicationDefinition> EffectApplications { get; private set; }
+        /// <summary>按来源与触发读取已校验的效果绑定，不创建临时集合。</summary>
+        public SurvivorEffectApplicationDefinition FindEffectApplication(string sourceKind,string sourceId,string trigger)
+            =>EffectApplications.FirstOrDefault(x=>x.SourceKind==sourceKind&&x.SourceId==sourceId&&x.Trigger==trigger);
         /// <summary>从生成表复制并完整校验基础数值与引用，不暴露可变生成行。</summary>
         public static SurvivorConfiguration FromTables(global::Tables tables)
         {
@@ -140,8 +147,36 @@ namespace FirepowerLoop.Arcade
             {
                 if (!global::Game.ResourceAddress.TryFromFileName(global::Game.ResourceAddressKind.ItemIcon, x.IconName, false, out var iconAddress, out var iconError))
                     throw new ArgumentException($"幸存者强化 {x.Id} 图标配置无效：{iconError}");
-                return new SurvivorUpgradeDefinition(x.Id, x.Kind, x.AmountPerLevel, x.MaximumBonus, x.MaxLevel,x.Weight,x.EffectCountBase,x.EffectCountStep,x.EffectRadiusBase,x.EffectRadiusStep,x.EffectDamageBase,x.EffectDamageStep,x.EffectAngleDegrees,x.ExclusiveGroup,x.ActivationDelaySeconds,x.StatusDurationSeconds,x.StatusStrengthBase,x.StatusStrengthStep,iconAddress);
+                return new SurvivorUpgradeDefinition(x.Id, x.Kind, x.AmountPerLevel, x.MaximumBonus, x.MaxLevel,x.Weight,x.EffectCountBase,x.EffectCountStep,x.EffectRadiusBase,x.EffectRadiusStep,x.EffectDamageBase,x.EffectDamageStep,x.EffectAngleDegrees,x.ExclusiveGroup,x.ActivationDelaySeconds,x.AreaSlowBase,x.AreaSlowStep,iconAddress);
             }).ToArray();
+            var statusEffects=tables.TbSurvivorStatusEffect.DataList.Select(x=>new SurvivorStatusEffectDefinition(x.Id,x.Operation,x.StackPolicy,x.MaxStacks,x.ValueCap,x.DurationPolicy)).ToArray();
+            if(statusEffects.Length==0||statusEffects.Select(x=>x.Id).Distinct().Count()!=statusEffects.Length)throw new ArgumentException("状态效果定义不能为空且标识不能重复");
+            var effectById=statusEffects.ToDictionary(x=>x.Id,StringComparer.Ordinal);
+            var upgradeById=upgrades.ToDictionary(x=>x.Id,StringComparer.Ordinal);
+            var enemyRows=tables.TbSurvivorEnemy.DataList.ToDictionary(x=>x.Id,StringComparer.Ordinal);
+            var applications=tables.TbSurvivorEffectApplication.DataList.Select(x=>
+            {
+                if(x.EffectId_Ref==null||!effectById.TryGetValue(x.EffectId,out var effect))throw new ArgumentException($"状态效果应用 {x.Id} 引用了不存在的效果 {x.EffectId}");
+                if(x.SourceKind=="Upgrade")
+                {
+                    if(!upgradeById.TryGetValue(x.SourceId,out var upgrade)||!upgrade.IsModifier||upgrade.TargetWeapon!="Rifle"||x.Trigger!="DirectHit")throw new ArgumentException($"状态效果应用 {x.Id} 的强化来源或触发条件无效");
+                }
+                else if(x.SourceKind=="EnemyAura")
+                {
+                    if(!enemyRows.TryGetValue(x.SourceId,out var enemy)||enemy.SpecialKind!="StatusAura"||x.Trigger!="AuraPulse")throw new ArgumentException($"状态效果应用 {x.Id} 的敌人光环来源或触发条件无效");
+                }
+                else throw new ArgumentException($"状态效果应用 {x.Id} 的来源类型不受支持");
+                int maxLevel=x.SourceKind=="Upgrade"?upgradeById[x.SourceId].MaxLevel:1;
+                return new SurvivorEffectApplicationDefinition(x.Id,x.SourceKind,x.SourceId,x.Trigger,effect,maxLevel,x.DurationSeconds,x.DurationStepSeconds,x.MagnitudeBase,x.MagnitudeStep,x.MagnitudeMode,x.DisplayKind,x.BadgeKind,x.AccentColor,x.TitleKey,x.DetailKey,x.CardStatKey,x.CardTriggerKey,x.CardNoteKey,x.CardRouteKey);
+            }).ToArray();
+            if(applications.Select(x=>x.Id).Distinct().Count()!=applications.Length)throw new ArgumentException("状态效果应用标识不能重复");
+            if(applications.Select(x=>(x.SourceKind,x.SourceId,x.Trigger)).Distinct().Count()!=applications.Length)throw new ArgumentException("同一状态来源与触发条件只能绑定一个效果应用");
+            if(applications.Any(x=>x.SourceKind=="Upgrade"&&(string.IsNullOrWhiteSpace(x.TitleKey)||string.IsNullOrWhiteSpace(x.DetailKey)||string.IsNullOrWhiteSpace(x.CardStatKey)||string.IsNullOrWhiteSpace(x.CardTriggerKey)||string.IsNullOrWhiteSpace(x.CardNoteKey))))
+                throw new ArgumentException("武器状态效果应用缺少卡片展示键");
+            foreach(var upgrade in upgrades.Where(x=>x.Kind=="RifleFire"||x.Kind=="RifleFrost"))
+                if(applications.Count(x=>x.SourceKind=="Upgrade"&&x.SourceId==upgrade.Id&&x.Trigger=="DirectHit")!=1)throw new ArgumentException($"强化 {upgrade.Id} 必须恰好绑定一个直接命中效果");
+            foreach(var enemy in enemyRows.Values.Where(x=>x.SpecialKind=="StatusAura"))
+                if(applications.Count(x=>x.SourceKind=="EnemyAura"&&x.SourceId==enemy.Id&&x.Trigger=="AuraPulse")!=1)throw new ArgumentException($"敌人光环 {enemy.Id} 必须恰好绑定一个状态效果");
             // 有限项目选满后仍须有可选项；停用项不计入兜底候选。
             if (upgrades.Select(x => x.Kind).Distinct().Count() != upgrades.Length || !upgrades.Any(x => x.MaxLevel == 0 && x.Weight > 0)) throw new ArgumentException("幸存者需要至少一种启用的无限强化且类型不重复");
             if(r.MaxSplitProjectiles<0||r.MaxSplitProjectiles>=r.MaxProjectiles||r.MaxBlastEffects<1)
@@ -204,7 +239,9 @@ namespace FirepowerLoop.Arcade
                 MinimumSpawnDistance = r.MinimumSpawnDistance,
                 AimRange = r.AimRange,
                 NightAimRange = r.NightAimRange,
-                Upgrades = Array.AsReadOnly(upgrades)
+                Upgrades = Array.AsReadOnly(upgrades),
+                StatusEffects=Array.AsReadOnly(statusEffects),
+                EffectApplications=Array.AsReadOnly(applications)
             };
         }
     }
@@ -239,13 +276,11 @@ namespace FirepowerLoop.Arcade
         public string ExclusiveGroup { get; }
         /// <summary>恢复触发前需要连续满足条件的有效战斗秒。</summary>
         public float ActivationDelaySeconds { get; }
+        /// <summary>粘液瓶区域专用减速，等级从1开始按线性曲线递增。</summary>
+        private readonly float areaSlowBase,areaSlowStep;
+        public float AreaSlowStrength(int level)=>level<=0?0:areaSlowBase+(Math.Min(level,MaxLevel)-1)*areaSlowStep;
         /// <summary>恢复比例按当前最大生命每秒计算。</summary>
         public bool IsRecovery=>Kind=="RecoveryStill"||Kind=="RecoverySafe"||Kind=="RecoveryAlways";
-        /// <summary>元素状态持续秒数及逐级强度只来自权威配置。</summary>
-        public float StatusDurationSeconds { get; }
-        private readonly float statusStrengthBase,statusStrengthStep;
-        /// <summary>零级无效果，已取得级别按首级强度和逐级增量求值。</summary>
-        public float StatusStrength(int level)=>level<=0?0:statusStrengthBase+(Math.Min(level,MaxLevel)-1)*statusStrengthStep;
         /// <summary>等级零表示尚未取得，所有数值从权威配置线性求值。</summary>
         public int EffectCount(int level)=>level<=0?0:effectCountBase+(Math.Min(level,MaxLevel)-1)*effectCountStep;
         public float EffectRadius(int level)=>level<=0?0:effectRadiusBase+(Math.Min(level,MaxLevel)-1)*effectRadiusStep;
@@ -254,14 +289,15 @@ namespace FirepowerLoop.Arcade
         public SurvivorUpgradeDefinition(string id, string kind, float amountPerLevel, float maximumBonus, int maxLevel)
             :this(id,kind,amountPerLevel,maximumBonus,maxLevel,10) { }
         /// <summary>正式配置显式传入权重；旧构造仅保留既有调用兼容。</summary>
-        public SurvivorUpgradeDefinition(string id, string kind, float amountPerLevel, float maximumBonus, int maxLevel,int weight,int countBase=0,int countStep=0,float radiusBase=0,float radiusStep=0,float damageBase=0,float damageStep=0,float angleDegrees=0,string exclusiveGroup="",float activationDelaySeconds=0,float statusDurationSeconds=0,float statusStrengthBase=0,float statusStrengthStep=0,string iconAddress="")
+        public SurvivorUpgradeDefinition(string id, string kind, float amountPerLevel, float maximumBonus, int maxLevel,int weight,int countBase=0,int countStep=0,float radiusBase=0,float radiusStep=0,float damageBase=0,float damageStep=0,float angleDegrees=0,string exclusiveGroup="",float activationDelaySeconds=0,float areaSlowBase=0,float areaSlowStep=0,string iconAddress="")
         {
             if (string.IsNullOrWhiteSpace(id) || !new[] { "Damage", "FireRate", "Health", "MoveSpeed", "Pickup","GlobalPickup","Rifle","Drone","Molotov","SlimeBottle","RocketSupport","DroneFlame","Magazine","Reload","RiflePierce","RifleExplosion","RifleSplit","DronePierce","DroneExplosion","DroneSplit","RifleMultishot","RecoveryStill","RecoverySafe","RecoveryAlways","RifleFire","RifleFrost" }.Contains(kind) || float.IsNaN(amountPerLevel) || float.IsInfinity(amountPerLevel) || amountPerLevel <= 0 || float.IsNaN(maximumBonus) || float.IsInfinity(maximumBonus) || maximumBonus <= 0 || maxLevel < 0 || weight<0) throw new ArgumentException("幸存者强化配置无效");
             if(float.IsNaN(activationDelaySeconds)||float.IsInfinity(activationDelaySeconds)||activationDelaySeconds<0)throw new ArgumentException("恢复等待时间必须是有限非负数");
             ExclusiveGroup=exclusiveGroup??string.Empty;ActivationDelaySeconds=activationDelaySeconds;
-            StatusDurationSeconds=statusDurationSeconds;this.statusStrengthBase=statusStrengthBase;this.statusStrengthStep=statusStrengthStep;
-            if(new[]{statusDurationSeconds,statusStrengthBase,statusStrengthStep}.Any(v=>float.IsNaN(v)||float.IsInfinity(v)||v<0)||
-                ((kind=="RifleFire"||kind=="RifleFrost")&&(maxLevel!=3||statusDurationSeconds<=0||statusStrengthBase<=0||statusStrengthBase+2*statusStrengthStep>=1)))throw new ArgumentException("元素弹头参数无效");
+            this.areaSlowBase=areaSlowBase;this.areaSlowStep=areaSlowStep;
+            if(new[]{areaSlowBase,areaSlowStep}.Any(v=>float.IsNaN(v)||float.IsInfinity(v)||v<0)||
+                (kind=="SlimeBottle"&&(maxLevel!=5||areaSlowBase<=0||areaSlowBase+4*areaSlowStep>=1))||
+                (kind!="SlimeBottle"&&(areaSlowBase!=0||areaSlowStep!=0)))throw new ArgumentException("粘液瓶区域减速参数无效");
             Id = id; Kind = kind; AmountPerLevel = amountPerLevel; MaximumBonus = maximumBonus; MaxLevel = maxLevel;Weight=weight;
             IconAddress = iconAddress ?? string.Empty;
             EffectAngleDegrees=angleDegrees;effectCountBase=countBase;effectCountStep=countStep;effectRadiusBase=radiusBase;effectRadiusStep=radiusStep;effectDamageBase=damageBase;effectDamageStep=damageStep;
@@ -282,6 +318,82 @@ namespace FirepowerLoop.Arcade
             if(Kind=="Magazine")return Math.Min(MaximumBonus,count*AmountPerLevel);
             return MaxLevel == 0 ? MaximumBonus * count / (MaximumBonus / AmountPerLevel + count) : Math.Min(MaximumBonus, Math.Min(MaxLevel, count) * AmountPerLevel);
         }
+    }
+
+    /// <summary>配置驱动的状态效果操作、叠加上限与时限策略。</summary>
+    public sealed class SurvivorStatusEffectDefinition
+    {
+        public string Id { get; }
+        public string Operation { get; }
+        public string StackPolicy { get; }
+        public int MaxStacks { get; }
+        public float ValueCap { get; }
+        public string DurationPolicy { get; }
+        public SurvivorStatusEffectDefinition(string id,string operation,string stackPolicy,int maxStacks,float valueCap,string durationPolicy)
+        {
+            if(string.IsNullOrWhiteSpace(id)||!new[]{"DamageOverTime","MovementSlow","MaxHealthPerStack","MoveSpeedPerStack","ShieldPool"}.Contains(operation)||
+                !new[]{"RefreshStrongest","CappedStacks","CappedPool"}.Contains(stackPolicy)||!new[]{"Refresh","Permanent"}.Contains(durationPolicy)||
+                maxStacks<=0||float.IsNaN(valueCap)||float.IsInfinity(valueCap)||valueCap<0||
+                (operation=="DamageOverTime"&&stackPolicy!="RefreshStrongest")||
+                (operation=="MovementSlow"&&(stackPolicy!="RefreshStrongest"||valueCap<=0||valueCap>1))||
+                ((operation=="MaxHealthPerStack"||operation=="MoveSpeedPerStack")&&stackPolicy!="CappedStacks")||
+                (operation=="ShieldPool"&&(stackPolicy!="CappedPool"||valueCap<=0))||
+                ((operation=="DamageOverTime"||operation=="MovementSlow")!=(durationPolicy=="Refresh")))
+                throw new ArgumentException("幸存者状态效果定义无效");
+            Id=id;Operation=operation;StackPolicy=stackPolicy;MaxStacks=maxStacks;ValueCap=valueCap;DurationPolicy=durationPolicy;
+        }
+    }
+
+    /// <summary>来源触发后的数值曲线与展示键；武器弹丸可冻结其计算结果。</summary>
+    public sealed class SurvivorEffectApplicationDefinition
+    {
+        public string Id { get; }
+        public string SourceKind { get; }
+        public string SourceId { get; }
+        public string Trigger { get; }
+        public SurvivorStatusEffectDefinition Effect { get; }
+        public int MaxLevel { get; }
+        public float DurationSeconds { get; }
+        public float DurationStepSeconds { get; }
+        public float MagnitudeBase { get; }
+        public float MagnitudeStep { get; }
+        public string MagnitudeMode { get; }
+        public string DisplayKind { get; }
+        public string BadgeKind { get; }
+        public string AccentColor { get; }
+        public string TitleKey { get; }
+        public string DetailKey { get; }
+        public string CardStatKey { get; }
+        public string CardTriggerKey { get; }
+        public string CardNoteKey { get; }
+        public string CardRouteKey { get; }
+        public SurvivorEffectApplicationDefinition(string id,string sourceKind,string sourceId,string trigger,SurvivorStatusEffectDefinition effect,int maxLevel,float duration,float durationStep,float magnitude,float magnitudeStep,string magnitudeMode,string displayKind,string badgeKind,string accentColor,string titleKey,string detailKey,string cardStatKey,string cardTriggerKey,string cardNoteKey,string cardRouteKey)
+        {
+            if(string.IsNullOrWhiteSpace(id)||string.IsNullOrWhiteSpace(sourceId)||effect==null||
+                (sourceKind!="Upgrade"&&sourceKind!="EnemyAura")||maxLevel<=0||
+                (trigger!="DirectHit"&&trigger!="AuraPulse")||
+                (sourceKind=="Upgrade"&&trigger!="DirectHit")||(sourceKind=="EnemyAura"&&trigger!="AuraPulse")||
+                new[]{duration,durationStep,magnitude,magnitudeStep}.Any(x=>float.IsNaN(x)||float.IsInfinity(x)||x<0)||
+                (magnitudeMode!="Flat"&&magnitudeMode!="DamageFraction")||
+                (magnitudeMode=="DamageFraction"&&(effect.Operation!="DamageOverTime"||sourceKind!="Upgrade"))||
+                ((effect.DurationPolicy=="Refresh")!=(duration>0))||
+                (effect.DurationPolicy=="Permanent"&&durationStep!=0)||
+                (sourceKind=="Upgrade"&&string.IsNullOrWhiteSpace(displayKind)))
+                throw new ArgumentException("幸存者状态效果应用定义无效");
+            Id=id;SourceKind=sourceKind;SourceId=sourceId;Trigger=trigger;Effect=effect;MaxLevel=maxLevel;DurationSeconds=duration;DurationStepSeconds=durationStep;
+            MagnitudeBase=magnitude;MagnitudeStep=magnitudeStep;MagnitudeMode=magnitudeMode;DisplayKind=displayKind??string.Empty;BadgeKind=badgeKind??string.Empty;AccentColor=accentColor??string.Empty;
+            TitleKey=titleKey??string.Empty;DetailKey=detailKey??string.Empty;CardStatKey=cardStatKey??string.Empty;CardTriggerKey=cardTriggerKey??string.Empty;CardNoteKey=cardNoteKey??string.Empty;CardRouteKey=cardRouteKey??string.Empty;
+            if(sourceKind=="Upgrade"&&(magnitude<=0||string.IsNullOrWhiteSpace(TitleKey)||string.IsNullOrWhiteSpace(DetailKey)||string.IsNullOrWhiteSpace(CardStatKey)||string.IsNullOrWhiteSpace(CardTriggerKey)||string.IsNullOrWhiteSpace(CardNoteKey)))
+                throw new ArgumentException("强化状态效果缺少有效数值或展示配置");
+            if(sourceKind=="EnemyAura"&&magnitude<=0)throw new ArgumentException("敌人光环效果强度必须为正数");
+            double maximumMagnitude=magnitude+(maxLevel-1)*(double)magnitudeStep;
+            double maximumDuration=duration+(maxLevel-1)*(double)durationStep;
+            if(double.IsNaN(maximumMagnitude)||double.IsInfinity(maximumMagnitude)||maximumMagnitude>float.MaxValue||double.IsNaN(maximumDuration)||double.IsInfinity(maximumDuration)||maximumDuration>float.MaxValue)throw new ArgumentException("状态效果等级曲线超出有限数值范围");
+            if(magnitudeMode=="DamageFraction"&&maximumMagnitude>=1)throw new ArgumentException("燃烧伤害比例必须小于1");
+            if(effect.Operation=="MovementSlow"&&maximumMagnitude>effect.ValueCap)throw new ArgumentException("状态效果减速强度超过定义上限");
+        }
+        public float MagnitudeAtLevel(int level)=>level<=0?0:MagnitudeBase+(Math.Min(level,MaxLevel)-1)*MagnitudeStep;
+        public float DurationAtLevel(int level)=>level<=0?0:DurationSeconds+(Math.Min(level,MaxLevel)-1)*DurationStepSeconds;
     }
 
     /// <summary>幸存者武器一级完整参数快照；值只来自Luban权威表。</summary>

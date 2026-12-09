@@ -113,6 +113,7 @@ namespace Game
             RegisterSystem(new HotKeySystem());
             RegisterSystem(new MapSceneSystem(projectileCtrl, playerCtrl, enemyCtrl, lootCtrl));
             RegisterSystem(new SurvivorEconomySystem());
+            RegisterSystem(new SurvivorStatusEffectSystem());
             RegisterSystem(new SurvivorSystem());
             RegisterSystem(new SurvivorSceneFlowSystem());
             RegisterSystem(new ServerTestCmdSystem());

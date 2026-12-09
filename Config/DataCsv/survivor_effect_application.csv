@@ -1,0 +1,8 @@
+##var,Id,SourceKind,SourceId,Trigger,EffectId,DurationSeconds,DurationStepSeconds,MagnitudeBase,MagnitudeStep,MagnitudeMode,DisplayKind,BadgeKind,AccentColor,TitleKey,DetailKey,CardStatKey,CardTriggerKey,CardNoteKey,CardRouteKey
+##type,string,string,string,string,string#ref=TbSurvivorStatusEffect,float,float,float,float,string,string,string,string,string,string,string,string,string,string
+##,标识,来源类型,来源标识,触发时机,效果标识,持续秒数,持续秒增量,强度基值,强度增量,强度模式,显示类型,徽标类型,强调色,标题文本键,详情文本键,卡片数值键,卡片触发键,卡片说明键,卡片路线键
+,rifle.fire,Upgrade,survivor.rifle.fire,DirectHit,burn,3,0,.2,.1,DamageFraction,Fire,Fire,F07538,ui.survivor.modifier.Fire,ui.survivor.modifier.Fire.detail,ui.survivor.cards.Fire.stat,ui.survivor.cards.Fire.trigger,ui.survivor.cards.Fire.note,ui.survivor.cards.route.RifleTip
+,rifle.frost,Upgrade,survivor.rifle.frost,DirectHit,frost,2,0,.2,.1,Flat,Frost,Frost,6BC2D9,ui.survivor.modifier.Frost,ui.survivor.modifier.Frost.detail,ui.survivor.cards.Frost.stat,ui.survivor.cards.Frost.trigger,ui.survivor.cards.Frost.note,ui.survivor.cards.route.RifleTip
+,enchant.health,EnemyAura,enchant.health,AuraPulse,health_stack,0,0,.2,0,Flat,EnchantHealth,,,,,,,,
+,enchant.speed,EnemyAura,enchant.speed,AuraPulse,speed_stack,0,0,.1,0,Flat,EnchantSpeed,,,,,,,,
+,enchant.shield,EnemyAura,enchant.shield,AuraPulse,enchant_shield,0,0,20,0,Flat,EnchantShield,,,,,,,,

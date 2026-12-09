@@ -38,6 +38,7 @@ namespace Game.Tests
             var architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);
             provider=new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes")))));
             architecture.RegisterUtility<IRuntimeConfigProvider>(provider);
+            architecture.RegisterSystem(new SurvivorStatusEffectSystem());
             Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);
             Assert.That(provider.TryGetArcadeCatalog(out var catalog,out error),Is.True,error);
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);input=new PlayerInputCtrl();

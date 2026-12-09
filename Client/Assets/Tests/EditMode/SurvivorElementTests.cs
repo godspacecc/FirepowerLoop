@@ -64,17 +64,17 @@ namespace Game.Tests
         [Test] public void FireDealsFractionalDamageForExactlyThreeSeconds()
         {
             Grant("RifleFire");var e=Target();Hit();Assert.That(e.Health,Is.EqualTo(964));
-            Call("AdvanceElementDamage",1f);Assert.That(e.Health,Is.EqualTo(957));Call("AdvanceElementDamage",2f);Assert.That(e.Health,Is.EqualTo(943));
-            Call("AdvanceElementDamage",10f);Assert.That(e.Health,Is.EqualTo(943));
+            Call("AdvanceStatusEffects",1f);Assert.That(e.Health,Is.EqualTo(957));Call("AdvanceStatusEffects",2f);Assert.That(e.Health,Is.EqualTo(943));
+            Call("AdvanceStatusEffects",10f);Assert.That(e.Health,Is.EqualTo(943));
         }
         [Test] public void RepeatedFireRefreshesWithoutStackingOrLosingFraction()
         {
-            Grant("RifleFire");var e=Target();Hit();Call("AdvanceElementDamage",1f);Hit();Call("AdvanceElementDamage",3f);
+            Grant("RifleFire");var e=Target();Hit();Call("AdvanceStatusEffects",1f);Hit();Call("AdvanceStatusEffects",3f);
             Assert.That(e.Health,Is.EqualTo(900));
         }
         [Test] public void FireKillCommitsOneKillAndNormalExperience()
         {
-            Grant("RifleFire");Target(40);Hit();Call("AdvanceElementDamage",1f);Call("AdvanceElementDamage",10f);
+            Grant("RifleFire");Target(40);Hit();Call("AdvanceStatusEffects",1f);Call("AdvanceStatusEffects",10f);
             Assert.That(enemies,Is.Empty);Assert.That(model.Kills,Is.EqualTo(1));Assert.That(Get<System.Collections.ICollection>("drops").Count,Is.EqualTo(1));
         }
         [Test] public void FrostSlowsRealMovementThenRestoresOriginalSpeed()
@@ -92,7 +92,7 @@ namespace Game.Tests
         {Grant("RifleFire");Grant("RifleMultishot");Grant("RifleExplosion");Assert.That(model.State.UpgradeLevel(Id("RifleExplosion")),Is.EqualTo(1));}
         [Test] public void DroneDoesNotApplyPlayerElement()
         {
-            Grant("RifleFire");var e=Target();Hit("Drone");int hp=e.Health;Call("AdvanceElementDamage",3f);Assert.That(e.Health,Is.EqualTo(hp));
+            Grant("RifleFire");var e=Target();Hit("Drone");int hp=e.Health;Call("AdvanceStatusEffects",3f);Assert.That(e.Health,Is.EqualTo(hp));
         }
         [Test] public void FireFreezesDuringPauseAndUpgradeChoice()
         {
@@ -103,18 +103,19 @@ namespace Game.Tests
             for(int i=0;i<40;i++)Call("TickFrame",.05f);Assert.That(e.Health,Is.EqualTo(964));
         }
         [Test] public void StopClearsAllElementState()
-        {Grant("RifleFire");Target();Hit();system.Stop();Assert.That(Get<System.Collections.IDictionary>("elementStatuses").Count,Is.Zero);}
+        {Grant("RifleFire");var enemy=Target();Hit();system.Stop();var owner=((IBelongToArchitecture)system).GetArchitecture().GetSystem<SurvivorStatusEffectSystem>();Assert.That(owner.TryGetSnapshot(enemy.Id,out _),Is.False);}
         [Test] public void InFlightElementKeepsItsLaunchLevel()
         {
             Grant("RifleFire");var e=Target();Call("Shoot",Vector2.zero,Vector2.up,config.WeaponLevel("Rifle",1),"Rifle");Grant("RifleFire");
-            Call("AdvanceBullets",.1f);Call("AdvanceElementDamage",3f);Assert.That(e.Health,Is.EqualTo(943));
+            Call("AdvanceBullets",.1f);Call("AdvanceStatusEffects",3f);Assert.That(e.Health,Is.EqualTo(943));
         }
         [Test] public void ElementStrengthsMatchAllThreeLevels()
         {
             foreach(var kind in new[]{"RifleFire","RifleFrost"})
             {
-                var u=config.Upgrades[Id(kind)-1];Assert.That(u.StatusDurationSeconds,Is.EqualTo(kind=="RifleFire"?3:2));
-                Assert.That(u.StatusStrength(1),Is.EqualTo(.2f).Within(.000001));Assert.That(u.StatusStrength(2),Is.EqualTo(.3f).Within(.000001));Assert.That(u.StatusStrength(3),Is.EqualTo(.4f).Within(.000001));
+                var application=config.FindEffectApplication("Upgrade",config.Upgrades[Id(kind)-1].Id,"DirectHit");Assert.That(application,Is.Not.Null);
+                Assert.That(application.DurationAtLevel(1),Is.EqualTo(kind=="RifleFire"?3:2));
+                Assert.That(application.MagnitudeAtLevel(1),Is.EqualTo(.2f).Within(.000001));Assert.That(application.MagnitudeAtLevel(2),Is.EqualTo(.3f).Within(.000001));Assert.That(application.MagnitudeAtLevel(3),Is.EqualTo(.4f).Within(.000001));
             }
         }
         [TestCase("RifleFire")][TestCase("RifleFrost")]
@@ -128,13 +129,13 @@ namespace Game.Tests
             Write("HordeEnabled",true);Write("Bounds",new Rect(-4,-4,8,8));enemy.Position=new Vector2(20,20);
             int before=Read<int>("ElementStateWrites");Call("SyncEnemyPresentations");Assert.That(Read<int>("ElementStateWrites"),Is.EqualTo(before));
             Write("Bounds",new Rect(16,16,8,8));Call("SyncEnemyPresentations");Assert.That(Read<bool>(kind=="RifleFire"?"LastElementFire":"LastElementFrost"),Is.True);
-            if(kind=="RifleFire")Call("AdvanceElementDamage",3f);else Call("ElementMovementSeconds",enemy,2f);
+            if(kind=="RifleFire")Call("AdvanceStatusEffects",3f);else Call("ElementMovementSeconds",enemy,2f);
             Call("SyncEnemyPresentations");Assert.That(Read<bool>("LastElementFire"),Is.False);Assert.That(Read<bool>("LastElementFrost"),Is.False);
         }
         [Test] public void ExplosionDamageDoesNotSpreadBurn()
         {
             Grant("RifleFire");Grant("RifleExplosion");Target();var side=new ArcadeEnemyRuntime{Id=901,Health=1000,Position=new Vector2(.8f,.8f)};enemies.Add(side.Id,side);
-            Hit();int health=side.Health;Assert.That(health,Is.LessThan(1000));Call("AdvanceElementDamage",3f);Assert.That(side.Health,Is.EqualTo(health));
+            Hit();int health=side.Health;Assert.That(health,Is.LessThan(1000));Call("AdvanceStatusEffects",3f);Assert.That(side.Health,Is.EqualTo(health));
         }
         [Test] public void SplitChildrenDoNotCarryElement()
         {
@@ -142,13 +143,16 @@ namespace Game.Tests
             var children=Get<Dictionary<int,ArcadeProjectileRuntime>>("bullets").Values.ToArray();Assert.That(children,Has.Length.EqualTo(2));
             foreach(var child in children){var e=new ArcadeEnemyRuntime{Id=1000+child.Id,Health=1000,Position=child.Position+child.Velocity.normalized*.5f};enemies.Add(e.Id,e);}
             Call("AdvanceBullets",.1f);var targets=enemies.Values.Where(e=>e.Id!=900).ToArray();Assert.That(targets.Any(e=>e.Health<1000),Is.True);var hp=targets.Select(e=>e.Health).ToArray();
-            Call("AdvanceElementDamage",3f);Assert.That(targets.Select(e=>e.Health),Is.EqualTo(hp));
+            Call("AdvanceStatusEffects",3f);Assert.That(targets.Select(e=>e.Health),Is.EqualTo(hp));
         }
         [Test] public void MultipleBurnDeathsDoNotSkipOrRepeatSettlement()
         {
             Grant("RifleFire");var first=Target(40);Hit();first.Position=new Vector2(10,10);
-            var second=new ArcadeEnemyRuntime{Id=901,Health=40,Position=new Vector2(0,.8f)};enemies.Add(second.Id,second);Hit();
-            Call("AdvanceElementDamage",1f);Call("AdvanceElementDamage",1f);Assert.That(enemies,Is.Empty);Assert.That(model.Kills,Is.EqualTo(2));
+            var second=new ArcadeEnemyRuntime{Id=901,ConfigId=config.EnemyId,Health=40,MaxHealth=40,Speed=2,Position=new Vector2(0,.8f)};enemies.Add(second.Id,second);Hit();
+            var status=Get<SurvivorStatusEffectSystem>("StatusEffectOwner");
+            Assert.That(status.TryGetSnapshot(first.Id,out _),Is.True,"首个目标应被步枪火焰命中");
+            Assert.That(status.TryGetSnapshot(second.Id,out _),Is.True,"第二个目标应被步枪火焰命中");
+            Call("AdvanceStatusEffects",1f);Call("AdvanceStatusEffects",1f);Assert.That(enemies,Is.Empty);Assert.That(model.Kills,Is.EqualTo(2));
         }
         [Test] public void FrostDoesNotChangeMeleeWindupOrCooldown()
         {

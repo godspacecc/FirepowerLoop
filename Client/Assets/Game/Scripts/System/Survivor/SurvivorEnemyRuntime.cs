@@ -33,9 +33,6 @@ namespace Game
         internal readonly Dictionary<int,ArcadeProjectileRuntime> hostileProjectiles=new();
         internal readonly List<EnemyBlast> specialBlasts=new();
         internal readonly List<int> specialDeaths=new(),expiredHostileProjectiles=new();
-        internal readonly Dictionary<int,ElementStatus> elementStatuses=new();
-        internal readonly List<int> elementStatusIds=new();
-        internal readonly Dictionary<int,EnchantState> enchantments=new();
 
         private Action<float> tickEnemies;
 
@@ -50,7 +47,6 @@ namespace Game
         {
             enemies.Clear();sizedNavigation.Clear();navigation=null;pickupNavigation=null;
             ResetHorde();specialEnemies.Clear();hostileProjectiles.Clear();specialBlasts.Clear();specialDeaths.Clear();expiredHostileProjectiles.Clear();
-            elementStatuses.Clear();elementStatusIds.Clear();enchantments.Clear();
         }
 
         /// <summary>重置尸潮请求、已借出的表现及空间查询缓存。</summary>
@@ -79,21 +75,5 @@ namespace Game
             public float Radius,Age;
         }
 
-        /// <summary>敌人身上的元素持续状态。</summary>
-        internal sealed class ElementStatus
-        {
-            /// <summary>燃烧剩余秒数、每秒伤害及尚未满一点的小数伤害。</summary>
-            public double BurnRemaining,BurnDamagePerSecond,BurnFraction;
-            /// <summary>冰霜剩余秒数与减速比例，不覆盖敌人基础速度。</summary>
-            public float FrostRemaining,SlowFraction;
-        }
-
-        /// <summary>每个出生实体的基础值与专用附魔，仅本局有效。</summary>
-        internal sealed class EnchantState
-        {
-            public int BaseHealth,HealthStacks,SpeedStacks,Shield;
-            public float BaseSpeed;
-            public double PulseElapsed;
-        }
     }
 }

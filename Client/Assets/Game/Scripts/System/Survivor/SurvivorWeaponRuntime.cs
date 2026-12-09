@@ -67,9 +67,8 @@ namespace Game
             public bool Child,Triggered;
             public int SplitCount,SplitDamage,BlastDamage;
             public float BlastRadius;
-            /// <summary>发射时固定的元素持续时间、每秒伤害与减速比例。</summary>
-            public float FireSeconds,FrostSeconds,FrostSlowFraction;
-            public double FireDamagePerSecond;
+            /// <summary>发射时冻结的配置效果载荷；命中时不再读取升级等级。</summary>
+            public readonly List<SurvivorStatusEffectPayload> StatusEffects=new();
         }
 
         /// <summary>玩家强化爆炸只记录视觉寿命，伤害在触发帧已完成。</summary>

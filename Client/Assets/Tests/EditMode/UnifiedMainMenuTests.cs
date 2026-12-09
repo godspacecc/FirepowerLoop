@@ -73,6 +73,7 @@ namespace Game.Tests
             architecture.RegisterModel(new SurvivorModel());
             architecture.RegisterUtility<IRuntimeConfigProvider>(new LubanRuntimeConfigProvider(() =>
                 new Tables(file => new Luban.ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath, "Game/Config", file + ".bytes"))))));
+            architecture.RegisterSystem(new SurvivorStatusEffectSystem());
             var survivor = new SurvivorSystem();
             var economy = new SurvivorEconomySystem();
             architecture.RegisterSystem(economy);

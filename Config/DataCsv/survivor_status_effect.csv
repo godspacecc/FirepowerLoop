@@ -1,0 +1,8 @@
+##var,Id,Operation,StackPolicy,MaxStacks,ValueCap,DurationPolicy
+##type,string,string,string,int,float,string
+##,标识,效果操作,叠加策略,最大层数,数值上限,持续时间策略
+,burn,DamageOverTime,RefreshStrongest,1,0,Refresh
+,frost,MovementSlow,RefreshStrongest,1,1,Refresh
+,health_stack,MaxHealthPerStack,CappedStacks,5,0,Permanent
+,speed_stack,MoveSpeedPerStack,CappedStacks,5,0,Permanent
+,enchant_shield,ShieldPool,CappedPool,1,100,Permanent

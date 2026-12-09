@@ -46,7 +46,7 @@ namespace Game.Tests
             UIHelper.ResetForTests();architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);architecture.RegisterModel(new MapSceneModel());
             var app=new AppStateModel();architecture.RegisterModel(app);app.CurrentState.Value=AppState.Playing;
             var provider=new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes")))));
-            architecture.RegisterUtility<IRuntimeConfigProvider>(provider);Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);
+            architecture.RegisterUtility<IRuntimeConfigProvider>(provider);architecture.RegisterSystem(new SurvivorStatusEffectSystem());Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);
             Assert.That(provider.TryGetArcadeCatalog(out catalog,out error),Is.True,error);
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);input=new PlayerInputCtrl();view=new View();
             var layout=config.Layout;

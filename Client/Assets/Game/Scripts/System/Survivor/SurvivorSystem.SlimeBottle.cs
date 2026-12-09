@@ -57,7 +57,7 @@ namespace Game
         }
         /// <summary>创建区域时冻结权威配置强度，避免每个敌人逐帧查询配置。</summary>
         private float SlimeStrength(int level)
-        {foreach(var u in config.Upgrades)if(u.Kind=="SlimeBottle")return u.StatusStrength(level);return 0;}
+        {foreach(var u in config.Upgrades)if(u.Kind=="SlimeBottle")return u.AreaSlowStrength(level);return 0;}
         /// <summary>卡片读取真实粘液减速等级，使用与区域相同的权威配置。</summary>
         public bool TryGetSlimeUpgradeStrength(int id,out float current,out float next)
         {current=next=0;if(!TryGetWeaponUpgrade(id,out var kind,out var level,out _,out _)||kind!="SlimeBottle")return false;current=level==0?0:SlimeStrength(level);next=SlimeStrength(level+1);return true;}

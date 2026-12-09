@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using FirepowerLoop.Arcade;
 using UnityEngine;
 using UnityEditor;
 using QFramework;
@@ -77,5 +78,16 @@ namespace Game.Tests
         }
         [Test] public void ActualConfigProvidesRunBudgetAndStableStringKey()
         {Assert.That(config.UpgradeRefreshes,Is.EqualTo(3));Assert.That(config.Id,Is.EqualTo("survivor.default"));}
+        [Test] public void FormatsStackBasedPercentOperationsAsPercentages()
+        {
+            var format=typeof(SurvivorUpgradeBoxCtrl).GetMethod("FormatStatusMagnitude",BindingFlags.Static|BindingFlags.NonPublic);
+            Assert.That(format,Is.Not.Null);string Format(string operation)
+            {
+                var effect=new SurvivorStatusEffectDefinition("test",operation,"CappedStacks",5,0,"Permanent");
+                var application=new SurvivorEffectApplicationDefinition("test","Upgrade","survivor.rifle.fire","DirectHit",effect,3,0,0,.2f,0,"Flat","Health","","F07538","title","detail","stat","trigger","note","route");
+                return (string)format.Invoke(null,new object[]{application,1});
+            }
+            Assert.That(Format("MaxHealthPerStack"),Is.EqualTo("20"));Assert.That(Format("MoveSpeedPerStack"),Is.EqualTo("20"));
+        }
     }
 }

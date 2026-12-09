@@ -54,6 +54,7 @@ namespace Game.Tests
                 File.WriteAllText(path,"{\"Version\":1,\"Balance\":1000,\"ActiveRun\":\"run\",\"Sequence\":0}");
                 var arch=new Game();var model=new SurvivorModel();arch.RegisterModel(model);
                 arch.RegisterUtility<IRuntimeConfigProvider>(new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes"))))));
+                arch.RegisterSystem(new SurvivorStatusEffectSystem());
                 var system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(arch);
                 var economy=new SurvivorEconomySystem();((ICanSetArchitecture)economy).SetArchitecture(arch);typeof(SurvivorEconomySystem).GetField("goldStore",flags).SetValue(economy,new SurvivorGoldFileStore(1,root));
                 Assert.That(economy.TryReadCharacterShop(out var shop,out var error),Is.True,error);var chosen=shop.Products.First(p=>p.AppearanceId==1);
@@ -81,6 +82,7 @@ namespace Game.Tests
                 File.WriteAllText(Path.Combine(root,"Saves","survivor-gold-1.json"),"{\"Version\":1,\"Balance\":100,\"ActiveRun\":\"run\",\"Sequence\":0}");
                 var arch=new Game();var model=new SurvivorModel();arch.RegisterModel(model);
                 arch.RegisterUtility<IRuntimeConfigProvider>(new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes"))))));
+                arch.RegisterSystem(new SurvivorStatusEffectSystem());
                 var system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(arch);
                 var economy=new SurvivorEconomySystem();((ICanSetArchitecture)economy).SetArchitecture(arch);
                 typeof(SurvivorEconomySystem).GetField("goldStore",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(economy,new SurvivorGoldFileStore(1,root));
@@ -108,6 +110,7 @@ namespace Game.Tests
                 File.WriteAllText(Path.Combine(root,"Saves","survivor-gold-1.json"),"{\"Version\":1,\"Balance\":1000,\"ActiveRun\":\"run\",\"Sequence\":0}");
                 var arch=new Game();arch.RegisterModel(new SurvivorModel());
                 arch.RegisterUtility<IRuntimeConfigProvider>(new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes"))))));
+                arch.RegisterSystem(new SurvivorStatusEffectSystem());
                 var system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(arch);
                 var economy=new SurvivorEconomySystem();((ICanSetArchitecture)economy).SetArchitecture(arch);
                 typeof(SurvivorEconomySystem).GetField("goldStore",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(economy,new SurvivorGoldFileStore(1,root));

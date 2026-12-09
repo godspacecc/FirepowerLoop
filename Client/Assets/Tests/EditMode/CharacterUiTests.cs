@@ -24,6 +24,7 @@ namespace Game.Tests
                 architecture.RegisterUtility<IRuntimeConfigProvider>(new LubanRuntimeConfigProvider(()=>new Tables(n=>new Luban.ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes"))))));
                 architecture.RegisterModel(new SurvivorModel());
                 var economy=new SurvivorEconomySystem();architecture.RegisterSystem(economy);
+                architecture.RegisterSystem(new SurvivorStatusEffectSystem());
                 var system=new SurvivorSystem();architecture.RegisterSystem(system);
                 var store=new SurvivorGoldFileStore(1,root);typeof(SurvivorEconomySystem).GetField("goldStore",flags).SetValue(economy,store);
                 Assert.That(store.TryBeginRun("test",out _,out var error),Is.True,error);Assert.That(store.TryCollect("test:1",out _,out error),Is.True,error);

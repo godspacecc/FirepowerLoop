@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>独立幸存者战斗权威；不进入闯关节点和存档事务。</summary>
-    public sealed partial class SurvivorSystem : AbstractSystem
+    public sealed partial class SurvivorSystem : AbstractSystem,ISurvivorStatusEffectDamageSink
     {
         // 本局依赖及运行实体只由本系统创建和释放。
         private SurvivorConfiguration config;
@@ -55,9 +55,6 @@ namespace Game
         private List<SurvivorEnemyRuntime.EnemyBlast> specialBlasts=>enemyRuntime.specialBlasts;
         private List<int> specialDeaths=>enemyRuntime.specialDeaths;
         private List<int> expiredHostileProjectiles=>enemyRuntime.expiredHostileProjectiles;
-        private Dictionary<int,SurvivorEnemyRuntime.ElementStatus> elementStatuses=>enemyRuntime.elementStatuses;
-        private List<int> elementStatusIds=>enemyRuntime.elementStatusIds;
-        private Dictionary<int,SurvivorEnemyRuntime.EnchantState> enchantments=>enemyRuntime.enchantments;
         private Dictionary<int,ArcadeProjectileRuntime> bullets=>weaponRuntime.bullets;
         private List<int> expiredBullets=>weaponRuntime.expiredBullets;
         private float fireClock {get=>weaponRuntime.fireClock;set=>weaponRuntime.fireClock=value;}
@@ -109,6 +106,7 @@ namespace Game
         public string LastError {get;private set;}
         private SurvivorModel Model=>this.GetModel<SurvivorModel>();
         private SurvivorEconomySystem Economy=>this.GetSystem<SurvivorEconomySystem>();
+        private SurvivorStatusEffectSystem StatusEffectOwner=>this.GetSystem<SurvivorStatusEffectSystem>();
         /// <summary>复用农场权威尺寸，不能退回旧竞技场的小边界。</summary>
         private ArcadeEarlyStageParameters Stage => catalog.EarlyStages.FirstOrDefault(x => x.ArenaConfigNumber == layout.ArenaConfigNumber);
         private float HalfWidth => Stage?.HalfWidth ?? catalog.Rule.ArenaHalfWidth;
@@ -122,6 +120,7 @@ namespace Game
             try {
                 var provider=this.GetUtility<IRuntimeConfigProvider>();
                 if(!provider.TryGetSurvivor(out config,out error)||!provider.TryGetArcadeCatalog(out catalog,out error)||!provider.TryGetEnemy(config.EnemyId,out enemyConfig,out error))return false;
+                StatusEffectOwner.Configure(config);
                 pickupRuntime.Configure(config,catalog);
                 if(!PrepareEnemyRoster(out error))return false;
                 layout=config.Layout;
@@ -149,7 +148,7 @@ namespace Game
             if(Model.Active){error="幸存者局已经开始";return false;}
             if(this.GetModel<MapSceneModel>().Status.Value!=MapLoadStatus.Loaded){error="战场尚未加载完成";return false;}
             if(!TryPrepare(out error)||(!missionMode&&!Economy.TrySelectCharacter(Model.SelectedCharacter,out error)))return false;
-            bool startingMission=missionMode;Stop();missionMode=startingMission;if(!missionMode&&!Economy.BeginRun(out error))return false;if(!missionMode)pickupRuntime.BeginRun();var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth,config.UpgradeRefreshes);
+            bool startingMission=missionMode;Stop();missionMode=startingMission;StatusEffectOwner.BeginRun();if(!missionMode&&!Economy.BeginRun(out error))return false;if(!missionMode)pickupRuntime.BeginRun();var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth,config.UpgradeRefreshes);
             m.Loadout=new SurvivorLoadout(config.WeaponSlots,"Rifle");EnsureRifleMagazine();
             m.Health=m.MaximumHealth=config.PlayerMaxHealth;m.Kills=0;m.Score=0;m.Result=null;m.Active=true;m.Paused=false;m.RunCharacter=missionMode?0:m.SelectedCharacter;if(missionMode)m.RunGold=0;
             runId=DateTime.UtcNow.Ticks;saved=false;menuPaused=false;identity=fireSequence=0;spawnClock=fireClock=hurtClock=0;dayNightTimeOffset=0;LastError=null;
@@ -401,7 +400,7 @@ namespace Game
                         config.MinimumSpawnIntervalSeconds, config.SpawnIntervalReductionPerMinute);
                 }
             }
-            AdvanceElementDamage(dt);AdvanceEnchantments(dt);enemyRuntime.Tick(dt);AdvanceHostileProjectiles(dt);RebuildHordeSpatial();
+            AdvanceStatusEffects(dt);AdvanceEnchantments(dt);enemyRuntime.Tick(dt);AdvanceHostileProjectiles(dt);RebuildHordeSpatial();
             weaponRuntime.Tick(dt);
             EnsurePickupRuntimeConfigured();
             bool collectAll=pickupRuntime.AdvanceGlobalPickup(m.State.ElapsedSeconds,identity);
@@ -418,6 +417,16 @@ namespace Game
 
         /// <summary>在直接调用测试入口时同步注入配置；正常开局由TryPrepare绑定一次。</summary>
         private void EnsurePickupRuntimeConfigured(){if(config!=null&&catalog!=null)pickupRuntime.Configure(config,catalog);}
+
+        /// <summary>直接规则入口与异步开局共用经验证的状态效果配置。</summary>
+        private void EnsureStatusEffectConfiguration(){if(config!=null&&!StatusEffectOwner.IsConfigured)StatusEffectOwner.Configure(config);}
+
+        /// <summary>出生值由状态系统保留，供效果投影和金币规则查询。</summary>
+        private void TrackStatusTarget(ArcadeEnemyRuntime enemy){EnsureStatusEffectConfiguration();StatusEffectOwner.TrackTarget(enemy.Id,enemy.MaxHealth,enemy.Speed);}
+
+        /// <summary>周期伤害回到唯一敌人伤害与死亡事务。</summary>
+        void ISurvivorStatusEffectDamageSink.ApplyStatusEffectDamage(int targetId,int damage)
+        {if(enemies.TryGetValue(targetId,out var enemy))ApplyModifierDamage(enemy,damage);}
 
         /// <summary>按原战斗帧阶段更新经验掉落，不创建额外系统回调。</summary>
         private void TickExperienceDrops(bool collectAll)
@@ -446,7 +455,7 @@ namespace Game
                 var position=SurvivorGroundEntryRules.Position(groundEntry);
                 // 倍率乘积先取最近整数，避免0.9的浮点误差把90血截成89。
                 double minutes=Model.State.ElapsedSeconds/60;int health=(int)Math.Min(int.MaxValue,Math.Round(selected.MaxHP*choice.HealthMultiplier*(1+minutes*config.EnemyHealthGrowthPerMinute),MidpointRounding.AwayFromZero));
-                var e=new ArcadeEnemyRuntime{Id=++identity,ConfigId=choice.EnemyId,AttackKind=selected.AttackKind,Position=position,GroundEntry=groundEntry,Health=health,MaxHealth=health,Damage=(int)Math.Min(int.MaxValue,selected.AttackDamage*choice.DamageMultiplier*(1+minutes*config.EnemyDamageGrowthPerMinute)),Speed=selected.MoveSpeed*choice.SpeedMultiplier*(float)(1+minutes*config.EnemySpeedGrowthPerMinute)};enemies.Add(e.Id,e);EnchantStateFor(e);
+                var e=new ArcadeEnemyRuntime{Id=++identity,ConfigId=choice.EnemyId,AttackKind=selected.AttackKind,Position=position,GroundEntry=groundEntry,Health=health,MaxHealth=health,Damage=(int)Math.Min(int.MaxValue,selected.AttackDamage*choice.DamageMultiplier*(1+minutes*config.EnemyDamageGrowthPerMinute)),Speed=selected.MoveSpeed*choice.SpeedMultiplier*(float)(1+minutes*config.EnemySpeedGrowthPerMinute)};enemies.Add(e.Id,e);TrackStatusTarget(e);
             }
         }
         /// <summary>只对画面内、射程内无遮挡的最近目标发射，弹丸保留发射时伤害。</summary>

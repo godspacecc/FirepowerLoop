@@ -38,8 +38,10 @@ namespace Game.Tests
             var architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);
             provider=new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes")))));
             architecture.RegisterUtility<IRuntimeConfigProvider>(provider);
+            architecture.RegisterSystem(new SurvivorStatusEffectSystem());
             Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);
             Assert.That(provider.TryGetArcadeCatalog(out var catalog,out error),Is.True,error);
+            architecture.GetSystem<SurvivorStatusEffectSystem>().Configure(config);
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);input=new PlayerInputCtrl();
             Set("input",input);Set("view",new View());Set("config",config);Set("catalog",catalog);
             Set("layout",config.Layout);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());
@@ -160,7 +162,7 @@ namespace Game.Tests
         {
             Prepare();var e=new ArcadeEnemyRuntime{Id=900,ConfigId="enemy.arcade.zombie.shield",Health=1000,Position=Vector2.zero};
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);Call("RebuildHordeSpatial");
-            var type=typeof(SurvivorSystem).GetNestedType("ModifierShot",BindingFlags.NonPublic);var shot=Activator.CreateInstance(type);
+            var type=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorWeaponRuntime+ModifierShot");var shot=Activator.CreateInstance(type);
             type.GetField("BlastRadius").SetValue(shot,3f);type.GetField("BlastDamage").SetValue(shot,100);
             Call("TriggerModifierBlast",Vector2.up,0,shot);Assert.That(e.Health,Is.EqualTo(1000));
         }
@@ -201,7 +203,7 @@ namespace Game.Tests
         /// <summary>完整投影不补盾；退出后新实体从配置恢复耐久。</summary>
         [Test] public void ShieldProjectionDoesNotRestoreDamageAndStopResetsShield()
         {
-            Prepare();var e=new ArcadeEnemyRuntime{Id=901,ConfigId="enemy.arcade.zombie.shield",Health=200};
+            Prepare();var e=new ArcadeEnemyRuntime{Id=901,ConfigId="enemy.arcade.zombie.shield",Health=200,MaxHealth=200,Speed=1};
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);
             Call("ApplyModifierDamage",e,100,null);Call("ProjectSpecialEnemy",e);Call("ProjectSpecialEnemy",e);
             Assert.That(((View)Get<ISurvivorCombatViewPort>("view")).ShieldIntact,Is.False);
@@ -222,18 +224,22 @@ namespace Game.Tests
         [TestCase(false)] [TestCase(true)]
         public void ShieldAbsorbsActualContinuousDamage(bool molotov)
         {
-            Prepare();var e=new ArcadeEnemyRuntime{Id=901,ConfigId="enemy.arcade.zombie.shield",Health=200};
+            Prepare();var e=new ArcadeEnemyRuntime{Id=901,ConfigId="enemy.arcade.zombie.shield",Health=200,MaxHealth=200,Speed=1};
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);Call("RebuildHordeSpatial");
             if(molotov)
             {
-                var t=typeof(SurvivorSystem).GetNestedType("MolotovZone",BindingFlags.NonPublic);var zone=Activator.CreateInstance(t);
+                var t=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorWeaponRuntime+MolotovZone");var zone=Activator.CreateInstance(t);
                 t.GetField("Level").SetValue(zone,config.WeaponLevel("Molotov",1));Call("AdvanceMolotovZone",zone,.25f);
             }
             else
             {
-                var t=typeof(SurvivorSystem).GetNestedType("ModifierShot",BindingFlags.NonPublic);var shot=Activator.CreateInstance(t);
-                t.GetField("FireSeconds").SetValue(shot,3f);t.GetField("FireDamagePerSecond").SetValue(shot,7d);
-                Call("ApplyElementHit",e,shot);Call("AdvanceElementDamage",1f);
+                var application=config.FindEffectApplication("Upgrade","survivor.rifle.fire","DirectHit");
+                var owner=((IBelongToArchitecture)system).GetArchitecture().GetSystem<SurvivorStatusEffectSystem>();
+                owner.Configure(config);owner.TrackTarget(e.Id,e.MaxHealth,e.Speed);
+                Assert.That(owner.TryGetSnapshot(e.Id,out _),Is.True,$"target={e.Id} max={e.MaxHealth} speed={e.Speed}");
+                Assert.That(owner.Apply(e.Id,new SurvivorStatusEffectPayload(application.Effect.Id,3f,7),e.MaxHealth,e.Speed),Is.True,$"effect={application.Effect.Id} operation={application.Effect.Operation} duration=3 magnitude=7");
+                Assert.That(owner.TryGetSnapshot(e.Id,out var activeStatus),Is.True);Assert.That(activeStatus.BurnRemaining,Is.GreaterThan(0));
+                owner.Tick(1,(ISurvivorStatusEffectDamageSink)system);
             }
             Assert.That(e.Health,Is.EqualTo(200));var state=Call("SpecialState",e);
             Assert.That((int)state.GetType().GetField("ShieldRemaining").GetValue(state),Is.LessThan(100).And.GreaterThan(0));

@@ -38,6 +38,7 @@ namespace Game.Tests
             var architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);
             provider=new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes")))));
             architecture.RegisterUtility<IRuntimeConfigProvider>(provider);
+            architecture.RegisterSystem(new SurvivorStatusEffectSystem());
             Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);
             Assert.That(provider.TryGetArcadeCatalog(out var catalog,out error),Is.True,error);
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);input=new PlayerInputCtrl();
@@ -71,7 +72,7 @@ namespace Game.Tests
         [Test] public void ExtremeHealthSaturatesWithoutOverflow()
         {Prepare();Add(1,"enchant.health");var e=Add(2,hp:int.MaxValue-10);Tick(4);Assert.That(e.MaxHealth,Is.EqualTo(int.MaxValue));Assert.That(e.Health,Is.EqualTo(int.MaxValue));}
         [Test] public void SpeedKeepsFrostTimeReduction()
-        {Prepare();Add(1,"enchant.speed");var e=Add(2);Tick(4);var t=typeof(SurvivorSystem).GetNestedType("ModifierShot",BindingFlags.NonPublic);var shot=Activator.CreateInstance(t);t.GetField("FrostSeconds").SetValue(shot,3f);t.GetField("FrostSlowFraction").SetValue(shot,.5f);Call("ApplyElementHit",e,shot);Assert.That((float)Call("ElementMovementSeconds",e,1f),Is.LessThan(1));Assert.That(e.Speed,Is.EqualTo(2.2f).Within(.001));}
+        {Prepare();Add(1,"enchant.speed");var e=Add(2);Tick(4);var t=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorWeaponRuntime+ModifierShot");var shot=Activator.CreateInstance(t);var application=config.FindEffectApplication("Upgrade","survivor.rifle.frost","DirectHit");((List<SurvivorStatusEffectPayload>)t.GetField("StatusEffects").GetValue(shot)).Add(new SurvivorStatusEffectPayload(application.Effect.Id,3f,.5f));Call("ApplyElementHit",e,shot);Assert.That((float)Call("ElementMovementSeconds",e,1f),Is.LessThan(1));Assert.That(e.Speed,Is.EqualTo(2.2f).Within(.001));}
         [Test] public void EnchantedShieldCapsAndCanBeRefilledRepeatedly()
         {Prepare();Add(1,"enchant.shield");var e=Add(2);for(int i=0;i<6;i++)Tick(4);Assert.That(system.TryGetEnchantSnapshot(e.Id,out var snapshot),Is.True);Assert.That(snapshot.ShieldRemaining,Is.EqualTo(100));for(int i=0;i<9;i++){Call("ApplyModifierDamage",e,200,null);Tick(4);Assert.That(system.TryGetEnchantSnapshot(e.Id,out snapshot),Is.True);Assert.That(snapshot.ShieldRemaining,Is.EqualTo(20));}Assert.That(e.Health,Is.EqualTo(100));}
         [Test] public void GroundSourceDoesNotAccumulatePulseTime()
@@ -80,7 +81,7 @@ namespace Game.Tests
         {Prepare();Add(1,"enchant.health");var e=Add(2);Tick(20);Assert.That((int)Call("EnchantBirthHealth",e),Is.EqualTo(100));Assert.That(e.MaxHealth,Is.EqualTo(200));}
         [TestCase(float.NaN)] [TestCase(float.PositiveInfinity)] [TestCase(-1f)] [TestCase(0f)]
         public void BadPulseConfigurationIsRejected(float interval)
-        {Assert.Throws<ArgumentException>(()=>new SurvivorEnemyDefinition("a","b",0,120,new[]{100},1,1,1,Vector3.one,1,specialKind:"EnchantHealth",enchantInterval:interval,enchantRadius:6,enchantHealth:.2f,enchantSpeed:.1f,enchantStacks:5,enchantShieldGain:20,enchantShieldCap:100));}
+        {Assert.Throws<ArgumentException>(()=>new SurvivorEnemyDefinition("a","b",0,120,new[]{100},1,1,1,Vector3.one,1,specialKind:"StatusAura",enchantInterval:interval,enchantRadius:6));}
         private sealed class View:ISurvivorCombatViewPort
         {
             public bool Hidden=true,Visible=true;

@@ -1,4 +1,5 @@
 using System;
+using FirepowerLoop.Arcade;
 using UnityEngine;
 namespace Game
 {
@@ -20,17 +21,27 @@ namespace Game
             var accent=new Color(.82f,.66f,.35f);int level=0;string category="player";
             if(system.TryGetModifierUpgrade(id,out var modifier,out level))
             {
-                string kind=modifier.ModifierKind;category=kind=="Multishot"?"multishot":"modifier";
-                view.FireBadge.SetActive(kind=="Fire");view.FrostBadge.SetActive(kind=="Frost");view.PierceBadge.SetActive(kind=="Pierce");
-                if(kind=="Fire")accent=new Color(.94f,.46f,.22f);else if(kind=="Frost")accent=new Color(.42f,.76f,.85f);
-                if(kind=="Fire"||kind=="Frost"||kind=="Pierce"||kind=="Multishot")
+                bool hasStatus=system.TryGetModifierStatusEffect(id,out var application,out int statusLevel);
+                string kind=hasStatus?application.DisplayKind:modifier.ModifierKind;category=kind=="Multishot"?"multishot":"modifier";
+                string badge=hasStatus?application.BadgeKind:kind;
+                view.FireBadge.SetActive(badge=="Fire");view.FrostBadge.SetActive(badge=="Frost");view.PierceBadge.SetActive(badge=="Pierce");
+                if(hasStatus&&ColorUtility.TryParseHtmlString("#"+application.AccentColor,out var configuredAccent))accent=configuredAccent;
+                else if(kind=="Fire")accent=new Color(.94f,.46f,.22f);else if(kind=="Frost")accent=new Color(.42f,.76f,.85f);
+                if(hasStatus)
                 {
                     string F(float v)=>v.ToString("0.##");
-                    string Number(int at)=>kind=="Fire"||kind=="Frost"?F(modifier.StatusStrength(at)*100):modifier.EffectCount(at).ToString();
+                    string Number(int at)=>FormatStatusMagnitude(application,at);
                     string amount=level==0?Number(1):Loc.T("ui.survivor.cards.next.stat",Number(level),Number(level+1));
+                    string stat=Loc.T(application.CardStatKey,amount);
+                    string route=string.IsNullOrEmpty(application.CardRouteKey)?string.Empty:Loc.T(application.CardRouteKey);
+                    view.DetailText.text="<line-height=43>"+Loc.T(application.CardTriggerKey,F(application.DurationAtLevel(statusLevel+1)))+"\n<size=26><color=#"+ColorUtility.ToHtmlStringRGB(accent)+">"+stat+"</color></size>\n<size=17><color=#91A6A8>"+Loc.T(application.CardNoteKey)+"</color></size>\n<size=16><color=#7D9196>"+route+"</color></size></line-height>";
+                }
+                else if(kind=="Pierce"||kind=="Multishot")
+                {
+                    string amount=level==0?modifier.EffectCount(1).ToString():Loc.T("ui.survivor.cards.next.stat",modifier.EffectCount(level),modifier.EffectCount(level+1));
                     string stat=Loc.T("ui.survivor.cards."+kind+".stat",amount);
                     string route=kind=="Multishot"?Loc.T("ui.survivor.cards.compatible"):Loc.T("ui.survivor.cards.route.RifleTip");
-                    view.DetailText.text="<line-height=43>"+Loc.T("ui.survivor.cards."+kind+".trigger",F(modifier.StatusDurationSeconds))+"\n<size=26><color=#"+ColorUtility.ToHtmlStringRGB(accent)+">"+stat+"</color></size>\n<size=17><color=#91A6A8>"+Loc.T("ui.survivor.cards."+kind+".note")+"</color></size>\n<size=16><color=#7D9196>"+route+"</color></size></line-height>";
+                    view.DetailText.text="<line-height=43>"+Loc.T("ui.survivor.cards."+kind+".trigger")+"\n<size=26><color=#"+ColorUtility.ToHtmlStringRGB(accent)+">"+stat+"</color></size>\n<size=17><color=#91A6A8>"+Loc.T("ui.survivor.cards."+kind+".note")+"</color></size>\n<size=16><color=#7D9196>"+route+"</color></size></line-height>";
                 }
             }
             else if(system.TryGetWeaponUpgrade(id,out _,out level,out _,out _))category="weapon";
@@ -53,14 +64,21 @@ namespace Game
         {
             if(system.TryGetModifierUpgrade(id,out var modifier,out int modifierLevel))
             {
-                int nextLevel=modifierLevel+1;string effect=modifier.ModifierKind;
-                view.TitleText.text=Loc.T("ui.survivor.modifier."+effect);
+                int nextLevel=modifierLevel+1;
                 string F(float value)=>value.ToString("0.##");
-                view.DetailText.text=(effect=="Fire"||effect=="Frost")?Loc.T("ui.survivor.modifier."+effect+".detail",F(modifier.StatusDurationSeconds),F(modifier.StatusStrength(modifierLevel)*100),F(modifier.StatusStrength(nextLevel)*100)):
-                    effect=="Multishot"?Loc.T("ui.survivor.modifier.Multishot.detail",modifierLevel,nextLevel,1+modifier.EffectCount(modifierLevel),1+modifier.EffectCount(nextLevel)):
+                if(system.TryGetModifierStatusEffect(id,out var application,out modifierLevel))
+                {
+                    view.TitleText.text=Loc.T(application.TitleKey);
+                    view.DetailText.text=Loc.T(application.DetailKey,F(application.DurationAtLevel(modifierLevel+1)),FormatStatusMagnitude(application,modifierLevel),FormatStatusMagnitude(application,modifierLevel+1));
+                }
+                else
+                {
+                    string effect=modifier.ModifierKind;view.TitleText.text=Loc.T("ui.survivor.modifier."+effect);
+                    view.DetailText.text=effect=="Multishot"?Loc.T("ui.survivor.modifier.Multishot.detail",modifierLevel,nextLevel,1+modifier.EffectCount(modifierLevel),1+modifier.EffectCount(nextLevel)):
                     effect=="Pierce"?Loc.T("ui.survivor.modifier.Pierce.detail",modifierLevel,nextLevel,modifier.EffectCount(modifierLevel),modifier.EffectCount(nextLevel)):
                     effect=="Explosion"?Loc.T("ui.survivor.modifier.Explosion.detail",modifierLevel,nextLevel,F(modifier.EffectRadius(modifierLevel)),F(modifier.EffectRadius(nextLevel)),F(modifier.EffectDamage(modifierLevel)*100),F(modifier.EffectDamage(nextLevel)*100)):
                     Loc.T("ui.survivor.modifier.Split.detail",modifierLevel,nextLevel,modifier.EffectCount(modifierLevel),modifier.EffectCount(nextLevel),F(modifier.EffectDamage(modifierLevel)*100),F(modifier.EffectDamage(nextLevel)*100));
+                }
                 view.BtnSelect.interactable=true;view.BtnSelect.onClick.RemoveAllListeners();view.BtnSelect.onClick.AddListener(()=>choose(revision,id));return;
             }
             if(system.TryGetWeaponUpgrade(id,out var kind,out int weaponLevel,out var before,out var after))
@@ -109,6 +127,15 @@ namespace Game
             view.BtnSelect.interactable = valid;
             view.BtnSelect.onClick.RemoveAllListeners();
             view.BtnSelect.onClick.AddListener(() => choose(revision, id));
+        }
+
+        /// <summary>百分比行为按百分数展示，其余效果显示配置中的实际数值。</summary>
+        private static string FormatStatusMagnitude(SurvivorEffectApplicationDefinition application,int level)
+        {
+            float value=application.MagnitudeAtLevel(level);
+            if(application.Effect.Operation=="MovementSlow"||application.Effect.Operation=="MaxHealthPerStack"||
+                application.Effect.Operation=="MoveSpeedPerStack"||application.MagnitudeMode=="DamageFraction")value*=100;
+            return value.ToString("0.##");
         }
     }
 }

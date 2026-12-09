@@ -47,6 +47,8 @@ public partial class Tables
     public TbSurvivorWeaponLevel TbSurvivorWeaponLevel {get; }
     public TbArcadeDockHitPose TbArcadeDockHitPose {get; }
     public TbSurvivorEnemy TbSurvivorEnemy {get; }
+    public TbSurvivorStatusEffect TbSurvivorStatusEffect {get; }
+    public TbSurvivorEffectApplication TbSurvivorEffectApplication {get; }
     public TbSurvivorCharacter TbSurvivorCharacter {get; }
     public TbSurvivorCharacterIcon TbSurvivorCharacterIcon {get; }
     public TbMissionRule TbMissionRule {get; }
@@ -88,6 +90,8 @@ public partial class Tables
         TbSurvivorWeaponLevel = new TbSurvivorWeaponLevel(loader("tbsurvivorweaponlevel"));
         TbArcadeDockHitPose = new TbArcadeDockHitPose(loader("tbarcadedockhitpose"));
         TbSurvivorEnemy = new TbSurvivorEnemy(loader("tbsurvivorenemy"));
+        TbSurvivorStatusEffect = new TbSurvivorStatusEffect(loader("tbsurvivorstatuseffect"));
+        TbSurvivorEffectApplication = new TbSurvivorEffectApplication(loader("tbsurvivoreffectapplication"));
         TbSurvivorCharacter = new TbSurvivorCharacter(loader("tbsurvivorcharacter"));
         TbSurvivorCharacterIcon = new TbSurvivorCharacterIcon(loader("tbsurvivorcharactericon"));
         TbMissionRule = new TbMissionRule(loader("tbmissionrule"));
@@ -131,6 +135,8 @@ public partial class Tables
         TbSurvivorWeaponLevel.ResolveRef(this);
         TbArcadeDockHitPose.ResolveRef(this);
         TbSurvivorEnemy.ResolveRef(this);
+        TbSurvivorStatusEffect.ResolveRef(this);
+        TbSurvivorEffectApplication.ResolveRef(this);
         TbSurvivorCharacter.ResolveRef(this);
         TbSurvivorCharacterIcon.ResolveRef(this);
         TbMissionRule.ResolveRef(this);

@@ -50,6 +50,13 @@ namespace Game
             var value=config.Upgrades[id-1];if(!value.IsModifier)return false;
             definition=value;level=Model.State.UpgradeLevel(id);return CanChooseRoute(value)&&CanChooseModifier(value,id);
         }
+        /// <summary>卡片从来源应用配置读取状态效果的持续时间、强度和文案键。</summary>
+        public bool TryGetModifierStatusEffect(int id,out SurvivorEffectApplicationDefinition application,out int level)
+        {
+            application=null;level=0;
+            if(!TryGetModifierUpgrade(id,out var upgrade,out level))return false;
+            application=config.FindEffectApplication("Upgrade",upgrade.Id,"DirectHit");return application!=null;
+        }
         /// <summary>将所属武器的等级转换为发射时快照，之后的强化不影响在途弹。</summary>
         private void SnapshotModifiers(ArcadeProjectileRuntime bullet,string owner)
         {
@@ -58,10 +65,15 @@ namespace Game
             {
                 var u=config.Upgrades[i];if(owner!="Rifle"||!u.IsModifier||u.Weight<=0||u.TargetWeapon!=owner)continue;
                 int level=Model.State.UpgradeLevel(i+1);if(level<=0)continue;
+                foreach(var application in config.EffectApplications)
+                {
+                    if(application.SourceKind!="Upgrade"||application.SourceId!=u.Id||application.Trigger!="DirectHit")continue;
+                    float magnitude=application.MagnitudeAtLevel(level);
+                    if(application.MagnitudeMode=="DamageFraction")magnitude*=bullet.Damage;
+                    shot.StatusEffects.Add(new SurvivorStatusEffectPayload(application.Effect.Id,application.DurationAtLevel(level),magnitude));
+                }
                 switch(u.ModifierKind)
                 {
-                    case "Fire":shot.FireSeconds=u.StatusDurationSeconds;shot.FireDamagePerSecond=(double)bullet.Damage*u.StatusStrength(level);break;
-                    case "Frost":shot.FrostSeconds=u.StatusDurationSeconds;shot.FrostSlowFraction=u.StatusStrength(level);break;
                     case "Pierce":bullet.RemainingHits+=u.EffectCount(level);break;
                     case "Explosion":shot.BlastRadius=u.EffectRadius(level);shot.BlastDamage=ScaledModifierDamage(bullet.Damage,u.EffectDamage(level));break;
                     case "Split":shot.SplitCount=u.EffectCount(level);shot.SplitDamage=ScaledModifierDamage(bullet.Damage,u.EffectDamage(level));break;
@@ -159,7 +171,7 @@ namespace Game
             enemy.Health=Math.Max(0,enemy.Health-damage);
             if(damage>0&&enemy.Health>0&&source.HasValue)view.PlaySurvivorEnemyHit(enemy.Id,enemy.Position-source.Value);
             if(enemy.Health>0)return;
-            specialEnemies.Remove(enemy.Id);elementStatuses.Remove(enemy.Id);enemies.Remove(enemy.Id);presentedEnemies.Remove(enemy.Id);view.RemoveEnemy(enemy.Id,true);Model.Kills++;TryDropGold(enemy);enchantments.Remove(enemy.Id);
+            specialEnemies.Remove(enemy.Id);enemies.Remove(enemy.Id);presentedEnemies.Remove(enemy.Id);view.RemoveEnemy(enemy.Id,true);Model.Kills++;TryDropGold(enemy);StatusEffectOwner.RemoveTarget(enemy.Id);
             EnsurePickupRuntimeConfigured();pickupRuntime.TryDropExperience(enemy.Position,ref identity);
         }
         /// <summary>爆炸查询局部候选，排除直接命中目标；特效预算不足仍结算伤害。</summary>
