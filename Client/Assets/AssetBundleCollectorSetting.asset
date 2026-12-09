@@ -225,7 +225,7 @@ MonoBehaviour:
       AssetTags: 
       ActiveRuleName: EnableGroup
       Collectors:
-      - CollectPath: Assets/Game/Prefabs/Characters/ArcadeShadowZombie.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/ShadowZombie.prefab
         CollectorGUID: e72d3187e4d9fcc4683f850e7bbf96b1
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -233,7 +233,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData:
-      - CollectPath: Assets/Game/Prefabs/Characters/ArcadeZombieExploder.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/ZombieExploder.prefab
         CollectorGUID: 9ce21ff45c6696e4ab2819e364d9cd1d
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -241,7 +241,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData:
-      - CollectPath: Assets/Game/Prefabs/Characters/ArcadeZombieCaster.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/ZombieCaster.prefab
         CollectorGUID: 767ea45e02821c94daf944ef3d7f5f25
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -249,7 +249,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData:
-      - CollectPath: Assets/Game/Prefabs/Characters/ArcadeZombieEnchantHealth.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/ZombieEnchantHealth.prefab
         CollectorGUID: 64ad570f427db3548a61ff9517e10ab0
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -257,7 +257,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData:
-      - CollectPath: Assets/Game/Prefabs/Characters/ArcadeZombieEnchantSpeed.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/ZombieEnchantSpeed.prefab
         CollectorGUID: 71d3475582e7f8e4b85086eadf13bb33
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -265,7 +265,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData:
-      - CollectPath: Assets/Game/Prefabs/Characters/ArcadeZombieEnchantShield.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/ZombieEnchantShield.prefab
         CollectorGUID: 0501304297e20324bb21b37e1fa07ba7
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -273,7 +273,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData:
-      - CollectPath: Assets/Game/Prefabs/Characters/ArcadeZombieShield.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/ZombieShield.prefab
         CollectorGUID: 23307836e09542c4d9ad88faf498afb0
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -281,7 +281,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData:
-      - CollectPath: Assets/Game/Prefabs/Characters/ArcadeZombieShambler.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/ZombieShambler.prefab
         CollectorGUID: 8332b259d783cb14884847e11bc1d168
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -289,7 +289,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData: 
-      - CollectPath: Assets/Game/Prefabs/Characters/ArcadeZombieGaunt.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/ZombieGaunt.prefab
         CollectorGUID: 277522346e4f78e4fb04f2af31d7543b
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -297,7 +297,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData: 
-      - CollectPath: Assets/Game/Prefabs/Characters/ArcadeZombieBloated.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/ZombieBloated.prefab
         CollectorGUID: f53c4dff82a2dbd4d98d0f52e71e9c66
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -305,7 +305,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData: 
-      - CollectPath: Assets/Game/Prefabs/Characters/ArcadeEnemyBasic.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/EnemyBasic.prefab
         CollectorGUID: d9222defc7046c147a7de9ac30b621a4
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -337,7 +337,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: game-player
         UserData: 
-      - CollectPath: Assets/Game/Prefabs/Characters/Weapons/ArcadeBasicWeaponShared.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/Weapons/BasicWeaponShared.prefab
         CollectorGUID: 2231aa87f77d13d408729f75c1f1de23
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -345,7 +345,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData: 
-      - CollectPath: Assets/Game/Prefabs/Characters/Weapons/ArcadeGrenadeWeaponShared.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/Weapons/GrenadeWeaponShared.prefab
         CollectorGUID: ec28aed751271714fadb284d6fcaddfa
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -353,7 +353,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData: 
-      - CollectPath: Assets/Game/Prefabs/Characters/Weapons/ArcadePiercingWeaponShared.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/Weapons/PiercingWeaponShared.prefab
         CollectorGUID: f863bb1c96d7e654fb5586f485bf0c59
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -361,7 +361,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData: 
-      - CollectPath: Assets/Game/Prefabs/Characters/Weapons/ArcadeRapidWeaponShared.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/Weapons/RapidWeaponShared.prefab
         CollectorGUID: 085ebed63c416fd4faedf03868932dda
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension
@@ -369,7 +369,7 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData: 
-      - CollectPath: Assets/Game/Prefabs/Characters/Weapons/ArcadeRocketWeaponShared.prefab
+      - CollectPath: Assets/Game/Prefabs/Characters/Weapons/RocketWeaponShared.prefab
         CollectorGUID: 143c2dbb0cbf9144d9fb4ed5b969c6e4
         CollectorType: 0
         AddressRuleName: AddressByGameRelativePathNoExtension

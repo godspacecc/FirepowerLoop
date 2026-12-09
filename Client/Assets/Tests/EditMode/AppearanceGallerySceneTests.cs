@@ -433,8 +433,8 @@ namespace Game.Tests
                 "Assets/Game/Art/Arcade/Weapons/CharacterWeaponCatalog.asset");
             foreach (var name in new[]
                      {
-                         "GrayboxPlayer", "ArcadeEnemyBasic", "ArcadeEnemyBrute",
-                         "ArcadeEnemyArcher", "ArcadeEnemyBossArcher"
+                         "GrayboxPlayer", "EnemyBasic", "EnemyBrute",
+                         "EnemyArcher", "EnemyBossArcher"
                      })
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
@@ -483,8 +483,8 @@ namespace Game.Tests
                 "Assets/Game/Art/Arcade/Weapons/CharacterWeaponCatalog.asset");
             foreach (var name in new[]
                      {
-                         "GrayboxPlayer", "ArcadeEnemyBasic", "ArcadeEnemyBrute",
-                         "ArcadeEnemyArcher", "ArcadeEnemyBossArcher"
+                         "GrayboxPlayer", "EnemyBasic", "EnemyBrute",
+                         "EnemyArcher", "EnemyBossArcher"
                      })
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
@@ -570,8 +570,8 @@ namespace Game.Tests
                 "Assets/Game/Art/Arcade/Weapons/CharacterWeaponCatalog.asset");
             foreach (var name in new[]
                      {
-                         "GrayboxPlayer", "ArcadeEnemyBasic", "ArcadeEnemyBrute",
-                         "ArcadeEnemyArcher", "ArcadeEnemyBossArcher"
+                         "GrayboxPlayer", "EnemyBasic", "EnemyBrute",
+                         "EnemyArcher", "EnemyBossArcher"
                      })
             {
                 var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
@@ -693,8 +693,8 @@ namespace Game.Tests
                 "Assets/Game/Art/Arcade/Weapons/CharacterWeaponCatalog.asset");
             foreach (var name in new[]
                      {
-                         "GrayboxPlayer", "ArcadeEnemyBasic", "ArcadeEnemyBrute",
-                         "ArcadeEnemyArcher", "ArcadeEnemyBossArcher"
+                         "GrayboxPlayer", "EnemyBasic", "EnemyBrute",
+                         "EnemyArcher", "EnemyBossArcher"
                      })
             {
                 var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
@@ -741,8 +741,8 @@ namespace Game.Tests
                 "Assets/Game/Art/Arcade/Weapons/CharacterWeaponCatalog.asset");
             foreach (var name in new[]
                      {
-                         "ArcadeEnemyBasic", "ArcadeEnemyBrute",
-                         "ArcadeEnemyArcher", "ArcadeEnemyBossArcher"
+                         "EnemyBasic", "EnemyBrute",
+                         "EnemyArcher", "EnemyBossArcher"
                      })
             {
                 var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
@@ -1283,7 +1283,7 @@ namespace Game.Tests
                 "Assets/Game/Art/Arcade/Weapons/EnemyPreview/EnemyWeaponVisualCatalog.asset");
             foreach (var name in new[]
                      {
-                         "ArcadeEnemyBasic", "ArcadeEnemyBrute", "ArcadeEnemyArcher", "ArcadeEnemyBossArcher"
+                         "EnemyBasic", "EnemyBrute", "EnemyArcher", "EnemyBossArcher"
                      })
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
@@ -1318,7 +1318,7 @@ namespace Game.Tests
         public void SharedEnemyViewRestoresFormalWeaponAfterTrial()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/Prefabs/Characters/ArcadeEnemyBasic.prefab");
+                "Assets/Game/Prefabs/Characters/EnemyBasic.prefab");
             var catalog = AssetDatabase.LoadAssetAtPath<EnemyWeaponVisualCatalog>(
                 "Assets/Game/Art/Arcade/Weapons/EnemyPreview/EnemyWeaponVisualCatalog.asset");
             var enemy = Object.Instantiate(prefab);
@@ -1345,7 +1345,7 @@ namespace Game.Tests
         public void FormalBasicEnemySwordGripSitsInsideThePalm()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/Prefabs/Characters/ArcadeEnemyBasic.prefab");
+                "Assets/Game/Prefabs/Characters/EnemyBasic.prefab");
             Assert.That(prefab, Is.Not.Null);
             var instance = Object.Instantiate(prefab);
             try

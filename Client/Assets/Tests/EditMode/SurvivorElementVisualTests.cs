@@ -11,14 +11,14 @@ namespace Game.Tests
     /// <summary>正式丧尸上的元素表现及回收、受击色、暂停验证，不修改资源或玩家生命。</summary>
     public sealed class SurvivorElementVisualTests
     {
-        private static GameObject Create(string name="ArcadeZombieShambler")=>Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/"+name+".prefab"));
+        private static GameObject Create(string name="ZombieShambler")=>Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/"+name+".prefab"));
         private static Component Feedback(GameObject root)
         {var value=root.GetComponentsInChildren<MonoBehaviour>(true).FirstOrDefault(c=>c.GetType().Name=="EnemyElementFeedback");Assert.That(value,Is.Not.Null,"正式丧尸尚未接入采用版元素效果");return value;}
         private static void Call(Component target,string name,params object[] args)
         {var method=target.GetType().GetMethod(name,BindingFlags.Public|BindingFlags.Instance);Assert.That(method,Is.Not.Null,name);method.Invoke(target,args);}
         private static ParticleSystem Particles(Component feedback,string name)=>feedback.GetComponentsInChildren<ParticleSystem>(true).Single(p=>p.name==name);
-        [TestCase("ArcadeZombieShambler",true)][TestCase("ArcadeZombieGaunt",true)][TestCase("ArcadeZombieBloated",true)]
-        [TestCase("ArcadeZombieShambler",false)][TestCase("ArcadeZombieGaunt",false)][TestCase("ArcadeZombieBloated",false)]
+        [TestCase("ZombieShambler",true)][TestCase("ZombieGaunt",true)][TestCase("ZombieBloated",true)]
+        [TestCase("ZombieShambler",false)][TestCase("ZombieGaunt",false)][TestCase("ZombieBloated",false)]
         public void FormalEnemyStartsIdleShowsOnlyChosenEffectAndClears(string name,bool fire)
         {
             var root=Create(name);try

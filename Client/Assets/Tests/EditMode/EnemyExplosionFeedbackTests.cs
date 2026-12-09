@@ -15,8 +15,8 @@ namespace Game.Tests
         private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
         private EnemyCtrl controller;
         private GameObject root;
-        private static readonly string[] Names = { "ArcadeEnemyBasic", "ArcadeEnemyArcher", "ArcadeEnemyBrute",
-            "ArcadeEnemyBossArcher", "ArcadeZombieShambler", "ArcadeZombieGaunt", "ArcadeZombieBloated" };
+        private static readonly string[] Names = { "EnemyBasic", "EnemyArcher", "EnemyBrute",
+            "EnemyBossArcher", "ZombieShambler", "ZombieGaunt", "ZombieBloated" };
 
         [SetUp] public void SetUp()
         {
@@ -36,7 +36,7 @@ namespace Game.Tests
         private EnemyView Spawn(int id)
         {
             var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/Prefabs/Characters/ArcadeZombieShambler.prefab"), root.transform);
+                "Assets/Game/Prefabs/Characters/ZombieShambler.prefab"), root.transform);
             var view = instance.GetComponent<EnemyView>();
             view.BeginPresentationUse(); view.SetNavigationEnabled(false);
             var type = typeof(EnemyCtrl).GetNestedType("ArcadeEnemyPresentationEntry", BindingFlags.NonPublic);

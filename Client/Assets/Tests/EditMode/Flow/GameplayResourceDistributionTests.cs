@@ -27,7 +27,7 @@ namespace Game.Tests
             foreach (var (address, tag) in new[] {
                 ("Prefabs/UI/Home/Start", "startup"), ("Prefabs/Characters/GrayboxPlayer", "game-player"),
                 ("Prefabs/SceneObjects/SurvivorFarmVisual", "survivor"),
-                ("Prefabs/Characters/ArcadeZombieShambler", "arcade")
+                ("Prefabs/Characters/ZombieShambler", "arcade")
             })
                 Assert.That(Tags(assets[address]), Is.EquivalentTo(new[] { tag }), address);
             Assert.That(assets.Keys.Where(address => address.StartsWith("Prefabs/UI/Arcade/", StringComparison.Ordinal)), Is.Empty);
@@ -35,8 +35,8 @@ namespace Game.Tests
                 Assert.That(Tags(assets[address]), Is.EquivalentTo(new[] { "startup", "arcade" }), address);
             foreach (var address in new[] {
                 "Art/Challenge/Crater/CraterMap", "Prefabs/UI/Challenge/ChallengeHud",
-                "Prefabs/Characters/ArcadeEnemyArcher", "Prefabs/Characters/ArcadeEnemyBrute",
-                "Prefabs/Characters/ArcadeEnemyBossArcher", "Prefabs/SceneObjects/ArcadeStagePortalVisual",
+                "Prefabs/Characters/EnemyArcher", "Prefabs/Characters/EnemyBrute",
+                "Prefabs/Characters/EnemyBossArcher", "Prefabs/SceneObjects/ArcadeStagePortalVisual",
                 "Prefabs/SceneObjects/ArcadeRoundRewardVisual", "Prefabs/SceneObjects/ArcadeFarmVisual"
             })
                 Assert.That(assets.ContainsKey(address), Is.False, address);
@@ -95,7 +95,7 @@ namespace Game.Tests
         public void ArcadeEnemiesAreNotStartupAndDoNotSharePlayerBundle()
         {
             var player = Find("Prefabs/Characters/GrayboxPlayer");
-            var enemy = Find("Prefabs/Characters/ArcadeEnemyBasic");
+            var enemy = Find("Prefabs/Characters/EnemyBasic");
             Assert.That(Tags(player), Is.EquivalentTo(new[] { "game-player" }));
             Assert.That(Tags(enemy), Does.Contain("arcade"));
             Assert.That(Tags(enemy), Does.Not.Contain("startup"));
@@ -154,7 +154,7 @@ namespace Game.Tests
             var result=setting.GetType().GetMethod("BeginCollect").Invoke(setting,new object[]{"DefaultPackage",false,false});
             var assets=((IEnumerable)Read(result,"CollectAssets")).Cast<object>().ToDictionary(a=>(string)Read(a,"Address"),StringComparer.Ordinal);
             var report=new System.Collections.Generic.List<string>();
-            foreach(var name in new[]{"ArcadeZombieShambler","ArcadeZombieGaunt","ArcadeZombieBloated"})
+            foreach(var name in new[]{"ZombieShambler","ZombieGaunt","ZombieBloated"})
             {
                 string address="Prefabs/Characters/"+name;Assert.That(assets.ContainsKey(address),Is.True,address);var asset=assets[address];Assert.That(Tags(asset),Does.Contain("arcade"));
                 string path=(string)Read(asset,"AssetInfo").GetType().GetField("AssetPath").GetValue(Read(asset,"AssetInfo"));Assert.That(path,Is.EqualTo("Assets/Game/"+address+".prefab"));
@@ -195,8 +195,8 @@ namespace Game.Tests
                 .Where(path => retired.Any(name => Path.GetFileName(path).StartsWith(name, StringComparison.Ordinal))),
                 Is.Empty);
             AssertTags("Prefabs/Characters/GrayboxPlayer", "game-player");
-            AssertTags("Prefabs/Characters/ArcadeEnemyBasic", "arcade");
-            AssertTags("Prefabs/Characters/Weapons/ArcadeBasicWeaponShared", "arcade");
+            AssertTags("Prefabs/Characters/EnemyBasic", "arcade");
+            AssertTags("Prefabs/Characters/Weapons/BasicWeaponShared", "arcade");
             AssertTags("Prefabs/UI/Diagnostics/Gallery/AppearanceGallery", "development");
 
             var tables = new Tables(name => new ByteBuf(File.ReadAllBytes($"Assets/Game/Config/{name}.bytes")));

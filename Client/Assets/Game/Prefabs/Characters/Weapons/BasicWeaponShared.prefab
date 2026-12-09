@@ -178,7 +178,7 @@ GameObject:
   - component: {fileID: 6940001913097841924}
   - component: {fileID: 631470268832362468}
   m_Layer: 0
-  m_Name: ArcadeBasicWeaponShared
+  m_Name: BasicWeaponShared
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

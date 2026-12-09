@@ -5579,7 +5579,7 @@ GameObject:
   - component: {fileID: 837283980636053054}
   - component: {fileID: 7506166648766104475}
   m_Layer: 0
-  m_Name: ArcadeZRex
+  m_Name: ZRex
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

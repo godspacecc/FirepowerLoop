@@ -7516,7 +7516,7 @@ GameObject:
   - component: {fileID: 3845056247952814510}
   - component: {fileID: 7938028351865708277}
   m_Layer: 0
-  m_Name: ArcadeBurrower
+  m_Name: Burrower
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

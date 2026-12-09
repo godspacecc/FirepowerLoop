@@ -23,7 +23,7 @@ namespace Game.Tests
         private Animator Spawn(string kind)
         {
             actor = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/Prefabs/Characters/ArcadeZombie" + kind + ".prefab"));
+                "Assets/Game/Prefabs/Characters/Zombie" + kind + ".prefab"));
             actor.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             view = actor.GetComponent<EnemyView>();
             view.BeginPresentationUse(); view.SetNavigationEnabled(false);

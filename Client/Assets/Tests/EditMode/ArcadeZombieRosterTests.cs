@@ -15,7 +15,7 @@ namespace Game.Tests
         [Test] public void SharedEnemyModelsRemainAvailable()
         {
             var tables=Load();
-            Assert.That(tables.TbEnemy.Get("enemy.arcade.basic").PrefabName,Is.EqualTo("ArcadeEnemyBasic"));
+            Assert.That(tables.TbEnemy.Get("enemy.arcade.basic").PrefabName,Is.EqualTo("EnemyBasic"));
             Assert.That(tables.TbEnemy.Get("enemy.arcade.archer").AttackKind,Is.EqualTo(global::EnemyAttackKind.Projectile));
             Assert.That(tables.TbEnemy.Get("enemy.arcade.brute").WeaponId,Is.EqualTo("weapon.greatsword"));
         }
@@ -43,7 +43,7 @@ namespace Game.Tests
         [TestCase("Shambler")][TestCase("Gaunt")][TestCase("Bloated")]
         public void NewZombiePrefabHasNativeClawAnimationAndNoHeldWeapon(string kind)
         {
-            var source=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ArcadeZombie"+kind+".prefab");Assert.That(source,Is.Not.Null);
+            var source=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/Zombie"+kind+".prefab");Assert.That(source,Is.Not.Null);
             var instance=Object.Instantiate(source);
             try
             {

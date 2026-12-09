@@ -9,7 +9,7 @@ namespace Game.Tests
         {var m=target.GetType().GetMethods(BindingFlags.Public|BindingFlags.Instance).SingleOrDefault(m=>m.Name==name&&m.GetParameters().Length==args.Length);Assert.That(m,Is.Not.Null,name+"尚未接入");m.Invoke(target,args);}
         private void Spawn(bool player)
         {
-            actor=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/"+(player?"GrayboxPlayer":"ArcadeZombieShambler")+".prefab"));
+            actor=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/"+(player?"GrayboxPlayer":"ZombieShambler")+".prefab"));
             view=player?(Component)actor.GetComponent<PlayerView>():actor.GetComponent<EnemyView>();
             if(player)actor.GetComponent<PlayerView>().SetArcadePresentationActive(true);
             Call(view,"SetSurvivorHitFeedbackActive",true);

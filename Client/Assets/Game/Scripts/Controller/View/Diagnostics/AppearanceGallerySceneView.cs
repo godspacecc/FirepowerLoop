@@ -866,10 +866,10 @@ namespace Game
             string alias = resourceName switch
             {
                 "GrayboxPlayer" => "玩家",
-                "ArcadeEnemyBasic" => "普通敌人",
-                "ArcadeEnemyBrute" => "重型敌人",
-                "ArcadeEnemyArcher" => "弓箭敌人",
-                "ArcadeEnemyBossArcher" => "首领弓箭敌人",
+                "EnemyBasic" => "普通敌人",
+                "EnemyBrute" => "重型敌人",
+                "EnemyArcher" => "弓箭敌人",
+                "EnemyBossArcher" => "首领弓箭敌人",
                 _ => "未命名角色"
             };
             return alias;

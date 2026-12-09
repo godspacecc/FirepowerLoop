@@ -15,7 +15,7 @@ namespace Game.Tests
         private Vector3 initialPosition;
         [SetUp] public void SetUp()
         {
-            instance=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ArcadeZombieShambler.prefab"));
+            instance=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ZombieShambler.prefab"));
             initialPosition=instance.transform.position;
             var view=instance.GetComponent<EnemyView>();view.BeginPresentationUse();view.SetNavigationEnabled(false);
             reaction=instance.GetComponent<EnemyPhysicalReaction>();

@@ -16,7 +16,7 @@ namespace Game.Tests
         private Component reaction;
         private static Type ReactionType => typeof(EnemyView).Assembly.GetType("Game.EnemyPhysicalReaction");
 
-        private void Spawn(string name = "ArcadeEnemyBasic")
+        private void Spawn(string name = "EnemyBasic")
         {
             instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/" + name + ".prefab"));
             view = instance.GetComponent<EnemyView>();
@@ -37,10 +37,10 @@ namespace Game.Tests
             Object.DestroyImmediate(instance);
         }
 
-        [TestCase("ArcadeEnemyBasic")]
-        [TestCase("ArcadeEnemyArcher")]
-        [TestCase("ArcadeEnemyBrute")]
-        [TestCase("ArcadeEnemyBossArcher")]
+        [TestCase("EnemyBasic")]
+        [TestCase("EnemyArcher")]
+        [TestCase("EnemyBrute")]
+        [TestCase("EnemyBossArcher")]
         public void PrefabHasPrebuiltSleepingElevenBodyRig(string name)
         {
             Spawn(name);
@@ -168,8 +168,8 @@ namespace Game.Tests
             Assert.That(ReactionType.GetProperty("IsSimulating").GetValue(reaction), Is.True);
         }
 
-        [TestCase("ArcadeEnemyBasic")] [TestCase("ArcadeEnemyArcher")]
-        [TestCase("ArcadeEnemyBrute")] [TestCase("ArcadeEnemyBossArcher")]
+        [TestCase("EnemyBasic")] [TestCase("EnemyArcher")]
+        [TestCase("EnemyBrute")] [TestCase("EnemyBossArcher")]
         public void NormalDeathStaggersBeforeHandingCurrentPoseToPhysics(string name)
         {
             Spawn(name); var bodies = instance.GetComponentsInChildren<Rigidbody>();
@@ -214,8 +214,8 @@ namespace Game.Tests
             Assert.True(view.Animator.enabled);
             Assert.True(instance.GetComponentsInChildren<Rigidbody>().All(body => body.isKinematic && !body.detectCollisions));
         }
-        [TestCase("ArcadeEnemyBasic")] [TestCase("ArcadeEnemyArcher")]
-        [TestCase("ArcadeEnemyBrute")] [TestCase("ArcadeEnemyBossArcher")]
+        [TestCase("EnemyBasic")] [TestCase("EnemyArcher")]
+        [TestCase("EnemyBrute")] [TestCase("EnemyBossArcher")]
         public void ExplosionPushesTorsoInsteadOfAssigningEveryBoneTheSameVelocity(string name)
         {
             Spawn(name); Call("BeginDeath", Vector3.forward, true);
@@ -274,7 +274,7 @@ namespace Game.Tests
         [Test]
         public void FrozenCorpseFadesWithoutChangingSharedMaterialsAndReuseRestoresOpacity()
         {
-            Spawn("ArcadeZombieShambler");
+            Spawn("ZombieShambler");
             var renderer = instance.GetComponentsInChildren<SkinnedMeshRenderer>().First(r => r.enabled);
             var original = renderer.sharedMaterials;
             Assert.True(view.TryPlayPhysicalDeath(Vector3.forward, true, out var duration));
@@ -325,7 +325,7 @@ namespace Game.Tests
         [TestCase(false)] [TestCase(true)]
         public void BudgetFreezeBeforeLandingUsesGroundedDeathPoseWithoutReactivatingPhysics(bool explosive)
         {
-            Spawn("ArcadeZombieShambler");
+            Spawn("ZombieShambler");
             var feedback = (EnemyPhysicalReaction)reaction;
             var hips = instance.GetComponentsInChildren<Transform>().Single(t => t.name == "Abdomen");
             var rootPosition = instance.transform.position; var standingRotation = hips.rotation;
@@ -344,7 +344,7 @@ namespace Game.Tests
         [Test]
         public void FadePreservesSlotOverridesReusesMaterialsAndDestroysOwnedCopies()
         {
-            Spawn("ArcadeZombieShambler");
+            Spawn("ZombieShambler");
             var renderer = instance.GetComponentsInChildren<SkinnedMeshRenderer>().First(r => r.enabled);
             var originals = renderer.sharedMaterials;
             var block = new MaterialPropertyBlock(); block.SetColor("_BaseColor", new Color(.2f, .4f, .6f, .8f));
@@ -370,7 +370,7 @@ namespace Game.Tests
         [Test]
         public void ControllerTickFadesThenRecyclesAtExpiry()
         {
-            Spawn("ArcadeZombieShambler");
+            Spawn("ZombieShambler");
             var architecture = new global::Game.Game();
             architecture.RegisterUtility<IViewInstanceProvider>(new UnityViewInstanceProvider());
             var controller = new EnemyCtrl(architecture);

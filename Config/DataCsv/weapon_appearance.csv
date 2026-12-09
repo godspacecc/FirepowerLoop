@@ -4,7 +4,7 @@
 ,5,GrayboxShortSword,MeleeWeapon,0,0,0,0,0,0,1,1,1
 ,6,GrayboxBow,LeftHandWeapon,0,0,0,0,0,0,1,1,1
 ,15,GreatswordShared,MeleeWeapon,0,0,0,0,0,0,1,1,1
-,19,ArcadeBasicWeaponShared,RangedWeapon,0,0,0,0,0,0,1,1,1
-,20,ArcadeRapidWeaponShared,RangedWeapon,0,0,0,0,0,0,1,1,1
-,21,ArcadePiercingWeaponShared,RangedWeapon,0,0,0,0,0,0,1,1,1
-,22,ArcadeGrenadeWeaponShared,RangedWeapon,0,0,0,0,0,0,1,1,1
+,19,BasicWeaponShared,RangedWeapon,0,0,0,0,0,0,1,1,1
+,20,RapidWeaponShared,RangedWeapon,0,0,0,0,0,0,1,1,1
+,21,PiercingWeaponShared,RangedWeapon,0,0,0,0,0,0,1,1,1
+,22,GrenadeWeaponShared,RangedWeapon,0,0,0,0,0,0,1,1,1

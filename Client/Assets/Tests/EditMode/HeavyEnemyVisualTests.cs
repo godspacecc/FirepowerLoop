@@ -9,7 +9,7 @@ namespace Game.Tests
     /// <summary>重型替换必须保留战斗根合同，真实五动作和武器重定向不得拉伸或丢失。</summary>
     public sealed class HeavyEnemyVisualTests
     {
-        private const string Path = "Assets/Game/Prefabs/Characters/ArcadeEnemyBrute.prefab";
+        private const string Path = "Assets/Game/Prefabs/Characters/EnemyBrute.prefab";
 
         [Test]
         public void BruteAnimatorReceivesRetargetedFootAndHitEvents()

@@ -15,7 +15,7 @@ namespace Game.Tests
             var root=new GameObject("EnemyScaleTest");root.SetActive(false);
             try
             {
-                var go=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ArcadeZombieBloated.prefab"),root.transform);
+                var go=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ZombieBloated.prefab"),root.transform);
                 var original=go.transform.localScale;var controller=new EnemyCtrl(new Game());
                 var flags=BindingFlags.NonPublic|BindingFlags.Instance;
                 var type=typeof(EnemyCtrl).GetNestedType("ArcadeEnemyPresentationEntry",BindingFlags.NonPublic);

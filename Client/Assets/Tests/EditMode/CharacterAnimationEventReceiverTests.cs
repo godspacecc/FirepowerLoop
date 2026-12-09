@@ -14,10 +14,10 @@ namespace Game.Tests
             var prefabPaths = new[]
             {
                 "Assets/Game/Prefabs/Characters/GrayboxPlayer.prefab",
-                "Assets/Game/Prefabs/Characters/ArcadeEnemyBasic.prefab",
-                "Assets/Game/Prefabs/Characters/ArcadeEnemyBrute.prefab",
-                "Assets/Game/Prefabs/Characters/ArcadeEnemyArcher.prefab",
-                "Assets/Game/Prefabs/Characters/ArcadeEnemyBossArcher.prefab",
+                "Assets/Game/Prefabs/Characters/EnemyBasic.prefab",
+                "Assets/Game/Prefabs/Characters/EnemyBrute.prefab",
+                "Assets/Game/Prefabs/Characters/EnemyArcher.prefab",
+                "Assets/Game/Prefabs/Characters/EnemyBossArcher.prefab",
                 "Assets/Game/Art/Characters/Presentation/Samples/PolygonCityBusinessManSample.prefab"
             };
 
@@ -55,7 +55,7 @@ namespace Game.Tests
                 Does.Contain("Hit"));
 
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/Prefabs/Characters/ArcadeEnemyBrute.prefab");
+                "Assets/Game/Prefabs/Characters/EnemyBrute.prefab");
             Assert.NotNull(prefab);
             var bodyAnimator = prefab.GetComponent<CharacterWeaponPresenter>().BodyAnimator;
             Assert.NotNull(bodyAnimator);

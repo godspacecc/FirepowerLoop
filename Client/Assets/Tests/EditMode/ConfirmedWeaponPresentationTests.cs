@@ -29,7 +29,7 @@ namespace Game.Tests
             var player=Load("Characters/GrayboxPlayer").GetComponent<CharacterWeaponPresenter>();
             var basic=player.Catalog.Find("arcade.weapon.basic");var rapid=player.Catalog.Find("arcade.weapon.rapid");
             Assert.That(AssetDatabase.GetAssetPath(basic.VisualSource),Does.EndWith("/ArcadeBasicRifle.prefab"));
-            Assert.That(AssetDatabase.GetAssetPath(rapid.VisualSource),Does.EndWith("/ArcadeRapidWeaponShared.prefab"));
+            Assert.That(AssetDatabase.GetAssetPath(rapid.VisualSource),Does.EndWith("/RapidWeaponShared.prefab"));
             Assert.That(basic.Animations.Idle,Is.SameAs(rapid.Animations.Idle));
             Assert.That(basic.VisualSource.GetComponentsInChildren<MeshFilter>(true).Any(m=>AssetDatabase.GetAssetPath(m.sharedMesh).EndsWith("/ArcadeRifle.fbx")),Is.True);
         }

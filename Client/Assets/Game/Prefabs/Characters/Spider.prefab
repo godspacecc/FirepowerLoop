@@ -2781,7 +2781,7 @@ GameObject:
   - component: {fileID: 2265628087139537780}
   - component: {fileID: 3625705188678244324}
   m_Layer: 0
-  m_Name: ArcadeSpider
+  m_Name: Spider
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

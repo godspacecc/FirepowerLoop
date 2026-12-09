@@ -14,7 +14,7 @@ namespace Game.Tests
         public void HumanZombieMatchesPlayerHeightAndHeadSize(string kind)
         {
             var player=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/GrayboxPlayer.prefab"));
-            var zombie=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ArcadeZombie"+kind+".prefab"));
+            var zombie=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/Zombie"+kind+".prefab"));
             try
             {
                 foreach(var a in player.GetComponentsInChildren<Animator>()) { a.Rebind();a.Update(0); }

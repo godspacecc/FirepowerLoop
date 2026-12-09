@@ -98,7 +98,7 @@ namespace Game.Tests
         }
         [Test] public void DeathKeepsPoseAndMapSoilOutlivesActor()
         {
-            var map=new GameObject("GroundTestMap");var actor=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ArcadeZombieShambler.prefab"),map.transform);
+            var map=new GameObject("GroundTestMap");var actor=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ZombieShambler.prefab"),map.transform);
             var effects=new EnemyGroundEntryPresentation(map.transform);
             try {
                 var v=actor.GetComponent<EnemyView>();v.BeginPresentationUse();v.SetNavigationEnabled(false);v.Animator.Rebind();v.Animator.Update(0);
@@ -114,7 +114,7 @@ namespace Game.Tests
         }
         [Test] public void MapCleanupReleasesSoilAndDuplicateProjectionDoesNotReplay()
         {
-            var map=new GameObject("GroundTestMap");var actor=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ArcadeZombieShambler.prefab"),map.transform);
+            var map=new GameObject("GroundTestMap");var actor=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ZombieShambler.prefab"),map.transform);
             var effects=new EnemyGroundEntryPresentation(map.transform);
             try {var view=actor.GetComponent<EnemyView>();var state=new SurvivorGroundEntryState{Started=true,Age=2.2f,ForwardZ=1};
                 effects.Sync(1,view,state,Vector3.forward,Vector3.up);var soil=map.transform.Find("GroundEntrySoil");var origin=soil.position;
@@ -126,7 +126,7 @@ namespace Game.Tests
         [TestCase("Shambler")][TestCase("Gaunt")][TestCase("Bloated")]
         public void FormalActorSamplesChangingArmsAndKneesAndResets(string kind)
         {
-            var actor=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ArcadeZombie"+kind+".prefab"));
+            var actor=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/Zombie"+kind+".prefab"));
             try{
                 var v=actor.GetComponent<EnemyView>();v.BeginPresentationUse();v.SetNavigationEnabled(false);v.Animator.Rebind();v.Animator.Update(0);
                 var method=typeof(EnemyView).GetMethod("SetGroundEntry");Assert.That(method,Is.Not.Null,"正式View尚未接入爬出动作");
@@ -141,7 +141,7 @@ namespace Game.Tests
         /// <summary>后来挂入的普通网格不属于身体，受击不应染色。</summary>
         [Test] public void HitFeedbackDoesNotTintAttachedScenery()
         {
-            var actor=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ArcadeZombieShambler.prefab"));
+            var actor=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ZombieShambler.prefab"));
             try { var prop=GameObject.CreatePrimitive(PrimitiveType.Cube);prop.transform.SetParent(actor.transform,false);
                 var renderer=prop.GetComponent<Renderer>();var block=new MaterialPropertyBlock();block.SetColor("_BaseColor",Color.green);renderer.SetPropertyBlock(block);
                 actor.GetComponent<EnemyView>().PlayHitFeedback();renderer.GetPropertyBlock(block);

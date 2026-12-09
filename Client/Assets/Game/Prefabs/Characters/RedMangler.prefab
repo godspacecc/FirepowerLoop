@@ -3412,7 +3412,7 @@ GameObject:
   - component: {fileID: 4070417554207835763}
   - component: {fileID: 5148532107596080220}
   m_Layer: 0
-  m_Name: ArcadeRedMangler
+  m_Name: RedMangler
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

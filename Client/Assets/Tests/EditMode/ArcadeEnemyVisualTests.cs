@@ -22,7 +22,7 @@ namespace Game.Tests
             try
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                    "Assets/Game/Prefabs/Characters/ArcadeZombieShambler.prefab");
+                    "Assets/Game/Prefabs/Characters/ZombieShambler.prefab");
                 var view = UnityEngine.Object.Instantiate(prefab, holder.transform).GetComponent<EnemyView>();
                 view.SetHealthDisplay(50, 100);
                 var fill = view.HealthBarFill;
@@ -45,7 +45,7 @@ namespace Game.Tests
             try
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                    "Assets/Game/Prefabs/Characters/ArcadeZombieShambler.prefab");
+                    "Assets/Game/Prefabs/Characters/ZombieShambler.prefab");
                 var view = UnityEngine.Object.Instantiate(prefab, holder.transform).GetComponent<EnemyView>();
                 view.SetHealthDisplay(50, 100);
                 Assert.That(view.HealthBarFill.fillAmount, Is.EqualTo(.5f));
@@ -89,10 +89,10 @@ namespace Game.Tests
 
         private static readonly string[] PrefabNames =
         {
-            "ArcadeEnemyBasic",
-            "ArcadeEnemyArcher",
-            "ArcadeEnemyBrute",
-            "ArcadeEnemyBossArcher"
+            "EnemyBasic",
+            "EnemyArcher",
+            "EnemyBrute",
+            "EnemyBossArcher"
         };
 
         [Test]
@@ -221,7 +221,7 @@ namespace Game.Tests
                 Assert.That(visual.GetComponentInChildren<Animator>(true), Is.Not.Null, prefabName);
                 Assert.That(visual.GetComponentsInChildren<SkinnedMeshRenderer>(true)
                     .Count(renderer => renderer.enabled), Is.EqualTo(1), prefabName);
-                string weaponName = prefabName == "ArcadeEnemyArcher" || prefabName == "ArcadeEnemyBossArcher"
+                string weaponName = prefabName == "EnemyArcher" || prefabName == "EnemyBossArcher"
                     ? "ArcherBow"
                     : "Weapon";
                 Assert.That(visual.GetComponentsInChildren<MeshRenderer>(true)
@@ -241,7 +241,7 @@ namespace Game.Tests
         public void BasicEnemy_HumanoidAnimatorUsesInPlaceFormalAssets()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/Prefabs/Characters/ArcadeEnemyBasic.prefab");
+                "Assets/Game/Prefabs/Characters/EnemyBasic.prefab");
             Animator animator = prefab.GetComponentInChildren<Animator>(true);
             var controller = animator.runtimeAnimatorController as AnimatorController;
 
@@ -254,14 +254,14 @@ namespace Game.Tests
             Assert.That(controller.layers[0].stateMachine.states.Select(state => state.state.name),
                 Is.EquivalentTo(new[] { "Idle", "Run", "Attack", "Hit", "Death" }));
             Assert.That(AssetDatabase.GetDependencies(
-                    "Assets/Game/Prefabs/Characters/ArcadeEnemyBasic.prefab", true)
+                    "Assets/Game/Prefabs/Characters/EnemyBasic.prefab", true)
                 .Any(dependency => dependency.StartsWith("Assets/Art/", StringComparison.Ordinal)), Is.False);
         }
 
         [Test]
         public void ArcherEnemy_HumanoidAnimatorUsesTwoHandedAttackAndLeftHandBow()
         {
-            const string path = "Assets/Game/Prefabs/Characters/ArcadeEnemyArcher.prefab";
+            const string path = "Assets/Game/Prefabs/Characters/EnemyArcher.prefab";
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             Animator animator = prefab.GetComponentInChildren<Animator>(true);
             var controller = animator.runtimeAnimatorController as AnimatorController;
@@ -369,10 +369,10 @@ namespace Game.Tests
         [Test]
         public void BossVisuals_AreLargerAndUseDedicatedMaterial()
         {
-            Transform basic = LoadVisual("ArcadeEnemyBasic");
-            Transform archer = LoadVisual("ArcadeEnemyArcher");
-            Transform brute = LoadVisual("ArcadeEnemyBrute");
-            Transform bossArcher = LoadVisual("ArcadeEnemyBossArcher");
+            Transform basic = LoadVisual("EnemyBasic");
+            Transform archer = LoadVisual("EnemyArcher");
+            Transform brute = LoadVisual("EnemyBrute");
+            Transform bossArcher = LoadVisual("EnemyBossArcher");
 
             Assert.That(brute.localScale.x, Is.GreaterThan(basic.localScale.x));
             Assert.That(bossArcher.localScale.x, Is.GreaterThan(archer.localScale.x));
@@ -387,7 +387,7 @@ namespace Game.Tests
         [Test]
         public void LightEnemies_UseRetargetableInfectedSoldierWithCompleteBodyVariants()
         {
-            foreach (string name in new[] { "ArcadeEnemyBasic", "ArcadeEnemyArcher" })
+            foreach (string name in new[] { "EnemyBasic", "EnemyArcher" })
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
                     $"Assets/Game/Prefabs/Characters/{name}.prefab");
@@ -416,7 +416,7 @@ namespace Game.Tests
                 try
                 {
                     var view = instance.GetComponent<EnemyView>();
-                    Assert.That(view.SetCombatWeapon(name == "ArcadeEnemyBasic" ? "weapon.short-sword" : "weapon.bow"),
+                    Assert.That(view.SetCombatWeapon(name == "EnemyBasic" ? "weapon.short-sword" : "weapon.bow"),
                         Is.True, instance.GetComponent<CharacterWeaponPresenter>().LastError);
                     var bodyAnimator = view.Animator;
                     foreach (var state in new[] { "Idle", "Run", "Attack", "Hit", "Death" })
@@ -443,7 +443,7 @@ namespace Game.Tests
         public void PooledEnemyPreparesWhileInactiveWithoutEvaluatingAnimator()
         {
             var instance = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/Prefabs/Characters/ArcadeEnemyBasic.prefab"));
+                "Assets/Game/Prefabs/Characters/EnemyBasic.prefab"));
             var messages = new System.Collections.Generic.List<string>();
             Application.LogCallback capture = (message, stack, type) =>
             {
@@ -469,10 +469,10 @@ namespace Game.Tests
             finally { Application.logMessageReceived -= capture; UnityEngine.Object.DestroyImmediate(instance); }
         }
 
-        [TestCase("ArcadeEnemyBasic", "weapon.short-sword")]
-        [TestCase("ArcadeEnemyArcher", "weapon.bow")]
-        [TestCase("ArcadeEnemyBrute", "weapon.greatsword")]
-        [TestCase("ArcadeEnemyBossArcher", "weapon.bow")]
+        [TestCase("EnemyBasic", "weapon.short-sword")]
+        [TestCase("EnemyArcher", "weapon.bow")]
+        [TestCase("EnemyBrute", "weapon.greatsword")]
+        [TestCase("EnemyBossArcher", "weapon.bow")]
         public void SetEnemy_AlignsHumanoidFeetWithMapGround(string prefabName, string weaponId)
         {
             var map = new GameObject("EnemyGroundingMap");

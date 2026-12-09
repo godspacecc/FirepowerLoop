@@ -375,7 +375,7 @@ namespace Game.Tests
             try
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                    "Assets/Game/Prefabs/Characters/ArcadeEnemyBasic.prefab");
+                    "Assets/Game/Prefabs/Characters/EnemyBasic.prefab");
                 Assert.That(prefab, Is.Not.Null);
                 var instance = Object.Instantiate(prefab, holder.transform);
                 var view = instance.GetComponent<EnemyView>();

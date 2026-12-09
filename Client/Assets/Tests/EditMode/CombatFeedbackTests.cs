@@ -282,7 +282,7 @@ namespace Game.Tests
         public void EnemyMultimaterialFeedbackRestoresOverridesAfterRepeatedHitsAndReuse()
         {
             var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/Prefabs/Characters/ArcadeEnemyBasic.prefab"));
+                "Assets/Game/Prefabs/Characters/EnemyBasic.prefab"));
             try
             {
                 var view = instance.GetComponent<EnemyView>();

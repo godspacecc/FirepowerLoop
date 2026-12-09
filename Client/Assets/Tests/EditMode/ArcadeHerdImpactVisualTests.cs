@@ -13,7 +13,7 @@ namespace Game.Tests
         [TearDown] public void Cleanup(){if(instance!=null)Object.DestroyImmediate(instance);}
         [Test] public void CowKilledZombieFliesAndStaysDeadOnGroundThenResets()
         {
-            instance=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ArcadeZombieShambler.prefab"));
+            instance=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ZombieShambler.prefab"));
             var view=instance.GetComponent<EnemyView>();view.BeginPresentationUse();view.SetNavigationEnabled(false);view.Animator.Rebind();view.Animator.Update(0);
             var root=instance.transform.position;var before=view.Animator.transform.localPosition;var rotation=view.Animator.transform.localRotation;
             Assert.That(view.TryPlayPhysicalDeathWithImpact(Vector3.right,false,ArcadeDeathImpactRules.Herd,out _),Is.True);
@@ -25,7 +25,7 @@ namespace Game.Tests
         }
         [Test] public void LivingZombieGroundHoldDoesNotAccumulateOffset()
         {
-            instance=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ArcadeZombieShambler.prefab"));
+            instance=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ZombieShambler.prefab"));
             var view=instance.GetComponent<EnemyView>();view.BeginPresentationUse();view.SetNavigationEnabled(false);view.Animator.Rebind();view.Animator.Update(0);var before=view.Animator.transform.localPosition;
             var state=new ArcadeHerdImpactState();ArcadeHerdImpactRules.Begin(ref state,1,0);ArcadeHerdImpactRules.Step(ref state,.95f);view.SetHerdImpact(state,Vector3.right);
             view.TickCombatFeedback(0);view.LateTickCombatFeedback();var landed=view.Animator.transform.localPosition;var rotation=view.Animator.transform.localRotation;
@@ -44,7 +44,7 @@ namespace Game.Tests
         }
         [Test] public void DeathDuringFlightContinuesCurrentHeightInsteadOfRestarting()
         {
-            instance=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ArcadeZombieShambler.prefab"));
+            instance=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ZombieShambler.prefab"));
             var view=instance.GetComponent<EnemyView>();view.BeginPresentationUse();view.SetNavigationEnabled(false);view.Animator.Rebind();view.Animator.Update(0);
             var state=new ArcadeHerdImpactState();ArcadeHerdImpactRules.Begin(ref state,1,0);ArcadeHerdImpactRules.Step(ref state,.475f);
             view.SetHerdImpact(state,Vector3.right);view.TickCombatFeedback(0);view.LateTickCombatFeedback();var before=view.Animator.transform.position;
@@ -54,7 +54,7 @@ namespace Game.Tests
         }
         [Test] public void NetworkPauseFreezesHerdCorpseAndItsReleaseDeadline()
         {
-            instance=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ArcadeZombieShambler.prefab"));
+            instance=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ZombieShambler.prefab"));
             var view=instance.GetComponent<EnemyView>();view.BeginPresentationUse();view.SetNavigationEnabled(false);view.Animator.Rebind();view.Animator.Update(0);
             var app=new Game();app.RegisterUtility<IViewInstanceProvider>(new UnityViewInstanceProvider());var ctrl=new EnemyCtrl(app);const BindingFlags hidden=BindingFlags.Instance|BindingFlags.NonPublic;
             typeof(EnemyCtrl).GetField("arcadeRoot",hidden).SetValue(ctrl,instance.transform);

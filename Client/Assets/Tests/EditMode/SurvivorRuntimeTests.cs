@@ -93,7 +93,7 @@ namespace Game.Tests
             var underground=new ArcadeEnemyRuntime{Id=6,ConfigId="enemy.arcade.zombie.shambler",Health=1000,MaxHealth=1000,
                 Position=origin+Vector2.up*2,GroundEntry=new SurvivorGroundEntryState{Started=true,ForwardZ=1,Age=0}};
             var provider=architecture.GetUtility<IRuntimeConfigProvider>();
-            Assert.That(provider.TryGetDockHitPose("Prefabs/Characters/ArcadeZombieShambler",out var poses,out var error),Is.True,error);
+            Assert.That(provider.TryGetDockHitPose("Prefabs/Characters/ZombieShambler",out var poses,out var error),Is.True,error);
             Get<Dictionary<string,ArcadeHitPoseSequence>>("groundHitPoses")[underground.ConfigId]=poses;
             enemies.Add(6,underground);
             Set("droneVisual",new ArcadePowerupDefinition("survivor.drone",global::ArcadePowerupBehavior.Drone,"",false,new Vector3(0,1.6f,0),0,0,0,0,0,0));
@@ -157,7 +157,7 @@ namespace Game.Tests
             var underground=new ArcadeEnemyRuntime{Id=903,ConfigId="enemy.arcade.zombie.shambler",Health=1000,MaxHealth=1000,
                 Position=new Vector2(-.8f,2),GroundEntry=new SurvivorGroundEntryState{Started=true,StartX=-.8f,StartZ=2,ForwardZ=1,Age=0}};
             var provider=architecture.GetUtility<IRuntimeConfigProvider>();
-            Assert.That(provider.TryGetDockHitPose("Prefabs/Characters/ArcadeZombieShambler",out var poses,out var error),Is.True,error);
+            Assert.That(provider.TryGetDockHitPose("Prefabs/Characters/ZombieShambler",out var poses,out var error),Is.True,error);
             Get<Dictionary<string,ArcadeHitPoseSequence>>("groundHitPoses")[underground.ConfigId]=poses;
             enemies.Add(underground.Id,underground);
             Call("TickSupport",1.66f);
@@ -332,7 +332,7 @@ namespace Game.Tests
             enemies.Add(behindWall.Id,behindWall);enemies.Add(underground.Id,underground);
             Set("obstacles",new[]{new ArcadeObstacleDefinition(.4f,2,.05f,.3f,true)});Set("spatialFrameReady",false);
             var provider=architecture.GetUtility<IRuntimeConfigProvider>();
-            Assert.That(provider.TryGetDockHitPose("Prefabs/Characters/ArcadeZombieShambler",out var poses,out var error),Is.True,error);
+            Assert.That(provider.TryGetDockHitPose("Prefabs/Characters/ZombieShambler",out var poses,out var error),Is.True,error);
             Get<Dictionary<string,ArcadeHitPoseSequence>>("groundHitPoses")[underground.ConfigId]=poses;
             Assert.That((bool)Call("CanAimGroundBody",underground,new Vector2(0,2),.75f),Is.False,"使用正式身体采样确认该敌人仍在地下");
             Call("TickMolotov",3f);

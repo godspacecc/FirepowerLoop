@@ -21200,7 +21200,7 @@ GameObject:
   - component: {fileID: 9106740815108520784}
   - component: {fileID: 3697700386998520502}
   m_Layer: 0
-  m_Name: ArcadeZombieEnchantSpeed
+  m_Name: ZombieEnchantSpeed
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

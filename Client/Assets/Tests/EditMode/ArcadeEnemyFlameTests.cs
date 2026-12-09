@@ -10,16 +10,16 @@ namespace Game.Tests
     /// <summary>真实敌人资源的燃烧、击杀和回池回归；不启动战场或改变生命。</summary>
     public sealed class ArcadeEnemyFlameTests
     {
-        private static GameObject Create(string name="ArcadeEnemyBasic")
+        private static GameObject Create(string name="EnemyBasic")
         {
             var instance=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/"+name+".prefab"));
             instance.GetComponent<EnemyView>().SetNavigationEnabled(false);return instance;
         }
 
-        [TestCase("ArcadeEnemyBasic")]
-        [TestCase("ArcadeEnemyArcher")]
-        [TestCase("ArcadeEnemyBrute")]
-        [TestCase("ArcadeEnemyBossArcher")]
+        [TestCase("EnemyBasic")]
+        [TestCase("EnemyArcher")]
+        [TestCase("EnemyBrute")]
+        [TestCase("EnemyBossArcher")]
         public void FormalEnemyBurnsOnlyAfterHitAndResetsForReuse(string name)
         {
             var instance=Create(name);
@@ -105,7 +105,7 @@ namespace Game.Tests
         {
             public bool TryCreateFlameFeedback(Transform parent,out EnemyFlameFeedback feedback)
             {
-                var source=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/ArcadeEnemyBasic.prefab").GetComponentInChildren<EnemyFlameFeedback>(true);
+                var source=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/EnemyBasic.prefab").GetComponentInChildren<EnemyFlameFeedback>(true);
                 feedback=Object.Instantiate(source,parent,false);feedback.ResetForReuse();return true;
             }
             public bool TrySetEnemy(int id,string config,Vector3 position,Vector3 facing,int health,int maximum,out string error,bool telegraph=false,int sequence=0,bool persistentHealthBar=false)
