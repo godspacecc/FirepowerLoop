@@ -12,6 +12,8 @@ namespace Game
         private SurvivorEntryUI UI => (SurvivorEntryUI)BaseUI;
         /// <summary>仅供当前列表绘制的一致性快照。</summary>
         private SurvivorCharacterProduct[] products = Array.Empty<SurvivorCharacterProduct>();
+        /// <summary>按配置加载的幸存者头像，并由本控制器持有资源句柄。</summary>
+        private SurvivorCharacterPortraitSet portraits;
         /// <summary>当前失败提示，语言变化时重新翻译。</summary>
         private string errorCode;
         /// <summary>仅当前菜单会话有效的开局回调。</summary>
@@ -32,10 +34,15 @@ namespace Game
         protected override string Path() => "Survivor/SurvivorEntry";
         protected override void OnInit()
         {
+            portraits = new SurvivorCharacterPortraitSet();
             UI.BtnBack.onClick.AddListener(Hide);
             UI.BtnClose.onClick.AddListener(Hide);
             UI.Cards.AddItemRefreshListener(RenderCard);
             UI.BtnStart.onClick.AddListener(Begin);
+            portraits.Load(this.GetUtility<IRuntimeConfigProvider>(), () =>
+            {
+                if (IsShow()) UI.Cards.RefreshCells();
+            });
             this.RegisterEvent<LanguageChangedEvent>(_ => { if (IsShow()) Refresh(); }).UnRegisterWhenGameObjectDestroyed(BaseUI);
             this.RegisterEvent<SurvivorChangedEvent>(_ => { if (IsShow()) Refresh(); }).UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
@@ -60,7 +67,7 @@ namespace Game
             var box = target.GetComponent<CharacterCardBoxUI>();
             int id = product.AppearanceId;
             box.NameText.text = Loc.T(product.NameKey);
-            box.Portrait.sprite = id == 0 ? UI.Portrait0 : id == 1 ? UI.Portrait1 : id == 7 ? UI.Portrait7 : id == 3 ? UI.Portrait3 : id == 4 ? UI.Portrait4 : UI.Portrait9;
+            box.Portrait.sprite = portraits.Get(id);
             bool selected = this.GetModel<SurvivorModel>().SelectedCharacter == id;
             box.Portrait.color = product.Owned ? Color.white : new Color(.35f,.35f,.35f);
             box.SelectionOutline.effectColor = selected ? new Color(.95f,.76f,.33f) : new Color(.24f,.33f,.38f);
@@ -88,6 +95,6 @@ namespace Game
             var selected = EventSystem.current?.currentSelectedGameObject;
             if (selected != null && selected.transform.IsChildOf(UI.transform)) EventSystem.current.SetSelectedGameObject(null);
         }
-        protected override void OnUnload() { start = null; products = Array.Empty<SurvivorCharacterProduct>(); }
+        protected override void OnUnload() { portraits?.Release(); portraits = null; start = null; products = Array.Empty<SurvivorCharacterProduct>(); }
     }
 }

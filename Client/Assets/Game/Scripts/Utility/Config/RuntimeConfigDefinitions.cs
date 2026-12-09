@@ -2,6 +2,19 @@ using UnityEngine;
 
 namespace Game
 {
+    /// <summary>幸存者角色头像的不可变配置快照，地址已按资源类型前缀解析。</summary>
+    public readonly struct SurvivorCharacterIconDefinition
+    {
+        public SurvivorCharacterIconDefinition(int appearanceId, string iconAddress)
+        {
+            AppearanceId = appearanceId;
+            IconAddress = iconAddress ?? string.Empty;
+        }
+
+        public int AppearanceId { get; }
+        public string IconAddress { get; }
+    }
+
     /// <summary>街机共用物品及表现资源的只读配置快照。</summary>
     public readonly struct ItemDefinition
     {

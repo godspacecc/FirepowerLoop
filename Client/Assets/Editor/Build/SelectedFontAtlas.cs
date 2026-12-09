@@ -290,7 +290,7 @@ namespace Shared.UnityTools
         private static string RequiredText()
         {
             string folder = AssetDatabase.IsValidFolder("Assets/Game/Config/Localization")
-                ? "Assets/Game/Config/Localization" : "Assets/Boot/Resources/JHJCLocales";
+                ? "Assets/Game/Config/Localization" : "Assets/Boot/Resources/Localization";
             if (!Directory.Exists(folder))
                 throw new InvalidOperationException("找不到本地化语言表：" + folder);
             var values = Directory.EnumerateFiles(folder, "*.json", SearchOption.TopDirectoryOnly)

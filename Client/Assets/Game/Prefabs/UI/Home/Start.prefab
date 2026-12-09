@@ -3673,8 +3673,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -3700,8 +3700,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 86710e43de46f6f4bac7c8e50813a599, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_AspectMode: 4
   m_AspectRatio: 1.7768332
 --- !u!1 &1361449296659857057
@@ -4807,8 +4807,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 0, g: 0, b: 0, a: 0}
   m_RaycastTarget: 0
@@ -4837,8 +4837,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d9c10d2969de80444b3ab474ce897e91, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1841421916406212140
 GameObject:
   m_ObjectHideFlags: 0
@@ -9070,8 +9070,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 0.04, g: 0.07, b: 0.1, a: 1}
   m_RaycastTarget: 1
@@ -21358,8 +21358,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -21368,7 +21368,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text:
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8af0e400391932142956d1ed77b5c703, type: 2}
   m_sharedMaterial: {fileID: 5620418019715026380, guid: 8af0e400391932142956d1ed77b5c703,
@@ -23198,19 +23198,19 @@ MonoBehaviour:
     TypeName: UnityEngine.GameObject
   - key: BtnChallenge
     gameObject: {fileID: 2313564967319698955}
-    TypeName: UnityEngine.UI.Button
+    TypeName: Game.SurvivorUpgradeCardFeedback
   - key: ArcadeModePanel
     gameObject: {fileID: 1830741738238992958}
     TypeName: UnityEngine.GameObject
   - key: BtnArcadeSolo
     gameObject: {fileID: 6592878933038801790}
-    TypeName: UnityEngine.UI.Button
+    TypeName: Game.SurvivorUpgradeCardFeedback
   - key: BtnOnline
     gameObject: {fileID: 2585901183084926346}
-    TypeName: UnityEngine.UI.Button
+    TypeName: Game.SurvivorUpgradeCardFeedback
   - key: BtnSurvivor
     gameObject: {fileID: 6777701507314327112}
-    TypeName: UnityEngine.UI.Button
+    TypeName: Game.SurvivorUpgradeCardFeedback
   - key: BtnArcadeBack
     gameObject: {fileID: 4936093319900571203}
     TypeName: UnityEngine.UI.Button

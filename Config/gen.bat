@@ -45,8 +45,8 @@ dir /b "%CLIENT_CODE_STAGE%\*.cs" >nul 2>nul || (echo Error: client code generat
 dir /b "%CLIENT_DATA_STAGE%\*.bytes" >nul 2>nul || (echo Error: client data generation is empty & exit /b 1)
 set /a CLIENT_TABLE_COUNT=0
 for %%F in ("%CLIENT_DATA_STAGE%\*.bytes") do set /a CLIENT_TABLE_COUNT+=1
-if not "!CLIENT_TABLE_COUNT!"=="37" (
-    echo Error: client table count expected 37 but got !CLIENT_TABLE_COUNT!
+if not "!CLIENT_TABLE_COUNT!"=="38" (
+    echo Error: client table count expected 38 but got !CLIENT_TABLE_COUNT!
     exit /b 1
 )
 dir /b "%CLIENT_CODE_STAGE%\*Start*.cs" >nul 2>nul && (echo Error: client stage contains server StartConfig code & exit /b 1)

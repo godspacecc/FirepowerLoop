@@ -32,7 +32,7 @@ namespace Game.Tests
                 instance=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/UI/Survivor/SurvivorEntry.prefab"));
                 var ui=instance.GetComponent<SurvivorEntryUI>();controller=new SurvivorEntryUICtrl();typeof(BaseUICtrl).GetField("BaseUI",flags).SetValue(controller,ui);
                 int starts=0;controller.Show();controller.Configure(()=>starts++);
-                Assert.That(ui.BalanceText.text,Is.EqualTo("1"));Assert.That(ui.BtnStart.interactable,Is.True);
+                Assert.That(ui.BalanceText.text,Is.EqualTo("金币  1"));Assert.That(ui.BtnStart.interactable,Is.True);
                 ui.BtnClose.onClick.Invoke();Assert.That(controller.IsShow(),Is.False);
                 ui.BtnStart.onClick.Invoke();Assert.That(starts,Is.Zero,"关闭后旧回调必须失效");
                 controller.Show();controller.Configure(()=>starts++);ui.BtnStart.onClick.Invoke();ui.BtnStart.onClick.Invoke();Assert.That(starts,Is.EqualTo(1));
@@ -40,8 +40,8 @@ namespace Game.Tests
                 controller.Show();controller.Configure(()=>starts++);Assert.That(ui.BtnStart.interactable,Is.False);Assert.That(ui.ErrorText.text,Is.Not.Empty);
                 ui.BtnBack.onClick.Invoke();Assert.That(controller.IsShow(),Is.False);Assert.That(starts,Is.EqualTo(1));
                 File.WriteAllText(path,good);controller.Show();controller.Configure(()=>starts++);
-                Assert.That(ui.BtnStart.interactable,Is.True);Assert.That(ui.BalanceText.text,Is.EqualTo("1"));Assert.That(ui.ErrorText.text,Is.Empty);
-                architecture.SendEvent(new LanguageChangedEvent());Assert.That(ui.BalanceText.text,Is.EqualTo("1"));
+                Assert.That(ui.BtnStart.interactable,Is.True);Assert.That(ui.BalanceText.text,Is.EqualTo("金币  1"));Assert.That(ui.ErrorText.text,Is.Empty);
+                architecture.SendEvent(new LanguageChangedEvent());Assert.That(ui.BalanceText.text,Is.EqualTo("金币  1"));
                 ui.BtnStart.onClick.Invoke();Assert.That(starts,Is.EqualTo(2));
             }
             finally

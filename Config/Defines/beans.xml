@@ -697,6 +697,11 @@
         <var name="Price" type="long"/>
         <var name="NameKey" type="string"/>
     </bean>
+    <!-- 客户端幸存者角色头像目录；IconName 只存文件短名。 -->
+    <bean name="SurvivorCharacterIconConfig" group="c">
+        <var name="AppearanceId" type="int"/>
+        <var name="IconName" type="string"/>
+    </bean>
     <!-- 单人农场任务规则。 -->
     <bean name="MissionRuleConfig" group="e">
         <var name="Id" type="string"/>

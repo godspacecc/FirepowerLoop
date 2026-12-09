@@ -127,6 +127,27 @@ namespace Game.Tests
         }
 
         [Test]
+        public void SwitchingUnarmedAnimationSkipsPreviousGripCapture()
+        {
+            var scene = AppearanceGalleryPrefabFixture.Open();
+            try
+            {
+                AppearanceGalleryPoseTuningPanel panel = null;
+                foreach (var root in scene.GetRootGameObjects())
+                    if ((panel = root.GetComponentInChildren<AppearanceGalleryPoseTuningPanel>(true)) != null) break;
+                Assert.That(panel, Is.Not.Null);
+                panel.Initialize(system, catalog);
+                panel.Bind(null, idle);
+
+                Assert.DoesNotThrow(() => panel.Bind(null, move));
+                var data = new SerializedObject(panel);
+                var copyPrevious = (Button)data.FindProperty("copyPreviousButton").objectReferenceValue;
+                Assert.That(copyPrevious.interactable, Is.False);
+            }
+            finally { AppearanceGalleryPrefabFixture.Close(scene); }
+        }
+
+        [Test]
         public void SwitchingAnimationStopsHeldAdjustmentAndCopyKeepsLocalGrip()
         {
             var scene = AppearanceGalleryPrefabFixture.Open();

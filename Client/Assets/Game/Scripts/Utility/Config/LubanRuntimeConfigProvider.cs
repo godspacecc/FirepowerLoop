@@ -323,6 +323,63 @@ namespace Game
                 products=result.ToArray();error=null;return true;
             } catch(Exception){return false;}
         }
+
+        /// <summary>按外观编号读取角色头像短名，并确保商品与默认角色都有头像配置。</summary>
+        public bool TryGetSurvivorCharacterIcons(out System.Collections.Generic.IReadOnlyList<SurvivorCharacterIconDefinition> icons, out string error)
+        {
+            icons = System.Array.Empty<SurvivorCharacterIconDefinition>();
+            error = "character.icon_config_failed";
+            try
+            {
+                if (!TryGetSurvivorCharacters(out var products, out error)) return false;
+
+                var rows = (cachedTables ?? tablesFactory()).TbSurvivorCharacterIcon.DataList;
+                var ids = new System.Collections.Generic.HashSet<int>();
+                var result = new System.Collections.Generic.List<SurvivorCharacterIconDefinition>();
+                foreach (var row in rows)
+                {
+                    if (row.AppearanceId < 0 || !ids.Add(row.AppearanceId))
+                    {
+                        error = $"TbSurvivorCharacterIcon[{row.AppearanceId}] 外观编号无效或重复";
+                        return false;
+                    }
+
+                    if (!ResourceAddress.TryFromFileName(ResourceAddressKind.CharacterPortrait, row.IconName, false, out var address, out var addressError))
+                    {
+                        error = $"TbSurvivorCharacterIcon[{row.AppearanceId}].IconName 无效: {addressError}";
+                        return false;
+                    }
+
+                    result.Add(new SurvivorCharacterIconDefinition(row.AppearanceId, address));
+                }
+
+                if (!ids.Contains(0))
+                {
+                    error = "TbSurvivorCharacterIcon 缺少默认角色 AppearanceId=0";
+                    return false;
+                }
+
+                foreach (var product in products)
+                {
+                    if (!ids.Contains(product.AppearanceId))
+                    {
+                        error = $"TbSurvivorCharacterIcon 缺少商品 AppearanceId={product.AppearanceId}";
+                        return false;
+                    }
+                }
+
+                icons = result.ToArray();
+                error = null;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                icons = System.Array.Empty<SurvivorCharacterIconDefinition>();
+                error = "幸存者头像配置无效: " + exception.Message;
+                return false;
+            }
+        }
+
         public bool HasSurvivorEnemyRoster => true;
         /// <summary>每次创建本局敌池，不能把上一局成功出生的精英时钟缓存到下一局。</summary>
         public bool TryGetSurvivorEnemyRoster(out SurvivorEnemyRoster value,out string error)

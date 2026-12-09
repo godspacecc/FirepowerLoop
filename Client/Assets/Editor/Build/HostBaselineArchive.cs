@@ -42,7 +42,7 @@ namespace Game.Editor
                 BuildStateStore.TryValidateAotBaseline(state, UnityEditor.BuildTarget.StandaloneWindows64, out _);
             if (!valid || !File.Exists(player.PlayerPath)) throw new InvalidOperationException("首包AOT或Player缺失");
             if (platform == "Android" && player.BootFingerprint != bootFingerprint) throw new InvalidOperationException("首包Boot指纹不符");
-            string staging = Path.GetFullPath(destination) + ".pending-" + Guid.NewGuid().ToString("N");
+            string staging = CreateStagingPath(destination);
             try
             {
                 Directory.CreateDirectory(staging);
@@ -103,7 +103,7 @@ namespace Game.Editor
         public static string Restore(string directory, string destination, string platform, string unityVersion, string bootFingerprint)
         {
             RequireNewDestination(destination); Validate(directory, platform, unityVersion, bootFingerprint);
-            string staging = Path.GetFullPath(destination) + ".pending-" + Guid.NewGuid().ToString("N");
+            string staging = CreateStagingPath(destination);
             try
             {
                 CopyTree(directory, staging); Validate(staging, platform, unityVersion, bootFingerprint);
@@ -150,6 +150,18 @@ namespace Game.Editor
             if (!Path.IsPathRooted(path ?? "")) throw new ArgumentException("基线目录必须是绝对路径");
             WorkspaceBuildLock.EnsureNoLinks(path);
             if (Directory.Exists(path) || File.Exists(path)) throw new IOException("拒绝覆盖已有基线或恢复目录：" + path);
+        }
+        /// <summary>在目标同级创建短随机暂存路径，避免深层目标目录与临时 GUID 叠加超过 Windows 路径限制。</summary>
+        private static string CreateStagingPath(string destination)
+        {
+            string fullDestination = Path.GetFullPath(destination);
+            string parent = Path.GetDirectoryName(fullDestination);
+            if (string.IsNullOrEmpty(parent)) throw new InvalidOperationException("无法确定宿主归档的暂存父目录。");
+
+            string staging = Path.Combine(parent, ".pending-" + Guid.NewGuid().ToString("N"));
+            if (Directory.Exists(staging) || File.Exists(staging))
+                throw new IOException("宿主归档暂存目录已存在：" + staging);
+            return staging;
         }
         internal static string Resolve(string root, string relative)
         {

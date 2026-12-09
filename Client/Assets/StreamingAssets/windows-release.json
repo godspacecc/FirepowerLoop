@@ -1,0 +1,11 @@
+{
+    "schemaVersion": 1,
+    "productId": "com.firepowerloop.game",
+    "platform": "Windows",
+    "architecture": "x64",
+    "versionName": "0.0.1",
+    "releaseNumber": 1,
+    "installerFileName": "",
+    "sizeBytes": 0,
+    "sha256": ""
+}

@@ -9,6 +9,7 @@ namespace Game
         SceneObjectPrefab,
         ProjectilePrefab,
         ItemIcon = 5,
+        CharacterPortrait = 6,
         MapScene = 7,
         UiPrefab,
         Music,
@@ -152,6 +153,7 @@ namespace Game
                 case ResourceAddressKind.SceneObjectPrefab: return "Prefabs/SceneObjects/";
                 case ResourceAddressKind.ProjectilePrefab: return "Prefabs/Combat/";
                 case ResourceAddressKind.ItemIcon: return "Art/UI/Items/";
+                case ResourceAddressKind.CharacterPortrait: return "Art/UI/Icons/Characters/";
                 case ResourceAddressKind.MapScene: return "Scenes/";
                 case ResourceAddressKind.UiPrefab: return "Prefabs/UI/";
                 case ResourceAddressKind.Music: return "Audio/Music/";

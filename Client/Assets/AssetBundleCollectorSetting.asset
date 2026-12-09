@@ -99,6 +99,14 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: startup
         UserData: 
+      - CollectPath: Assets/Game/Art/UI/Icons/Characters
+        CollectorGUID: 0eee54566404ffc41ada5395dc377a46
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackDirectory
+        FilterRuleName: CollectAll
+        AssetTags: startup
+        UserData:
     - GroupName: SharedFonts
       GroupDesc: "\u5171\u4EAB\u5B57\u4F53\u8D44\u6E90"
       AssetTags: 

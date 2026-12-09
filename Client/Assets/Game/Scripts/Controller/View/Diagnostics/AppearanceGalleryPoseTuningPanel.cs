@@ -120,8 +120,9 @@ namespace Game
             if (changed)
             {
                 CancelHold();
-                if (weapon == selectedWeapon && animation != null && animation != selectedAnimation) previous = Capture(animation);
-                else if (weapon != selectedWeapon) previous = null;
+                // 空手或换武器时没有可以沿用的上一动作握点。
+                if (weapon == null || weapon != selectedWeapon) previous = null;
+                else if (animation != null && animation != selectedAnimation) previous = Capture(animation);
                 rotationDeltas = Vector3.zero;
             }
             weapon = selectedWeapon; animation = selectedAnimation; Refresh();

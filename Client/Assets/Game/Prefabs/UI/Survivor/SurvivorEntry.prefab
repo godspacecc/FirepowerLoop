@@ -509,24 +509,6 @@ MonoBehaviour:
   - key: ErrorText
     gameObject: {fileID: 3635933000400315816}
     TypeName: TMPro.TextMeshProUGUI
-  - key: Portrait0
-    gameObject: {fileID: 21300000, guid: 032852ed33f6656499c168c84b4cba3b, type: 3}
-    TypeName: UnityEngine.Sprite
-  - key: Portrait1
-    gameObject: {fileID: 21300000, guid: e267325bdb6e6d641a5e7571702d36ea, type: 3}
-    TypeName: UnityEngine.Sprite
-  - key: Portrait3
-    gameObject: {fileID: 21300000, guid: 112aa3ef0c70e7148bab3ede3610aa11, type: 3}
-    TypeName: UnityEngine.Sprite
-  - key: Portrait4
-    gameObject: {fileID: 21300000, guid: 6890677094222ee4499aa5d8632b52b6, type: 3}
-    TypeName: UnityEngine.Sprite
-  - key: Portrait7
-    gameObject: {fileID: 21300000, guid: 3257c6f8e06085949bea49093480bf69, type: 3}
-    TypeName: UnityEngine.Sprite
-  - key: Portrait9
-    gameObject: {fileID: 21300000, guid: 811bdca5513262547b2c96b1e00b2b5d, type: 3}
-    TypeName: UnityEngine.Sprite
 --- !u!114 &587673261535118313
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -545,12 +527,6 @@ MonoBehaviour:
   BtnStart: {fileID: 2492605668461453267}
   Cards: {fileID: 6456557627527252171}
   ErrorText: {fileID: 3635933000400315816}
-  Portrait0: {fileID: 21300000, guid: 032852ed33f6656499c168c84b4cba3b, type: 3}
-  Portrait1: {fileID: 21300000, guid: e267325bdb6e6d641a5e7571702d36ea, type: 3}
-  Portrait3: {fileID: 21300000, guid: 112aa3ef0c70e7148bab3ede3610aa11, type: 3}
-  Portrait4: {fileID: 21300000, guid: 6890677094222ee4499aa5d8632b52b6, type: 3}
-  Portrait7: {fileID: 21300000, guid: 3257c6f8e06085949bea49093480bf69, type: 3}
-  Portrait9: {fileID: 21300000, guid: 811bdca5513262547b2c96b1e00b2b5d, type: 3}
 --- !u!1 &3717311617537291334
 GameObject:
   m_ObjectHideFlags: 0
