@@ -3,8 +3,8 @@ namespace Game.Tests {
 /// <summary>验证规则向正式表现端口选择的追击、锁定和盾牌方向。</summary>
 public sealed class SurvivorSpecialFacingTests {
 SurvivorSystem system;PlayerInputCtrl input;View view;readonly BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
-void Set(string n,object v)=>typeof(SurvivorSystem).GetField(n,flags).SetValue(system,v);
-T Get<T>(string n)=>(T)typeof(SurvivorSystem).GetField(n,flags).GetValue(system);
+void Set(string n,object v){var field=typeof(SurvivorSystem).GetField(n,flags);if(field!=null){field.SetValue(system,v);return;}var property=typeof(SurvivorSystem).GetProperty(n,flags);if(property!=null&&property.GetSetMethod(true)!=null){property.SetValue(system,v);return;}var owner=typeof(SurvivorSystem).GetField("enemyRuntime",flags).GetValue(system);owner.GetType().GetField(n,flags).SetValue(owner,v);}
+T Get<T>(string n){var field=typeof(SurvivorSystem).GetField(n,flags);if(field!=null)return (T)field.GetValue(system);var property=typeof(SurvivorSystem).GetProperty(n,flags);if(property!=null)return (T)property.GetValue(system);var owner=typeof(SurvivorSystem).GetField("enemyRuntime",flags).GetValue(system);return (T)owner.GetType().GetField(n,flags).GetValue(owner);}
 object Call(string n,params object[] args)=>typeof(SurvivorSystem).GetMethod(n,flags).Invoke(system,args);
 [SetUp]public void Setup(){var a=new Game();a.RegisterModel(new SurvivorModel());var provider=new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes")))));a.RegisterUtility<IRuntimeConfigProvider>(provider);system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(a);input=new PlayerInputCtrl();view=new View();Set("input",input);Set("view",view);Assert.That(Call("PrepareEnemyRoster",new object[]{null}),Is.True);provider.TryGetSurvivor(out var config,out _);Set("config",config);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());}
 [TearDown]public void Cleanup(){system.Stop();input.Dispose();}

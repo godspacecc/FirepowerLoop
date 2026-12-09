@@ -19,8 +19,21 @@ namespace Game.Tests
         private Game architecture;private SurvivorSystem system;private SurvivorModel model;private SurvivorConfiguration config;
         private PlayerInputCtrl input;private View view;private ArcadeConfigCatalogDefinition catalog;
         private const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
-        private void Set(string key,object value)=>typeof(SurvivorSystem).GetField(key,Flags).SetValue(system,value);
-        private T Get<T>(string key)=>(T)typeof(SurvivorSystem).GetField(key,Flags).GetValue(system);
+        private void Set(string key,object value)
+        {
+            var owner=(object)system;var field=typeof(SurvivorSystem).GetField(key,Flags);if(field!=null){field.SetValue(owner,value);return;}
+            var property=typeof(SurvivorSystem).GetProperty(key,Flags);if(property!=null&&property.GetSetMethod(true)!=null){property.SetValue(owner,value);return;}
+            owner=typeof(SurvivorSystem).GetField("enemyRuntime",Flags).GetValue(system);owner.GetType().GetField(key,Flags).SetValue(owner,value);
+        }
+        private T Get<T>(string key)
+        {
+            object owner=system;var field=typeof(SurvivorSystem).GetField(key,Flags);
+            if(field!=null)return (T)field.GetValue(owner);
+            var property=typeof(SurvivorSystem).GetProperty(key,Flags);if(property!=null)return (T)property.GetValue(owner);
+            owner=typeof(SurvivorSystem).GetField("enemyRuntime",Flags).GetValue(system);field=owner.GetType().GetField(key,Flags);
+            if(field==null){owner=typeof(SurvivorSystem).GetField("pickupRuntime",Flags).GetValue(system);field=owner.GetType().GetField(key,Flags);}
+            return (T)field.GetValue(owner);
+        }
         private object Call(string key,params object[] args)=>typeof(SurvivorSystem).GetMethod(key,Flags).Invoke(system,args);
         private Dictionary<int,ArcadeEnemyRuntime> Enemies=>Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");
         private object Ground(ArcadeEnemyRuntime e)

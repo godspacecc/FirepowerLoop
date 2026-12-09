@@ -7,12 +7,6 @@ namespace Game
 {
     public sealed partial class SurvivorSystem
     {
-        /// <summary>本局敌池、抽取随机流及只读依赖；不修改共用闯关配置。</summary>
-        private SurvivorEnemyRoster enemyRoster;
-        private System.Random enemyRandom=new System.Random();
-        private readonly Dictionary<string,EnemyConfigDefinition> enemyConfigs=new();
-        /// <summary>同体型共用距离场，较胖敌人不能沿普通体型的窄缝穿墙。</summary>
-        private readonly Dictionary<float,SurvivorNavigation> sizedNavigation=new();
         /// <summary>仅查询本局只读敌池中的已采用比例。</summary>
         private SurvivorEnemyDefinition Shape(string configId)
         {

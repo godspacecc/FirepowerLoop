@@ -103,7 +103,8 @@ namespace Game.Tests
         [Test] public void RealContactDamageRestartsSafeRecovery()
         {
             Grant("RecoverySafe");model.Health=50;Step(5);
-            var foes=(System.Collections.Generic.Dictionary<int,ArcadeEnemyRuntime>)typeof(SurvivorSystem).GetField("enemies",Flags).GetValue(system);
+            var runtime=typeof(SurvivorSystem).GetField("enemyRuntime",Flags).GetValue(system);
+            var foes=(System.Collections.Generic.Dictionary<int,ArcadeEnemyRuntime>)runtime.GetType().GetField("enemies",Flags).GetValue(runtime);
             var position=(Vector2)typeof(SurvivorSystem).GetField("player",Flags).GetValue(system);
             foes.Add(9001,new ArcadeEnemyRuntime{Id=9001,ConfigId=config.EnemyId,Position=position,Health=100,Damage=10});
             Step(.05f);Assert.That(model.Health,Is.EqualTo(40));foes.Clear();

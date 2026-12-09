@@ -2,20 +2,14 @@ using System;
 using System.Collections.Generic;
 using FirepowerLoop.Arcade;
 using UnityEngine;
+using SlimeBottleFlight=Game.SurvivorWeaponRuntime.SlimeBottleFlight;
+using SlimeBottleZone=Game.SurvivorWeaponRuntime.SlimeBottleZone;
 namespace Game
 {
     public sealed partial class SurvivorSystem
     {
         /// <summary>本局粘液瓶及粘液区独立预算；不占步枪弹丸预算。</summary>
         private const int SlimeBottleFlightBudget=2, SlimeBottleZoneBudget=4;
-        private readonly List<SlimeBottleFlight> slimeBottleFlights=new List<SlimeBottleFlight>();
-        private readonly List<SlimeBottleZone> slimeBottleZones=new List<SlimeBottleZone>();
-        private readonly List<int> slimeBottleCandidates=new List<int>();
-        private float slimeBottleClock;
-        /// <summary>投出时冻结目标落点及武器数值，升级不追溯已投出的瓶子。</summary>
-        private sealed class SlimeBottleFlight { public int Id; public Vector2 Origin,Target; public float Age; public SurvivorWeaponLevelDefinition Level; }
-        /// <summary>粘液区仅持有领域位置、计时及有限生命周期投掷快照。</summary>
-        private sealed class SlimeBottleZone { public int Id; public Vector2 Position; public float Age,SlowFraction; public SurvivorWeaponLevelDefinition Level; }
         /// <summary>暂停由主Tick入口阻断；冷却固定，不继承步枪射速、弹头或弹夹。</summary>
         private void TickSlimeBottle(float dt)
         {

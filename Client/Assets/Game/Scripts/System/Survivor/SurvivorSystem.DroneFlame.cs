@@ -6,11 +6,6 @@ namespace Game
 {
     public sealed partial class SurvivorSystem
     {
-        /// <summary>局部采样间隔及未满一点的伤害余数，暂停时都不推进。</summary>
-        private float droneFlameElapsed, droneFlameFraction;
-        private bool droneFlameEmitting;
-        private readonly List<int> droneFlameCandidates=new List<int>();
-        private readonly List<ArcadeEnemyRuntime> droneFlameTargets=new List<ArcadeEnemyRuntime>();
 
         /// <summary>改装后的无人机升级卡展示当前与下一级实际喷火每秒伤害。</summary>
         public bool TryGetDroneFlameUpgradeDamage(int id,out float currentDps,out float nextDps)

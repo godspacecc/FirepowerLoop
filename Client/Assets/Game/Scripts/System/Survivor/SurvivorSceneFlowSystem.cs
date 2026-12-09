@@ -49,7 +49,7 @@ namespace Game
             else
             {
                 system.ResetMissionMode();
-                if (!system.TrySelectCharacter(this.GetModel<SurvivorModel>().SelectedCharacter,out error) || !system.TryPrepare(out error)) return SurvivorSceneFlowResult.Fail(error);
+                if (!this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(this.GetModel<SurvivorModel>().SelectedCharacter,out error) || !system.TryPrepare(out error)) return SurvivorSceneFlowResult.Fail(error);
             }
             busy = true;
             shownBattleError = null;

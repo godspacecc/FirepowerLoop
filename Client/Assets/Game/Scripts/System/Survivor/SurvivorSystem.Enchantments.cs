@@ -13,19 +13,11 @@ namespace Game
     }
     public sealed partial class SurvivorSystem
     {
-        /// <summary>每个出生实体的基础值与专用三类附魔；仅本局有效。</summary>
-        private sealed class EnchantState
-        {
-            public int BaseHealth,HealthStacks,SpeedStacks,Shield;
-            public float BaseSpeed;
-            public double PulseElapsed;
-        }
-        private readonly Dictionary<int,EnchantState> enchantments=new();
         /// <summary>只在实体出生或首次进入规则时捕获，完整投影不写回基础值。</summary>
-        private EnchantState EnchantStateFor(ArcadeEnemyRuntime enemy)
+        private SurvivorEnemyRuntime.EnchantState EnchantStateFor(ArcadeEnemyRuntime enemy)
         {
             if(!enchantments.TryGetValue(enemy.Id,out var state))
-                enchantments.Add(enemy.Id,state=new EnchantState{BaseHealth=enemy.MaxHealth,BaseSpeed=enemy.Speed});
+                enchantments.Add(enemy.Id,state=new SurvivorEnemyRuntime.EnchantState{BaseHealth=enemy.MaxHealth,BaseSpeed=enemy.Speed});
             return state;
         }
         /// <summary>未来表现只消费不可变副本，不能修改层数或当前盾量。</summary>

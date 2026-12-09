@@ -19,8 +19,18 @@ namespace Game.Tests
         private IRuntimeConfigProvider provider;
         private PlayerInputCtrl input;
         private readonly BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
-        private void Set(string n,object v)=>typeof(SurvivorSystem).GetField(n,flags).SetValue(system,v);
-        private T Get<T>(string n)=>(T)typeof(SurvivorSystem).GetField(n,flags).GetValue(system);
+        private void Set(string n,object v)
+        {
+            var field=typeof(SurvivorSystem).GetField(n,flags);if(field!=null){field.SetValue(system,v);return;}
+            var property=typeof(SurvivorSystem).GetProperty(n,flags);if(property!=null&&property.GetSetMethod(true)!=null){property.SetValue(system,v);return;}
+            var owner=typeof(SurvivorSystem).GetField("enemyRuntime",flags).GetValue(system);owner.GetType().GetField(n,flags).SetValue(owner,v);
+        }
+        private T Get<T>(string n)
+        {
+            var field=typeof(SurvivorSystem).GetField(n,flags);if(field!=null)return (T)field.GetValue(system);
+            var property=typeof(SurvivorSystem).GetProperty(n,flags);if(property!=null)return (T)property.GetValue(system);
+            var owner=typeof(SurvivorSystem).GetField("enemyRuntime",flags).GetValue(system);return (T)owner.GetType().GetField(n,flags).GetValue(owner);
+        }
         private object Call(string n,params object[] v)
         {var method=typeof(SurvivorSystem).GetMethod(n,flags);Assert.That(method,Is.Not.Null,n);return method.Invoke(system,v);}
         [SetUp] public void Setup()

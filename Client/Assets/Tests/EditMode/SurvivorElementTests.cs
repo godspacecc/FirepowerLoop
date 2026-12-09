@@ -27,8 +27,21 @@ namespace Game.Tests
             Set("navigation",new SurvivorNavigation(30.5f,30.5f,.5f,Array.Empty<ArcadeObstacleDefinition>()));
         }
         [TearDown] public void Cleanup(){fixture?.Cleanup();UIHelper.ResetForTests();}
-        private T Get<T>(string name)=>(T)typeof(SurvivorSystem).GetField(name,Flags).GetValue(system);
-        private void Set(string name,object value)=>typeof(SurvivorSystem).GetField(name,Flags).SetValue(system,value);
+        private T Get<T>(string name)
+        {
+            object owner=system;var field=typeof(SurvivorSystem).GetField(name,Flags);
+            if(field!=null)return (T)field.GetValue(owner);
+            var property=typeof(SurvivorSystem).GetProperty(name,Flags);if(property!=null)return (T)property.GetValue(owner);
+            owner=typeof(SurvivorSystem).GetField("enemyRuntime",Flags).GetValue(system);field=owner.GetType().GetField(name,Flags);
+            if(field==null){owner=typeof(SurvivorSystem).GetField("pickupRuntime",Flags).GetValue(system);field=owner.GetType().GetField(name,Flags);}
+            return (T)field.GetValue(owner);
+        }
+        private void Set(string name,object value)
+        {
+            var owner=(object)system;var field=typeof(SurvivorSystem).GetField(name,Flags);if(field!=null){field.SetValue(owner,value);return;}
+            var property=typeof(SurvivorSystem).GetProperty(name,Flags);if(property!=null&&property.GetSetMethod(true)!=null){property.SetValue(owner,value);return;}
+            owner=typeof(SurvivorSystem).GetField("enemyRuntime",Flags).GetValue(system);owner.GetType().GetField(name,Flags).SetValue(owner,value);
+        }
         private object Call(string name,params object[] args)
         {var method=typeof(SurvivorSystem).GetMethod(name,Flags);Assert.That(method,Is.Not.Null,name+"尚未实现");return method.Invoke(system,args);}
         private int Id(string kind)

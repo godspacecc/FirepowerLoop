@@ -74,9 +74,11 @@ namespace Game.Tests
             architecture.RegisterUtility<IRuntimeConfigProvider>(new LubanRuntimeConfigProvider(() =>
                 new Tables(file => new Luban.ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath, "Game/Config", file + ".bytes"))))));
             var survivor = new SurvivorSystem();
+            var economy = new SurvivorEconomySystem();
+            architecture.RegisterSystem(economy);
             architecture.RegisterSystem(survivor);
-            typeof(SurvivorSystem).GetField("goldStore", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(survivor, new SurvivorGoldFileStore(1, saveRoot));
+            typeof(SurvivorEconomySystem).GetField("goldStore", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(economy, new SurvivorGoldFileStore(1, saveRoot));
             try
             {
                 Invoke("OnInit");

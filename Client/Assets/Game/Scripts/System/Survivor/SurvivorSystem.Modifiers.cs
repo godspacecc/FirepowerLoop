@@ -2,34 +2,12 @@ using System;
 using System.Collections.Generic;
 using FirepowerLoop.Arcade;
 using UnityEngine;
+using ModifierShot=Game.SurvivorWeaponRuntime.ModifierShot;
+using ModifierBlast=Game.SurvivorWeaponRuntime.ModifierBlast;
 namespace Game
 {
     public sealed partial class SurvivorSystem
     {
-        /// <summary>每颗弹在发射时固定的强化快照；子弹不读后来选择的等级。</summary>
-        private sealed class ModifierShot
-        {
-            public bool Child,Triggered;
-            public int SplitCount,SplitDamage,BlastDamage;
-            public float BlastRadius;
-            /// <summary>发射时固定的元素持续时间、每秒伤害与减速比例。</summary>
-            public float FireSeconds,FrostSeconds,FrostSlowFraction;
-            public double FireDamagePerSecond;
-        }
-        /// <summary>权威爆炸仅记录视觉寿命；伤害在触发帧已完成。</summary>
-        private sealed class ModifierBlast
-        {
-            public int Id;
-            public Vector2 Position;
-            public float Radius,Age;
-        }
-        // 发射快照与复用查询缓存，不把临时命中候选交给表现层持有。
-        private readonly Dictionary<int,ModifierShot> modifierShots=new();
-        private readonly List<ArcadeProjectileRuntime> pendingSplitShots=new();
-        private readonly List<(int Id,float Fraction)> modifierHits=new();
-        private readonly List<int> blastCandidates=new();
-        private readonly List<ModifierBlast> modifierBlasts=new();
-        private int splitShotCount;
         /// <summary>表现用短冲击时长，沿用已确认的0.4秒预览。</summary>
         private const float ModifierBlastSeconds=.4f;
 
@@ -182,7 +160,7 @@ namespace Game
             if(damage>0&&enemy.Health>0&&source.HasValue)view.PlaySurvivorEnemyHit(enemy.Id,enemy.Position-source.Value);
             if(enemy.Health>0)return;
             specialEnemies.Remove(enemy.Id);elementStatuses.Remove(enemy.Id);enemies.Remove(enemy.Id);presentedEnemies.Remove(enemy.Id);view.RemoveEnemy(enemy.Id,true);Model.Kills++;TryDropGold(enemy);enchantments.Remove(enemy.Id);
-            if(SurvivorCombatRules.ShouldDropExperience(config.ExperienceDropChance,Math.Min((float)experienceRandom.NextDouble(),.99999994f)))AddExperienceDrop(enemy.Position);
+            EnsurePickupRuntimeConfigured();pickupRuntime.TryDropExperience(enemy.Position,ref identity);
         }
         /// <summary>爆炸查询局部候选，排除直接命中目标；特效预算不足仍结算伤害。</summary>
         private void TriggerModifierBlast(Vector2 point,int directTarget,ModifierShot shot)

@@ -22,7 +22,7 @@ namespace Game
         private void Begin()
         {
             if (!IsShow() || start == null) return;
-            if (!this.GetSystem<SurvivorSystem>().TrySelectCharacter(this.GetModel<SurvivorModel>().SelectedCharacter, out errorCode)) { Refresh(); return; }
+            if (!this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(this.GetModel<SurvivorModel>().SelectedCharacter, out errorCode)) { Refresh(); return; }
             var callback = start;
             start = null;
             Hide();
@@ -39,13 +39,13 @@ namespace Game
             this.RegisterEvent<LanguageChangedEvent>(_ => { if (IsShow()) Refresh(); }).UnRegisterWhenGameObjectDestroyed(BaseUI);
             this.RegisterEvent<SurvivorChangedEvent>(_ => { if (IsShow()) Refresh(); }).UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
-        protected override void OnShow() { start = null; this.GetSystem<SurvivorSystem>().TryRestoreSelectedCharacter(out errorCode); Refresh(); }
+        protected override void OnShow() { start = null; this.GetSystem<SurvivorEconomySystem>().TryRestoreSelectedCharacter(out errorCode); Refresh(); }
         /// <summary>重复打开也显式刷新，不依赖重复Show触发生命周期。</summary>
         public void RefreshContent() { errorCode = null; Refresh(); }
         /// <summary>读取失败保留未知余额并清除旧商品，绝不伪造零金币。</summary>
         private void Refresh()
         {
-            bool valid = this.GetSystem<SurvivorSystem>().TryReadCharacterShop(out var snapshot, out var error);
+            bool valid = this.GetSystem<SurvivorEconomySystem>().TryReadCharacterShop(out var snapshot, out var error);
             products = valid ? snapshot.Products : Array.Empty<SurvivorCharacterProduct>();
             UI.BalanceText.text = Loc.T("ui.shop.balance", valid ? snapshot.Balance.ToString("N0") : "—");
             UI.ErrorText.text = ErrorText(valid ? errorCode : error);
@@ -71,7 +71,7 @@ namespace Game
             var owner = BaseUI;
             box.BtnAction.onClick.AddListener(() => {
                 if (!IsShow() || owner == null || !ReferenceEquals(owner, BaseUI)) return;
-                this.GetSystem<SurvivorSystem>().TrySelectCharacter(id, out errorCode);
+                this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(id, out errorCode);
                 Refresh();
             });
         }

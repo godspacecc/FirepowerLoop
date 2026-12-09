@@ -1,25 +1,15 @@
 using System;
 using System.Collections.Generic;
+using ModifierShot=Game.SurvivorWeaponRuntime.ModifierShot;
 namespace Game
 {
     public sealed partial class SurvivorSystem
     {
-        /// <summary>按敌人身份保存本局状态；不改基础移速，不参与局外持久化。</summary>
-        private sealed class ElementStatus
-        {
-            /// <summary>燃烧剩余秒数、每秒伤害及尚未满一点的小数伤害。</summary>
-            public double BurnRemaining,BurnDamagePerSecond,BurnFraction;
-            /// <summary>冰霜剩余秒数与减速比例，不覆盖敌人基础速度。</summary>
-            public float FrostRemaining,SlowFraction;
-        }
-        /// <summary>仅存活敌人持有元素状态，复用身份列表避免结算死亡时修改遍历集合。</summary>
-        private readonly Dictionary<int,ElementStatus> elementStatuses=new();
-        private readonly List<int> elementStatusIds=new();
         /// <summary>仅步枪直接命中附加快照；重复命中刷新时间，旧弱弹不覆盖新强度。</summary>
         private void ApplyElementHit(ArcadeEnemyRuntime enemy,ModifierShot shot)
         {
             if(!enemies.ContainsKey(enemy.Id)||shot.Child||(shot.FireSeconds<=0&&shot.FrostSeconds<=0))return;
-            if(!elementStatuses.TryGetValue(enemy.Id,out var state))elementStatuses.Add(enemy.Id,state=new ElementStatus());
+            if(!elementStatuses.TryGetValue(enemy.Id,out var state))elementStatuses.Add(enemy.Id,state=new SurvivorEnemyRuntime.ElementStatus());
             if(shot.FireSeconds>0)
             {
                 if(state.BurnRemaining<=0){state.BurnDamagePerSecond=0;state.BurnFraction=0;}

@@ -17,24 +17,84 @@ namespace Game
         private ArcadeWeaponDefinition weapon;
         /// <summary>无人机只复用既有表现配置，计时和伤害由幸存者独立规则拥有。</summary>
         private ArcadePowerupDefinition droneVisual;
-        private Vector2 dronePosition,droneFacing=Vector2.up;
-        private float droneFireClock;
-        /// <summary>本局经验掉落独立随机流，不影响刷怪或强化候选。</summary>
-        private readonly System.Random experienceRandom=new System.Random();
         private ArcadeObstacleDefinition[] obstacles;
         private ISurvivorCombatViewPort view;
         private PlayerInputCtrl input;
         private SurvivorResultFileStore store;
-        private readonly Dictionary<int,ArcadeEnemyRuntime> enemies=new();
-        private readonly Dictionary<int,ArcadeProjectileRuntime> bullets=new();
-        private readonly Dictionary<int,(Vector2 Position,long Experience)> drops=new();
+        /// <summary>战斗系统在原拾取阶段推进模块；模块本身不注册逐帧回调。</summary>
+        private readonly SurvivorPickupRuntime pickupRuntime=new SurvivorPickupRuntime();
+        /// <summary>敌人域状态由本模块持有；帧时钟仍只由SurvivorSystem注册。</summary>
+        private readonly SurvivorEnemyRuntime enemyRuntime=new SurvivorEnemyRuntime();
+        /// <summary>武器状态由本模块持有；武器阶段仍由战斗帧统一编排。</summary>
+        private readonly SurvivorWeaponRuntime weaponRuntime=new SurvivorWeaponRuntime();
+        private Dictionary<int,ArcadeEnemyRuntime> enemies=>enemyRuntime.enemies;
+        private SurvivorEnemyRoster enemyRoster {get=>enemyRuntime.enemyRoster;set=>enemyRuntime.enemyRoster=value;}
+        private System.Random enemyRandom {get=>enemyRuntime.enemyRandom;set=>enemyRuntime.enemyRandom=value;}
+        private Dictionary<string,EnemyConfigDefinition> enemyConfigs=>enemyRuntime.enemyConfigs;
+        private Dictionary<float,SurvivorNavigation> sizedNavigation=>enemyRuntime.sizedNavigation;
+        private SurvivorNavigation navigation {get=>enemyRuntime.navigation;set=>enemyRuntime.navigation=value;}
+        private SurvivorNavigation pickupNavigation {get=>enemyRuntime.pickupNavigation;set=>enemyRuntime.pickupNavigation=value;}
+        private Dictionary<string,ArcadeHitPoseSequence> groundHitPoses=>enemyRuntime.groundHitPoses;
+        private System.Random groundRandom=>enemyRuntime.groundRandom;
+        private SurvivorHordeState horde=>enemyRuntime.horde;
+        private List<SurvivorActivationRequest> activationRequests=>enemyRuntime.activationRequests;
+        private HashSet<int> presentedEnemies=>enemyRuntime.presentedEnemies;
+        private bool hordeInitialized {get=>enemyRuntime.hordeInitialized;set=>enemyRuntime.hordeInitialized=value;}
+        private float hordeWaveClock {get=>enemyRuntime.hordeWaveClock;set=>enemyRuntime.hordeWaveClock=value;}
+        private int nearbySpawnSequence {get=>enemyRuntime.nearbySpawnSequence;set=>enemyRuntime.nearbySpawnSequence=value;}
+        private int hordeWaveSide {get=>enemyRuntime.hordeWaveSide;set=>enemyRuntime.hordeWaveSide=value;}
+        private int hordeWarmIndex {get=>enemyRuntime.hordeWarmIndex;set=>enemyRuntime.hordeWarmIndex=value;}
+        private SurvivorEnemySpatialIndex enemySpatial=>enemyRuntime.enemySpatial;
+        private List<int> enemyCandidates=>enemyRuntime.enemyCandidates;
+        private List<int> groundEntryCandidates=>enemyRuntime.groundEntryCandidates;
+        private float maximumEnemyRadius {get=>enemyRuntime.maximumEnemyRadius;set=>enemyRuntime.maximumEnemyRadius=value;}
+        private bool spatialFrameReady {get=>enemyRuntime.spatialFrameReady;set=>enemyRuntime.spatialFrameReady=value;}
+        private int spatialPopulationCount {get=>enemyRuntime.spatialPopulationCount;set=>enemyRuntime.spatialPopulationCount=value;}
+        private Dictionary<int,SurvivorEnemyRuntime.SpecialEnemyState> specialEnemies=>enemyRuntime.specialEnemies;
+        private Dictionary<int,ArcadeProjectileRuntime> hostileProjectiles=>enemyRuntime.hostileProjectiles;
+        private List<SurvivorEnemyRuntime.EnemyBlast> specialBlasts=>enemyRuntime.specialBlasts;
+        private List<int> specialDeaths=>enemyRuntime.specialDeaths;
+        private List<int> expiredHostileProjectiles=>enemyRuntime.expiredHostileProjectiles;
+        private Dictionary<int,SurvivorEnemyRuntime.ElementStatus> elementStatuses=>enemyRuntime.elementStatuses;
+        private List<int> elementStatusIds=>enemyRuntime.elementStatusIds;
+        private Dictionary<int,SurvivorEnemyRuntime.EnchantState> enchantments=>enemyRuntime.enchantments;
+        private Dictionary<int,ArcadeProjectileRuntime> bullets=>weaponRuntime.bullets;
+        private List<int> expiredBullets=>weaponRuntime.expiredBullets;
+        private float fireClock {get=>weaponRuntime.fireClock;set=>weaponRuntime.fireClock=value;}
+        private int fireSequence {get=>weaponRuntime.fireSequence;set=>weaponRuntime.fireSequence=value;}
+        private int rifleFacingTarget {get=>weaponRuntime.rifleFacingTarget;set=>weaponRuntime.rifleFacingTarget=value;}
+        private Vector2 dronePosition {get=>weaponRuntime.dronePosition;set=>weaponRuntime.dronePosition=value;}
+        private Vector2 droneFacing {get=>weaponRuntime.droneFacing;set=>weaponRuntime.droneFacing=value;}
+        private float droneFireClock {get=>weaponRuntime.droneFireClock;set=>weaponRuntime.droneFireClock=value;}
+        private Dictionary<int,SurvivorWeaponRuntime.ModifierShot> modifierShots=>weaponRuntime.modifierShots;
+        private List<ArcadeProjectileRuntime> pendingSplitShots=>weaponRuntime.pendingSplitShots;
+        private List<(int Id,float Fraction)> modifierHits=>weaponRuntime.modifierHits;
+        private List<int> blastCandidates=>weaponRuntime.blastCandidates;
+        private List<SurvivorWeaponRuntime.ModifierBlast> modifierBlasts=>weaponRuntime.modifierBlasts;
+        private int splitShotCount {get=>weaponRuntime.splitShotCount;set=>weaponRuntime.splitShotCount=value;}
+        private float droneFlameElapsed {get=>weaponRuntime.droneFlameElapsed;set=>weaponRuntime.droneFlameElapsed=value;}
+        private float droneFlameFraction {get=>weaponRuntime.droneFlameFraction;set=>weaponRuntime.droneFlameFraction=value;}
+        private bool droneFlameEmitting {get=>weaponRuntime.droneFlameEmitting;set=>weaponRuntime.droneFlameEmitting=value;}
+        private List<int> droneFlameCandidates=>weaponRuntime.droneFlameCandidates;
+        private List<ArcadeEnemyRuntime> droneFlameTargets=>weaponRuntime.droneFlameTargets;
+        private List<SurvivorWeaponRuntime.MolotovFlight> molotovFlights=>weaponRuntime.molotovFlights;
+        private List<SurvivorWeaponRuntime.MolotovZone> molotovZones=>weaponRuntime.molotovZones;
+        private List<int> molotovCandidates=>weaponRuntime.molotovCandidates;
+        private float molotovClock {get=>weaponRuntime.molotovClock;set=>weaponRuntime.molotovClock=value;}
+        private List<SurvivorWeaponRuntime.SlimeBottleFlight> slimeBottleFlights=>weaponRuntime.slimeBottleFlights;
+        private List<SurvivorWeaponRuntime.SlimeBottleZone> slimeBottleZones=>weaponRuntime.slimeBottleZones;
+        private List<int> slimeBottleCandidates=>weaponRuntime.slimeBottleCandidates;
+        private float slimeBottleClock {get=>weaponRuntime.slimeBottleClock;set=>weaponRuntime.slimeBottleClock=value;}
+        private List<int> missileTargets=>weaponRuntime.missileTargets;
+        private List<int> missileNeighbors=>weaponRuntime.missileNeighbors;
+        private float missileRetry {get=>weaponRuntime.missileRetry;set=>weaponRuntime.missileRetry=value;}
+        private float missileAge {get=>weaponRuntime.missileAge;set=>weaponRuntime.missileAge=value;}
+        private int missileSearchOffset {get=>weaponRuntime.missileSearchOffset;set=>weaponRuntime.missileSearchOffset=value;}
+        private Vector2 missileImpact {get=>weaponRuntime.missileImpact;set=>weaponRuntime.missileImpact=value;}
+        private SurvivorWeaponLevelDefinition armedMissile {get=>weaponRuntime.armedMissile;set=>weaponRuntime.armedMissile=value;}
         private Vector2 player, facing=Vector2.up;
-        /// <summary>仅记住最近成功射击的目标，用于两发间保持瞄准，不扩大目标搜索频率。</summary>
-        private int rifleFacingTarget;
-        private float spawnClock,fireClock,hurtClock;
-        private int identity,fireSequence;
-        /// <summary>全敌人共享农场距离场，场内爬出后沿同一静态障碍追击。</summary>
-        private SurvivorNavigation navigation;
+        private float spawnClock,hurtClock;
+        private int identity;
         private long runId;
         private bool ownsView,saved;
         /// <summary>入口确认完整战场后才提交；用于区分正常等待和开局后的场地丢失。</summary>
@@ -45,8 +105,10 @@ namespace Game
         private double dayNightTimeOffset;
         // 菜单暂停独立于升级暂停，选择强化不能解除菜单暂停。
         private bool menuPaused;
+        public SurvivorSystem(){enemyRuntime.BindTick(TickEnemies);weaponRuntime.BindTick(TickWeapons);}
         public string LastError {get;private set;}
         private SurvivorModel Model=>this.GetModel<SurvivorModel>();
+        private SurvivorEconomySystem Economy=>this.GetSystem<SurvivorEconomySystem>();
         /// <summary>复用农场权威尺寸，不能退回旧竞技场的小边界。</summary>
         private ArcadeEarlyStageParameters Stage => catalog.EarlyStages.FirstOrDefault(x => x.ArenaConfigNumber == layout.ArenaConfigNumber);
         private float HalfWidth => Stage?.HalfWidth ?? catalog.Rule.ArenaHalfWidth;
@@ -60,6 +122,7 @@ namespace Game
             try {
                 var provider=this.GetUtility<IRuntimeConfigProvider>();
                 if(!provider.TryGetSurvivor(out config,out error)||!provider.TryGetArcadeCatalog(out catalog,out error)||!provider.TryGetEnemy(config.EnemyId,out enemyConfig,out error))return false;
+                pickupRuntime.Configure(config,catalog);
                 if(!PrepareEnemyRoster(out error))return false;
                 layout=config.Layout;
                 weapon=catalog.Weapons.Single(x=>x.Id==config.WeaponId);
@@ -70,7 +133,7 @@ namespace Game
                 // 幸存者场内爬出不再依赖场外入口；地图障碍仍以同一权威布局为准。
                 store = new SurvivorResultFileStore(1, missionMode ? System.IO.Path.Combine(Application.persistentDataPath,"Mission") : null);
                 if (!store.TryRead(out _, out error)) return false;
-                if (!missionMode && !TryReadGold(out _, out error))
+                if (!missionMode && !Economy.TryReadGold(out _, out error))
                 {
                     // 默认角色同样校验钱包；表现层只接收稳定错误码，不暴露存档解析细节。
                     Log.Error($"[SurvivorSystem] 开局金币读取失败：{error}");
@@ -85,8 +148,8 @@ namespace Game
         {
             if(Model.Active){error="幸存者局已经开始";return false;}
             if(this.GetModel<MapSceneModel>().Status.Value!=MapLoadStatus.Loaded){error="战场尚未加载完成";return false;}
-            if(!TryPrepare(out error)||(!missionMode&&!TrySelectCharacter(Model.SelectedCharacter,out error)))return false;
-            bool startingMission=missionMode;Stop();missionMode=startingMission;if(!missionMode&&!BeginGoldRun(out error))return false;var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth,config.UpgradeRefreshes);
+            if(!TryPrepare(out error)||(!missionMode&&!Economy.TrySelectCharacter(Model.SelectedCharacter,out error)))return false;
+            bool startingMission=missionMode;Stop();missionMode=startingMission;if(!missionMode&&!Economy.BeginRun(out error))return false;if(!missionMode)pickupRuntime.BeginRun();var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth,config.UpgradeRefreshes);
             m.Loadout=new SurvivorLoadout(config.WeaponSlots,"Rifle");EnsureRifleMagazine();
             m.Health=m.MaximumHealth=config.PlayerMaxHealth;m.Kills=0;m.Score=0;m.Result=null;m.Active=true;m.Paused=false;m.RunCharacter=missionMode?0:m.SelectedCharacter;if(missionMode)m.RunGold=0;
             runId=DateTime.UtcNow.Ticks;saved=false;menuPaused=false;identity=fireSequence=0;spawnClock=fireClock=hurtClock=0;dayNightTimeOffset=0;LastError=null;
@@ -101,7 +164,7 @@ namespace Game
             catch(Exception ex){Stop();error=ex.Message;return false;}
         }
         /// <summary>释放现场，不修改闯关进度；正常退出必须先结算。</summary>
-        public void Stop(){spawningEnabled=true;dayNightTimeOffset=0;globalPickupInterval=0;globalGoldThroughId=0;missionMode=false;mission=null;missionSupplies=null;ClearSpecialEnemies();ClearMolotov();ClearSlimeBottle();ClearSupport();ClearDroneFlame();rifleFacingTarget=0;ResetRecovery();ResetHorde();battlePrepared=false;input?.Disable();if(ownsView)view?.End();ownsView=false;enemies.Clear();bullets.Clear();ClearModifiers();drops.Clear();goldDrops.Clear();goldRunToken=null;goldSequence=0;sizedNavigation.Clear();navigation=null;pickupNavigation=null;Model.Active=false;Model.Paused=false;Model.Loadout=null;Model.RifleRounds=Model.RifleCapacity=0;Model.RifleReloadRemaining=Model.RifleReloadDuration=0;Model.Choices=Array.Empty<int>();}
+        public void Stop(){spawningEnabled=true;dayNightTimeOffset=0;missionMode=false;mission=null;missionSupplies=null;ClearSpecialEnemies();ClearMolotov();ClearSlimeBottle();ClearSupport();ClearDroneFlame();ResetRecovery();battlePrepared=false;input?.Disable();if(ownsView)view?.End();ownsView=false;ClearModifiers();pickupRuntime.Stop();enemyRuntime.Stop();weaponRuntime.Stop();Model.Active=false;Model.Paused=false;Model.Loadout=null;Model.RifleRounds=Model.RifleCapacity=0;Model.RifleReloadRemaining=Model.RifleReloadDuration=0;Model.Choices=Array.Empty<int>();}
 
         /// <summary>允许在幸存者生存局暂停期间切换刷怪，离场后恢复默认。</summary>
         internal bool TrySetSpawningForTests(bool enabled, out string message)
@@ -207,7 +270,7 @@ namespace Game
                 if(definition.Kind=="Drone"&&m.Loadout.LevelOf("Drone")==0){dronePosition=player+new Vector2(catalog.Rule.Drone.OffsetX,catalog.Rule.Drone.OffsetZ);droneFacing=facing;droneFireClock=0;}
                 m.Loadout.TryUpgrade(definition.Kind,config.MaximumWeaponLevel(definition.Kind));
             }
-            if(definition.Kind=="GlobalPickup"){globalPickupInterval=definition.ActivationDelaySeconds;nextGlobalPickup=m.State.ElapsedSeconds+globalPickupInterval;}
+            if(definition.Kind=="GlobalPickup"){EnsurePickupRuntimeConfigured();pickupRuntime.ActivateGlobalPickup(m.State.ElapsedSeconds,definition.ActivationDelaySeconds);}
             if(definition.Kind=="DroneFlame")m.DroneFlameUpgrade=definition;
             if(definition.IsRecovery&&m.State.UpgradeLevel(upgradeId)==1)ResetRecovery();
             UpdateRifleCapacity();int maximum=config.PlayerMaxHealth+(int)Bonus("Health");m.Health+=maximum-m.MaximumHealth;m.MaximumHealth=maximum;Offer();Publish();return true;
@@ -316,7 +379,7 @@ namespace Game
             if(!view.IsRoundLayoutReady||!view.IsSurvivorMolotovReady||m.Paused||this.GetModel<AppStateModel>().CurrentState.Value!=AppState.Playing||UIHelper.HasUIOpen)return;
             if(frameSeconds<=0)return;
             recoveryDamagedThisFrame=false;var previousPlayer=player;
-            float dt=Mathf.Min(frameSeconds,.05f);view.TickPlayerFeedback(dt);m.State.Advance(dt,false);view.SetSurvivorTime(m.State.ElapsedSeconds+dayNightTimeOffset);fireClock-=dt;hurtClock-=dt;
+            float dt=Mathf.Min(frameSeconds,.05f);view.TickPlayerFeedback(dt);m.State.Advance(dt,false);view.SetSurvivorTime(m.State.ElapsedSeconds+dayNightTimeOffset);weaponRuntime.AdvanceFrameClock(dt);hurtClock-=dt;
             if (missionMode || spawningEnabled) spawnClock -= dt;
             var movement=input.MoveInput*(float)(config.PlayerMoveSpeed*(1+Bonus("MoveSpeed")))*dt;
             if(movement.sqrMagnitude>0)player=Resolve(player+movement*ContactMoveMultiplier(),catalog.Rule.PlayerRadius);
@@ -338,23 +401,36 @@ namespace Game
                         config.MinimumSpawnIntervalSeconds, config.SpawnIntervalReductionPerMinute);
                 }
             }
-            AdvanceElementDamage(dt);AdvanceEnchantments(dt);TickEnemies(dt);AdvanceHostileProjectiles(dt);RebuildHordeSpatial();
-            AdvanceModifierEffects(dt);AdvanceRifleReload(dt);Fire();
-            TickDrone(dt);TickMolotov(dt);TickSlimeBottle(dt);TickSupport(dt);AdvanceBullets(dt);
-            bool collectAll=globalPickupInterval>0 && m.State.ElapsedSeconds>=nextGlobalPickup;
-            if(collectAll){nextGlobalPickup+=globalPickupInterval;globalGoldThroughId=identity;}
-            foreach(var pair in drops.ToArray())if(collectAll||Vector2.Distance(player,pair.Value.Position)<=config.PickupRadius+Bonus("Pickup")){m.State.AddExperience(pair.Value.Experience);drops.Remove(pair.Key);view.RemoveDrop(pair.Key);}
+            AdvanceElementDamage(dt);AdvanceEnchantments(dt);enemyRuntime.Tick(dt);AdvanceHostileProjectiles(dt);RebuildHordeSpatial();
+            weaponRuntime.Tick(dt);
+            EnsurePickupRuntimeConfigured();
+            bool collectAll=pickupRuntime.AdvanceGlobalPickup(m.State.ElapsedSeconds,identity);
+            TickExperienceDrops(collectAll);
             AdvanceRecovery(dt,input.MoveInput.sqrMagnitude>.0001f||(player-previousPlayer).sqrMagnitude>.000001f);
             TickGold(dt);Offer();view.SetPlayerCombatState(facing,hurtClock>0);view.SetPlayerHealth(m.Health,m.MaximumHealth);
             if(!SyncEnemyPresentations())return;
             foreach(var b in bullets.Values)
                 if(b.SourceWeaponId=="survivor.drone")view.SetDroneProjectile(b.Id,b.Position,b.Velocity.normalized,weapon.ProjectileVisualResourceName,droneVisual.VisualOffset.y);
                 else view.SetProjectile(b.Id,false,b.Position,b.Velocity.normalized,weapon.ProjectileVisualResourceName,!IsSplitProjectile(b.Id));
-            foreach(var d in drops)
-                if(view.IsSurvivorPointVisible(d.Value.Position))
-                    view.SetExperienceDrop(d.Key,config.ExperienceVisualPrefabAddress,d.Value.Position,d.Value.Experience);
-                else view.RemoveDrop(d.Key);
+            pickupRuntime.PresentExperienceDrops(view,config.ExperienceVisualPrefabAddress);
             if(m.Health<=0)TryFinish(out _);else {if(missionMode)TickMission(dt);Publish();}
+        }
+
+        /// <summary>在直接调用测试入口时同步注入配置；正常开局由TryPrepare绑定一次。</summary>
+        private void EnsurePickupRuntimeConfigured(){if(config!=null&&catalog!=null)pickupRuntime.Configure(config,catalog);}
+
+        /// <summary>按原战斗帧阶段更新经验掉落，不创建额外系统回调。</summary>
+        private void TickExperienceDrops(bool collectAll)
+        {
+            EnsurePickupRuntimeConfigured();
+            pickupRuntime.TickExperienceDrops(collectAll,player,config.PickupRadius+Bonus("Pickup"),Model.State,view);
+        }
+
+        /// <summary>按原战斗帧次序推进所有武器，不为单种武器注册独立回调。</summary>
+        private void TickWeapons(float dt)
+        {
+            AdvanceModifierEffects(dt);AdvanceRifleReload(dt);Fire();
+            TickDrone(dt);TickMolotov(dt);TickSlimeBottle(dt);TickSupport(dt);AdvanceBullets(dt);
         }
         /// <summary>从玩家所在可达地面爬出，不限制存活数量；没有安全落点时等待下一次刷新。</summary>
         private void Spawn()=>SpawnEnemy(null);
@@ -470,20 +546,6 @@ namespace Game
                 }
             }
             return false;
-        }
-        /// <summary>仅将完全同坐标经验累加到同一晶体；满额时沿用既有合并保全经验机制。</summary>
-        private void AddExperienceDrop(Vector2 position)
-        {
-            int existing=0;
-            // Vector2的==带距离容差，必须使用Equals，不能合并旁边的不同落点。
-            foreach(var pair in drops)if(pair.Value.Position.Equals(position)){existing=pair.Key;break;}
-            if(existing==0&&drops.Count<config.MaxDrops)
-            {
-                drops.Add(++identity,(position,config.ExperiencePerKill));return;
-            }
-            if(existing==0)existing=drops.OrderBy(x=>(x.Value.Position-position).sqrMagnitude).First().Key;
-            var drop=drops[existing];
-            drops[existing]=(drop.Position,Math.Min(long.MaxValue-config.ExperiencePerKill,drop.Experience)+config.ExperiencePerKill);
         }
         /// <summary>亮区与主角攻击边界来自同一份实时规则。</summary>
         private float CurrentAimRange=>SurvivorDayNightRules.Range(config.AimRange,config.NightAimRange,Model.State.ElapsedSeconds);

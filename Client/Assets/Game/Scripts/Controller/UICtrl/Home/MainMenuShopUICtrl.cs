@@ -30,7 +30,7 @@ namespace Game
         /// <summary>读取失败保留未知余额并清除旧商品，绝不伪造零金币。</summary>
         private void Refresh()
         {
-            bool valid = this.GetSystem<SurvivorSystem>().TryReadCharacterShop(out var snapshot, out var error);
+            bool valid = this.GetSystem<SurvivorEconomySystem>().TryReadCharacterShop(out var snapshot, out var error);
             products = valid ? snapshot.Products : Array.Empty<SurvivorCharacterProduct>();
             UI.BalanceText.text = Loc.T("ui.shop.balance", valid ? snapshot.Balance.ToString("N0") : "—");
             UI.ErrorText.text = valid ? string.Empty : ErrorText(error);
@@ -57,7 +57,7 @@ namespace Game
             box.BtnAction.onClick.AddListener(() => {
                 if (!IsShow() || owner == null || !ReferenceEquals(owner, BaseUI)) return;
                 // 购买失败使用现有自动消失提示，商店保持打开，不遗留页面错误。
-                if (!this.GetSystem<SurvivorSystem>().TryPurchaseCharacter(product.Id, out var error))
+                if (!this.GetSystem<SurvivorEconomySystem>().TryPurchaseCharacter(product.Id, out var error))
                     Notify.ShowFloatTips(ErrorText(error));
                 Refresh();
             });

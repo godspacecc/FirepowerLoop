@@ -192,7 +192,7 @@ namespace Game.Tests
             Call("TickSlimeBottle",.01f);Call("TickSlimeBottle",.8f);
             Set("slimeBottleClock",0f);Call("TickSlimeBottle",.01f);Call("TickSlimeBottle",.8f);
             Assert.That((float)CallResult("ElementMovementSeconds",e,.1f),Is.EqualTo(.07f).Within(.00001));
-            var states=(System.Collections.IDictionary)typeof(SurvivorSystem).GetField("elementStatuses",Flags).GetValue(system);
+            var states=Get<System.Collections.IDictionary>("elementStatuses");
             var type=typeof(SurvivorSystem).GetNestedType("ElementStatus",BindingFlags.NonPublic);var frost=Activator.CreateInstance(type);
             type.GetField("FrostRemaining").SetValue(frost,2f);type.GetField("SlowFraction").SetValue(frost,.5f);states.Add(e.Id,frost);
             Assert.That((float)CallResult("ElementMovementSeconds",e,.1f),Is.EqualTo(.05f).Within(.00001));
@@ -235,6 +235,7 @@ namespace Game.Tests
         private object CallResult(string name,params object[] args)=>typeof(SurvivorSystem).GetMethod(name,Flags).Invoke(system,args);
         private Game architecture;
         private SurvivorSystem system;
+        private SurvivorEconomySystem economy;
         private SurvivorModel model;
         private SurvivorConfiguration config;
         private TestView view;
@@ -350,8 +351,24 @@ namespace Game.Tests
             model.Paused=false;Call("TickMolotov",2.5f);Assert.That(model.MolotovCooldownProgress,Is.EqualTo(1f));Call("TickMolotov",1f);Assert.That(model.MolotovCooldownProgress,Is.EqualTo(1f));
             system.Stop();Assert.That(model.MolotovCooldownTimeRemaining,Is.Zero);
         }
-        private void Set(string name,object value)=>typeof(SurvivorSystem).GetField(name,Flags).SetValue(system,value);
-        private T Get<T>(string name)=>(T)typeof(SurvivorSystem).GetField(name,Flags).GetValue(system);
+        private void Set(string name,object value)
+        {
+            var owner=(object)system;var field=typeof(SurvivorSystem).GetField(name,Flags);if(field!=null){field.SetValue(owner,value);return;}
+            var property=typeof(SurvivorSystem).GetProperty(name,Flags);if(property!=null&&property.GetSetMethod(true)!=null){property.SetValue(owner,value);return;}
+            owner=typeof(SurvivorSystem).GetField("enemyRuntime",Flags).GetValue(system);field=owner.GetType().GetField(name,Flags);if(field!=null){field.SetValue(owner,value);return;}
+            owner=typeof(SurvivorSystem).GetField("pickupRuntime",Flags).GetValue(system);field=owner.GetType().GetField(name,Flags);field.SetValue(owner,value);
+        }
+        private T Get<T>(string name)
+        {
+            object owner=system;var field=typeof(SurvivorSystem).GetField(name,Flags);
+            if(field!=null)return (T)field.GetValue(owner);
+            var property=typeof(SurvivorSystem).GetProperty(name,Flags);if(property!=null)return (T)property.GetValue(owner);
+            owner=typeof(SurvivorSystem).GetField("enemyRuntime",Flags).GetValue(system);field=owner.GetType().GetField(name,Flags);if(field!=null)return (T)field.GetValue(owner);
+            owner=typeof(SurvivorSystem).GetField("pickupRuntime",Flags).GetValue(system);field=owner.GetType().GetField(name,Flags);
+            return (T)field.GetValue(owner);
+        }
+        private void SetEconomy(string name,object value)=>typeof(SurvivorEconomySystem).GetField(name,Flags).SetValue(economy,value);
+        private T GetEconomy<T>(string name)=>(T)typeof(SurvivorEconomySystem).GetField(name,Flags).GetValue(economy);
         private object Call(string name,params object[] args)=>typeof(SurvivorSystem).GetMethod(name,Flags).Invoke(system,args);
         [Test] public void ReloadPresentationFollowsAuthorityAndClearsAtCompletion()
         {
@@ -612,23 +629,114 @@ namespace Game.Tests
             architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);architecture.RegisterModel(new MapSceneModel());
             var provider=new LubanRuntimeConfigProvider(()=>new Tables(name=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",name+".bytes")))));
             architecture.RegisterUtility<IRuntimeConfigProvider>(provider);
+            economy=new SurvivorEconomySystem();architecture.RegisterSystem(economy);
             Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);Assert.That(provider.TryGetArcadeCatalog(out var catalog,out error),Is.True,error);Assert.That(provider.TryGetEnemy(config.EnemyId,out var enemy,out error),Is.True,error);
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);view=new TestView();input=new PlayerInputCtrl();root=Path.Combine(Path.GetTempPath(),"SurvivorRuntimeTests-"+Guid.NewGuid().ToString("N"));
             Set("config",config);Set("catalog",catalog);Set("layout",config.Layout);Set("weapon",catalog.Weapons.Single(x=>x.Id==config.WeaponId));Set("enemyConfig",enemy);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());Set("view",view);Set("input",input);Set("store",new SurvivorResultFileStore(1,root));Set("runId",123L);
             model.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);model.Loadout=new SurvivorLoadout(config.WeaponSlots,"Rifle");model.Active=true;model.Health=model.MaximumHealth=config.PlayerMaxHealth;
         }
         [TearDown] public void Cleanup(){system.Stop();input.Dispose();if(Directory.Exists(root))Directory.Delete(root,true);}
+        /// <summary>拾取状态集中在普通运行模块内，不新增独立逐帧系统。</summary>
+        [Test] public void PickupRuntimeOwnsDropStateWithoutAddingFrameSystem()
+        {
+            var runtimeType=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorPickupRuntime");
+            Assert.That(runtimeType,Is.Not.Null,"拾取状态应由独立的运行模块承载");
+            Assert.That(typeof(AbstractSystem).IsAssignableFrom(runtimeType),Is.False,"模块不能注册第二个逐帧更新");
+            var runtimeField=typeof(SurvivorSystem).GetField("pickupRuntime",Flags);
+            Assert.That(runtimeField,Is.Not.Null,"战斗系统应持有唯一拾取运行模块");
+            Assert.That(runtimeField.GetValue(system),Is.Not.Null);
+            foreach(string fieldName in new[]{"drops","goldDrops","experienceDropIds","goldDropIds","globalPickupInterval","globalGoldThroughId","goldRetryRemaining"})
+            {
+                Assert.That(runtimeType.GetField(fieldName,Flags),Is.Not.Null,$"运行模块必须拥有 {fieldName}");
+                Assert.That(typeof(SurvivorSystem).GetField(fieldName,Flags),Is.Null,$"战斗系统不能继续拥有 {fieldName}");
+            }
+        }
+        /// <summary>敌人、尸潮和特殊状态由单一敌人运行模块持有。</summary>
+        [Test] public void EnemyRuntimeOwnsEnemyAndHordeStateWithoutAddingFrameSystem()
+        {
+            var runtimeType=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorEnemyRuntime");
+            Assert.That(runtimeType,Is.Not.Null,"敌人和尸潮状态应由独立运行模块承载");
+            Assert.That(typeof(AbstractSystem).IsAssignableFrom(runtimeType),Is.False,"模块不能注册第二个逐帧更新");
+            var runtimeField=typeof(SurvivorSystem).GetField("enemyRuntime",Flags);
+            Assert.That(runtimeField,Is.Not.Null,"战斗系统应持有唯一敌人运行模块");
+            Assert.That(runtimeField.GetValue(system),Is.Not.Null);
+            foreach(string fieldName in new[]{"enemies","enemyRoster","enemyRandom","enemyConfigs","navigation","sizedNavigation","horde","activationRequests","presentedEnemies","enemySpatial","enemyCandidates","specialEnemies","hostileProjectiles","elementStatuses","enchantments","groundHitPoses","pickupNavigation"})
+            {
+                Assert.That(runtimeType.GetField(fieldName,Flags),Is.Not.Null,$"运行模块必须拥有 {fieldName}");
+                Assert.That(typeof(SurvivorSystem).GetField(fieldName,Flags),Is.Null,$"战斗系统不能直接持有 {fieldName}");
+            }
+        }
+        /// <summary>弹丸与武器冷却由单一武器模块持有，不新增逐帧系统。</summary>
+        [Test] public void WeaponRuntimeOwnsProjectileAndWeaponStateWithoutAddingFrameSystem()
+        {
+            var runtimeType=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorWeaponRuntime");
+            Assert.That(runtimeType,Is.Not.Null,"武器和弹丸状态应由独立运行模块承载");
+            Assert.That(typeof(AbstractSystem).IsAssignableFrom(runtimeType),Is.False,"模块不能注册第二个逐帧更新");
+            var runtimeField=typeof(SurvivorSystem).GetField("weaponRuntime",Flags);
+            Assert.That(runtimeField,Is.Not.Null,"战斗系统应持有唯一武器运行模块");
+            Assert.That(runtimeField.GetValue(system),Is.Not.Null);
+            foreach(string fieldName in new[]{"bullets","expiredBullets","fireClock","fireSequence","rifleFacingTarget","dronePosition","droneFacing","droneFireClock","modifierShots","pendingSplitShots","modifierHits","blastCandidates","modifierBlasts","splitShotCount","droneFlameElapsed","droneFlameFraction","droneFlameEmitting","droneFlameCandidates","droneFlameTargets","molotovFlights","molotovZones","molotovCandidates","molotovClock","slimeBottleFlights","slimeBottleZones","slimeBottleCandidates","slimeBottleClock","missileTargets","missileNeighbors","missileRetry","missileAge","missileSearchOffset","missileImpact","armedMissile"})
+            {
+                Assert.That(runtimeType.GetField(fieldName,Flags),Is.Not.Null,$"运行模块必须拥有 {fieldName}");
+                Assert.That(typeof(SurvivorSystem).GetField(fieldName,Flags),Is.Null,$"战斗系统不能直接持有 {fieldName}");
+            }
+        }
+        /// <summary>武器运行模块在原战斗帧推进一次，停止时清空运行状态。</summary>
+        [Test] public void WeaponRuntimeAdvancesFromBattleFrameAndStops()
+        {
+            UIHelper.ResetForTests();architecture.RegisterModel(new AppStateModel());
+            architecture.GetModel<AppStateModel>().CurrentState.Value=AppState.Playing;
+            Set("spawnClock",100f);Set("spawningEnabled",false);
+            model.RifleCapacity=30;model.RifleRounds=0;model.RifleReloadDuration=2;model.RifleReloadRemaining=1;
+            Call("TickFrame",.05f);
+            Assert.That(model.RifleReloadRemaining,Is.EqualTo(.95f).Within(.0001f),"武器帧必须由战斗唯一入口推进");
+            var bullets=Get<Dictionary<int,ArcadeProjectileRuntime>>("bullets");
+            bullets.Add(99,new ArcadeProjectileRuntime{Id=99});system.Stop();
+            Assert.That(bullets,Is.Empty,"退出应由武器运行模块释放弹丸状态");
+        }
+        /// <summary>经验与金币拾取重复更新时复用同一 ID 缓冲区，退出只清内容不替换实例。</summary>
+        [Test] public void DropUpdateReusesStableScratchBuffers()
+        {
+            var pickupRuntime=typeof(SurvivorSystem).GetField("pickupRuntime",Flags).GetValue(system);
+            var runtimeType=pickupRuntime.GetType();
+            var experienceIdsField=runtimeType.GetField("experienceDropIds",Flags);
+            var goldIdsField=runtimeType.GetField("goldDropIds",Flags);
+            Assert.That(experienceIdsField,Is.Not.Null,"经验拾取必须持有可复用的 ID 缓冲区");
+            Assert.That(goldIdsField,Is.Not.Null,"金币拾取必须持有独立可复用的 ID 缓冲区");
+            var experienceIds=experienceIdsField.GetValue(pickupRuntime);
+            var goldIds=goldIdsField.GetValue(pickupRuntime);
+            Assert.That(experienceIds,Is.TypeOf<List<int>>());
+            Assert.That(goldIds,Is.TypeOf<List<int>>());
+
+            model.State=new SurvivorRunState(1000,config.ExperienceThresholdGrowth);
+            var drops=Get<Dictionary<int,(Vector2 Position,long Experience)>>("drops");
+            drops.Add(502,(Vector2.zero,7));drops.Add(501,(Vector2.zero,11));Set("player",Vector2.zero);
+            Call("TickExperienceDrops",false);Call("TickExperienceDrops",false);
+            Assert.That(drops,Is.Empty);Assert.That(model.State.Experience,Is.EqualTo(18));
+            Assert.That(experienceIdsField.GetValue(pickupRuntime),Is.SameAs(experienceIds));
+
+            SetEconomy("goldStore",new SurvivorGoldFileStore(1,root));
+            Assert.That(economy.BeginRun(out var beginError),Is.True,beginError);
+            var coins=Get<Dictionary<int,Vector2>>("goldDrops");coins.Add(700,Vector2.zero);
+            Call("TickGold",.1f);Call("TickGold",.1f);
+            Assert.That(coins,Is.Empty);Assert.That(model.CollectedGold,Is.EqualTo(1));
+            Assert.That(goldIdsField.GetValue(pickupRuntime),Is.SameAs(goldIds));
+
+            system.Stop();
+            Assert.That(((List<int>)experienceIds).Count,Is.Zero);
+            Assert.That(((List<int>)goldIds).Count,Is.Zero);
+        }
         /// <summary>已开局的账本不可替换时保留现场金币，恢复可写后冷却重试只提交一次。</summary>
         [Test] public void GoldWriteFailureKeepsDropUntilCooldownRetrySucceeds()
         {
-            var gold=new SurvivorGoldFileStore(1,root);Set("goldStore",gold);
-            Assert.That(typeof(SurvivorSystem).GetMethod("BeginGoldRun",Flags).Invoke(system,new object[]{null}),Is.True);
+            var gold=new SurvivorGoldFileStore(1,root);SetEconomy("goldStore",gold);
+            Assert.That(economy.BeginRun(out var beginError),Is.True,beginError);
             var coins=Get<Dictionary<int,Vector2>>("goldDrops");coins.Add(701,Vector2.zero);Set("player",Vector2.zero);
             var path=Path.Combine(root,"Saves","survivor-gold-1.json");var previous=File.ReadAllText(path);
             try
             {
                 File.SetAttributes(path,FileAttributes.ReadOnly);
-                Assert.That(gold.TryCollect(Get<string>("goldRunToken")+":1",out _,out var error),Is.False,"必须制造实际落盘失败");
+                Assert.That(gold.TryCollect(GetEconomy<string>("goldRunToken")+":1",out _,out var error),Is.False,"必须制造实际落盘失败");
                 // 同一错误已经提示过，避免本测试启动无关的浮动提示资源加载。
                 typeof(SurvivorSystem).GetProperty("LastError").SetValue(system,error);
                 Call("TickGold",.1f);
@@ -646,15 +754,14 @@ namespace Game.Tests
         /// <summary>真实金币拾取落盘后才移除；重复Tick不能重复入账，重开保留余额。</summary>
         [Test] public void GoldPickupPersistsBeforeRemovalAndNewRunKeepsBalance()
         {
-            Set("goldStore",new SurvivorGoldFileStore(1,root));
-            var begin=typeof(SurvivorSystem).GetMethod("BeginGoldRun",Flags);
-            Assert.That(begin.Invoke(system,new object[]{null}),Is.True);
+            SetEconomy("goldStore",new SurvivorGoldFileStore(1,root));
+            Assert.That(economy.BeginRun(out var beginError),Is.True,beginError);
             var coins=Get<Dictionary<int,Vector2>>("goldDrops");coins.Add(700,Vector2.zero);
             Set("player",Vector2.zero);Call("TickGold",.1f);Call("TickGold",.1f);
             Assert.That(view.GoldFeedbacks,Is.EqualTo(1),"成功领取必须反馈且不能重播");Assert.That(view.LastGoldPosition,Is.EqualTo(Vector2.zero));
             Assert.That(coins,Is.Empty);Assert.That(model.CollectedGold,Is.EqualTo(1));Assert.That(model.TotalGold,Is.EqualTo(1));
             Assert.That(new SurvivorGoldFileStore(1,root).TryRead(out var balance,out var error),Is.True,error);Assert.That(balance,Is.EqualTo(1));
-            Assert.That(begin.Invoke(system,new object[]{null}),Is.True);Assert.That(model.CollectedGold,Is.Zero);Assert.That(model.TotalGold,Is.EqualTo(1));
+            Assert.That(economy.BeginRun(out error),Is.True,error);Assert.That(model.CollectedGold,Is.Zero);Assert.That(model.TotalGold,Is.EqualTo(1));
         }
         /// <summary>步枪打空30发后停火，换弹完成才重新发射，备弹不限制循环。</summary>
         [Test] public void RifleWaitsForAutomaticReloadAfterThirtyRounds()
@@ -844,8 +951,8 @@ namespace Game.Tests
             architecture.RegisterModel(new AppStateModel());
             architecture.GetModel<AppStateModel>().CurrentState.Value=AppState.Playing;
             Set("spawnClock",100f);
-            Set("goldStore",new SurvivorGoldFileStore(1,root));
-            Assert.That(Call("BeginGoldRun",new object[]{null}),Is.EqualTo(true));
+            SetEconomy("goldStore",new SurvivorGoldFileStore(1,root));
+            Assert.That(economy.BeginRun(out var beginError),Is.True,beginError);
             int id=config.Upgrades.ToList().FindIndex(u=>u.Kind=="GlobalPickup")+1;
             model.State.AddExperience(config.InitialExperienceThreshold);
             model.State.OfferWeighted(new[]{id},new[]{1},1,0);

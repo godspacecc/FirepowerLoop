@@ -7,10 +7,6 @@ namespace Game
 {
     public sealed partial class SurvivorSystem
     {
-        /// <summary>独立出生随机流不改变敌种抽样；真实身体姿态按敌种缓存。</summary>
-        private readonly System.Random groundRandom=new System.Random();
-        private readonly Dictionary<string,ArcadeHitPoseSequence> groundHitPoses=new();
-        private SurvivorNavigation pickupNavigation;
         /// <summary>有界抽样整段爬行通路，并同时检查玩家可达的经验落点。</summary>
         private bool TryGroundSpawn(float radius,out SurvivorGroundEntryState state)
         {

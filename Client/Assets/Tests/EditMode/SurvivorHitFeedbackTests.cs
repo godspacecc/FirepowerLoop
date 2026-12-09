@@ -65,7 +65,8 @@ namespace Game.Tests
                     damage.Invoke(sys,new object[]{10,(Vector2?)new Vector2(1,2)});
                     Assert.That(port.GetType().GetField("PlayerHitPush").GetValue(port),Is.EqualTo(new Vector2(2,0)));Assert.That(hudHits,Is.EqualTo(1));
                     int hp=model.Health;damage.Invoke(sys,new object[]{0,(Vector2?)new Vector2(4,2)});Assert.That(model.Health,Is.EqualTo(hp));Assert.That(hudHits,Is.EqualTo(1));
-                    var enemies=(Dictionary<int,ArcadeEnemyRuntime>)typeof(SurvivorSystem).GetField("enemies",flags).GetValue(sys);
+                    var runtime=typeof(SurvivorSystem).GetField("enemyRuntime",flags).GetValue(sys);
+                    var enemies=(Dictionary<int,ArcadeEnemyRuntime>)runtime.GetType().GetField("enemies",flags).GetValue(runtime);
                     var enemy=new ArcadeEnemyRuntime{Id=891,Position=new Vector2(3,1),Health=100,MaxHealth=100};enemies.Add(enemy.Id,enemy);
                     typeof(SurvivorSystem).GetMethod("ApplyModifierDamage",flags).Invoke(sys,new object[]{enemy,10,(Vector2?)new Vector2(3,4)});
                     Assert.That(port.GetType().GetField("EnemyHitPush").GetValue(port),Is.EqualTo(new Vector2(0,-3)));Assert.That(enemy.Health,Is.EqualTo(90));

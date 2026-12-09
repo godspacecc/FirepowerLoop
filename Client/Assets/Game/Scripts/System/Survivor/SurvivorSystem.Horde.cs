@@ -9,30 +9,11 @@ namespace Game
         private static readonly Unity.Profiling.ProfilerMarker HordeTickMarker=new Unity.Profiling.ProfilerMarker(Unity.Profiling.ProfilerCategory.Scripts,"FirepowerLoop.Horde.Tick");
         private static readonly Unity.Profiling.ProfilerMarker HordeWakeMarker=new Unity.Profiling.ProfilerMarker(Unity.Profiling.ProfilerCategory.Scripts,"FirepowerLoop.Horde.Wake");
         private static readonly Unity.Profiling.ProfilerMarker SurvivorFrameMarker=new Unity.Profiling.ProfilerMarker(Unity.Profiling.ProfilerCategory.Scripts,"FirepowerLoop.Survivor.Frame");
-        /// <summary>只保存尚未创建成功的出生请求；成功创建后全部进入持续追击，不按距离休眠。</summary>
-        private readonly SurvivorHordeState horde=new SurvivorHordeState();
-        private readonly List<SurvivorActivationRequest> activationRequests=new List<SurvivorActivationRequest>();
-        /// <summary>仅记录已借出显示实例的身份；权威敌人始终留在enemies中持续模拟。</summary>
-        private readonly HashSet<int> presentedEnemies=new HashSet<int>();
-        private bool hordeInitialized;
-        private float hordeWaveClock;
-        private int nearbySpawnSequence,hordeWaveSide;
-        private int hordeWarmIndex;
-        /// <summary>固定格宽只影响索引性能，不改变来自配置的命中半径。</summary>
-        private readonly SurvivorEnemySpatialIndex enemySpatial=new SurvivorEnemySpatialIndex(4);
-        private readonly List<int> enemyCandidates=new List<int>();
-        private readonly List<int> expiredBullets=new List<int>();
-        /// <summary>爬出胶囊超出平面圆形体积，保留小规模精确候选，不能用猜测半径漏掉手臂。</summary>
-        private readonly List<int> groundEntryCandidates=new List<int>();
-        private float maximumEnemyRadius;
-        private bool spatialFrameReady;
-        private int spatialPopulationCount;
 
         /// <summary>局结束清理所有模拟层，不触碰死亡与奖励事务。</summary>
         private void ResetHorde()
         {
-            horde.Clear();presentedEnemies.Clear();activationRequests.Clear();enemySpatial.Clear();enemyCandidates.Clear();expiredBullets.Clear();groundEntryCandidates.Clear();
-            hordeInitialized=spatialFrameReady=false;hordeWaveClock=0;nearbySpawnSequence=hordeWaveSide=hordeWarmIndex=0;
+            enemyRuntime.ResetHorde();expiredBullets.Clear();
         }
         /// <summary>入口调用，每帧最多预热一个角色；失败仍属于加载事务，不交接半准备的战场。</summary>
         public bool TryPrepareHordePresentation(out bool complete,out string error)

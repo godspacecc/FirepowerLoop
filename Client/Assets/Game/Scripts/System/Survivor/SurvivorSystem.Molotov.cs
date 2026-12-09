@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using FirepowerLoop.Arcade;
 using UnityEngine;
+using MolotovFlight=Game.SurvivorWeaponRuntime.MolotovFlight;
+using MolotovZone=Game.SurvivorWeaponRuntime.MolotovZone;
 namespace Game
 {
     public sealed partial class SurvivorSystem
@@ -10,14 +12,6 @@ namespace Game
         private const int MolotovFlightBudget=2, MolotovZoneBudget=4;
         /// <summary>每秒四次范围结算，余数按火区与敌人保存，避免低伤害截断。</summary>
         private const float MolotovDamageStep=.25f;
-        private readonly List<MolotovFlight> molotovFlights=new List<MolotovFlight>();
-        private readonly List<MolotovZone> molotovZones=new List<MolotovZone>();
-        private readonly List<int> molotovCandidates=new List<int>();
-        private float molotovClock;
-        /// <summary>投出时冻结目标落点及武器数值，升级不追溯已投出的瓶子。</summary>
-        private sealed class MolotovFlight { public int Id; public Vector2 Origin,Target; public float Age; public SurvivorWeaponLevelDefinition Level; }
-        /// <summary>火区仅持有领域位置、计时及有限生命周期伤害余数。</summary>
-        private sealed class MolotovZone { public int Id; public Vector2 Position; public float Age,Settled; public SurvivorWeaponLevelDefinition Level; public readonly Dictionary<int,float> Fractions=new Dictionary<int,float>(); }
         /// <summary>暂停由主Tick入口阻断；冷却固定，不继承步枪射速、弹头或弹夹。</summary>
         private void TickMolotov(float dt)
         {

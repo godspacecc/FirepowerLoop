@@ -5,24 +5,10 @@ namespace Game
 {
     public sealed partial class SurvivorSystem
     {
-        /// <summary>本局特殊敌人状态，死亡或退出即释放；朝向是规则事实而非动画结果。</summary>
-        private sealed class SpecialEnemyState
-        {
-            public Vector2 Facing=Vector2.up,Target;
-            public float Remaining,Cooldown;
-            public bool Warning;
-            /// <summary>本局剩余盾耐久，完整投影不得重置；零表示已破盾。</summary>
-            public int ShieldRemaining;
-        }
-        private readonly Dictionary<int,SpecialEnemyState> specialEnemies=new();
-        private readonly Dictionary<int,ArcadeProjectileRuntime> hostileProjectiles=new();
-        /// <summary>自爆表现独立容量，不能挤占玩家强化爆炸的显示预算。</summary>
-        private readonly List<ModifierBlast> specialBlasts=new();
-        private readonly List<int> specialDeaths=new(),expiredHostileProjectiles=new();
         /// <summary>仅实体首次需要特殊规则时建状态，避免普通尸潮增加逐敌字典开销。</summary>
-        private SpecialEnemyState SpecialState(ArcadeEnemyRuntime enemy)
+        private SurvivorEnemyRuntime.SpecialEnemyState SpecialState(ArcadeEnemyRuntime enemy)
         {
-            if(!specialEnemies.TryGetValue(enemy.Id,out var state))specialEnemies.Add(enemy.Id,state=new SpecialEnemyState{ShieldRemaining=Shape(enemy.ConfigId)?.ShieldDurability??0});
+            if(!specialEnemies.TryGetValue(enemy.Id,out var state))specialEnemies.Add(enemy.Id,state=new SurvivorEnemyRuntime.SpecialEnemyState{ShieldRemaining=Shape(enemy.ConfigId)?.ShieldDurability??0});
             return state;
         }
         /// <summary>盾牌朝向限速旋转供近战动画消费，不再作为伤害过滤条件。</summary>
@@ -59,7 +45,7 @@ namespace Game
                     if(delta.sqrMagnitude<=shape.BlastRadius*shape.BlastRadius&&hurtClock<=0)
                     {DamageSurvivorFrom(shape.SpecialDamage,enemy.Position);hurtClock=catalog.Rule.ContactInvulnerabilitySeconds;}
                     if(specialBlasts.Count<config.MaxBlastEffects)
-                    {var blast=new ModifierBlast{Id=++identity,Position=enemy.Position,Radius=shape.BlastRadius};specialBlasts.Add(blast);view.SetSurvivorEnemyBlast(blast.Id,blast.Position,blast.Radius,0,config.MaxBlastEffects);}
+                    {var blast=new SurvivorEnemyRuntime.EnemyBlast{Id=++identity,Position=enemy.Position,Radius=shape.BlastRadius};specialBlasts.Add(blast);view.SetSurvivorEnemyBlast(blast.Id,blast.Position,blast.Radius,0,config.MaxBlastEffects);}
                     enemy.Health=0;specialDeaths.Add(enemy.Id);return true;
                 }
                 var direction=state.Target-enemy.Position;if(direction.sqrMagnitude<=.000001f)direction=state.Facing;

@@ -112,6 +112,7 @@ namespace Game
             RegisterSystem(new CombatSoundSystem());
             RegisterSystem(new HotKeySystem());
             RegisterSystem(new MapSceneSystem(projectileCtrl, playerCtrl, enemyCtrl, lootCtrl));
+            RegisterSystem(new SurvivorEconomySystem());
             RegisterSystem(new SurvivorSystem());
             RegisterSystem(new SurvivorSceneFlowSystem());
             RegisterSystem(new ServerTestCmdSystem());

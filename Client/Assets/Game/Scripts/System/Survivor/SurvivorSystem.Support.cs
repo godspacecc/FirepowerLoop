@@ -9,12 +9,6 @@ namespace Game
         /// <summary>落点预警和垂直下降共用领域时钟，暂停时表现不自行推进。</summary>
         public const float MissileWarningSeconds=.75f, MissileDescentSeconds=.9f;
         private const int MissileSampleBudget=12;
-        private readonly List<int> missileTargets=new List<int>(), missileNeighbors=new List<int>();
-        private float missileRetry, missileAge;
-        private int missileSearchOffset;
-        /// <summary>锁定后冻结落点及等级，玩家移动、目标离屏或升级都不改变该次空袭。</summary>
-        private Vector2 missileImpact;
-        private SurvivorWeaponLevelDefinition armedMissile;
 
         /// <summary>只在活动战斗帧搜索敌群，成功锁定才进入独立冷却。</summary>
         private void TickSupport(float dt)
@@ -31,7 +25,8 @@ namespace Game
             if(level==0 || armedMissile!=null || Model.RocketClock>0 || missileRetry>0)return;
             missileRetry=.2f;
             var definition=config.WeaponLevel("RocketSupport",level);
-            if(!TryLockMissile(definition,out missileImpact))return;
+            if(!TryLockMissile(definition,out var impact))return;
+            missileImpact=impact;
             armedMissile=definition;
             missileAge=0;
             Model.RocketClock=Model.RocketInterval=definition.FireIntervalSeconds;
