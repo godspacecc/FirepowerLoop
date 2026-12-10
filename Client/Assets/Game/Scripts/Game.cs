@@ -40,6 +40,7 @@ namespace Game
             RegisterModel(new AppStateModel());
             RegisterModel(new RuntimeLogModel());
             RegisterModel(new SurvivorModel());
+            RegisterModel(new SurvivorUpgradeModel());
             RegisterModel(new SurvivorEnemyModel());
             RegisterModel(new SurvivorWeaponModel());
             RegisterModel(new SurvivorPickupModel());
@@ -120,6 +121,7 @@ namespace Game
             RegisterSystem(new SurvivorStatusEffectSystem());
             RegisterSystem(new SurvivorEnemySystem());
             RegisterSystem(new SurvivorWeaponSystem());
+            RegisterSystem(new SurvivorUpgradeSystem());
             RegisterSystem(new SurvivorPickupSystem());
             RegisterSystem(new SurvivorSystem());
             RegisterSystem(new SurvivorSceneFlowSystem());

@@ -59,9 +59,10 @@ namespace Game
         private void Refresh()
         {
             var model = this.GetModel<SurvivorModel>();
-            choices = model.UpgradeChoices;
-            revision = model.Snapshot.ChoiceRevision;
-            remainingRefreshes=model.Snapshot.RemainingRefreshes;
+            var upgradeSnapshot = this.GetSystem<SurvivorUpgradeSystem>().Snapshot;
+            choices = upgradeSnapshot.Choices;
+            revision = upgradeSnapshot.ChoiceRevision;
+            remainingRefreshes = upgradeSnapshot.RemainingRefreshes;
             if (!model.Snapshot.Active || model.Snapshot.Finished || choices.Length == 0) { Hide(); return; }
             UI.Cards.totalCount = choices.Length;
             UI.Cards.RefreshCells();

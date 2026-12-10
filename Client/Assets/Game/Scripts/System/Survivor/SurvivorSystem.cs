@@ -35,12 +35,15 @@ namespace Game
         // 菜单暂停独立于升级暂停，选择强化不能解除菜单暂停。
         private bool menuPaused;
         public string LastError {get;private set;}
+        /// <summary>当前强化系统提供的不可变候选快照。</summary>
+        public SurvivorUpgradeSnapshot UpgradeSnapshot=>UpgradeSystem.Snapshot;
         private SurvivorModel Model=>this.GetModel<SurvivorModel>();
         private SurvivorEconomySystem Economy=>this.GetSystem<SurvivorEconomySystem>();
         private SurvivorPickupSystem Pickup=>this.GetSystem<SurvivorPickupSystem>();
         private SurvivorStatusEffectSystem StatusEffectOwner=>this.GetSystem<SurvivorStatusEffectSystem>();
         private SurvivorEnemySystem EnemySystem=>this.GetSystem<SurvivorEnemySystem>();
         private SurvivorWeaponSystem WeaponSystem=>this.GetSystem<SurvivorWeaponSystem>();
+        private SurvivorUpgradeSystem UpgradeSystem=>this.GetSystem<SurvivorUpgradeSystem>();
         public const float MissileWarningSeconds=SurvivorWeaponSystem.MissileWarningSeconds;
         public const float MissileDescentSeconds=SurvivorWeaponSystem.MissileDescentSeconds;
         /// <summary>复用农场权威尺寸，不能退回旧竞技场的小边界。</summary>
@@ -69,6 +72,7 @@ namespace Game
                 // 经验模型由幸存者独立配置提供，不再借用金币掉落。
                 obstacles=layout.Obstacles.Select(o=>new ArcadeObstacleDefinition(o.X,o.Y,o.HalfWidth,o.HalfHeight,o.BlocksProjectiles)).ToArray();
                 StatusEffectOwner.Configure(config);
+                UpgradeSystem.Configure(config);
                 Pickup.Configure(config,catalog);
                 WeaponSystem.Configure(config,catalog,primaryWeapon,droneVisual,obstacles,view);
                 if(!EnemySystem.Configure(config,catalog,layout,obstacles,view,
@@ -101,10 +105,11 @@ namespace Game
             if(Model.Active){error="幸存者局已经开始";return false;}
             if(this.GetModel<MapSceneModel>().Status.Value!=MapLoadStatus.Loaded){error="战场尚未加载完成";return false;}
             if(!TryPrepare(out error)||!Economy.TrySelectCharacter(Model.SelectedCharacter,out error))return false;
-            Stop();StatusEffectOwner.BeginRun();if(!Economy.BeginRun(out error))return false;Pickup.BeginRun();var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth,config.UpgradeRefreshes);
+            Stop();StatusEffectOwner.BeginRun();if(!Economy.BeginRun(out error))return false;Pickup.BeginRun();var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);
+            runId=DateTime.UtcNow.Ticks;UpgradeSystem.BeginRun(config.UpgradeRefreshes,unchecked((int)runId));
             m.Loadout=new SurvivorLoadout(config.WeaponSlots,"Rifle");WeaponSystem.EnsureRifleMagazine();
             m.Health=m.MaximumHealth=config.PlayerMaxHealth;m.Kills=0;m.Score=0;m.Result=null;m.Active=true;m.Paused=false;m.RunCharacter=m.SelectedCharacter;
-            runId=DateTime.UtcNow.Ticks;saved=false;menuPaused=false;Model.ResetEntityIds();spawnClock=hurtClock=0;dayNightTimeOffset=0;LastError=null;
+            saved=false;menuPaused=false;Model.ResetEntityIds();spawnClock=hurtClock=0;dayNightTimeOffset=0;LastError=null;
             player=Resolve(new Vector2(layout.SpawnX,layout.SpawnY),catalog.Rule.PlayerRadius);
             facing=Vector2.up;
             EnemySystem.BeginRun(player);
@@ -113,7 +118,7 @@ namespace Game
             catch(Exception ex){Stop();error=ex.Message;return false;}
         }
         /// <summary>释放现场，不修改闯关进度；正常退出必须先结算。</summary>
-        public void Stop(){spawningEnabled=true;dayNightTimeOffset=0;ResetRecovery();battlePrepared=false;input?.Disable();Pickup.Stop();EnemySystem.Stop();WeaponSystem.Stop();StatusEffectOwner.EndRun();if(ownsView)view?.End();ownsView=false;Model.HurtClock=0;Model.Active=false;Model.Paused=false;Model.Loadout=null;Model.RifleRounds=Model.RifleCapacity=0;Model.RifleReloadRemaining=Model.RifleReloadDuration=0;Model.Choices=Array.Empty<int>();}
+        public void Stop(){spawningEnabled=true;dayNightTimeOffset=0;ResetRecovery();battlePrepared=false;input?.Disable();Pickup.Stop();EnemySystem.Stop();WeaponSystem.Stop();UpgradeSystem.Stop();StatusEffectOwner.EndRun();if(ownsView)view?.End();ownsView=false;Model.HurtClock=0;Model.Active=false;Model.Paused=false;Model.Loadout=null;Model.RifleRounds=Model.RifleCapacity=0;Model.RifleReloadRemaining=Model.RifleReloadDuration=0;}
 
         /// <summary>允许在幸存者生存局暂停期间切换刷怪，离场后恢复默认。</summary>
         internal bool TrySetSpawningForTests(bool enabled, out string message)
@@ -168,32 +173,23 @@ namespace Game
         public bool TryFinish(out string error)
         {
             error=null;var m=Model;if(m.State==null){error="当前没有幸存者局";return false;}
-            if(m.Result==null){m.State.Finish();m.Paused=true;input.Disable();m.Choices=Array.Empty<int>();m.Result=new SurvivorResultData{RunId=runId,Score=0,Gold=m.RunGold,SurvivalSeconds=m.State.ElapsedSeconds,Kills=m.Kills,Level=m.State.Level,Outcome=m.Health<=0?"failed":"abandoned"};}
+            if(m.Result==null){m.State.Finish();UpgradeSystem.Finish();m.Paused=true;input.Disable();m.Result=new SurvivorResultData{RunId=runId,Score=0,Gold=m.RunGold,SurvivalSeconds=m.State.ElapsedSeconds,Kills=m.Kills,Level=m.State.Level,Outcome=m.Health<=0?"failed":"abandoned"};}
             if(!saved)saved=store.TrySave(m.Result,out error);LastError=error;Publish();return saved;
         }
         /// <summary>返回当前等级及下一等级的累计加成，只读查询供强化卡片展示。</summary>
         public bool TryGetUpgradeDetails(int id,out int level,out double currentBonus,out double nextBonus,out bool percentage)
-        {
-            level=0;currentBonus=nextBonus=0;percentage=false;
-            if(config==null || Model.State==null || id<1 || id>config.Upgrades.Count)return false;
-            var definition=config.Upgrades[id-1];level=Model.State.UpgradeLevel(id);
-            currentBonus=definition.BonusAtLevel(level);nextBonus=definition.BonusAtLevel(level+1);
-            percentage=definition.Kind=="Damage" || definition.Kind=="FireRate" || definition.Kind=="MoveSpeed";
-            return true;
-        }
+            =>UpgradeSystem.TryGetUpgradeDetails(id,out level,out currentBonus,out nextBonus,out percentage);
         /// <summary>拾取强化卡读取实际半径及下一层半径，与战斗拾取判定使用同一基础值和累计加成。</summary>
         public bool TryGetPickupUpgradeDetails(int id,out double currentRadius,out double nextRadius)
         {
-            currentRadius=nextRadius=0;
-            if(!TryGetUpgradeDetails(id,out _,out var currentBonus,out var nextBonus,out _)||config.Upgrades[id-1].Kind!="Pickup")return false;
-            currentRadius=config.PickupRadius+Bonus("Pickup");nextRadius=currentRadius+nextBonus-currentBonus;return true;
+            return UpgradeSystem.TryGetPickupUpgradeDetails(id,out currentRadius,out nextRadius);
         }
         /// <summary>标题只以当前快照的稳定类型寻址，不依赖表行顺序。</summary>
         public bool TryGetUpgradeKind(int id,out string kind)
-        {kind=null;if(config==null||id<1||id>config.Upgrades.Count)return false;kind=config.Upgrades[id-1].Kind;return true;}
+            =>UpgradeSystem.TryGetUpgradeKind(id,out kind);
         /// <summary>速度卡读取与实际移动相同的基础速度和加成。</summary>
         public bool TryGetMoveSpeedUpgradeDetails(int id,out double current,out double next)
-        {current=next=0;if(!TryGetUpgradeDetails(id,out _,out var before,out var after,out _)||config.Upgrades[id-1].Kind!="MoveSpeed")return false;current=config.PlayerMoveSpeed*(1+before);next=config.PlayerMoveSpeed*(1+after);return true;}
+            =>UpgradeSystem.TryGetMoveSpeedUpgradeDetails(id,out current,out next);
 
         /// <summary>武器卡片读当前及下一等级，未获取时当前参数为空。</summary>
         public bool TryGetWeaponUpgrade(int id,out string kind,out int level,out SurvivorWeaponLevelDefinition current,out SurvivorWeaponLevelDefinition next)
@@ -212,12 +208,7 @@ namespace Game
         public void SetPaused(bool paused){if(!Model.Active||Model.State.Finished)return;menuPaused=paused;Model.Paused=paused||Model.State.PendingChoices>0;Publish();}
         public bool Choose(int revision,int upgradeId)
         {
-            var m=Model;if(!m.Active||config==null||upgradeId<1||upgradeId>config.Upgrades.Count)return false;
-            var definition=config.Upgrades[upgradeId-1];
-            // 停用项即使收到旧选择请求也不能再获得。
-            if(definition.Weight<=0||!CanChooseRoute(definition)||!WeaponSystem.CanChooseModifier(definition,upgradeId))return false;
-            if(definition.IsWeapon&&(m.Loadout==null||!m.Loadout.CanUpgrade(definition.Kind,config.MaximumWeaponLevel(definition.Kind))))return false;
-            if(!m.State.Choose(revision,upgradeId))return false;
+            var m=Model;if(!UpgradeSystem.TryChoose(revision,upgradeId,out var definition))return false;
             if(definition.IsWeapon)
             {
                 // 首次获取从当前玩家身边出现；升级不重置正在飞行的无人机。
@@ -226,44 +217,26 @@ namespace Game
             }
             if(definition.Kind=="GlobalPickup"){EnsurePickupSystemConfigured();Pickup.ActivateGlobalPickup(m.State.ElapsedSeconds,definition.ActivationDelaySeconds);}
             if(definition.Kind=="DroneFlame")m.DroneFlameUpgrade=definition;
-            if(definition.IsRecovery&&m.State.UpgradeLevel(upgradeId)==1)ResetRecovery();
+            if(definition.IsRecovery&&UpgradeSystem.LevelOf(upgradeId)==1)ResetRecovery();
             WeaponSystem.UpdateRifleCapacity();int maximum=config.PlayerMaxHealth+(int)Bonus("Health");m.Health+=maximum-m.MaximumHealth;m.MaximumHealth=maximum;Offer();Publish();return true;
         }
-        private double Bonus(string kind){double value=0;for(int i=0;i<config.Upgrades.Count;i++)if(config.Upgrades[i].Kind==kind)value+=config.Upgrades[i].BonusAtLevel(Model.State.UpgradeLevel(i+1));return value;}
-        /// <summary>幸存者抽卡按实际选中次数降权；统一放大十倍，保留半点权重的精度。</summary>
-        private int UpgradeDrawWeight(int id)
-        {
-            int weight=config.Upgrades[id-1].Weight;
-            int chosen=Model.State.UpgradeLevel(id);
-            return weight*(chosen<2?10:chosen==2?9:8);
-        }
+        private double Bonus(string kind)=>UpgradeSystem.Bonus(kind);
         /// <summary>已有武器只提供升级，满槽/满级过滤；首次选择保底无人机。</summary>
         private void Offer()
         {
-            var m=Model;var ids=EligibleUpgradeIds();
-            int preferred=m.State.ChoiceRevision==0?ids.FirstOrDefault(id=>config.Upgrades[id-1].Kind=="Drone"&&m.Loadout.LevelOf("Drone")==0):0;
-            m.Choices=m.State.OfferWeighted(ids,ids.Select(UpgradeDrawWeight).ToArray(),unchecked((int)runId+m.State.ChoiceRevision),preferred);
+            var m=Model;UpgradeSystem.Offer();
             m.Paused=menuPaused||m.State.PendingChoices>0;
-        }
-        /// <summary>初次候选与逐卡刷新统一使用武器归属、互斥、启用和满级过滤。</summary>
-        private int[] EligibleUpgradeIds()
-        {
-            var m=Model;return Enumerable.Range(1,config.Upgrades.Count).Where(id=>{
-                var u=config.Upgrades[id-1];return u.Weight>0 && CanChooseRoute(u) && WeaponSystem.CanChooseModifier(u,id) && (u.IsWeapon?m.Loadout!=null&&m.Loadout.CanUpgrade(u.Kind,config.MaximumWeaponLevel(u.Kind)):u.MaxLevel==0||m.State.UpgradeLevel(id)<u.MaxLevel);
-            }).ToArray();
         }
         /// <summary>界面查询单卡是否存在合法替代项；不改变候选与次数。</summary>
         public bool CanRefreshUpgrade(int revision,int slot)
         {
             if(!Model.Active||Model.State==null||config==null)return false;
-            var ids=EligibleUpgradeIds();return Model.State.CanRefresh(revision,slot,ids,ids.Select(UpgradeDrawWeight).ToArray());
+            return UpgradeSystem.CanRefresh(revision,slot);
         }
         /// <summary>仅替换指定槽位，失败不扣次数；成功同步快照，仍保持升级及菜单暂停。</summary>
         public bool RefreshUpgrade(int revision,int slot)
         {
-            var m=Model;if(!m.Active||m.State==null||config==null)return false;
-            var ids=EligibleUpgradeIds();
-            if(!m.State.TryRefresh(revision,slot,ids,ids.Select(UpgradeDrawWeight).ToArray(),unchecked((int)runId+m.State.ChoiceRevision+7919)))return false;
+            var m=Model;if(!UpgradeSystem.Refresh(revision,slot))return false;
             Offer();Publish();return true;
         }
         /// <summary>将角色中心限制在战场内，并沿最短方向推出矩形障碍。</summary>

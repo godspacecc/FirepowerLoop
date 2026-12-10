@@ -17,7 +17,7 @@ namespace Game
             int count=1;float spacing=0;
             for(int i=0;i<config.Upgrades.Count;i++){
                 var upgrade=config.Upgrades[i];if(upgrade.Kind!="RifleMultishot")continue;
-                count+=upgrade.EffectCount(Model.State.UpgradeLevel(i+1));spacing=upgrade.EffectAngleDegrees;break;
+                count+=upgrade.EffectCount(Upgrades.LevelOf(i+1));spacing=upgrade.EffectAngleDegrees;break;
             }
             count=Math.Min(count,Math.Min(Model.RifleRounds,config.MaxProjectiles-bullets.Count));
             for(int i=0;i<count;i++){
@@ -31,14 +31,14 @@ namespace Game
         /// <summary>只允许已拥有且该效果未满级的武器进入候选或接受选择。</summary>
         internal bool CanChooseModifier(SurvivorUpgradeDefinition definition,int id)
         {
-            if(definition.Kind=="GlobalPickup")return Model.State.UpgradeLevel(id)==0;
-            if(definition.Kind=="DroneFlame")return Model.Loadout?.LevelOf("Drone")>0 && Model.State.UpgradeLevel(id)==0;
+            if(definition.Kind=="GlobalPickup")return Upgrades.LevelOf(id)==0;
+            if(definition.Kind=="DroneFlame")return Model.Loadout?.LevelOf("Drone")>0 && Upgrades.LevelOf(id)==0;
             if(!definition.IsModifier)return true;
-            if(definition.TargetWeapon!="Rifle"||definition.Weight<=0||Model.Loadout==null||Model.Loadout.LevelOf("Rifle")==0||Model.State.UpgradeLevel(id)>=definition.MaxLevel)return false;
+            if(definition.TargetWeapon!="Rifle"||definition.Weight<=0||Model.Loadout==null||Model.Loadout.LevelOf("Rifle")==0||Upgrades.LevelOf(id)>=definition.MaxLevel)return false;
             // 弹体分支只在首次选择时确定；穿透另与元素弹头同组，多重不参与互斥。
             string rival=definition.ModifierKind=="Explosion"?"Split":definition.ModifierKind=="Split"?"Explosion":null;
             if(rival!=null)for(int i=0;i<config.Upgrades.Count;i++)
-                if(config.Upgrades[i].TargetWeapon=="Rifle"&&config.Upgrades[i].ModifierKind==rival&&Model.State.UpgradeLevel(i+1)>0)return false;
+                if(config.Upgrades[i].TargetWeapon=="Rifle"&&config.Upgrades[i].ModifierKind==rival&&Upgrades.LevelOf(i+1)>0)return false;
             return true;
         }
 
@@ -48,7 +48,7 @@ namespace Game
             definition=null;level=0;
             if(config==null||Model.State==null||id<1||id>config.Upgrades.Count)return false;
             var value=config.Upgrades[id-1];if(!value.IsModifier)return false;
-            definition=value;level=Model.State.UpgradeLevel(id);return CanChooseRoute(value)&&CanChooseModifier(value,id);
+            definition=value;level=Upgrades.LevelOf(id);return CanChooseModifier(value,id);
         }
         /// <summary>卡片从来源应用配置读取状态效果的持续时间、强度和文案键。</summary>
         public bool TryGetModifierStatusEffect(int id,out SurvivorEffectApplicationDefinition application,out int level)
@@ -57,14 +57,6 @@ namespace Game
             if(!TryGetModifierUpgrade(id,out var upgrade,out level))return false;
             application=config.FindEffectApplication("Upgrade",upgrade.Id,"DirectHit");return application!=null;
         }
-        /// <summary>武器候选与选择共用强化互斥组校验。</summary>
-        private bool CanChooseRoute(SurvivorUpgradeDefinition definition)
-        {
-            if(string.IsNullOrEmpty(definition.ExclusiveGroup))return true;
-            for(int i=0;i<config.Upgrades.Count;i++)
-                if(config.Upgrades[i].Kind!=definition.Kind&&config.Upgrades[i].ExclusiveGroup==definition.ExclusiveGroup&&Model.State.UpgradeLevel(i+1)>0)return false;
-            return true;
-        }
         /// <summary>将所属武器的等级转换为发射时快照，之后的强化不影响在途弹。</summary>
         private void SnapshotModifiers(ArcadeProjectileRuntime bullet,string owner)
         {
@@ -72,7 +64,7 @@ namespace Game
             for(int i=0;i<config.Upgrades.Count;i++)
             {
                 var u=config.Upgrades[i];if(owner!="Rifle"||!u.IsModifier||u.Weight<=0||u.TargetWeapon!=owner)continue;
-                int level=Model.State.UpgradeLevel(i+1);if(level<=0)continue;
+                int level=Upgrades.LevelOf(i+1);if(level<=0)continue;
                 foreach(var application in config.EffectApplications)
                 {
                     if(application.SourceKind!="Upgrade"||application.SourceId!=u.Id||application.Trigger!="DirectHit")continue;

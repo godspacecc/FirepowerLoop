@@ -71,7 +71,7 @@ flowchart TD
 | `Controller` / View | 玩家输入、场景和对象创建/回收交给 Controller；角色、敌人、弹丸、掉落表现只由 ViewCtrl 端口处理，不持有玩法权威。 |
 | `Utility` / 配置契约 | Luban 映射、`SurvivorConfiguration`、`SurvivorEnemyRoster` 和纯导航/规则算法保持在对应 Utility/配置目录。不可变定义、快照与事件载荷归到明确的 Model 契约目录；不作为隐藏的状态 owner。 |
 
-`SurvivorSystem` 可以继续在一个 System 内处理玩家与本局流程职责，不按每个 partial 新建 QFramework 类型。Recovery、强化抽取/选择留在已注册的 `SurvivorSystem`；其运行状态写入现有 `SurvivorModel`，若只在单次事务内使用则作为 System 私有临时状态。任务/挑战玩法已由并行清理移除，本次不恢复。`SurvivorSystem` 保留 Controller 稳定 API，并将已迁出的领域命令转交给 owner System，避免同步修改所有 UI/调用方。
+`SurvivorSystem` 可以继续在一个 System 内处理玩家与本局流程职责，不按每个 partial 新建 QFramework 类型。Recovery 继续由 `SurvivorSystem` 管理，因为它紧贴玩家生命、受伤与移动条件。强化抽取、互斥规则、刷新与升级层数归独立的 `SurvivorUpgradeSystem` / `SurvivorUpgradeModel`；经验、等级、待处理升级机会、生存时间与结束状态仍归 `SurvivorRunState`。`SurvivorSystem` 保留 Controller 稳定 API，并协调强化选择对玩家、武器和拾取领域的应用。任务/挑战玩法已由并行清理移除，本次不恢复。
 
 ## 帧顺序与跨系统事务
 
@@ -113,3 +113,12 @@ flowchart TD
 ## 阶段说明
 
 本文中的领域名称、Model 所有权和兼容门面策略已获用户确认。用户于 2026-12-10 再次要求直接实施。非幸存者清理实际改动了部分相同 Survivor 接入文件；用户确认后决定以工作区现状为基线谨慎整合，不恢复任务/挑战路径，也不夹带其它清理内容。
+
+## 范围扩展：强化规则独立 System（2026-12-10）
+
+- 用户审阅拆分评估后回复“可以 开始拆吧”，确认强化领域边界并授权实施；视觉确认不适用。
+- 新增注册的 `SurvivorUpgradeSystem` 和 `SurvivorUpgradeModel`。升级层数、候选卡、候选版本和整局刷新预算由 Upgrade Model 唯一保存；`SurvivorRunState` 继续保存经验、等级、待处理升级机会、生存时间和结束状态。
+- `SurvivorUpgradeSystem` 负责通用强化配置查询、候选资格、互斥路线、加权抽取、单卡刷新、强化等级及通用数值加成。武器专属资格仍由 `SurvivorWeaponSystem` 判断，武器发射/命中行为仍由它执行。
+- `SurvivorSystem` 仍是唯一战斗帧入口及本局流程 owner，接收强化选择 intent 并协调玩家生命、恢复状态、武器、无人机和全图拾取的领域应用；其他 System 不注册 Update。
+- UI 从 `SurvivorUpgradeSystem` 读取不可变强化快照；选择效果仍通过 `SurvivorSystem` 稳定 facade 提交。场景流通过 Upgrade System 判断候选是否待展示。保留现有 Prefab、布局、本地化和视觉，不改 Luban 配置。
+- 验收：强化状态只有一个 Model 写入者；`SurvivorSystem` 不再实现抽卡/过滤/刷新规则；`SurvivorWeaponSystem` 不再复制通用互斥规则；现有暂停、刷新、首次无人机保底、多级升级和选择后的效果语义保持不变；仅 `SurvivorSystem` 注册战斗帧更新。

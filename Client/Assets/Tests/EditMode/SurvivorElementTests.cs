@@ -14,6 +14,7 @@ namespace Game.Tests
         private SurvivorRuntimeTests fixture;
         private SurvivorSystem system;
         private SurvivorModel model;
+        private SurvivorUpgradeModel upgradeModel;
         private SurvivorConfiguration config;
         private Dictionary<int,ArcadeEnemyRuntime> enemies;
         private const BindingFlags Flags=BindingFlags.NonPublic|BindingFlags.Instance;
@@ -21,7 +22,7 @@ namespace Game.Tests
         {
             fixture=new SurvivorRuntimeTests();fixture.Setup();
             T Read<T>(string name)=>(T)typeof(SurvivorRuntimeTests).GetField(name,Flags).GetValue(fixture);
-            system=Read<SurvivorSystem>("system");model=Read<SurvivorModel>("model");config=Read<SurvivorConfiguration>("config");
+            system=Read<SurvivorSystem>("system");model=Read<SurvivorModel>("model");upgradeModel=Read<SurvivorUpgradeModel>("upgradeModel");config=Read<SurvivorConfiguration>("config");
             var architecture=Read<Game>("architecture");architecture.RegisterModel(new AppStateModel());architecture.GetModel<AppStateModel>().CurrentState.Value=AppState.Playing;
             UIHelper.ResetForTests();Set("spawnClock",10000f);enemies=Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");
             Set("navigation",new SurvivorNavigation(30.5f,30.5f,.5f,Array.Empty<ArcadeObstacleDefinition>()));
@@ -47,7 +48,7 @@ namespace Game.Tests
         private int Id(string kind)
         {int at=config.Upgrades.ToList().FindIndex(x=>x.Kind==kind);Assert.That(at,Is.GreaterThanOrEqualTo(0),kind+"尚未进入配置");return at+1;}
         private void Grant(string kind)
-        {int id=Id(kind);model.State.AddExperience(model.State.RequiredExperience);model.State.OfferWeighted(new[]{id},new[]{1},1,0);Assert.That(system.Choose(model.State.ChoiceRevision,id),Is.True,kind+" current="+model.State.UpgradeLevel(id)+" offered="+string.Join(",",model.UpgradeChoices));}
+        {int id=Id(kind);model.State.AddExperience(model.State.RequiredExperience);upgradeModel.OfferWeighted(new[]{id},new[]{1},1,0);Assert.That(system.Choose(upgradeModel.ChoiceRevision,id),Is.True,kind+" current="+upgradeModel.LevelOf(id)+" offered="+string.Join(",",upgradeModel.Choices));}
         private ArcadeEnemyRuntime Target(int health=1000)
         {var e=new ArcadeEnemyRuntime{Id=900,ConfigId=config.EnemyId,Health=health,MaxHealth=health,Position=new Vector2(0,.8f),Speed=2};enemies.Add(e.Id,e);return e;}
         private void Hit(string owner="Rifle")
@@ -57,9 +58,9 @@ namespace Game.Tests
         [TestCase("RiflePierce","RifleFire")][TestCase("RiflePierce","RifleFrost")]
         public void ElementAndPierceLockEachOtherInBothDirections(string chosen,string rival)
         {
-            Grant(chosen);Grant(chosen);Assert.That(model.State.UpgradeLevel(Id(chosen)),Is.EqualTo(2));
-            int id=Id(rival);model.State.AddExperience(model.State.RequiredExperience);Call("Offer");Assert.That(model.UpgradeChoices,Has.No.Member(id));
-            model.State.OfferWeighted(new[]{id},new[]{1},1,0);Assert.That(system.Choose(model.State.ChoiceRevision,id),Is.False);
+            Grant(chosen);Grant(chosen);Assert.That(upgradeModel.LevelOf(Id(chosen)),Is.EqualTo(2));
+            int id=Id(rival);model.State.AddExperience(model.State.RequiredExperience);Call("Offer");Assert.That(upgradeModel.Choices,Has.No.Member(id));
+            upgradeModel.OfferWeighted(new[]{id},new[]{1},1,0);Assert.That(system.Choose(upgradeModel.ChoiceRevision,id),Is.False);
         }
         [Test] public void FireDealsFractionalDamageForExactlyThreeSeconds()
         {
@@ -89,7 +90,7 @@ namespace Game.Tests
             Assert.That((float)Call("ElementMovementSeconds",e,2.5f),Is.EqualTo(2.1f).Within(.00001));
         }
         [Test] public void ElementCanCombineWithMultishotAndEitherBodyBranch()
-        {Grant("RifleFire");Grant("RifleMultishot");Grant("RifleExplosion");Assert.That(model.State.UpgradeLevel(Id("RifleExplosion")),Is.EqualTo(1));}
+        {Grant("RifleFire");Grant("RifleMultishot");Grant("RifleExplosion");Assert.That(upgradeModel.LevelOf(Id("RifleExplosion")),Is.EqualTo(1));}
         [Test] public void DroneDoesNotApplyPlayerElement()
         {
             Grant("RifleFire");var e=Target();Hit("Drone");int hp=e.Health;Call("AdvanceStatusEffects",3f);Assert.That(e.Health,Is.EqualTo(hp));

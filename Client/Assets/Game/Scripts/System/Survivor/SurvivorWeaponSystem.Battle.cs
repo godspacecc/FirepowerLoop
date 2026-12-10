@@ -41,7 +41,7 @@ namespace Game
         {
             double value=0;
             for(int i=0;i<config.Upgrades.Count;i++)
-                if(config.Upgrades[i].Kind==kind)value+=config.Upgrades[i].BonusAtLevel(Model.State.UpgradeLevel(i+1));
+                if(config.Upgrades[i].Kind==kind)value+=config.Upgrades[i].BonusAtLevel(Upgrades.LevelOf(i+1));
             return value;
         }
 

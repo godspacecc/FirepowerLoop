@@ -16,6 +16,7 @@ namespace Game
         private ISurvivorCombatViewPort view;
 
         private SurvivorModel Model=>this.GetModel<SurvivorModel>();
+        private SurvivorUpgradeModel Upgrades=>this.GetModel<SurvivorUpgradeModel>();
         private SurvivorWeaponModel State=>this.GetModel<SurvivorWeaponModel>();
         private SurvivorEnemySystem EnemyOwner=>this.GetSystem<SurvivorEnemySystem>();
         private SurvivorStatusEffectSystem StatusEffectOwner=>this.GetSystem<SurvivorStatusEffectSystem>();
@@ -80,7 +81,7 @@ namespace Game
         {
             level=0;currentBonus=nextBonus=0;percentage=false;
             if(config==null||Model.State==null||id<1||id>config.Upgrades.Count)return false;
-            var definition=config.Upgrades[id-1];level=Model.State.UpgradeLevel(id);
+            var definition=config.Upgrades[id-1];level=Upgrades.LevelOf(id);
             currentBonus=definition.BonusAtLevel(level);nextBonus=definition.BonusAtLevel(level+1);
             percentage=definition.Kind=="Damage"||definition.Kind=="FireRate"||definition.Kind=="MoveSpeed";
             return true;

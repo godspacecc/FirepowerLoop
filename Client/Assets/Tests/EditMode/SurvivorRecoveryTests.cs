@@ -13,6 +13,7 @@ namespace Game.Tests
         private SurvivorRuntimeTests fixture;
         private SurvivorSystem system;
         private SurvivorModel model;
+        private SurvivorUpgradeModel upgradeModel;
         private SurvivorConfiguration config;
         private PlayerInputCtrl input;
         private const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
@@ -20,7 +21,7 @@ namespace Game.Tests
         {
             fixture=new SurvivorRuntimeTests();fixture.Setup();
             T Read<T>(string name)=>(T)typeof(SurvivorRuntimeTests).GetField(name,Flags).GetValue(fixture);
-            system=Read<SurvivorSystem>("system");model=Read<SurvivorModel>("model");config=Read<SurvivorConfiguration>("config");input=Read<PlayerInputCtrl>("input");
+            system=Read<SurvivorSystem>("system");model=Read<SurvivorModel>("model");upgradeModel=Read<SurvivorUpgradeModel>("upgradeModel");config=Read<SurvivorConfiguration>("config");input=Read<PlayerInputCtrl>("input");
             var architecture=Read<Game>("architecture");architecture.RegisterModel(new AppStateModel());architecture.GetModel<AppStateModel>().CurrentState.Value=AppState.Playing;
             UIHelper.ResetForTests();Set("spawnClock",10000f);
         }
@@ -36,8 +37,8 @@ namespace Game.Tests
         }
         private void Grant(string kind)
         {
-            int id=Id(kind);model.State.AddExperience(model.State.RequiredExperience);model.State.OfferWeighted(new[]{id},new[]{1},1,0);
-            Assert.That(system.Choose(model.State.ChoiceRevision,id),Is.True);
+            int id=Id(kind);model.State.AddExperience(model.State.RequiredExperience);upgradeModel.OfferWeighted(new[]{id},new[]{1},1,0);
+            Assert.That(system.Choose(upgradeModel.ChoiceRevision,id),Is.True);
         }
         private void Step(float seconds,bool moving=false)
         {
@@ -51,14 +52,14 @@ namespace Game.Tests
         public void FirstChoiceRemovesAndRejectsRival(string chosen,string rival)
         {
             Grant(chosen);int rivalId=Id(rival);model.State.AddExperience(model.State.RequiredExperience);Call("Offer");
-            Assert.That(model.UpgradeChoices,Has.No.Member(rivalId));
-            model.State.OfferWeighted(new[]{rivalId},new[]{1},1,0);
-            Assert.That(system.Choose(model.State.ChoiceRevision,rivalId),Is.False);Assert.That(model.State.UpgradeLevel(rivalId),Is.Zero);
+            Assert.That(upgradeModel.Choices,Has.No.Member(rivalId));
+            upgradeModel.OfferWeighted(new[]{rivalId},new[]{1},1,0);
+            Assert.That(system.Choose(upgradeModel.ChoiceRevision,rivalId),Is.False);Assert.That(upgradeModel.LevelOf(rivalId),Is.Zero);
         }
         [Test] public void SeparateGroupsAndSameRouteCanUpgradeTogether()
         {
             Grant("Magazine");Grant("RecoveryStill");Grant("Magazine");Grant("RecoveryStill");
-            Assert.That(model.State.UpgradeLevel(Id("Magazine")),Is.EqualTo(2));Assert.That(model.State.UpgradeLevel(Id("RecoveryStill")),Is.EqualTo(2));
+            Assert.That(upgradeModel.LevelOf(Id("Magazine")),Is.EqualTo(2));Assert.That(upgradeModel.LevelOf(Id("RecoveryStill")),Is.EqualTo(2));
         }
         [Test] public void StillRecoveryWaitsAndMovementRestartsDelay()
         {
@@ -94,7 +95,7 @@ namespace Game.Tests
         {
             for(int i=0;i<5;i++)Grant("RecoveryAlways");model.MaximumHealth=200;model.Health=50;
             Step(10);Assert.That(model.Health,Is.EqualTo(80));
-            model.State.AddExperience(model.State.RequiredExperience);Call("Offer");Assert.That(model.UpgradeChoices,Has.No.Member(Id("RecoveryAlways")));
+            model.State.AddExperience(model.State.RequiredExperience);Call("Offer");Assert.That(upgradeModel.Choices,Has.No.Member(Id("RecoveryAlways")));
         }
         [Test] public void SafeRecoveryZeroDamageDoesNotInterrupt()
         {

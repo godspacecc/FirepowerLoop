@@ -12,17 +12,14 @@ namespace Game
     public readonly struct SurvivorHudSnapshot
     {
         public readonly bool Active, Paused, Finished;
-        public readonly int Health, MaximumHealth, Level, Kills, ChoiceRevision;
-        /// <summary>三个卡槽共享的剩余刷新次数。</summary>
-        public readonly int RemainingRefreshes;
+        public readonly int Health, MaximumHealth, Level, Kills;
         public readonly long Experience, RequiredExperience, Score;
         public readonly double SurvivalSeconds;
         public SurvivorHudSnapshot(bool active, bool paused, SurvivorRunState state, int health, int maximumHealth, int kills, long score)
         {
             Active=active; Paused=paused; Finished=state?.Finished??false;
             Health=health; MaximumHealth=maximumHealth; Kills=kills; Score=score;
-            RemainingRefreshes=state?.RemainingRefreshes??0;
-            Level=state?.Level??1; ChoiceRevision=state?.ChoiceRevision??0;
+            Level=state?.Level??1;
             Experience=state?.Experience??0; RequiredExperience=state?.RequiredExperience??0;
             SurvivalSeconds=state?.ElapsedSeconds??0;
         }
@@ -80,8 +77,6 @@ namespace Game
         public long TotalGold => GoldBalance;
         /// <summary>结束结果内部保留，外部读取副本。</summary>
         internal SurvivorResultData Result;
-        /// <summary>当前可选强化编号，每次读取返回副本。</summary>
-        internal int[] Choices=Array.Empty<int>();
         /// <summary>跨敌人、武器和掉落实体共用的本局编号序列。</summary>
         internal int EntitySequence { get; private set; }
         internal int CurrentEntityId=>EntitySequence;
@@ -89,7 +84,6 @@ namespace Game
         internal int NextEntityIdChecked()=>EntitySequence=checked(EntitySequence+1);
         internal void ResetEntityIds()=>EntitySequence=0;
         public SurvivorHudSnapshot Snapshot => new SurvivorHudSnapshot(Active,Paused,State,Health,MaximumHealth,Kills,Score);
-        public int[] UpgradeChoices => (int[])Choices.Clone();
         public SurvivorResultData ResultSnapshot => Result==null?null:new SurvivorResultData { RunId=Result.RunId,Score=Result.Score,Gold=Result.Gold,SurvivalSeconds=Result.SurvivalSeconds,Kills=Result.Kills,Level=Result.Level,Outcome=Result.Outcome };
         protected override void OnInit() { }
     }
