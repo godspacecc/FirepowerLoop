@@ -88,13 +88,11 @@ namespace Game.Tests
                     typeof(StartUICtrl).GetMethod("PlayMenuClick", BindingFlags.Instance | BindingFlags.NonPublic));
                 view.BtnNewGame.onClick.RemoveListener(sound);
                 view.BtnNewGame.onClick.Invoke();
-                Assert.That(view.ArcadeModePanel.activeSelf, Is.False);
                 Assert.That(UIHelper.GetUICtrl<SurvivorEntryUICtrl>()?.IsShow(), Is.True);
                 Assert.That(preparation.Requests, Is.Empty);
                 UIHelper.HideUI<SurvivorEntryUICtrl>();
                 view.BtnNewGame.onClick.Invoke();
                 Assert.That(UIHelper.GetUICtrl<SurvivorEntryUICtrl>()?.IsShow(), Is.True);
-                Assert.That(view.ArcadeModePanel.activeSelf, Is.False);
             }
             finally { LifeCycle.ClearForTests(); }
         }

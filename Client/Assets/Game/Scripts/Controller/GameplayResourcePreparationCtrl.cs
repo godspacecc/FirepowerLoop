@@ -46,7 +46,7 @@ namespace Game
                     return false;
                 }
 
-                string name = mapId == OptionalGameplayResourceSystem.SurvivorScope ? Loc.T("ui.mode.survivor") : Loc.T("ui.optional.content.arcade");
+                string name = mapId == OptionalGameplayResourceSystem.SurvivorScope ? Loc.T("ui.survivor.mode") : Loc.T("ui.optional.content.arcade");
                 var confirmation = new UniTaskCompletionSource<bool>();
                 confirmationButtons = new List<MessageButtonConfig>
                     {

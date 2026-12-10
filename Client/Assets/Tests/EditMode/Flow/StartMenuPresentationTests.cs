@@ -28,7 +28,6 @@ namespace Game.Tests
             {
                 var ui = root.GetComponent<StartUI>();
                 ui.BtnNewGame.gameObject.SetActive(false);
-                ui.BtnSurvivor.gameObject.SetActive(false);
                 ui.BtnShop.gameObject.SetActive(false);
                 ui.BtnContinue.gameObject.SetActive(true);
                 AssertSelected(ui, ui.BtnContinue);
@@ -72,7 +71,6 @@ namespace Game.Tests
             {
                 var ui = root.GetComponent<StartUI>();
                 ui.BtnNewGame.gameObject.SetActive(false);
-                ui.BtnSurvivor.gameObject.SetActive(false);
                 ui.BtnShop.gameObject.SetActive(false);
                 ui.BtnContinue.gameObject.SetActive(true);
                 var system = events.GetComponent<EventSystem>();
@@ -172,7 +170,6 @@ namespace Game.Tests
                     Assert.That(loader.Requests.Last(), Is.EqualTo("Audio/Sound/FoundationClick"));
                 }
                 Assert.That(businessCalls, Is.EqualTo(5));
-                Assert.That(ui.BtnOnline.interactable, Is.False);
             }
             finally
             {

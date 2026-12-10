@@ -207,12 +207,12 @@ namespace Game.Tests
                 typeof(BaseUICtrl).GetField("_isActive",flags).SetValue(ctrl,false);Assert.That(ctrl.TryPlayGoldPickup(1,Vector2.zero),Is.False);
             }finally{if(root!=null)Object.DestroyImmediate(root);architectureField.SetValue(null,previous);ResourceLoader.Use(previousLoader);cacheField.SetValue(null,previousCache);}
         }
-        [Test] public void Start_HasBoundSurvivorEntry()
+        [Test] public void Start_HasDirectSurvivorEntry()
         {
             var view=Bound<StartUI>("Assets/Game/Prefabs/UI/Home/Start.prefab");
-            Assert.That(view.BtnSurvivor,Is.Not.Null);
-            Assert.That(view.BtnSurvivor.gameObject.activeSelf,Is.True);
-            Assert.That(view.BtnSurvivor.GetComponentInChildren<LocalizedText>(true).Key,Is.EqualTo("ui.survivor.mode"));
+            Assert.That(view.BtnNewGame,Is.Not.Null);
+            Assert.That(view.BtnNewGame.gameObject.activeSelf,Is.True);
+            Assert.That(view.BtnNewGame.GetComponentInChildren<LocalizedText>(true).Key,Is.EqualTo("ui.start.new_game"));
         }
         [Test] public void Upgrade_ReferencesExternalGeneratedBox()
         {

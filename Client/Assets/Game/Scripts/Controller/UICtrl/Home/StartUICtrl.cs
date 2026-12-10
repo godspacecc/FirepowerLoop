@@ -44,8 +44,6 @@ namespace Game
         {
             ApplyReleaseVisibility(UI);
             BindMenuButton(UI.BtnNewGame, OpenCharacterSelection);
-            BindMenuButton(UI.BtnArcadeBack, CloseArcadeMode);
-            BindMenuButton(UI.BtnSurvivor, OpenCharacterSelection);
             BindMenuButton(UI.BtnShop, OnShopClick);
             BindMenuButton(UI.BtnContinue, OpenCharacterSelection);
             BindMenuButton(UI.BtnCheckUpdate, OnCheckUpdateClick);
@@ -64,7 +62,6 @@ namespace Game
         internal static void ApplyReleaseVisibility(StartUI view)
         {
             bool online = !ClientReleasePolicy.OfflineSinglePlayer;
-            if (view.BtnOnline != null) view.BtnOnline.gameObject.SetActive(online);
             view.BtnCheckUpdate.gameObject.SetActive(online);
             if (!online) view.UpdateStatusText.gameObject.SetActive(false);
             if (view.ButtonGroup != null) LayoutRebuilder.ForceRebuildLayoutImmediate(view.ButtonGroup);
@@ -86,7 +83,6 @@ namespace Game
         protected override void OnShow()
         {
             startingRun = false;
-            CloseArcadeMode();
             ApplyReleaseVisibility(UI);
             startGeneration++;
             var appState = this.GetModel<AppStateModel>().CurrentState.Value;
@@ -126,14 +122,9 @@ namespace Game
         {
             UI.BtnNewGame.gameObject.SetActive(true);
             UI.BtnContinue.gameObject.SetActive(false);
-            UI.BtnArcadeSolo.interactable = !startingRun;
-            UI.BtnArcadeBack.interactable = !startingRun;
-            UI.ArcadeSoloText.text = Loc.T("ui.mode.solo");
             UI.BtnShop.interactable = !startingRun;
-            UI.BtnSurvivor.interactable = !startingRun;
             UI.BtnNewGame.interactable = !startingRun;
             UI.BtnContinue.interactable = !startingRun;
-            UI.BtnOnline.interactable = false; // 双人联机暂未开放。
             UI.BtnSetting.interactable = !startingRun;
             // 开始页统一显示模式名，继续与结算操作留在进入后的详情界面。
             UI.BtnContinue.GetComponentInChildren<TMPro.TextMeshProUGUI>(true).text =
@@ -232,14 +223,6 @@ namespace Game
                 error == "wallet.read_failed" ? "read_failed" :
                 error == "character.not_owned" ? "not_owned" : "error";
             return Loc.T("ui.character." + key);
-        }
-
-        /// <summary>打开开始页时显示正常主菜单。</summary>
-        private void CloseArcadeMode()
-        {
-            if (startingRun) return;
-            UI.ArcadeModePanel.SetActive(false);
-            UI.MainMenuPanel.SetActive(true);
         }
 
         /// <summary>取消等待或入口结束时恢复加载显示；失败地图仍保留错误和返回按钮。</summary>

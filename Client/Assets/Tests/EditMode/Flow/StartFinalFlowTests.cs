@@ -538,7 +538,7 @@ namespace Game.Tests
             var buttons = ui.ButtonGroup.GetComponentsInChildren<Button>(true)
                 .Where(button => button.transform.parent == ui.ButtonGroup)
                 .ToArray();
-            var names = new[] { "BtnNewGame", "BtnContinue", "BtnOnline", "BtnSetting", "BtnExit" };
+            var names = new[] { "BtnNewGame", "BtnShop", "BtnContinue", "BtnSetting", "BtnExit" };
             Assert.That(buttons.Length, Is.EqualTo(names.Length));
             for (var i = 0; i < buttons.Length; i++)
             {

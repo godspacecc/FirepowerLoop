@@ -763,22 +763,6 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData:
-      - CollectPath: Assets/Game/Prefabs/SceneObjects/MissionExitVisual.prefab
-        CollectorGUID: dcbe6e3626b106f439e5d4d862cd2e36
-        CollectorType: 0
-        AddressRuleName: AddressByGameRelativePathNoExtension
-        PackRuleName: PackSeparately
-        FilterRuleName: CollectAll
-        AssetTags: arcade
-        UserData:
-      - CollectPath: Assets/Game/Prefabs/SceneObjects/MissionGeneratorVisual.prefab
-        CollectorGUID: a76b544da40db404a8cb02516f09a789
-        CollectorType: 0
-        AddressRuleName: AddressByGameRelativePathNoExtension
-        PackRuleName: PackSeparately
-        FilterRuleName: CollectAll
-        AssetTags: arcade
-        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/SurvivorFarmVisual.prefab
         CollectorGUID: 3555341a889c2454986cd8349fc6d591
         CollectorType: 0

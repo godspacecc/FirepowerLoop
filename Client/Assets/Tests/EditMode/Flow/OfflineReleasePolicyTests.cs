@@ -106,18 +106,16 @@ namespace Game.Tests
             }
             finally { Object.DestroyImmediate(owner); }
         }
-        [Test] public void ActualStartPrefabHidesOnlineAndUpdateEntriesAndRestoresInternalMode()
+        [Test] public void ActualStartPrefabHidesUpdateEntriesAndRestoresInternalMode()
         {
             Profile(true); var owner = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/UI/Home/Start.prefab"));
             try
             {
                 var view = owner.GetComponent<StartUI>(); Render(typeof(StartUICtrl), view);
-                Assert.That(view.BtnOnline.gameObject.activeSelf, Is.False);
                 Assert.That(view.BtnCheckUpdate.gameObject.activeSelf, Is.False);
                 Assert.That(view.UpdateStatusText.gameObject.activeSelf, Is.False);
                 Assert.That(view.BtnNewGame.gameObject.activeSelf, Is.True);
                 Profile(false); Render(typeof(StartUICtrl), view);
-                Assert.That(view.BtnOnline.gameObject.activeSelf, Is.True);
                 Assert.That(view.BtnCheckUpdate.gameObject.activeSelf, Is.True);
             }
             finally { Object.DestroyImmediate(owner); }

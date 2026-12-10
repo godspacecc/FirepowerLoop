@@ -1,4 +1,8 @@
 {
+  "ui.start.new_game": {
+    "zh-CN": "开始游戏",
+    "en-US": "Start Game"
+  },
   "ui.survivor.arcade": {
     "zh-CN": "闯关模式",
     "en-US": "Arcade Mode"

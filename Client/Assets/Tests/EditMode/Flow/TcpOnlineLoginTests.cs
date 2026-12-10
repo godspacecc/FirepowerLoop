@@ -808,12 +808,13 @@ namespace Game.Tests
         }
 
         [Test]
-        public void StartOnlineEntryAndLoginPrefabMatchConfirmedContract()
+        public void OnlineLoginPrefabAndSharedNetworkInfrastructureRemainAvailable()
         {
             string startUi = Read("Client/Assets/Game/Scripts/Controller/UI/Home/StartUI.cs");
             string startCtrl = Read("Client/Assets/Game/Scripts/Controller/UICtrl/Home/StartUICtrl.cs");
             string onlinePrefab = Read("Client/Assets/Game/Prefabs/UI/Online/OnlineLogin.prefab");
-            Assert.That(startUi, Does.Contain("BtnOnline"));
+            Assert.That(startUi, Does.Not.Contain("BtnOnline"));
+            Assert.That(startCtrl, Does.Contain("OpenOnlineForTests"));
             Assert.That(startCtrl, Does.Contain("OnlineLoginUICtrl.ShowForArcadeLobby()"));
             Assert.That(onlinePrefab, Does.Contain("OnlineLogin"));
             Assert.That(onlinePrefab, Does.Contain("560"));
@@ -827,14 +828,6 @@ namespace Game.Tests
             StartUI ui = startPrefab.GetComponent<StartUI>();
             Assert.That(ui, Is.Not.Null);
             Assert.That(ui.ButtonGroup, Is.Not.Null);
-            Assert.That(ui.BtnOnline, Is.Not.Null);
-            var onlineText = ui.BtnOnline.transform.Find("BtnOnlineText");
-            Assert.That(onlineText, Is.Not.Null);
-            Assert.That(ui.BtnOnline.GetComponent<Button>(), Is.Not.Null);
-            Assert.That(onlineText.GetComponent<TMP_Text>(), Is.Not.Null);
-            // 首页可独立添加其它功能；此处只核对既有联机导航仍可用。
-
-            Assert.That(ui.BtnOnline.transform.IsChildOf(ui.ArcadeModePanel.transform), Is.True);
             string[] expected = { "BtnNewGame", "BtnContinue", "BtnSetting" };
             string[] actual = Enumerable.Range(0, ui.ButtonGroup.childCount)
                 .Select(index => ui.ButtonGroup.GetChild(index).name)
