@@ -8,12 +8,6 @@ namespace Game
     /// </summary>
     public sealed class DisplaySettingsModel : AbstractModel
     {
-        [System.Obsolete("Runtime settings are stored in settings.json.")]
-        public const string ResolutionPlayerPrefsKey = "";
-
-        [System.Obsolete("Runtime settings are stored in settings.json.")]
-        public const string WindowModePlayerPrefsKey = "";
-
         public BindableProperty<string> CurrentResolutionCode { get; } =
             new BindableProperty<string>(DisplayResolutionPresets.Default.Code);
 

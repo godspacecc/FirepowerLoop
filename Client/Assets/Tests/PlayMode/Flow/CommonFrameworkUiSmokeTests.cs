@@ -21,7 +21,6 @@ namespace Game.Tests
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            ClearPrefs();
             yield return CleanupRuntimeObjects();
             yield return LoadBootToMain();
         }
@@ -82,7 +81,6 @@ namespace Game.Tests
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            ClearPrefs();
             yield return CleanupRuntimeObjects();
         }
 
@@ -173,13 +171,6 @@ namespace Game.Tests
             }
 
             yield return null;
-        }
-
-        private static void ClearPrefs()
-        {
-            PlayerPrefs.DeleteKey(DisplaySettingsModel.ResolutionPlayerPrefsKey);
-            PlayerPrefs.DeleteKey(DisplaySettingsModel.WindowModePlayerPrefsKey);
-            PlayerPrefs.DeleteKey(LocalizationModel.PlayerPrefsKey);
         }
     }
 }

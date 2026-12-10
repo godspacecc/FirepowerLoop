@@ -7,9 +7,6 @@ namespace Game
     /// </summary>
     public sealed class LocalizationModel : AbstractModel
     {
-        [System.Obsolete("Runtime settings are stored in settings.json.")]
-        public const string PlayerPrefsKey = "";
-
         private const string FallbackDefaultLanguageCode = "zh-CN";
 
         public BindableProperty<string> CurrentLanguageCode { get; } =
