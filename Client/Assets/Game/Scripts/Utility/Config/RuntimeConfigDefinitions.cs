@@ -480,7 +480,7 @@ namespace Game
             float contactInvulnerabilitySeconds, float respawnDelaySeconds, float arenaHalfWidth, float arenaHalfHeight,
             float dropChance, float supportFireIntervalSeconds, float enemyDropHealthUnit,
             float enemyDropDamageUnit, float enemyDropMaxChance, string configFingerprint = "",
-            float coopDownedSeconds=0, float coopRescueRadius=0, float coopRescueSpeed=0, int coopDonationMinLives=0,float weaponDeliverySeconds=0, FirepowerLoop.Arcade.ArcadeDroneTuning drone=null, FirepowerLoop.Arcade.ArcadeRoundRewardTuning roundReward=null, FirepowerLoop.Arcade.ArcadeWeaponUpgradeTuning weaponUpgrade=null)
+            float weaponDeliverySeconds=0, FirepowerLoop.Arcade.ArcadeDroneTuning drone=null, FirepowerLoop.Arcade.ArcadeRoundRewardTuning roundReward=null, FirepowerLoop.Arcade.ArcadeWeaponUpgradeTuning weaponUpgrade=null)
         {
             Id = id; InitialLives = initialLives; InitialBombs = initialBombs; InitialDashes = initialDashes;
             BaseWeaponId = baseWeaponId; MaxAliveEnemies = maxAliveEnemies;
@@ -494,7 +494,6 @@ namespace Game
             EnemyDropHealthUnit = enemyDropHealthUnit; EnemyDropDamageUnit = enemyDropDamageUnit;
             EnemyDropMaxChance = enemyDropMaxChance;
             ConfigFingerprint = configFingerprint ?? string.Empty;
-            CoopDownedSeconds=coopDownedSeconds;CoopRescueRadius=coopRescueRadius;CoopRescueSpeed=coopRescueSpeed;CoopDonationMinLives=coopDonationMinLives;
             WeaponDeliverySeconds=weaponDeliverySeconds; Drone=drone;RoundReward=roundReward;WeaponUpgrade=weaponUpgrade;
         }
 
@@ -528,11 +527,6 @@ namespace Game
         /// <summary>强敌击杀概率上限，限制强化供给，不改变独立来源的权重。</summary>
         public float EnemyDropMaxChance { get; }
         public float SupportFireIntervalSeconds { get; }
-        /// <summary>合作倒地与救援规则，由双端 Config 提供。</summary>
-        public float CoopDownedSeconds { get; }
-        public float CoopRescueRadius { get; }
-        public float CoopRescueSpeed { get; }
-        public int CoopDonationMinLives { get; }
         /// <summary>地图武器空投从高空下降到完整开盖的权威等待秒数。</summary>
         public float WeaponDeliverySeconds { get; }
         /// <summary>临时无人机唯一调参来源。</summary>
@@ -641,8 +635,7 @@ namespace Game
             bool isBoss, string bossId, int clearGold, int encounterSeedSalt,
             System.Collections.Generic.IEnumerable<FirepowerLoop.Arcade.ArcadeHazardParameters> hazards = null,
             System.Collections.Generic.IEnumerable<int> nextArenaNumbers = null, string finalBossId = null,
-            FirepowerLoop.Arcade.ArcadeOpeningParameters opening = default,
-            FirepowerLoop.Arcade.ArcadeBabylonParameters babylon = null)
+            FirepowerLoop.Arcade.ArcadeOpeningParameters opening = default)
         {
             ArenaNumber = arenaNumber;
             WaveGroupIds = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(waveGroupIds ?? System.Array.Empty<string>()));
@@ -652,18 +645,16 @@ namespace Game
             NextArenaNumbers = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(nextArenaNumbers ?? System.Array.Empty<int>()));
             FinalBossId = finalBossId ?? string.Empty;
             Opening = opening;
-            Babylon = babylon;
         }
 
         /// <summary>只投影本局出口，旧局继续原路线而不修改全局配置。</summary>
         public ArcadeArenaDefinition WithRouteVersion(int version) => new ArcadeArenaDefinition(ArenaNumber, WaveGroupIds,
             Obstacles, IsBoss, BossId, ClearGold, EncounterSeedSalt, Hazards,
-            FirepowerLoop.Arcade.ArcadeRouteRules.NextArenas(version, ArenaNumber, NextArenaNumbers), FinalBossId, Opening, Babylon);
+            FirepowerLoop.Arcade.ArcadeRouteRules.NextArenas(version, ArenaNumber, NextArenaNumbers), FinalBossId, Opening);
 
         public int ArenaNumber { get; }
         /// <summary>首场水火与休整合同；禁用值表示沿用其他场地既有流程。</summary>
         public FirepowerLoop.Arcade.ArcadeOpeningParameters Opening { get; }
-        public FirepowerLoop.Arcade.ArcadeBabylonParameters Babylon { get; }
         public System.Collections.Generic.IReadOnlyList<string> WaveGroupIds { get; }
         public System.Collections.Generic.IReadOnlyList<ArcadeObstacleDefinition> Obstacles { get; }
         /// <summary>独立场地机关目录；只描述数值，碰撞伤害由单人或服务端权威运行态裁决。</summary>
@@ -714,23 +705,6 @@ namespace Game
         /// <summary>独立 Boss 战期间反复补充的普通敌群；空值不产生增援。</summary>
         public string ReinforcementGroupId { get; }
         public float ReinforcementIntervalSeconds { get; }
-    }
-
-    /// <summary>特殊挑战的共享规则；只定义开放节奏、敌群和倒计时，不保存尝试状态。</summary>
-    public readonly struct ArcadeChallengeDefinition
-    {
-        public ArcadeChallengeDefinition(string id, string enemyGroupId, int startArena, int interval,
-            float timeLimitSeconds)
-        {
-            Id = id; EnemyGroupId = enemyGroupId; StartArena = startArena; Interval = interval;
-            TimeLimitSeconds = timeLimitSeconds;
-        }
-
-        public string Id { get; }
-        public string EnemyGroupId { get; }
-        public int StartArena { get; }
-        public int Interval { get; }
-        public float TimeLimitSeconds { get; }
     }
 
     /// <summary>街机掉落规则；产品身份与可选地面美术 Prefab 地址均由配置提供。</summary>
@@ -815,20 +789,6 @@ namespace Game
         public int MaxStacks { get; }
     }
 
-    public readonly struct ArcadeRewardDefinition
-    {
-        public ArcadeRewardDefinition(string id, global::ArcadeRewardTrigger trigger, int startArena, int interval,
-            string rewardId, int amount, int amountPerTrigger)
-        { Id = id; Trigger = trigger; StartArena = startArena; Interval = interval; RewardId = rewardId; Amount = amount; AmountPerTrigger = amountPerTrigger; }
-        public string Id { get; }
-        public global::ArcadeRewardTrigger Trigger { get; }
-        public int StartArena { get; }
-        public int Interval { get; }
-        public string RewardId { get; }
-        public int Amount { get; }
-        public int AmountPerTrigger { get; }
-    }
-
     /// <summary>整表校验完成后的不可变街机配置快照，供规则和战斗模块读取。</summary>
     public sealed class ArcadeConfigCatalogDefinition
     {
@@ -837,17 +797,14 @@ namespace Game
             System.Collections.Generic.IEnumerable<ArcadeArenaDefinition> arenas,
             System.Collections.Generic.IEnumerable<ArcadeEnemyGroupDefinition> enemyGroups,
             System.Collections.Generic.IEnumerable<ArcadeBossDefinition> bosses,
-            System.Collections.Generic.IEnumerable<ArcadeChallengeDefinition> challenges,
             System.Collections.Generic.IEnumerable<ArcadeDropDefinition> drops,
             System.Collections.Generic.IEnumerable<ArcadeSupportVisualDefinition> supportVisuals,
             System.Collections.Generic.IEnumerable<ArcadeUpgradeDefinition> upgrades,
-            System.Collections.Generic.IEnumerable<ArcadeRewardDefinition> rewards,
             System.Collections.Generic.IEnumerable<FirepowerLoop.Arcade.ArcadeTreasureRoomParameters> treasureRooms = null,
             System.Collections.Generic.IEnumerable<FirepowerLoop.Arcade.ArcadeRoundLayoutParameters> roundLayouts = null,
-            System.Collections.Generic.IEnumerable<FirepowerLoop.Arcade.ArcadeEarlyStageParameters> earlyStages = null,
-            FirepowerLoop.Arcade.ArcadeScoreShopConfiguration scoreShop = null)
-            : this(rule, weapons, arenas, enemyGroups, bosses, challenges, drops,
-                System.Array.Empty<ArcadePowerupDefinition>(), supportVisuals, upgrades, rewards, treasureRooms, roundLayouts, earlyStages, scoreShop)
+            System.Collections.Generic.IEnumerable<FirepowerLoop.Arcade.ArcadeEarlyStageParameters> earlyStages = null)
+            : this(rule, weapons, arenas, enemyGroups, bosses, drops,
+                System.Array.Empty<ArcadePowerupDefinition>(), supportVisuals, upgrades, treasureRooms, roundLayouts, earlyStages)
         {
         }
 
@@ -856,30 +813,24 @@ namespace Game
             System.Collections.Generic.IEnumerable<ArcadeArenaDefinition> arenas,
             System.Collections.Generic.IEnumerable<ArcadeEnemyGroupDefinition> enemyGroups,
             System.Collections.Generic.IEnumerable<ArcadeBossDefinition> bosses,
-            System.Collections.Generic.IEnumerable<ArcadeChallengeDefinition> challenges,
             System.Collections.Generic.IEnumerable<ArcadeDropDefinition> drops,
             System.Collections.Generic.IEnumerable<ArcadePowerupDefinition> powerups,
             System.Collections.Generic.IEnumerable<ArcadeSupportVisualDefinition> supportVisuals,
             System.Collections.Generic.IEnumerable<ArcadeUpgradeDefinition> upgrades,
-            System.Collections.Generic.IEnumerable<ArcadeRewardDefinition> rewards,
             System.Collections.Generic.IEnumerable<FirepowerLoop.Arcade.ArcadeTreasureRoomParameters> treasureRooms = null,
             System.Collections.Generic.IEnumerable<FirepowerLoop.Arcade.ArcadeRoundLayoutParameters> roundLayouts = null,
-            System.Collections.Generic.IEnumerable<FirepowerLoop.Arcade.ArcadeEarlyStageParameters> earlyStages = null,
-            FirepowerLoop.Arcade.ArcadeScoreShopConfiguration scoreShop = null)
+            System.Collections.Generic.IEnumerable<FirepowerLoop.Arcade.ArcadeEarlyStageParameters> earlyStages = null)
         {
             EarlyStages = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(earlyStages ?? System.Array.Empty<FirepowerLoop.Arcade.ArcadeEarlyStageParameters>()));
-            ScoreShop = scoreShop;
             Rule = rule;
             Weapons = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(weapons));
             Arenas = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(arenas));
             EnemyGroups = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(enemyGroups));
             Bosses = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(bosses));
-            Challenges = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(challenges));
             Drops = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(drops));
             Powerups = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(powerups));
             SupportVisuals = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(supportVisuals));
             Upgrades = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(upgrades));
-            Rewards = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(rewards));
             TreasureRooms = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(treasureRooms ?? System.Array.Empty<FirepowerLoop.Arcade.ArcadeTreasureRoomParameters>()));
             RoundLayouts = System.Array.AsReadOnly(System.Linq.Enumerable.ToArray(roundLayouts ?? System.Array.Empty<FirepowerLoop.Arcade.ArcadeRoundLayoutParameters>()));
         }
@@ -887,18 +838,14 @@ namespace Game
         /// <summary>已采用场地资源；21—25提供新边界，巨石只提供视觉，牛群仅限农场。</summary>
         public System.Collections.Generic.IReadOnlyList<FirepowerLoop.Arcade.ArcadeEarlyStageParameters> EarlyStages { get; }
         public ArcadeRuleDefinition Rule { get; }
-        /// <summary>正式积分商店目录；旧测试目录可省略，不隐式打开现金商店。</summary>
-        public FirepowerLoop.Arcade.ArcadeScoreShopConfiguration ScoreShop { get; }
         public System.Collections.Generic.IReadOnlyList<ArcadeWeaponDefinition> Weapons { get; }
         public System.Collections.Generic.IReadOnlyList<ArcadeArenaDefinition> Arenas { get; }
         public System.Collections.Generic.IReadOnlyList<ArcadeEnemyGroupDefinition> EnemyGroups { get; }
         public System.Collections.Generic.IReadOnlyList<ArcadeBossDefinition> Bosses { get; }
-        public System.Collections.Generic.IReadOnlyList<ArcadeChallengeDefinition> Challenges { get; }
         public System.Collections.Generic.IReadOnlyList<ArcadeDropDefinition> Drops { get; }
         public System.Collections.Generic.IReadOnlyList<ArcadePowerupDefinition> Powerups { get; }
         public System.Collections.Generic.IReadOnlyList<ArcadeSupportVisualDefinition> SupportVisuals { get; }
         public System.Collections.Generic.IReadOnlyList<ArcadeUpgradeDefinition> Upgrades { get; }
-        public System.Collections.Generic.IReadOnlyList<ArcadeRewardDefinition> Rewards { get; }
         public System.Collections.Generic.IReadOnlyList<FirepowerLoop.Arcade.ArcadeTreasureRoomParameters> TreasureRooms { get; }
         /// <summary>全部主题的不可变轮级地图目录；旧调用可省略新目录参数。</summary>
         public System.Collections.Generic.IReadOnlyList<FirepowerLoop.Arcade.ArcadeRoundLayoutParameters> RoundLayouts { get; }

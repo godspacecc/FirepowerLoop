@@ -40,10 +40,6 @@ public sealed partial class ArcadeRuleConfig : Luban.BeanBase
         ArenaHalfHeight = _buf.ReadFloat();
         DropChance = _buf.ReadFloat();
         SupportFireIntervalSeconds = _buf.ReadFloat();
-        CoopDownedSeconds = _buf.ReadFloat();
-        CoopRescueRadius = _buf.ReadFloat();
-        CoopRescueSpeed = _buf.ReadFloat();
-        CoopDonationMinLives = _buf.ReadInt();
         WeaponDeliverySeconds = _buf.ReadFloat();
         EnemyDropHealthUnit = _buf.ReadFloat();
         EnemyDropDamageUnit = _buf.ReadFloat();
@@ -80,10 +76,6 @@ public sealed partial class ArcadeRuleConfig : Luban.BeanBase
     public readonly float ArenaHalfHeight;
     public readonly float DropChance;
     public readonly float SupportFireIntervalSeconds;
-    public readonly float CoopDownedSeconds;
-    public readonly float CoopRescueRadius;
-    public readonly float CoopRescueSpeed;
-    public readonly int CoopDonationMinLives;
     public readonly float WeaponDeliverySeconds;
     public readonly float EnemyDropHealthUnit;
     public readonly float EnemyDropDamageUnit;
@@ -124,10 +116,6 @@ public sealed partial class ArcadeRuleConfig : Luban.BeanBase
         + "ArenaHalfHeight:" + ArenaHalfHeight + ","
         + "DropChance:" + DropChance + ","
         + "SupportFireIntervalSeconds:" + SupportFireIntervalSeconds + ","
-        + "CoopDownedSeconds:" + CoopDownedSeconds + ","
-        + "CoopRescueRadius:" + CoopRescueRadius + ","
-        + "CoopRescueSpeed:" + CoopRescueSpeed + ","
-        + "CoopDonationMinLives:" + CoopDonationMinLives + ","
         + "WeaponDeliverySeconds:" + WeaponDeliverySeconds + ","
         + "EnemyDropHealthUnit:" + EnemyDropHealthUnit + ","
         + "EnemyDropDamageUnit:" + EnemyDropDamageUnit + ","

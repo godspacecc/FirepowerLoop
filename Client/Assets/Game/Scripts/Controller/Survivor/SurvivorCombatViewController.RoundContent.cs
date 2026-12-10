@@ -321,7 +321,7 @@ namespace Game
             var active=new HashSet<int>();
             foreach(var area in areas??Array.Empty<ArcadeContentAreaSnapshot>())
             {
-                if(area.Kind==ArcadeRayArcState.Kind||area.Kind==31)continue;
+                if(area.Kind==ArcadeRayArcState.Kind||area.Kind==12||area.Kind==31)continue;
                 // 环境与Content独立异步加载；模板晚到时不发布空桶，下份快照重试。
                 if((area.Kind==11||area.Kind==13)&&contentTemplates==null)continue;
                 if(float.IsNaN(area.X)||float.IsNaN(area.Y)||float.IsNaN(area.Radius)||float.IsInfinity(area.X)||float.IsInfinity(area.Y)||float.IsInfinity(area.Radius)||area.Radius<=0 ||
@@ -343,14 +343,7 @@ namespace Game
                     try
                     {
                         uint color=area.Warning?0xEBCB5AFFu:area.Kind==7||area.Kind==8?0x97B43BFFu:area.Kind==5||area.Kind==6?0xA9DDEAFFu:0xDE6255FFu;
-                        if(area.Kind==12)
-                        {
-                            // 救援圈只读服务器位置与半径，十字明确区别于伤害警告，不创建 Collider。
-                            RoundRing(go.transform,"CoopRescueRadius",area.Radius,.15f,0x72DCC7FFu);
-                            RoundBox(go.transform,"RescueCrossHorizontal",0,.2f,0,1.1f,.12f,.28f,0xB8FFF0FFu);
-                            RoundBox(go.transform,"RescueCrossVertical",0,.2f,0,.28f,.12f,1.1f,0xB8FFF0FFu);
-                        }
-                        else if(area.Kind==11||area.Kind==13)
+                        if(area.Kind==11||area.Kind==13)
                         {
                             var barrel=CreateVortexBarrel(go.transform,"GroundBarrel_"+area.Id,false);
                             groundBarrelVisuals[area.Id]=new SurvivorVortexBarrelPresentation(barrel.transform);

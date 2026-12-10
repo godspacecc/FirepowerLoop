@@ -36,9 +36,7 @@ namespace Game
     public sealed class SurvivorStatusEffectSystem : AbstractSystem
     {
         private readonly Dictionary<string,SurvivorStatusEffectDefinition> definitions=new(StringComparer.Ordinal);
-        private readonly Dictionary<int,TargetEffects> targets=new();
-        private readonly List<int> targetIds=new();
-        private readonly List<string> effectIds=new();
+        private SurvivorStatusEffectModel Model=>this.GetModel<SurvivorStatusEffectModel>();
         private bool configured;
         internal bool IsConfigured=>configured;
 
@@ -58,13 +56,13 @@ namespace Game
         public void BeginRun()=>EndRun();
 
         /// <summary>停止或结束本局时释放状态，不保留可能复用的敌人编号。</summary>
-        public void EndRun(){targets.Clear();targetIds.Clear();effectIds.Clear();}
+        public void EndRun(){Model.Targets.Clear();Model.TargetIds.Clear();Model.EffectIds.Clear();}
 
         /// <summary>记录实体出生基础值，供后续加成投影与金币强度使用。</summary>
         public void TrackTarget(int targetId,int baseMaxHealth,float baseSpeed)
         {
             if(!configured||targetId<=0||baseMaxHealth<=0||float.IsNaN(baseSpeed)||float.IsInfinity(baseSpeed)||baseSpeed<0)return;
-            if(!targets.ContainsKey(targetId))targets.Add(targetId,new TargetEffects(baseMaxHealth,baseSpeed));
+            if(!Model.Targets.ContainsKey(targetId))Model.Targets.Add(targetId,new SurvivorStatusTargetState(baseMaxHealth,baseSpeed));
         }
 
         /// <summary>按效果策略应用冻结载荷；状态拥有者不修改生命、速度或视图。</summary>
@@ -75,8 +73,8 @@ namespace Game
                 !definitions.TryGetValue(payload.EffectId??string.Empty,out var definition))return false;
             if((definition.DurationPolicy=="Refresh"&&payload.DurationSeconds<=0)||(definition.DurationPolicy=="Permanent"&&payload.DurationSeconds!=0))return false;
             TrackTarget(targetId,baseMaxHealth,baseSpeed);
-            if(!targets.TryGetValue(targetId,out var target))return false;
-            if(!target.Effects.TryGetValue(definition.Id,out var state))target.Effects.Add(definition.Id,state=new EffectState());
+            if(!Model.Targets.TryGetValue(targetId,out var target))return false;
+            if(!target.Effects.TryGetValue(definition.Id,out var state))target.Effects.Add(definition.Id,state=new SurvivorStatusInstanceState());
             switch(definition.StackPolicy)
             {
                 case "RefreshStrongest":
@@ -100,14 +98,14 @@ namespace Game
         public void Tick(float deltaTime,ISurvivorStatusEffectDamageSink damageSink)
         {
             if(!configured||deltaTime<=0||float.IsNaN(deltaTime)||float.IsInfinity(deltaTime)||damageSink==null)return;
-            targetIds.Clear();foreach(int id in targets.Keys)targetIds.Add(id);
-            foreach(int targetId in targetIds)
+            Model.TargetIds.Clear();foreach(int id in Model.Targets.Keys)Model.TargetIds.Add(id);
+            foreach(int targetId in Model.TargetIds)
             {
-                if(!targets.TryGetValue(targetId,out var target))continue;
-                effectIds.Clear();foreach(string effectId in target.Effects.Keys)effectIds.Add(effectId);
-                foreach(string effectId in effectIds)
+                if(!Model.Targets.TryGetValue(targetId,out var target))continue;
+                Model.EffectIds.Clear();foreach(string effectId in target.Effects.Keys)Model.EffectIds.Add(effectId);
+                foreach(string effectId in Model.EffectIds)
                 {
-                    if(!targets.TryGetValue(targetId,out var current)||!ReferenceEquals(current,target))break;
+                    if(!Model.Targets.TryGetValue(targetId,out var current)||!ReferenceEquals(current,target))break;
                     if(!target.Effects.TryGetValue(effectId,out var state)||!definitions.TryGetValue(effectId,out var definition))continue;
                     if(definition.Operation=="DamageOverTime"&&state.Remaining>0)
                     {
@@ -115,7 +113,7 @@ namespace Game
                         state.Fraction+=elapsed*state.Magnitude;
                         int damage=(int)Math.Min(int.MaxValue,Math.Floor(state.Fraction+.000001));state.Fraction=Math.Max(0,state.Fraction-damage);
                         if(damage>0)damageSink.ApplyStatusEffectDamage(targetId,damage);
-                        if(!targets.TryGetValue(targetId,out current)||!ReferenceEquals(current,target))break;
+                        if(!Model.Targets.TryGetValue(targetId,out current)||!ReferenceEquals(current,target))break;
                     }
                     if(definition.Operation=="DamageOverTime"&&state.Remaining<=0)target.Effects.Remove(effectId);
                 }
@@ -126,13 +124,13 @@ namespace Game
         public float MovementSeconds(int targetId,float deltaTime,float areaSlowFraction)
         {
             float areaSlow=Math.Max(0,Math.Min(1,areaSlowFraction));
-            if(deltaTime<=0||!targets.TryGetValue(targetId,out var target))return deltaTime*(1-areaSlow);
-            effectIds.Clear();foreach(string effectId in target.Effects.Keys)effectIds.Add(effectId);
+            if(deltaTime<=0||!Model.Targets.TryGetValue(targetId,out var target))return deltaTime*(1-areaSlow);
+            Model.EffectIds.Clear();foreach(string effectId in target.Effects.Keys)Model.EffectIds.Add(effectId);
             float remaining=deltaTime,movementSeconds=0;
             while(remaining>0)
             {
                 float slice=remaining,strongestSlow=0;bool hasSlow=false;
-                foreach(string effectId in effectIds)
+                foreach(string effectId in Model.EffectIds)
                 {
                     if(!target.Effects.TryGetValue(effectId,out var state)||!definitions.TryGetValue(effectId,out var definition)||definition.Operation!="MovementSlow"||state.Remaining<=0)continue;
                     hasSlow=true;strongestSlow=Math.Max(strongestSlow,state.Magnitude);slice=(float)Math.Min(slice,state.Remaining);
@@ -140,12 +138,12 @@ namespace Game
                 if(!hasSlow)return movementSeconds+remaining*(1-areaSlow);
                 if(slice<=0)
                 {
-                    foreach(string effectId in effectIds)
+                    foreach(string effectId in Model.EffectIds)
                         if(target.Effects.TryGetValue(effectId,out var expired)&&definitions.TryGetValue(effectId,out var expiredDefinition)&&expiredDefinition.Operation=="MovementSlow"&&expired.Remaining<=0)target.Effects.Remove(effectId);
                     continue;
                 }
                 movementSeconds+=slice*(1-Math.Max(areaSlow,strongestSlow));remaining=Math.Max(0,remaining-slice);
-                foreach(string effectId in effectIds)
+                foreach(string effectId in Model.EffectIds)
                 {
                     if(!target.Effects.TryGetValue(effectId,out var state)||!definitions.TryGetValue(effectId,out var definition)||definition.Operation!="MovementSlow"||state.Remaining<=0)continue;
                     state.Remaining=Math.Max(0,state.Remaining-slice);
@@ -159,7 +157,7 @@ namespace Game
         public int AdvanceAuraPulse(int sourceId,float deltaTime,float intervalSeconds)
         {
             if(deltaTime<=0||intervalSeconds<=0||float.IsNaN(deltaTime)||float.IsInfinity(deltaTime)||float.IsNaN(intervalSeconds)||float.IsInfinity(intervalSeconds)||
-                !targets.TryGetValue(sourceId,out var source))return 0;
+                !Model.Targets.TryGetValue(sourceId,out var source))return 0;
             source.AuraElapsed+=deltaTime;
             if(source.AuraElapsed<intervalSeconds)return 0;
             double pulses=Math.Floor(source.AuraElapsed/intervalSeconds);source.AuraElapsed%=intervalSeconds;
@@ -170,7 +168,7 @@ namespace Game
         public bool TryGetSnapshot(int targetId,out SurvivorStatusEffectSnapshot snapshot)
         {
             snapshot=default;
-            if(!targets.TryGetValue(targetId,out var target))return false;
+            if(!Model.Targets.TryGetValue(targetId,out var target))return false;
             int healthStacks=0,speedStacks=0,shield=0;float burnRemaining=0,frostRemaining=0,frostSlow=0;
             double burnDps=0,burnFraction=0,healthBonus=0,speedBonus=0;
             foreach(var pair in target.Effects)
@@ -197,7 +195,7 @@ namespace Game
         {
             snapshot=default;
             if(damage<=0||!TryGetSnapshot(targetId,out snapshot)||snapshot.ShieldRemaining<=0)return false;
-            var target=targets[targetId];int remaining=damage;
+            var target=Model.Targets[targetId];int remaining=damage;
             foreach(var pair in target.Effects)
             {
                 if(!definitions.TryGetValue(pair.Key,out var definition)||definition.Operation!="ShieldPool"||pair.Value.Pool<=0)continue;
@@ -207,25 +205,9 @@ namespace Game
         }
 
         /// <summary>读取强化后的永久增益所需的出生生命基值。</summary>
-        public int BirthHealth(int targetId,int fallback)=>targets.TryGetValue(targetId,out var target)?target.BaseMaxHealth:fallback;
+        public int BirthHealth(int targetId,int fallback)=>Model.Targets.TryGetValue(targetId,out var target)?target.BaseMaxHealth:fallback;
 
         /// <summary>目标正常死亡与特殊自毁均移除整个状态包。</summary>
-        public void RemoveTarget(int targetId)=>targets.Remove(targetId);
-
-        private sealed class TargetEffects
-        {
-            public readonly int BaseMaxHealth;
-            public readonly float BaseSpeed;
-            public readonly Dictionary<string,EffectState> Effects=new(StringComparer.Ordinal);
-            public double AuraElapsed;
-            public TargetEffects(int baseMaxHealth,float baseSpeed){BaseMaxHealth=baseMaxHealth;BaseSpeed=baseSpeed;}
-        }
-
-        private sealed class EffectState
-        {
-            public double Remaining,Fraction;
-            public float Magnitude;
-            public int Stacks,Pool;
-        }
+        public void RemoveTarget(int targetId)=>Model.Targets.Remove(targetId);
     }
 }

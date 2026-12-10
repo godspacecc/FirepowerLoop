@@ -84,7 +84,7 @@ namespace Game
         /// <summary>投影环境活动时钟及区域，伤害仍由单人或服务器裁决。</summary>
         void SetRoundContent(double elapsed, IReadOnlyList<FirepowerLoop.Arcade.ArcadeContentAreaSnapshot> areas) { }
         void SetHerds(long mapId,IReadOnlyList<FirepowerLoop.Arcade.ArcadeHerdSnapshot> cows) { }
-        void SetPlayerHerdImpact(long playerId,FirepowerLoop.Arcade.ArcadeHerdImpactState state) { }
+        void SetPlayerHerdImpact(FirepowerLoop.Arcade.ArcadeHerdImpactState state) { }
         void SetEnemyHerdImpact(int id,FirepowerLoop.Arcade.ArcadeHerdImpactState state) { }
         /// <summary>只采样右路海中进场的权威年龄，不自行计算出生或进度。</summary>
         void SetEnemyDockSeaEntry(int id,FirepowerLoop.Arcade.ArcadeDockSeaEntryState state) { }
@@ -109,22 +109,14 @@ namespace Game
         /// <summary>按权威年龄投影墓穴、乌鸦与蓝影，不自行推进或裁决重生。</summary>
         void SetNextStageEnemyState(int id,int kind,FirepowerLoop.Arcade.ArcadeStageEnemyState state) { }
         /// <summary>本地海岛局部地图准备；其他表现端口沿用原行为。</summary>
-        /// <summary>区域资源就绪才开始商店时钟，旧端口不会误报已支持新区域。</summary>
-        bool IsSlayerMartRegionReady => false;
-        string SlayerMartRegionLoadError => null;
-        void SetSlayerMartRegion(FirepowerLoop.Arcade.ArcadeSlayerMartRegionLayout layout,IReadOnlyList<int> remainingIds) { }
         /// <summary>只显示权威剩余箱子和护甲，命中与发奖由领域裁决。</summary>
-        void SetBabylon(FirepowerLoop.Arcade.ArcadeBabylonParameters parameters, IReadOnlyList<int> remainingIds) { }
-        void SetEnemyArmor(int id, Vector2 position, int health) { }
         bool TryScreenToArena(Vector2 screenPosition, out Vector2 position);
         bool TryGetPlayerPosition(out Vector2 position) { position = default; return false; }
         void SetPlayer(Vector2 position, Vector2 facing, bool visible, bool invulnerable);
         /// <summary>移动结算后只刷新朝向和保护状态，不再次驱动位移或清空腿部动画。</summary>
         void SetPlayerCombatState(Vector2 facing,bool invulnerable) { }
-        /// <summary>可救援标记只读取服务器状态，本机为零号，队友使用玩家 ID。</summary>
-        void SetPlayerRescue(long playerId,bool active) { }
-        /// <summary>只读有效冲刺状态；零号为本机，正数为联机队友，不从无敌或移速推断。</summary>
-        void SetPlayerDash(long playerId, Vector2 position, Vector2 direction, float remaining, bool visible) { }
+        /// <summary>只读本地幸存者有效冲刺状态，不从无敌或移速推断。</summary>
+        void SetPlayerDash(Vector2 position, Vector2 direction, float remaining, bool visible) { }
         void SetPlayerWeapon(string weaponId) { }
         void SetPlayerWeapon(ArcadeWeaponDefinition weapon) => SetPlayerWeapon(weapon.Id);
         /// <summary>同步规则层开火序列；序列只用于表现去重，不参与射速或伤害判定。</summary>
@@ -196,22 +188,7 @@ namespace Game
         /// <summary>仅接受产品定义中的稳定 ID，显示名称沿用现有本地化定义。</summary>
         void PlayProductPickup(string productId) { }
         void BeginEffectSync() { }
-        /// <summary>风暴权威半径的专属表现，不复用普通电球。</summary>
-        void SetSlayerMartStorm(long ownerPlayerId,Vector2 position,float radius) { }
-        /// <summary>稳定实例与接触体身份只用于表现，位置由战斗权威给定。</summary>
-        void SetSlayerMartSupport(long ownerPlayerId,string instanceId,int bodyIndex,ArcadePowerupDefinition definition,
-            Vector2 bodyPosition,Vector2 shotDirection) { }
         /// <summary>只投影无人机权威阶段与强度；不参与选敌、计时或伤害。</summary>
-        /// <summary>任务箱表现及其真实异步就绪状态。</summary>
-        void SetMissionSupply(int id,bool visible,Vector2 position) { }
-        bool IsMissionSupplyReady(int id)=>false;
-        string MissionSupplyLoadError=>null;
-        /// <summary>任务出口预载后按权威状态显示，实例就绪才允许撤离。</summary>
-        void SetMissionExit(bool visible,Vector2 position) { }
-        bool IsMissionExitReady=>false;
-        /// <summary>任务设施与地图共享句柄所有权，入口等待真实实例。</summary>
-        void SetMissionFacility(Vector2 position) { }
-        bool IsMissionFacilityReady=>false;
         /// <summary>改装控制喷嘴显隐，喷火时才根据战斗时间推进粒子。</summary>
         void SetDroneFlame(bool upgraded,Vector2 position,Vector2 direction,bool emitting,float dt) { }
         void SetDrone(long ownerPlayerId,ArcadePowerupDefinition definition,Vector2 position,Vector2 direction,int phase,int powerTier) { }
@@ -232,11 +209,6 @@ namespace Game
         void SetSupport(long ownerPlayerId, ArcadeSupportVisualDefinition definition, Vector2 playerPosition) =>
             SetSupport(definition, playerPosition);
         void EndEffectSync() { }
-        void SetRemotePlayer(long playerId, Vector2 position, Vector2 facing, bool visible,
-            bool invulnerable, int currentHealth, int maximumHealth);
-        /// <summary>同步远端武器和权威攻击序列；不裁决近战命中或投射物生成。</summary>
-        void SetRemotePlayerCombat(long playerId, ArcadeWeaponDefinition weapon, int fireSequence) { }
-        void RemoveRemotePlayer(long playerId);
         /// <summary>表现暂停不能继续播放持枪循环声；无持续音效的替身可保持空实现。</summary>
         void StopPlayerFireAudio() { }
         void TickPlayerFeedback(float deltaTime);
@@ -259,10 +231,8 @@ namespace Game
         private IEnemyPresentationPort enemyPresentation;
         private IProjectilePresentationPort projectilePresentation;
         private ILootPresentationPort lootPresentation;
-        private readonly Dictionary<long, RemotePlayerEntry> remotePlayers = new();
         private readonly Dictionary<string, EffectVisualEntry> effectVisuals = new(StringComparer.Ordinal);
         private readonly List<string> staleEffectVisualKeys = new();
-        private int remoteGeneration;
         private int effectSyncRevision;
         /// <summary>通用障碍表现是否已准备完成，以及本次加载失败的原因。</summary>
         private bool obstacleVisualReady;
@@ -391,7 +361,6 @@ namespace Game
 
         public void End()
         {
-            missionSupplyLoadError=null;
             ReleaseSurvivorDayNight();
             playerMotor?.SetSurvivorHitFeedbackActive(false);
             survivorEnvironmentAddress=null;
@@ -399,12 +368,10 @@ namespace Game
             earlyStage=null;
             ReleaseElectricTowerFeedback();
             StopFlamethrowerAudio();
-            ReleaseSlayerMartRegion();
             ReleaseRoundContent();
             ClearPickupFeedback();
             if (root != null) root.SetActive(false);
             RestoreBaseArena();
-            ReleaseBabylon();
             ClearTreasureVisuals();
             exitCues.Clear();
             exitCueElapsed = 0;
@@ -420,12 +387,9 @@ namespace Game
             ClearBombVisuals();
             ClearDashVisuals();
             ReleaseContent();
-            remoteGeneration++;
             obstacleVisualGeneration++;
             ReleaseObstacleVisualLoad(obstacleVisualLoad);
             obstacleVisualLoad = null;
-            foreach (RemotePlayerEntry entry in remotePlayers.Values) ReleaseRemotePlayer(entry);
-            remotePlayers.Clear();
             ReleaseAllEffectVisuals();
             enemyPresentation?.ClearArcadeEnemies();
             projectilePresentation?.ClearArcadeProjectiles();
@@ -545,7 +509,7 @@ namespace Game
             if(visible){electricListener=position;electricHasListener=true;}
             electricListenerVisible=visible;SyncElectricTowerAudio();
             if (!visible) StopFlamethrowerAudio();
-            dashPresentation?.Move(0,position,visible);
+            dashPresentation?.Move(position,visible);
             SetExitGuidePlayer(position, visible);
             if (playerMotor == null || !playerMotor.IsValid || mapRoot == null) return;
             bool playTransition=hasPlayerAliveBaseline;
@@ -795,15 +759,6 @@ namespace Game
             hasPlayerHealthBaseline = true;
         }
 
-        /// <summary>把当前救援资格传到对应角色，异步队友实例就绪后再应用缓存。</summary>
-        public void SetPlayerRescue(long playerId,bool active)
-        {
-            if(playerId==0){playerMotor?.SetArcadeRescueActive(active);return;}
-            if(!remotePlayers.TryGetValue(playerId,out var entry))return;
-            entry.RescueActive=active;
-            entry.View?.Instance?.GetComponent<PlayerView>()?.SetArcadeRescueActive(active);
-        }
-
         public void SetEnemy(int id, string configId, Vector2 position, int currentHealth, int maximumHealth,
             bool telegraph = false, int attackSequence = 0, bool persistentHealthBar = false)
         {
@@ -873,7 +828,6 @@ namespace Game
             if (mapRoot != null) worldDirection = mapRoot.TransformDirection(worldDirection);
             RemoveNextStageEnemy(id,playDeath,worldDirection,explosive,flameKill,impactKind);
             if(!TryPlayRoundFlameDeath(id,playDeath&&flameKill))RemoveRoundEnemyContent(id);
-            RemoveArmor(id);
             enemyPresentation?.RemoveEnemy(id, playDeath, worldDirection, explosive,flameKill,impactKind);
         }
 
@@ -954,25 +908,11 @@ namespace Game
             if (effectSyncRevision != 0) return;
             effectSyncRevision = 1;
             foreach (EffectVisualEntry entry in effectVisuals.Values) entry.LastSeenRevision = 0;
-            foreach(var storm in stormVisuals.Values)storm.SeenRevision=0;
         }
 
         public void SetPowerup(ArcadePowerupDefinition definition, Vector2 anchorPosition)
         {
             SetPowerup(0, definition, anchorPosition);
-        }
-
-        /// <summary>每个真实接触体持有独立表现；高度沿用美术定义，水平坐标不再二次偏移。</summary>
-        public void SetSlayerMartSupport(long ownerPlayerId,string instanceId,int bodyIndex,ArcadePowerupDefinition definition,
-            Vector2 bodyPosition,Vector2 shotDirection)
-        {
-            if(string.IsNullOrWhiteSpace(instanceId)||bodyIndex<0)return;
-            string key=$"slayermart:{ownerPlayerId}:{instanceId}:{bodyIndex}";
-            SetEffectVisual(key,definition.Id,definition.ActiveVisualPrefabAddress,bodyPosition,new Vector3(0,definition.VisualOffset.y,0));
-            if(definition.Behavior!=global::ArcadePowerupBehavior.Chicken||shotDirection.sqrMagnitude<.000001f||
-                !effectVisuals.TryGetValue(key,out var entry))return;
-            entry.LocalRotation=Quaternion.LookRotation(new Vector3(shotDirection.x,0,shotDirection.y));entry.HasShotDirection=true;
-            if(entry.Instance!=null)entry.Instance.transform.localRotation=entry.LocalRotation;
         }
 
         /// <summary>按玩家身份隔离同类强化视觉；联机双方持有相同强化时不会覆盖彼此。</summary>
@@ -1028,7 +968,6 @@ namespace Game
 
         public void EndEffectSync()
         {
-            EndStormSync();
             staleEffectVisualKeys.Clear();
             foreach (KeyValuePair<string, EffectVisualEntry> pair in effectVisuals)
                 if (pair.Value.LastSeenRevision != effectSyncRevision && pair.Value.ShieldFlashRemaining <= 0f &&
@@ -1037,66 +976,6 @@ namespace Game
             for (var index = 0; index < staleEffectVisualKeys.Count; index++)
                 ReleaseEffectVisual(staleEffectVisualKeys[index]);
             staleEffectVisualKeys.Clear();
-        }
-
-        public void SetRemotePlayer(long playerId, Vector2 position, Vector2 facing, bool visible,
-            bool invulnerable, int currentHealth, int maximumHealth)
-        {
-            if (playerId <= 0 || mapRoot == null) return;
-            if (!remotePlayers.TryGetValue(playerId, out RemotePlayerEntry entry))
-            {
-                entry = new RemotePlayerEntry { PlayerId = playerId, Generation = remoteGeneration };
-                remotePlayers.Add(playerId, entry);
-                LoadRemotePlayerAsync(entry).Forget();
-            }
-            var damage = CalculateHealthLoss(entry.HasHealthBaseline, entry.CurrentHealth, currentHealth, visible);
-            entry.Position = position;
-            entry.Facing = facing;
-            entry.Visible = visible;
-            entry.Invulnerable = invulnerable;
-            entry.CurrentHealth = currentHealth;
-            entry.MaximumHealth = maximumHealth;
-            entry.HasHealthBaseline = visible;
-            if (entry.View == null) return;
-            ApplyRemotePlayer(entry, false);
-            if (damage > 0)
-            {
-                entry.View.PlayHurtFeedback();
-                entry.View.ShowDamage(damage);
-            }
-        }
-
-        public void RemoveRemotePlayer(long playerId)
-        {
-            dashPresentation?.Remove(playerId);
-            if (!remotePlayers.TryGetValue(playerId, out RemotePlayerEntry entry)) return;
-            remotePlayers.Remove(playerId);
-            ReleaseRemotePlayer(entry);
-        }
-
-        /// <summary>保留异步加载期间的最新武器与序列；实例首次就绪只建立基线，不补播历史攻击。</summary>
-        public void SetRemotePlayerCombat(long playerId, ArcadeWeaponDefinition weapon, int fireSequence)
-        {
-            if (!remotePlayers.TryGetValue(playerId, out var entry)) return;
-            entry.Weapon = weapon;
-            entry.HasWeapon = true;
-            entry.FireSequence = fireSequence;
-            if (entry.View != null) ApplyRemotePlayerCombat(entry);
-        }
-
-        private static void ApplyRemotePlayerCombat(RemotePlayerEntry entry)
-        {
-            if (!entry.HasWeapon) return;
-            var view = entry.View.Instance?.GetComponent<PlayerView>();
-            if (view == null) return;
-            PlayerViewCtrl.ConfigureSharedArcadeWeaponPresentation(view, entry.Weapon);
-            if (entry.HasFireBaseline && entry.LastFireSequence != entry.FireSequence && entry.Visible)
-            {
-                if (entry.Weapon.Behavior == global::ArcadeWeaponBehavior.Melee) view.PlayWeaponSwingFeedback();
-                else view.PlayProjectileFireFeedback();
-            }
-            entry.LastFireSequence = entry.FireSequence;
-            entry.HasFireBaseline = true;
         }
 
         /// <summary>街机玩家不走普通玩家就绪事件，由街机表现帧统一推进本机与远端受击恢复。</summary>
@@ -1113,11 +992,6 @@ namespace Game
             TickExitCues(deltaTime);
             TickTreasureVisuals(deltaTime);
             playerMotor?.TickCombatFeedback(deltaTime);
-            foreach (RemotePlayerEntry entry in remotePlayers.Values)
-            {
-                entry.View?.Tick(deltaTime);
-                MoveRemoteDashVisual(entry);
-            }
             foreach (EffectVisualEntry entry in effectVisuals.Values)
             {
                 if (entry.ShieldFlashRemaining <= 0f) continue;
@@ -1126,102 +1000,6 @@ namespace Game
             }
         }
         public void Dispose() => End();
-
-        /// <summary>异步加载正式玩家 Prefab；代次或所属地图变化时只释放候选，不提交过期实例。</summary>
-        private async UniTaskVoid LoadRemotePlayerAsync(RemotePlayerEntry entry)
-        {
-            if (!Game.Interface.GetUtility<IRuntimeConfigProvider>().TryGetPlayer("player", out PlayerConfigDefinition config, out _))
-            {
-                remotePlayers.Remove(entry.PlayerId);
-                return;
-            }
-            var completion = new UniTaskCompletionSource<GameObject>();
-            ResourceLoadHandle handle = ResourceLoader.LoadAssetAsync<GameObject>(config.PrefabAddress,
-                prefab => completion.TrySetResult(prefab));
-            GameObject prefab;
-            try { prefab = await completion.Task; }
-            catch
-            {
-                if (handle.IsValid) ResourceLoader.Release(handle);
-                remotePlayers.Remove(entry.PlayerId);
-                return;
-            }
-            if (prefab == null || mapRoot == null || entry.Generation != remoteGeneration ||
-                !remotePlayers.TryGetValue(entry.PlayerId, out RemotePlayerEntry current) || !ReferenceEquals(current, entry))
-            {
-                if (handle.IsValid) ResourceLoader.Release(handle);
-                return;
-            }
-            GameObject instance = UnityEngine.Object.Instantiate(prefab, mapRoot);
-            if (instance == null)
-            {
-                if (handle.IsValid) ResourceLoader.Release(handle);
-                remotePlayers.Remove(entry.PlayerId);
-                return;
-            }
-            PlayerView playerView = instance.GetComponent<PlayerView>();
-            if (playerView?.CharacterController != null) playerView.CharacterController.enabled = false;
-            playerView?.SetTiliRing(0, 1, false, false);
-            playerView?.HideActionProgress();
-            playerView?.SetArcadePresentationActive(true);
-            entry.Handle = handle;
-            entry.View = new OnlineRemotePlayerViewCtrl(instance);
-            ApplyRemotePlayer(entry, true);
-        }
-
-        private void ApplyRemotePlayer(RemotePlayerEntry entry, bool snap)
-        {
-            float yaw = entry.Facing.sqrMagnitude > 0.001f
-                ? Mathf.Atan2(entry.Facing.x, entry.Facing.y) * Mathf.Rad2Deg : 0f;
-            Vector3 local = new(entry.Position.x, 0f, entry.Position.y);
-            if (snap) entry.View.Snap(local, yaw);
-            else if(entry.Visible)entry.View.SetTarget(local,yaw);
-            else
-            {
-                // 规则可提前准备复活坐标，尸体仍留在最后显示地点并停止旧插值。
-                var displayed=entry.View.Instance.transform;
-                entry.View.Snap(displayed.localPosition,displayed.localEulerAngles.y);
-            }
-            entry.View.SetAlive(entry.Visible,!snap);
-            SetPlayerHerdImpact(entry.PlayerId,entry.Visible?entry.HerdImpact:default);
-            entry.View.Instance?.GetComponent<PlayerView>()?.SetArcadeRescueActive(entry.RescueActive&&!entry.Visible);
-            entry.View.Instance?.GetComponent<PlayerView>()?.SetArcadeProtectionActive(entry.Visible && entry.Invulnerable);
-            ApplyRemotePlayerCombat(entry);
-        }
-
-        private void ReleaseRemotePlayer(RemotePlayerEntry entry)
-        {
-            if (entry?.View?.Instance != null) Game.Interface.GetUtility<IViewInstanceProvider>()?.Release(entry.View.Instance);
-            if (entry != null && entry.Handle.IsValid) ResourceLoader.Release(entry.Handle);
-            if (entry != null) { entry.View = null; entry.Handle = ResourceLoadHandle.Empty; }
-        }
-
-        private sealed class RemotePlayerEntry
-        {
-            /// <summary>异步加载等待期间保留最新击飞姿态，不补播历史动作。</summary>
-            public FirepowerLoop.Arcade.ArcadeHerdImpactState HerdImpact;
-            public long PlayerId;
-            public int Generation;
-            public Vector2 Position;
-            public Vector2 Facing;
-            public bool Visible;
-            /// <summary>远端异步创建期间缓存最新合并保护状态，首次就绪不补播过期保护。</summary>
-            public bool Invulnerable;
-            /// <summary>异步创建期间只缓存当前救援资格，不补播历史死亡特效。</summary>
-            public bool RescueActive;
-            public int CurrentHealth;
-            public int MaximumHealth;
-            /// <summary>异步实例创建前也保留生命基线，防止首帧快照被误判为受击。</summary>
-            public bool HasHealthBaseline;
-            /// <summary>本场最新权威武器及攻击序列；加载完成前只缓存，首次绑定不播放旧动作。</summary>
-            public ArcadeWeaponDefinition Weapon;
-            public bool HasWeapon;
-            public int FireSequence;
-            public int LastFireSequence;
-            public bool HasFireBaseline;
-            public ResourceLoadHandle Handle;
-            public OnlineRemotePlayerViewCtrl View;
-        }
 
         /// <summary>按配置地址创建或更新一个强化视觉；同一键更换地址时原实例与 Handle 一并释放。</summary>
         private void SetEffectVisual(string key, string displayName, string address, Vector2 anchorPosition,
@@ -1241,9 +1019,6 @@ namespace Game
                 {
                     Key = key,
                     DisplayName = displayName,
-                    IsMissionSupply = key.StartsWith("mission-supply:",StringComparison.Ordinal),
-                    IsMissionExit = key == "mission-exit",
-                    IsMissionFacility = key == "mission-facility",
                     Address = address
                 };
                 effectVisuals.Add(key, entry);
@@ -1270,7 +1045,6 @@ namespace Game
             {
                 if (!entry.Released)
                     Log.Error($"[SurvivorCombatViewController] 强化视觉加载异常：{entry.Address} / {exception.Message}");
-                if((entry.IsMissionSupply||entry.IsMissionExit||entry.IsMissionFacility)&&!entry.Released)missionSupplyLoadError="任务物资加载失败："+exception.Message;
                 ReleaseEffectVisual(entry);
                 return;
             }
@@ -1278,10 +1052,8 @@ namespace Game
             if (entry.Released || root == null || !effectVisuals.TryGetValue(entry.Key, out EffectVisualEntry current) ||
                 !ReferenceEquals(current, entry))
                 return;
-            if(entry.IsMissionSupply)prefab=MissionSupplyTemplate(prefab);
             if (!ValidateEffectVisualPrefab(prefab, entry.Address, out string error))
             {
-                if(entry.IsMissionSupply||entry.IsMissionExit||entry.IsMissionFacility)missionSupplyLoadError=error;
                 Log.Error($"[SurvivorCombatViewController] {error}");
                 ReleaseEffectVisual(entry.Key);
                 return;
@@ -1295,13 +1067,10 @@ namespace Game
                 if (entry.HasShotDirection) entry.Instance.transform.localRotation = entry.LocalRotation;
                 if(entry.IsDrone){ApplyDroneAppearance(entry);BindDroneNozzle(entry);}
                   ApplyWeaponEvolution(entry);
-                ApplyMissionSupplyAppearance(entry);
-                ApplyMissionExitAppearance(entry);
                 if (entry.ShieldFlashRemaining > 0f) ApplyShieldFlash(entry);
             }
             catch (Exception exception)
             {
-                if(entry.IsMissionSupply||entry.IsMissionExit||entry.IsMissionFacility)missionSupplyLoadError="任务物资实例化失败："+exception.Message;
                 Log.Error($"[SurvivorCombatViewController] 强化视觉实例化失败：{entry.Address} / {exception.Message}");
                 ReleaseEffectVisual(entry);
             }
@@ -1343,7 +1112,6 @@ namespace Game
 
         private void ReleaseAllEffectVisuals()
         {
-            EndStormSync(true);
             staleEffectVisualKeys.Clear();
             staleEffectVisualKeys.AddRange(effectVisuals.Keys);
             for (var index = 0; index < staleEffectVisualKeys.Count; index++)
@@ -1382,12 +1150,6 @@ namespace Game
             /// <summary>挡伤脉冲剩余秒数；大于零时允许已耗尽护盾的视觉延迟回收。</summary>
             public float ShieldFlashRemaining;
             /// <summary>异步资源到达前也缓存无人机的最新强度。</summary>
-            /// <summary>任务箱仅使用已确认的无碰撞子树，迟到加载同样应用。</summary>
-            public bool IsMissionSupply;
-            /// <summary>任务出口预载时隐藏，清场后显现，迟到回调沿用最新状态。</summary>
-            public bool IsMissionExit, MissionExitVisible;
-            /// <summary>发电机加载失败同样终止任务入场事务。</summary>
-            public bool IsMissionFacility;
             public float PortalSeconds,PortalAppearSeconds;
             public bool IsDrone;
             public int DronePowerTier=1;

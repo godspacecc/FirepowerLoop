@@ -92,9 +92,4 @@
         <var name="MaxHealthPercent" value="4"/>
         <var name="PickupRadiusPercent" value="5"/>
     </enum>
-    <enum name="ArcadeRewardTrigger" group="e">
-        <var name="ArenaClear" value="1"/>
-        <var name="BossClear" value="2"/>
-        <var name="ChallengeClear" value="3"/>
-    </enum>
 </enums>

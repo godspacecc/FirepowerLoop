@@ -8,7 +8,7 @@ namespace Game
     {
         /// <summary>随当前角色销毁的表现根；三个阶段始终复用同一组资源。</summary>
         private readonly GameObject root;
-        private readonly Transform hit,landing,rescue;
+        private readonly Transform hit,landing;
         private readonly Renderer[] renderers;
         private readonly Color[] colors;
         private readonly MaterialPropertyBlock block=new();
@@ -29,7 +29,7 @@ namespace Game
         {
             var existing=owner.Find("ArcadeDamage");
             root=existing!=null?existing.gameObject:UnityEngine.Object.Instantiate(template,owner,false);
-            root.name="ArcadeDamage";hit=root.transform.Find("Hit");landing=root.transform.Find("Landing");rescue=root.transform.Find("Rescue");
+            root.name="ArcadeDamage";hit=root.transform.Find("Hit");landing=root.transform.Find("Landing");
             renderers=root.GetComponentsInChildren<Renderer>(true);colors=new Color[renderers.Length];
             for(int i=0;i<renderers.Length;i++)colors[i]=renderers[i].sharedMaterial.GetColor(BaseColor);
             alive=initiallyAlive;Reset();root.SetActive(true);
@@ -43,13 +43,9 @@ namespace Game
             if(value==alive)return;
             alive=value;root.SetActive(true);UndoRecoil();
             if(value){Reset();root.SetActive(true);return;}
-            rescue.gameObject.SetActive(false);
             if(playTransition){hitAge=0;deathAge=0;}else{hitAge=HitSeconds;deathAge=10;}
             Render();
         }
-        /// <summary>只镜像现有服务器资格，存活角色不显示倒地救援提示。</summary>
-        public void SetRescue(bool active)
-        {rescue.gameObject.SetActive(active&&!alive);if(active&&!alive)root.SetActive(true);}
         /// <summary>沿用玩家反馈时钟推进闪点及落尘，不创建独立 Update。</summary>
         public void Tick(float seconds)
         {
@@ -90,7 +86,7 @@ namespace Game
             hasRecoil=false;
         }
         /// <summary>禁用、离场与复活都撤销纯表现，模板资源由角色 Prefab 句柄持有。</summary>
-        public void Reset(){UndoRecoil();hitAge=HitSeconds;deathAge=10;hit.gameObject.SetActive(false);landing.gameObject.SetActive(false);rescue.gameObject.SetActive(false);root.SetActive(false);}
+        public void Reset(){UndoRecoil();hitAge=HitSeconds;deathAge=10;hit.gameObject.SetActive(false);landing.gameObject.SetActive(false);root.SetActive(false);}
         /// <summary>释放时立即移出角色子树，防止同帧重建复用等待帧尾销毁的旧实例；重复释放安全。</summary>
         public void Dispose()
         {

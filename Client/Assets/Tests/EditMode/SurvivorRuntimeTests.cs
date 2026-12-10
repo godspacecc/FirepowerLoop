@@ -676,7 +676,7 @@ namespace Game.Tests
             foreach(string fieldName in new[]{"elementStatuses","elementStatusIds","enchantments"})
             {
                 Assert.That(type.GetField(fieldName,Flags),Is.Null);
-                Assert.That(typeof(SurvivorEnemyRuntime).GetField(fieldName,Flags),Is.Null);
+            Assert.That(typeof(SurvivorEnemyModel).GetField(fieldName,Flags),Is.Null);
                 Assert.That(typeof(SurvivorSystem).GetField(fieldName,Flags),Is.Null);
             }
         }
@@ -1362,9 +1362,6 @@ namespace Game.Tests
             {MissilePoint=point;MissileAge=age;MissileActive=active;}
             public void PlayProjectileExplosion(Vector2 point,float radius){MissileExplosions++;}
 
-            public bool IsMissionExitReady=>true;
-            public bool IsMissionFacilityReady=>true;
-            public bool IsMissionSupplyReady(int id)=>true;
             public readonly HashSet<int> MolotovLaunched=new HashSet<int>(),ActiveMolotov=new HashSet<int>(),ActiveFireZones=new HashSet<int>();
             public int MolotovRemovals,FireZoneRemovals;
             public float LastFireZoneRadius;
@@ -1417,8 +1414,8 @@ namespace Game.Tests
             public void RemoveProjectile(int id){}
             public void SetDrop(int id,ArcadeDropDefinition d,Vector2 p){}
             public void RemoveDrop(int id){RemovedDrops++;}
-            public void SetRemotePlayer(long id,Vector2 p,Vector2 f,bool v,bool i,int c,int m){}
-            public void RemoveRemotePlayer(long id){}
+
+
             public void TickPlayerFeedback(float d){}
         }
     }

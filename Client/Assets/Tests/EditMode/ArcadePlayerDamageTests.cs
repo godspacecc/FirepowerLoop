@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
@@ -21,11 +20,6 @@ namespace Game.Tests
             fx=actor.transform.Find("ArcadeDamage");Assert.NotNull(fx,"正式玩家尚未绑定受击与倒地效果");
         }
         [TearDown] public void Cleanup(){if(actor!=null)Object.DestroyImmediate(actor);}
-        private void Rescue(bool active)
-        {
-            var method=typeof(PlayerView).GetMethod("SetArcadeRescueActive");Assert.NotNull(method);
-            method.Invoke(view,new object[]{active});
-        }
         [Test] public void HurtFlashExpiresWithoutMovingPlayerOrInterruptingCombat()
         {
             var position=actor.transform.position;view.PlayHurtFeedback();
@@ -42,15 +36,6 @@ namespace Game.Tests
             view.SetAlivePresentation(false);view.TickCombatFeedback(.4f);Assert.False(fx.Find("Landing").gameObject.activeSelf);
             Assert.True(view.Animator.GetBool("Dead"));
         }
-        [Test] public void RescueOnlyAppearsForAuthoritativeDownedStateAndReviveClearsEverything()
-        {
-            Rescue(true);Assert.False(fx.Find("Rescue").gameObject.activeSelf,"存活角色不能显示救援标记");
-            view.SetAlivePresentation(false);Rescue(false);Assert.False(fx.Find("Rescue").gameObject.activeSelf);
-            Rescue(true);Assert.True(fx.Find("Rescue").gameObject.activeSelf);
-            view.TickCombatFeedback(.4f);view.SetAlivePresentation(true);
-            Assert.False(fx.Find("Landing").gameObject.activeSelf);Assert.False(fx.Find("Hit").gameObject.activeSelf);
-            Assert.False(fx.Find("Rescue").gameObject.activeSelf);Assert.False(view.Animator.GetBool("Dead"));
-        }
         [Test] public void PauseFreezesAndDisablingClearsOwnedEffects()
         {
             view.PlayHurtFeedback();view.TickCombatFeedback(.04f);
@@ -60,25 +45,6 @@ namespace Game.Tests
             typeof(PlayerView).GetMethod("OnDisable",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(view,null);
             Assert.False(fx.gameObject.activeSelf);
         }
-        [Test] public void RemoteDeathStaysAtRenderedLocationUntilRevive()
-        {
-            var controller=new SurvivorCombatViewController();const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
-            var map=new GameObject("RemoteTestMap");actor.transform.SetParent(map.transform,false);
-            var remote=new OnlineRemotePlayerViewCtrl(actor);
-            try
-            {
-                typeof(SurvivorCombatViewController).GetField("mapRoot",flags).SetValue(controller,map.transform);
-                var type=typeof(SurvivorCombatViewController).GetNestedType("RemotePlayerEntry",BindingFlags.NonPublic);var entry=Activator.CreateInstance(type);
-                type.GetField("PlayerId").SetValue(entry,9L);type.GetField("Visible").SetValue(entry,true);type.GetField("View").SetValue(entry,remote);
-                ((IDictionary)typeof(SurvivorCombatViewController).GetField("remotePlayers",flags).GetValue(controller)).Add(9L,entry);
-                remote.Snap(new Vector3(4,0,3),0);
-                controller.SetRemotePlayer(9,Vector2.zero,Vector2.up,false,false,0,100);controller.TickPlayerFeedback(.1f);
-                Assert.AreEqual(new Vector3(4,0,3),actor.transform.localPosition,"死亡不能追向预备复活位置");
-                controller.SetRemotePlayer(9,Vector2.one,Vector2.up,true,false,100,100);controller.TickPlayerFeedback(.1f);
-                Assert.AreEqual(new Vector3(1,0,1),actor.transform.localPosition);
-            }
-            finally{actor.transform.SetParent(null);Object.DestroyImmediate(map);}
-        }
         [Test] public void JoiningDeadPlayerBuildsBaselineWithoutHistoricalLanding()
         {
             var method=typeof(PlayerView).GetMethod("SetAlivePresentation",new[]{typeof(bool),typeof(bool)});Assert.NotNull(method);
@@ -86,7 +52,6 @@ namespace Game.Tests
             Assert.False(fx.Find("Hit").gameObject.activeSelf);Assert.False(fx.Find("Landing").gameObject.activeSelf);
             view.Animator.Update(0);var state=view.Animator.GetCurrentAnimatorStateInfo(0);
             Assert.True(state.IsName("Death")&&state.normalizedTime>=.99f,"首次已倒地需直接建立倒地终态");
-            Rescue(true);Assert.True(fx.Find("Rescue").gameObject.activeSelf);
         }
         [Test] public void LocalInitialDeadSnapshotDoesNotReplayAndLaterDeathStillPlays()
         {

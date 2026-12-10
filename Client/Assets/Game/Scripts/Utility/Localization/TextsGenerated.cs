@@ -312,22 +312,6 @@ namespace Game
         /// </summary>
         public static string ArcadeBuy => Loc.T("ui.arcade.buy");
         /// <summary>
-        /// 本节点挑战已结束
-        /// </summary>
-        public static string ArcadeChallengeAttempted => Loc.T("ui.arcade.challenge.attempted");
-        /// <summary>
-        /// 取消挑战准备
-        /// </summary>
-        public static string ArcadeChallengeCancelReady => Loc.T("ui.arcade.challenge.cancel_ready");
-        /// <summary>
-        /// 进入特殊挑战
-        /// </summary>
-        public static string ArcadeChallengeEnter => Loc.T("ui.arcade.challenge.enter");
-        /// <summary>
-        /// 准备特殊挑战
-        /// </summary>
-        public static string ArcadeChallengeReady => Loc.T("ui.arcade.challenge.ready");
-        /// <summary>
         /// 废弃教堂 · 第1图
         /// </summary>
         public static string ArcadeChurchRound1 => Loc.T("ui.arcade.church.round.1");
@@ -347,22 +331,6 @@ namespace Game
         /// 继续下一竞技场
         /// </summary>
         public static string ArcadeContinue => Loc.T("ui.arcade.continue");
-        /// <summary>
-        /// 捐出一命
-        /// </summary>
-        public static string ArcadeCoopDonate => Loc.T("ui.arcade.coop.donate");
-        /// <summary>
-        /// 捐出一命 [{0}]
-        /// </summary>
-        public static string ArcadeCoopDonatePc(object arg0) => Loc.T("ui.arcade.coop.donate_pc", arg0);
-        /// <summary>
-        /// 倒地恢复 {0}秒 · 靠近可加速
-        /// </summary>
-        public static string ArcadeCoopDowned(object arg0) => Loc.T("ui.arcade.coop.downed", arg0);
-        /// <summary>
-        /// 队友救援中 ×{1} · {0}秒
-        /// </summary>
-        public static string ArcadeCoopHelped(object arg0, object arg1) => Loc.T("ui.arcade.coop.helped", arg0, arg1);
         /// <summary>
         /// 冲刺
         /// </summary>
@@ -415,14 +383,6 @@ namespace Game
         /// 可继续
         /// </summary>
         public static string ArcadeDetailsContinuable => Loc.T("ui.arcade.details.continuable");
-        /// <summary>
-        /// 双人准备
-        /// </summary>
-        public static string ArcadeDetailsCoop => Loc.T("ui.arcade.details.coop");
-        /// <summary>
-        /// 双方准备后继续
-        /// </summary>
-        public static string ArcadeDetailsCoopHint => Loc.T("ui.arcade.details.coop_hint");
         /// <summary>
         /// 本局金币
         /// </summary>
@@ -660,10 +620,6 @@ namespace Game
         /// </summary>
         public static string ArcadeHudArmoryMember => Loc.T("ui.arcade.hud.armory_member");
         /// <summary>
-        /// 限时挑战 · 剩余 {0} 秒
-        /// </summary>
-        public static string ArcadeHudChallenge(object arg0) => Loc.T("ui.arcade.hud.challenge", arg0);
-        /// <summary>
         /// 已淘汰
         /// </summary>
         public static string ArcadeHudEliminated => Loc.T("ui.arcade.hud.eliminated");
@@ -752,25 +708,9 @@ namespace Game
         /// </summary>
         public static string ArcadeHudMultiplierMax => Loc.T("ui.arcade.hud.multiplier_max");
         /// <summary>
-        /// 退出
-        /// </summary>
-        public static string ArcadeHudOnlineExit => Loc.T("ui.arcade.hud.online_exit");
-        /// <summary>
         /// 重连中
         /// </summary>
         public static string ArcadeHudReconnecting => Loc.T("ui.arcade.hud.reconnecting");
-        /// <summary>
-        /// 复活倒计时 {0}秒
-        /// </summary>
-        public static string ArcadeHudRespawn(object arg0) => Loc.T("ui.arcade.hud.respawn", arg0);
-        /// <summary>
-        /// 复活 {0}s
-        /// </summary>
-        public static string ArcadeHudRespawnShort(object arg0) => Loc.T("ui.arcade.hud.respawn_short", arg0);
-        /// <summary>
-        /// 复活中
-        /// </summary>
-        public static string ArcadeHudRespawning => Loc.T("ui.arcade.hud.respawning");
         /// <summary>
         /// 休整 {0} 秒
         /// </summary>
@@ -795,10 +735,6 @@ namespace Game
         /// 辅助
         /// </summary>
         public static string ArcadeHudSupportGroup => Loc.T("ui.arcade.hud.support_group");
-        /// <summary>
-        /// 队友
-        /// </summary>
-        public static string ArcadeHudTeammate => Loc.T("ui.arcade.hud.teammate");
         /// <summary>
         /// 临时火力：{0}  {1}秒
         /// </summary>
@@ -1311,74 +1247,6 @@ namespace Game
         /// </summary>
         public static string ArcadeSaveCorrupted => Loc.T("ui.arcade.save_corrupted");
         /// <summary>
-        /// FIREPOWERLOOP / FIELD SHOP
-        /// </summary>
-        public static string ArcadeScoreShopBrand => Loc.T("ui.arcade.score_shop.brand");
-        /// <summary>
-        /// 购买
-        /// </summary>
-        public static string ArcadeScoreShopBuy => Loc.T("ui.arcade.score_shop.buy");
-        /// <summary>
-        /// 下一关领取现有支援无人机。
-        /// 沿用原有强化与自毁规则。
-        /// </summary>
-        public static string ArcadeScoreShopDroneDescription => Loc.T("ui.arcade.score_shop.drone_description");
-        /// <summary>
-        /// 操作未完成，请重试。积分和商品以保存的结果为准。
-        /// </summary>
-        public static string ArcadeScoreShopFailed => Loc.T("ui.arcade.score_shop.failed");
-        /// <summary>
-        /// 积分不足
-        /// </summary>
-        public static string ArcadeScoreShopInsufficient => Loc.T("ui.arcade.score_shop.insufficient");
-        /// <summary>
-        /// {0} 积分
-        /// </summary>
-        public static string ArcadeScoreShopPrice(object arg0) => Loc.T("ui.arcade.score_shop.price", arg0);
-        /// <summary>
-        /// 刷新商品 · {0} 积分
-        /// </summary>
-        public static string ArcadeScoreShopRefresh(object arg0) => Loc.T("ui.arcade.score_shop.refresh", arg0);
-        /// <summary>
-        /// 仅出售现有空投物品，下一关开始时领取，沿用原有持续时间。
-        /// 购买与刷新都会扣除积分，推迟下一次加命。刷新每次固定500积分。
-        /// </summary>
-        public static string ArcadeScoreShopRule => Loc.T("ui.arcade.score_shop.rule");
-        /// <summary>
-        /// 当前积分
-        /// </summary>
-        public static string ArcadeScoreShopScoreLabel => Loc.T("ui.arcade.score_shop.score_label");
-        /// <summary>
-        /// 跳过，保留积分 →
-        /// </summary>
-        public static string ArcadeScoreShopSkip => Loc.T("ui.arcade.score_shop.skip");
-        /// <summary>
-        /// 三件商品，最多购买一件。
-        /// 也可以保留积分，直接出发。
-        /// </summary>
-        public static string ArcadeScoreShopSubtitle => Loc.T("ui.arcade.score_shop.subtitle");
-        /// <summary>
-        /// 空投支援 · {0}秒
-        /// </summary>
-        public static string ArcadeScoreShopSupport(object arg0) => Loc.T("ui.arcade.score_shop.support", arg0);
-        /// <summary>
-        /// 下一关，怎么打？
-        /// </summary>
-        public static string ArcadeScoreShopTitle => Loc.T("ui.arcade.score_shop.title");
-        /// <summary>
-        /// 正在确认本次操作…
-        /// </summary>
-        public static string ArcadeScoreShopWaiting => Loc.T("ui.arcade.score_shop.waiting");
-        /// <summary>
-        /// 空投武器 · {0}秒
-        /// </summary>
-        public static string ArcadeScoreShopWeapon(object arg0) => Loc.T("ui.arcade.score_shop.weapon", arg0);
-        /// <summary>
-        /// 下一关领取现有武器。
-        /// 效果与同枪强化均沿用空投规则。
-        /// </summary>
-        public static string ArcadeScoreShopWeaponDescription => Loc.T("ui.arcade.score_shop.weapon_description");
-        /// <summary>
         /// 确认结果
         /// </summary>
         public static string ArcadeSettle => Loc.T("ui.arcade.settle");
@@ -1398,566 +1266,6 @@ namespace Game
         /// 寒流河谷 · 第4图
         /// </summary>
         public static string ArcadeShiverRound4 => Loc.T("ui.arcade.shiver.round.4");
-        /// <summary>
-        /// 尚未购买强化、资源或装备
-        /// </summary>
-        public static string ArcadeShopOwnedEmpty => Loc.T("ui.arcade.shop.owned_empty");
-        /// <summary>
-        /// 本局已购内容
-        /// </summary>
-        public static string ArcadeShopOwnedTitle => Loc.T("ui.arcade.shop.owned_title");
-        /// <summary>
-        /// 已完成 {0} · 下一竞技场 {1}
-        /// </summary>
-        public static string ArcadeShopProgress(object arg0, object arg1) => Loc.T("ui.arcade.shop.progress", arg0, arg1);
-        /// <summary>
-        /// 生命 {0}  ·  金币 {1}  ·  炸弹 {2}  ·  冲刺 {3}
-        /// </summary>
-        public static string ArcadeShopResources(object arg0, object arg1, object arg2, object arg3) => Loc.T("ui.arcade.shop.resources", arg0, arg1, arg2, arg3);
-        /// <summary>
-        /// 强化和装备仅在本局有效
-        /// </summary>
-        public static string ArcadeShopRunOnly => Loc.T("ui.arcade.shop.run_only");
-        /// <summary>
-        /// 选择商品查看详情
-        /// </summary>
-        public static string ArcadeShopSelectOffer => Loc.T("ui.arcade.shop.select_offer");
-        /// <summary>
-        /// 安全商店
-        /// </summary>
-        public static string ArcadeShopTitle => Loc.T("ui.arcade.shop.title");
-        /// <summary>
-        /// 准备进入
-        /// </summary>
-        public static string ArcadeSlayerEnter => Loc.T("ui.arcade.slayer.enter");
-        /// <summary>
-        /// 全员同意后返回主线。保留已收现金，不发胜利奖金，也不开放购物；可撤回自己的退出票。
-        /// </summary>
-        public static string ArcadeSlayerExitBody => Loc.T("ui.arcade.slayer.exit_body");
-        /// <summary>
-        /// 提前退出
-        /// </summary>
-        public static string ArcadeSlayerExitOptions => Loc.T("ui.arcade.slayer.exit_options");
-        /// <summary>
-        /// Slayer选项
-        /// </summary>
-        public static string ArcadeSlayerOptions => Loc.T("ui.arcade.slayer.options");
-        /// <summary>
-        /// SLAYER · 准备 {0}秒
-        /// </summary>
-        public static string ArcadeSlayerPhase1(object arg0) => Loc.T("ui.arcade.slayer.phase.1", arg0);
-        /// <summary>
-        /// SLAYER · 收币 {0}秒
-        /// </summary>
-        public static string ArcadeSlayerPhase2(object arg0) => Loc.T("ui.arcade.slayer.phase.2", arg0);
-        /// <summary>
-        /// SLAYER · Guardian
-        /// </summary>
-        public static string ArcadeSlayerPhase3 => Loc.T("ui.arcade.slayer.phase.3");
-        /// <summary>
-        /// SLAYER · 购物 {0}秒
-        /// </summary>
-        public static string ArcadeSlayerPhase4(object arg0) => Loc.T("ui.arcade.slayer.phase.4", arg0);
-        /// <summary>
-        /// SLAYER · 正在保存并返回
-        /// </summary>
-        public static string ArcadeSlayerPhase5 => Loc.T("ui.arcade.slayer.phase.5");
-        /// <summary>
-        /// 收币90秒后迎战Guardian。全队共享4次倒地，第四次结束挑战，不扣主线命数。胜利后开放5分钟购物；双人须全员同意。
-        /// </summary>
-        public static string ArcadeSlayerPrepareBody => Loc.T("ui.arcade.slayer.prepare_body");
-        /// <summary>
-        /// 进入 {0}/{2} · 跳过 {1}/{2} · 超时自动继续主线
-        /// </summary>
-        public static string ArcadeSlayerPreparing(object arg0, object arg1, object arg2) => Loc.T("ui.arcade.slayer.preparing", arg0, arg1, arg2);
-        /// <summary>
-        /// 倒地 {0}/{1} · 已收现金 {2} · 退出 {3}/{4}
-        /// </summary>
-        public static string ArcadeSlayerProgress(object arg0, object arg1, object arg2, object arg3, object arg4) => Loc.T("ui.arcade.slayer.progress", arg0, arg1, arg2, arg3, arg4);
-        /// <summary>
-        /// 跳过并继续主线
-        /// </summary>
-        public static string ArcadeSlayerSkip => Loc.T("ui.arcade.slayer.skip");
-        /// <summary>
-        /// 确认提前退出
-        /// </summary>
-        public static string ArcadeSlayerVoteExit => Loc.T("ui.arcade.slayer.vote_exit");
-        /// <summary>
-        /// 继续战斗／撤回退出
-        /// </summary>
-        public static string ArcadeSlayerWithdraw => Loc.T("ui.arcade.slayer.withdraw");
-        /// <summary>
-        /// 本次可获得：{0}/{1}
-        /// </summary>
-        public static string ArcadeSlayermartAmountPreview(object arg0, object arg1) => Loc.T("ui.arcade.slayermart.amount_preview", arg0, arg1);
-        /// <summary>
-        /// 可购买
-        /// </summary>
-        public static string ArcadeSlayermartAvailable => Loc.T("ui.arcade.slayermart.available");
-        /// <summary>
-        /// 购买
-        /// </summary>
-        public static string ArcadeSlayermartBuy => Loc.T("ui.arcade.slayermart.buy");
-        /// <summary>
-        /// 现金 {0}
-        /// </summary>
-        public static string ArcadeSlayermartCash(object arg0) => Loc.T("ui.arcade.slayermart.cash", arg0);
-        /// <summary>
-        /// 收集现金，自选本局支援。双方选择一致后出发。
-        /// </summary>
-        public static string ArcadeSlayermartChoiceBody => Loc.T("ui.arcade.slayermart.choice_body");
-        /// <summary>
-        /// 进入商店区域
-        /// </summary>
-        public static string ArcadeSlayermartChoiceTitle => Loc.T("ui.arcade.slayermart.choice_title");
-        /// <summary>
-        /// 双方选择一致后出发；选择不同可更改本人选择。
-        /// </summary>
-        public static string ArcadeSlayermartChooseHelp => Loc.T("ui.arcade.slayermart.choose_help");
-        /// <summary>
-        /// 关闭菜单
-        /// </summary>
-        public static string ArcadeSlayermartClose => Loc.T("ui.arcade.slayermart.close");
-        /// <summary>
-        /// 即将截止，菜单与未确认操作不能延长区域时间。
-        /// </summary>
-        public static string ArcadeSlayermartClosingSoon => Loc.T("ui.arcade.slayermart.closing_soon");
-        /// <summary>
-        /// 确认容量截断
-        /// </summary>
-        public static string ArcadeSlayermartConfirmTitle => Loc.T("ui.arcade.slayermart.confirm_title");
-        /// <summary>
-        /// 本次只能获得{0}/{1}，仍支付全价{2}现金。确认购买？
-        /// </summary>
-        public static string ArcadeSlayermartConfirmTruncated(object arg0, object arg1, object arg2) => Loc.T("ui.arcade.slayermart.confirm_truncated", arg0, arg1, arg2);
-        /// <summary>
-        /// 剩余 {0} 秒
-        /// </summary>
-        public static string ArcadeSlayermartDeadline(object arg0) => Loc.T("ui.arcade.slayermart.deadline", arg0);
-        /// <summary>
-        /// 进入商店
-        /// </summary>
-        public static string ArcadeSlayermartEnter => Loc.T("ui.arcade.slayermart.enter");
-        /// <summary>
-        /// 本局已拥有
-        /// </summary>
-        public static string ArcadeSlayermartErrorAlreadyOwned => Loc.T("ui.arcade.slayermart.error.already_owned");
-        /// <summary>
-        /// 现金箱已领取或无法领取
-        /// </summary>
-        public static string ArcadeSlayermartErrorCashUnavailable => Loc.T("ui.arcade.slayermart.error.cash_unavailable");
-        /// <summary>
-        /// 战斗鸡容量不足，不能购买整包
-        /// </summary>
-        public static string ArcadeSlayermartErrorChickenCapacity => Loc.T("ui.arcade.slayermart.error.chicken_capacity");
-        /// <summary>
-        /// 容量已变化，请重新确认实际数量
-        /// </summary>
-        public static string ArcadeSlayermartErrorConfirmActualAmount => Loc.T("ui.arcade.slayermart.error.confirm_actual_amount");
-        /// <summary>
-        /// 本次商店时间已结束
-        /// </summary>
-        public static string ArcadeSlayermartErrorExpired => Loc.T("ui.arcade.slayermart.error.expired");
-        /// <summary>
-        /// 操作结果暂未确认，请重试或等待同步
-        /// </summary>
-        public static string ArcadeSlayermartErrorGeneric => Loc.T("ui.arcade.slayermart.error.generic");
-        /// <summary>
-        /// 现金不足
-        /// </summary>
-        public static string ArcadeSlayermartErrorInsufficientCash => Loc.T("ui.arcade.slayermart.error.insufficient_cash");
-        /// <summary>
-        /// 区域已变化，请等待最新状态
-        /// </summary>
-        public static string ArcadeSlayermartErrorInvalidIdentity => Loc.T("ui.arcade.slayermart.error.invalid_identity");
-        /// <summary>
-        /// 当前玩家无法操作此商店
-        /// </summary>
-        public static string ArcadeSlayermartErrorInvalidPlayer => Loc.T("ui.arcade.slayermart.error.invalid_player");
-        /// <summary>
-        /// 请先关闭购物菜单
-        /// </summary>
-        public static string ArcadeSlayermartErrorMenuStillOpen => Loc.T("ui.arcade.slayermart.error.menu_still_open");
-        /// <summary>
-        /// 当前已没有可替换的商品
-        /// </summary>
-        public static string ArcadeSlayermartErrorNoInventoryChange => Loc.T("ui.arcade.slayermart.error.no_inventory_change");
-        /// <summary>
-        /// 重抽券不足
-        /// </summary>
-        public static string ArcadeSlayermartErrorNoToken => Loc.T("ui.arcade.slayermart.error.no_token");
-        /// <summary>
-        /// 该商品不在当前个人报价中
-        /// </summary>
-        public static string ArcadeSlayermartErrorNotOffered => Loc.T("ui.arcade.slayermart.error.not_offered");
-        /// <summary>
-        /// 区域资源尚未就绪
-        /// </summary>
-        public static string ArcadeSlayermartErrorNotReady => Loc.T("ui.arcade.slayermart.error.not_ready");
-        /// <summary>
-        /// 无法完成本次交易，请重试
-        /// </summary>
-        public static string ArcadeSlayermartErrorNumericOverflow => Loc.T("ui.arcade.slayermart.error.numeric_overflow");
-        /// <summary>
-        /// 本次请求信息不一致，请同步后重试
-        /// </summary>
-        public static string ArcadeSlayermartErrorOperationPayloadChanged => Loc.T("ui.arcade.slayermart.error.operation_payload_changed");
-        /// <summary>
-        /// 需要背心及空护甲槽
-        /// </summary>
-        public static string ArcadeSlayermartErrorPlateCapacity => Loc.T("ui.arcade.slayermart.error.plate_capacity");
-        /// <summary>
-        /// 零命成员只能购买重抽券或可用的全队加命
-        /// </summary>
-        public static string ArcadeSlayermartErrorPlayerDead => Loc.T("ui.arcade.slayermart.error.player_dead");
-        /// <summary>
-        /// 当前商店已关闭
-        /// </summary>
-        public static string ArcadeSlayermartErrorShopNotActive => Loc.T("ui.arcade.slayermart.error.shop_not_active");
-        /// <summary>
-        /// 报价已更新，请核对后重新操作
-        /// </summary>
-        public static string ArcadeSlayermartErrorStaleRevision => Loc.T("ui.arcade.slayermart.error.stale_revision");
-        /// <summary>
-        /// 库存已满
-        /// </summary>
-        public static string ArcadeSlayermartErrorSupplyFull => Loc.T("ui.arcade.slayermart.error.supply_full");
-        /// <summary>
-        /// 本店全队加命已售或当前不可用
-        /// </summary>
-        public static string ArcadeSlayermartErrorTeamLifeUnavailable => Loc.T("ui.arcade.slayermart.error.team_life_unavailable");
-        /// <summary>
-        /// 已拥有相同或更好的背心
-        /// </summary>
-        public static string ArcadeSlayermartErrorVestOwned => Loc.T("ui.arcade.slayermart.error.vest_owned");
-        /// <summary>
-        /// 本店已购买，限购用尽
-        /// </summary>
-        public static string ArcadeSlayermartErrorVisitLimit => Loc.T("ui.arcade.slayermart.error.visit_limit");
-        /// <summary>
-        /// 完成购物
-        /// </summary>
-        public static string ArcadeSlayermartFinish => Loc.T("ui.arcade.slayermart.finish");
-        /// <summary>
-        /// 电击风暴
-        /// </summary>
-        public static string ArcadeSlayermartHotkey => Loc.T("ui.arcade.slayermart.hotkey");
-        /// <summary>
-        /// 护甲板 {0}/{1}
-        /// </summary>
-        public static string ArcadeSlayermartHudArmor(object arg0, object arg1) => Loc.T("ui.arcade.slayermart.hud_armor", arg0, arg1);
-        /// <summary>
-        /// 商店
-        /// </summary>
-        public static string ArcadeSlayermartHudOpen => Loc.T("ui.arcade.slayermart.hud_open");
-        /// <summary>
-        /// 风暴 {0}/{1}
-        /// </summary>
-        public static string ArcadeSlayermartHudStorm(object arg0, object arg1) => Loc.T("ui.arcade.slayermart.hud_storm", arg0, arg1);
-        /// <summary>
-        /// 风暴 {0} 秒
-        /// </summary>
-        public static string ArcadeSlayermartHudStormActive(object arg0) => Loc.T("ui.arcade.slayermart.hud_storm_active", arg0);
-        /// <summary>
-        /// 释放风暴
-        /// </summary>
-        public static string ArcadeSlayermartHudUpgrade => Loc.T("ui.arcade.slayermart.hud_upgrade");
-        /// <summary>
-        /// 风暴 [{0}]
-        /// </summary>
-        public static string ArcadeSlayermartHudUpgradePc(object arg0) => Loc.T("ui.arcade.slayermart.hud_upgrade_pc", arg0);
-        /// <summary>
-        /// 增加2枚炸弹。超过库存容量时只获得可容纳的数量，仍支付全价，需先确认。
-        /// </summary>
-        public static string ArcadeSlayermartItem01Desc => Loc.T("ui.arcade.slayermart.item.01.desc");
-        /// <summary>
-        /// 炸弹包
-        /// </summary>
-        public static string ArcadeSlayermartItem01Name => Loc.T("ui.arcade.slayermart.item.01.name");
-        /// <summary>
-        /// 增加2次冲刺。超过库存容量时只获得可容纳的数量，仍支付全价，需先确认。
-        /// </summary>
-        public static string ArcadeSlayermartItem02Desc => Loc.T("ui.arcade.slayermart.item.02.desc");
-        /// <summary>
-        /// 冲刺包
-        /// </summary>
-        public static string ArcadeSlayermartItem02Name => Loc.T("ui.arcade.slayermart.item.02.name");
-        /// <summary>
-        /// 获得3张个人重抽券。每次重抽消耗1张；重开菜单不会刷新商品。
-        /// </summary>
-        public static string ArcadeSlayermartItem03Desc => Loc.T("ui.arcade.slayermart.item.03.desc");
-        /// <summary>
-        /// 重抽券包
-        /// </summary>
-        public static string ArcadeSlayermartItem03Name => Loc.T("ui.arcade.slayermart.item.03.name");
-        /// <summary>
-        /// 召出一只战斗鸡，持续5分钟。总数最多5只；死亡后清除。
-        /// </summary>
-        public static string ArcadeSlayermartItem04Desc => Loc.T("ui.arcade.slayermart.item.04.desc");
-        /// <summary>
-        /// 战斗鸡
-        /// </summary>
-        public static string ArcadeSlayermartItem04Name => Loc.T("ui.arcade.slayermart.item.04.name");
-        /// <summary>
-        /// 提供5分钟旋转锯。与现有同类合并剩余时长，不额外叠一套普通锯。
-        /// </summary>
-        public static string ArcadeSlayermartItem05Desc => Loc.T("ui.arcade.slayermart.item.05.desc");
-        /// <summary>
-        /// 旋转锯
-        /// </summary>
-        public static string ArcadeSlayermartItem05Name => Loc.T("ui.arcade.slayermart.item.05.name");
-        /// <summary>
-        /// 旋转锯与爆桶持续最多5分钟；爆桶仍最多触发3次，不补充已有桶的触发次数。
-        /// </summary>
-        public static string ArcadeSlayermartItem06Desc => Loc.T("ui.arcade.slayermart.item.06.desc");
-        /// <summary>
-        /// 锯与爆桶组合
-        /// </summary>
-        public static string ArcadeSlayermartItem06Name => Loc.T("ui.arcade.slayermart.item.06.name");
-        /// <summary>
-        /// 磁铁吸取范围与持续时间提高50%。
-        /// </summary>
-        public static string ArcadeSlayermartItem07Desc => Loc.T("ui.arcade.slayermart.item.07.desc");
-        /// <summary>
-        /// 磁铁专精
-        /// </summary>
-        public static string ArcadeSlayermartItem07Name => Loc.T("ui.arcade.slayermart.item.07.name");
-        /// <summary>
-        /// 诱饵猴吸引半径翻倍。
-        /// </summary>
-        public static string ArcadeSlayermartItem08Desc => Loc.T("ui.arcade.slayermart.item.08.desc");
-        /// <summary>
-        /// 诱饵猴专精
-        /// </summary>
-        public static string ArcadeSlayermartItem08Name => Loc.T("ui.arcade.slayermart.item.08.name");
-        /// <summary>
-        /// 拳套持续时间提高60%。
-        /// </summary>
-        public static string ArcadeSlayermartItem09Desc => Loc.T("ui.arcade.slayermart.item.09.desc");
-        /// <summary>
-        /// 拳套专精
-        /// </summary>
-        public static string ArcadeSlayermartItem09Name => Loc.T("ui.arcade.slayermart.item.09.name");
-        /// <summary>
-        /// 战斗鸡持续时间提高25%。
-        /// </summary>
-        public static string ArcadeSlayermartItem10Desc => Loc.T("ui.arcade.slayermart.item.10.desc");
-        /// <summary>
-        /// 战斗鸡专精
-        /// </summary>
-        public static string ArcadeSlayermartItem10Name => Loc.T("ui.arcade.slayermart.item.10.name");
-        /// <summary>
-        /// 旋转锯距离翻倍，形成相对的两片真实锯刃。
-        /// </summary>
-        public static string ArcadeSlayermartItem11Desc => Loc.T("ui.arcade.slayermart.item.11.desc");
-        /// <summary>
-        /// 旋转锯专精
-        /// </summary>
-        public static string ArcadeSlayermartItem11Name => Loc.T("ui.arcade.slayermart.item.11.name");
-        /// <summary>
-        /// 武器与战斗鸡伤害提高25%。其他伤害不享受此加成。
-        /// </summary>
-        public static string ArcadeSlayermartItem12Desc => Loc.T("ui.arcade.slayermart.item.12.desc");
-        /// <summary>
-        /// Dead Operator
-        /// </summary>
-        public static string ArcadeSlayermartItem12Name => Loc.T("ui.arcade.slayermart.item.12.name");
-        /// <summary>
-        /// 解锁1个护甲板槽，不自动补充护甲板。挡一次合法伤害消耗一板；失命机关仍按原规则处理。
-        /// </summary>
-        public static string ArcadeSlayermartItem13Desc => Loc.T("ui.arcade.slayermart.item.13.desc");
-        /// <summary>
-        /// 基础护甲背心
-        /// </summary>
-        public static string ArcadeSlayermartItem13Name => Loc.T("ui.arcade.slayermart.item.13.name");
-        /// <summary>
-        /// 升级为2个护甲板槽，保留现有护甲板，不自动补满。
-        /// </summary>
-        public static string ArcadeSlayermartItem14Desc => Loc.T("ui.arcade.slayermart.item.14.desc");
-        /// <summary>
-        /// 战术护甲背心
-        /// </summary>
-        public static string ArcadeSlayermartItem14Name => Loc.T("ui.arcade.slayermart.item.14.name");
-        /// <summary>
-        /// 补充1块护甲板。必须已有背心且有空槽；可重复购买。
-        /// </summary>
-        public static string ArcadeSlayermartItem15Desc => Loc.T("ui.arcade.slayermart.item.15.desc");
-        /// <summary>
-        /// 护甲板
-        /// </summary>
-        public static string ArcadeSlayermartItem15Name => Loc.T("ui.arcade.slayermart.item.15.name");
-        /// <summary>
-        /// 本人归属击杀累计100名敌人充满，手动释放。持续10秒、半径5米，每0.5秒造成20伤害。普通敌人眩晕，精英减速50%，Boss只受伤不受控。
-        /// </summary>
-        public static string ArcadeSlayermartItem16Desc => Loc.T("ui.arcade.slayermart.item.16.desc");
-        /// <summary>
-        /// 电击风暴
-        /// </summary>
-        public static string ArcadeSlayermartItem16Name => Loc.T("ui.arcade.slayermart.item.16.name");
-        /// <summary>
-        /// 获得8至16颗正式宝石，计入积分与倍率。不会增加购物现金。
-        /// </summary>
-        public static string ArcadeSlayermartItem17Desc => Loc.T("ui.arcade.slayermart.item.17.desc");
-        /// <summary>
-        /// 宝石原石
-        /// </summary>
-        public static string ArcadeSlayermartItem17Name => Loc.T("ui.arcade.slayermart.item.17.name");
-        /// <summary>
-        /// 同时提供3个真实接触电球，接触造成伤害并击退。同一敌人共享命中间隔，不能三倍重复命中。
-        /// </summary>
-        public static string ArcadeSlayermartItem18Desc => Loc.T("ui.arcade.slayermart.item.18.desc");
-        /// <summary>
-        /// 特斯拉球三件包
-        /// </summary>
-        public static string ArcadeSlayermartItem18Name => Loc.T("ui.arcade.slayermart.item.18.name");
-        /// <summary>
-        /// 连续交付3份爆桶，前一份耗尽或到期后接下一份。不会补充当前爆桶的触发次数。
-        /// </summary>
-        public static string ArcadeSlayermartItem19Desc => Loc.T("ui.arcade.slayermart.item.19.desc");
-        /// <summary>
-        /// 爆桶接力包
-        /// </summary>
-        public static string ArcadeSlayermartItem19Name => Loc.T("ui.arcade.slayermart.item.19.name");
-        /// <summary>
-        /// 并行召出3只战斗鸡，各持续5分钟。总数最多5只，容量不足时整包拒绝。
-        /// </summary>
-        public static string ArcadeSlayermartItem20Desc => Loc.T("ui.arcade.slayermart.item.20.desc");
-        /// <summary>
-        /// 战斗鸡套装
-        /// </summary>
-        public static string ArcadeSlayermartItem20Name => Loc.T("ui.arcade.slayermart.item.20.name");
-        /// <summary>
-        /// 真正复起后的保护时间提高50%，不延长其他来源的无敌。
-        /// </summary>
-        public static string ArcadeSlayermartItem21Desc => Loc.T("ui.arcade.slayermart.item.21.desc");
-        /// <summary>
-        /// 复起保护专精
-        /// </summary>
-        public static string ArcadeSlayermartItem21Name => Loc.T("ui.arcade.slayermart.item.21.name");
-        /// <summary>
-        /// 爆桶旋转速度与持续时间提高25%。五分钟组合仍保留5分钟上限和3次触发限制。
-        /// </summary>
-        public static string ArcadeSlayermartItem22Desc => Loc.T("ui.arcade.slayermart.item.22.desc");
-        /// <summary>
-        /// 爆桶专精
-        /// </summary>
-        public static string ArcadeSlayermartItem22Name => Loc.T("ui.arcade.slayermart.item.22.name");
-        /// <summary>
-        /// 已支持的哨戒炮伤害提高75%。不新增其他炮塔类型。
-        /// </summary>
-        public static string ArcadeSlayermartItem23Desc => Loc.T("ui.arcade.slayermart.item.23.desc");
-        /// <summary>
-        /// 炮塔专精
-        /// </summary>
-        public static string ArcadeSlayermartItem23Name => Loc.T("ui.arcade.slayermart.item.23.name");
-        /// <summary>
-        /// 下一普通战斗轮开始时，原始成员各加1命，达到上限不再增加。零命成员进入原复起等待，不在店内救起。全队每店只买一次。
-        /// </summary>
-        public static string ArcadeSlayermartItem24Desc => Loc.T("ui.arcade.slayermart.item.24.desc");
-        /// <summary>
-        /// 下轮全队加命
-        /// </summary>
-        public static string ArcadeSlayermartItem24Name => Loc.T("ui.arcade.slayermart.item.24.name");
-        /// <summary>
-        /// {0}：已达命数上限，不增加
-        /// </summary>
-        public static string ArcadeSlayermartLifeCapped(object arg0) => Loc.T("ui.arcade.slayermart.life_capped", arg0);
-        /// <summary>
-        /// {0}：下一普通轮+1命
-        /// </summary>
-        public static string ArcadeSlayermartLifeNext(object arg0) => Loc.T("ui.arcade.slayermart.life_next", arg0);
-        /// <summary>
-        /// 本局1次
-        /// </summary>
-        public static string ArcadeSlayermartLimitRun => Loc.T("ui.arcade.slayermart.limit_run");
-        /// <summary>
-        /// 本店1次
-        /// </summary>
-        public static string ArcadeSlayermartLimitVisit => Loc.T("ui.arcade.slayermart.limit_visit");
-        /// <summary>
-        /// 正在等待区域资源就绪，尚未开始300秒窗口。
-        /// </summary>
-        public static string ArcadeSlayermartLoadingHelp => Loc.T("ui.arcade.slayermart.loading_help");
-        /// <summary>
-        /// 正在准备商店区域…
-        /// </summary>
-        public static string ArcadeSlayermartLoadingTitle => Loc.T("ui.arcade.slayermart.loading_title");
-        /// <summary>
-        /// {0}：{1}
-        /// </summary>
-        public static string ArcadeSlayermartMember(object arg0, object arg1) => Loc.T("ui.arcade.slayermart.member", arg0, arg1);
-        /// <summary>
-        /// 选择中
-        /// </summary>
-        public static string ArcadeSlayermartMemberChoosing => Loc.T("ui.arcade.slayermart.member_choosing");
-        /// <summary>
-        /// 进入
-        /// </summary>
-        public static string ArcadeSlayermartMemberEnter => Loc.T("ui.arcade.slayermart.member_enter");
-        /// <summary>
-        /// 已完成
-        /// </summary>
-        public static string ArcadeSlayermartMemberFinished => Loc.T("ui.arcade.slayermart.member_finished");
-        /// <summary>
-        /// 购物中
-        /// </summary>
-        public static string ArcadeSlayermartMemberShopping => Loc.T("ui.arcade.slayermart.member_shopping");
-        /// <summary>
-        /// 跳过
-        /// </summary>
-        public static string ArcadeSlayermartMemberSkip => Loc.T("ui.arcade.slayermart.member_skip");
-        /// <summary>
-        /// 玩家{0}
-        /// </summary>
-        public static string ArcadeSlayermartPlayer(object arg0) => Loc.T("ui.arcade.slayermart.player", arg0);
-        /// <summary>
-        /// 剩余限购：{0}/1
-        /// </summary>
-        public static string ArcadeSlayermartRemainingLimit(object arg0) => Loc.T("ui.arcade.slayermart.remaining_limit", arg0);
-        /// <summary>
-        /// 可重复
-        /// </summary>
-        public static string ArcadeSlayermartRepeatable => Loc.T("ui.arcade.slayermart.repeatable");
-        /// <summary>
-        /// 重抽（消耗1券）
-        /// </summary>
-        public static string ArcadeSlayermartReroll => Loc.T("ui.arcade.slayermart.reroll");
-        /// <summary>
-        /// 重试
-        /// </summary>
-        public static string ArcadeSlayermartRetry => Loc.T("ui.arcade.slayermart.retry");
-        /// <summary>
-        /// 本人
-        /// </summary>
-        public static string ArcadeSlayermartScopePersonal => Loc.T("ui.arcade.slayermart.scope_personal");
-        /// <summary>
-        /// 全队
-        /// </summary>
-        public static string ArcadeSlayermartScopeTeam => Loc.T("ui.arcade.slayermart.scope_team");
-        /// <summary>
-        /// 购买、重抽与完成购物互相独立。菜单不会暂停截止时间。
-        /// </summary>
-        public static string ArcadeSlayermartShoppingHelp => Loc.T("ui.arcade.slayermart.shopping_help");
-        /// <summary>
-        /// 跳过
-        /// </summary>
-        public static string ArcadeSlayermartSkip => Loc.T("ui.arcade.slayermart.skip");
-        /// <summary>
-        /// 重抽券 {0}
-        /// </summary>
-        public static string ArcadeSlayermartTokens(object arg0) => Loc.T("ui.arcade.slayermart.tokens", arg0);
-        /// <summary>
-        /// 不可购买
-        /// </summary>
-        public static string ArcadeSlayermartUnavailable => Loc.T("ui.arcade.slayermart.unavailable");
-        /// <summary>
-        /// 正在确认结果；超时后点重试，将继续原交易。
-        /// </summary>
-        public static string ArcadeSlayermartWaitingReceipt => Loc.T("ui.arcade.slayermart.waiting_receipt");
-        /// <summary>
-        /// 本人
-        /// </summary>
-        public static string ArcadeSlayermartYou => Loc.T("ui.arcade.slayermart.you");
         /// <summary>
         /// 雪地农场 · 第1轮
         /// </summary>
@@ -2416,94 +1724,6 @@ namespace Game
         /// </summary>
         public static string LoadingTitle => Loc.T("ui.loading.title");
         /// <summary>
-        /// 启动发电机：{0}秒
-        /// </summary>
-        public static string MissionActivate(object arg0) => Loc.T("ui.mission.activate", arg0);
-        /// <summary>
-        /// 前往北区：{0} {1}米
-        /// </summary>
-        public static string MissionBreakthrough(object arg0, object arg1) => Loc.T("ui.mission.breakthrough", arg0, arg1);
-        /// <summary>
-        /// 消灭剩余敌人
-        /// </summary>
-        public static string MissionClear => Loc.T("ui.mission.clear");
-        /// <summary>
-        /// 任务完成 · 分数 {0}
-        /// </summary>
-        public static string MissionCompleted(object arg0) => Loc.T("ui.mission.completed", arg0);
-        /// <summary>
-        /// 守住发电机：{0}秒
-        /// </summary>
-        public static string MissionDefend(object arg0) => Loc.T("ui.mission.defend", arg0);
-        /// <summary>
-        /// 东
-        /// </summary>
-        public static string MissionEast => Loc.T("ui.mission.east");
-        /// <summary>
-        /// {0}遭遇 · 清除敌人
-        /// </summary>
-        public static string MissionEncounter(object arg0) => Loc.T("ui.mission.encounter", arg0);
-        /// <summary>
-        /// 清理入口敌人
-        /// </summary>
-        public static string MissionEntry => Loc.T("ui.mission.entry");
-        /// <summary>
-        /// 撤离：{0} {1}米
-        /// </summary>
-        public static string MissionExtract(object arg0, object arg1) => Loc.T("ui.mission.extract", arg0, arg1);
-        /// <summary>
-        /// 前往发电机：{0} {1}米
-        /// </summary>
-        public static string MissionFacility(object arg0, object arg1) => Loc.T("ui.mission.facility", arg0, arg1);
-        /// <summary>
-        /// 任务结束 · 分数 {0}
-        /// </summary>
-        public static string MissionFailed(object arg0) => Loc.T("ui.mission.failed", arg0);
-        /// <summary>
-        /// 任务模式
-        /// </summary>
-        public static string MissionMode => Loc.T("ui.mission.mode");
-        /// <summary>
-        /// 北
-        /// </summary>
-        public static string MissionNorth => Loc.T("ui.mission.north");
-        /// <summary>
-        /// 物资 {0}/{1} · 敌人 {2}
-        /// </summary>
-        public static string MissionProgress(object arg0, object arg1, object arg2) => Loc.T("ui.mission.progress", arg0, arg1, arg2);
-        /// <summary>
-        /// 返回发电机附近继续防守
-        /// </summary>
-        public static string MissionReturnFacility => Loc.T("ui.mission.return_facility");
-        /// <summary>
-        /// 搜索：{0} {1}米
-        /// </summary>
-        public static string MissionSearch(object arg0, object arg1) => Loc.T("ui.mission.search", arg0, arg1);
-        /// <summary>
-        /// 西侧尸群
-        /// </summary>
-        public static string MissionSite0 => Loc.T("ui.mission.site.0");
-        /// <summary>
-        /// 东侧追击
-        /// </summary>
-        public static string MissionSite1 => Loc.T("ui.mission.site.1");
-        /// <summary>
-        /// 中央盾阵
-        /// </summary>
-        public static string MissionSite2 => Loc.T("ui.mission.site.2");
-        /// <summary>
-        /// 南
-        /// </summary>
-        public static string MissionSouth => Loc.T("ui.mission.south");
-        /// <summary>
-        /// 北区突破 · 第{0}波
-        /// </summary>
-        public static string MissionWave(object arg0) => Loc.T("ui.mission.wave", arg0);
-        /// <summary>
-        /// 西
-        /// </summary>
-        public static string MissionWest => Loc.T("ui.mission.west");
-        /// <summary>
         /// 交互
         /// </summary>
         public static string MobileInteract => Loc.T("ui.mobile.interact");
@@ -2623,6 +1843,70 @@ namespace Game
         /// 拖动体验摇杆行程，松手归位；预览不会控制角色。
         /// </summary>
         public static string MobileLayoutTrialHint => Loc.T("ui.mobile_layout.trial_hint");
+        /// <summary>
+        /// 游戏模式
+        /// </summary>
+        public static string ModeCategory => Loc.T("ui.mode.category");
+        /// <summary>
+        /// 经典挑战
+        /// </summary>
+        public static string ModeChallenge => Loc.T("ui.mode.challenge");
+        /// <summary>
+        /// 巨人城废墟
+        /// 手动射击 · 换弹补给
+        /// </summary>
+        public static string ModeChallengeDetail => Loc.T("ui.mode.challenge.detail");
+        /// <summary>
+        /// 双人联机
+        /// </summary>
+        public static string ModeOnline => Loc.T("ui.mode.online");
+        /// <summary>
+        /// 与伙伴一起闯关
+        /// 创建房间或加入房间
+        /// </summary>
+        public static string ModeOnlineDetail => Loc.T("ui.mode.online.detail");
+        /// <summary>
+        /// 1 人
+        /// </summary>
+        public static string ModePlayersOne => Loc.T("ui.mode.players.one");
+        /// <summary>
+        /// 2 人
+        /// </summary>
+        public static string ModePlayersTwo => Loc.T("ui.mode.players.two");
+        /// <summary>
+        /// 单人闯关
+        /// </summary>
+        public static string ModeSolo => Loc.T("ui.mode.solo");
+        /// <summary>
+        /// 瞄准射击，推进任务
+        /// 搜索物资 · 防守 · 突围
+        /// </summary>
+        public static string ModeSoloDetail => Loc.T("ui.mode.solo.detail");
+        /// <summary>
+        /// 点击下载 · {0}
+        /// </summary>
+        public static string ModeSoloDownload(object arg0) => Loc.T("ui.mode.solo.download", arg0);
+        /// <summary>
+        /// 已就绪
+        /// </summary>
+        public static string ModeSoloReady => Loc.T("ui.mode.solo.ready");
+        /// <summary>
+        /// 资源暂不可用
+        /// </summary>
+        public static string ModeSoloUnavailable => Loc.T("ui.mode.solo.unavailable");
+        /// <summary>
+        /// 开始游戏
+        /// </summary>
+        public static string ModeStart => Loc.T("ui.mode.start");
+        /// <summary>
+        /// 幸存者
+        /// </summary>
+        public static string ModeSurvivor => Loc.T("ui.mode.survivor");
+        /// <summary>
+        /// 自动攻击，走位生存
+        /// 选择角色与本局强化
+        /// </summary>
+        public static string ModeSurvivorDetail => Loc.T("ui.mode.survivor.detail");
         /// <summary>
         /// 按 [E] 与{0}交互
         /// </summary>
@@ -4016,6 +3300,23 @@ namespace Game
         /// </summary>
         public static string SurvivorTime(object arg0) => Loc.T("ui.survivor.time", arg0);
         /// <summary>
+        /// 无人机保留当前等级
+        /// 点射改为近距离锥形喷火
+        /// </summary>
+        public static string SurvivorUpgradeDroneflameDetail => Loc.T("ui.survivor.upgrade.DroneFlame.detail");
+        /// <summary>
+        /// 喷火改装
+        /// </summary>
+        public static string SurvivorUpgradeDroneflameTitle => Loc.T("ui.survivor.upgrade.DroneFlame.title");
+        /// <summary>
+        /// 每30秒自动收集全图掉落的经验和金币
+        /// </summary>
+        public static string SurvivorUpgradeGlobalpickupDetail => Loc.T("ui.survivor.upgrade.GlobalPickup.detail");
+        /// <summary>
+        /// 全域回收
+        /// </summary>
+        public static string SurvivorUpgradeGlobalpickupTitle => Loc.T("ui.survivor.upgrade.GlobalPickup.title");
+        /// <summary>
         /// 强健体魄
         /// </summary>
         public static string SurvivorUpgradeHealthTitle => Loc.T("ui.survivor.upgrade.Health.title");
@@ -4092,6 +3393,10 @@ namespace Game
         /// </summary>
         public static string SurvivorWeaponDrone => Loc.T("ui.survivor.weapon.Drone");
         /// <summary>
+        /// 喷火每秒伤害 {0} → {1}
+        /// </summary>
+        public static string SurvivorWeaponDroneFlameUpgradeDetail(object arg0, object arg1) => Loc.T("ui.survivor.weapon.Drone.flame_upgrade_detail", arg0, arg1);
+        /// <summary>
         /// 燃烧瓶
         /// </summary>
         public static string SurvivorWeaponMolotov => Loc.T("ui.survivor.weapon.Molotov");
@@ -4109,6 +3414,20 @@ namespace Game
         /// 基础步枪
         /// </summary>
         public static string SurvivorWeaponRifle => Loc.T("ui.survivor.weapon.Rifle");
+        /// <summary>
+        /// 导弹支援
+        /// </summary>
+        public static string SurvivorWeaponRocketsupport => Loc.T("ui.survivor.weapon.RocketSupport");
+        /// <summary>
+        /// 锁定敌群，呼叫导弹从上方落下
+        /// 伤害 {0} · 冷却 {1}秒
+        /// </summary>
+        public static string SurvivorWeaponRocketsupportAcquireDetail(object arg0, object arg1) => Loc.T("ui.survivor.weapon.RocketSupport.acquire_detail", arg0, arg1);
+        /// <summary>
+        /// 伤害 {0} → {1}
+        /// 爆炸半径 {2} → {3}米
+        /// </summary>
+        public static string SurvivorWeaponRocketsupportUpgradeDetail(object arg0, object arg1, object arg2, object arg3) => Loc.T("ui.survivor.weapon.RocketSupport.upgrade_detail", arg0, arg1, arg2, arg3);
         /// <summary>
         /// 粘液瓶
         /// </summary>

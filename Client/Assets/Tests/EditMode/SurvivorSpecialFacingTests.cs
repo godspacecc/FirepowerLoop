@@ -37,8 +37,8 @@ ArcadeEnemyRuntime Enemy(string kind){var e=new ArcadeEnemyRuntime{Id=9,ConfigId
             public void RemoveProjectile(int id){}
             public void SetDrop(int id,ArcadeDropDefinition d,Vector2 p){}
             public void RemoveDrop(int id){}
-            public void SetRemotePlayer(long id,Vector2 p,Vector2 f,bool v,bool i,int c,int m){}
-            public void RemoveRemotePlayer(long id){}
+
+
             public void TickPlayerFeedback(float d){}
         }
 }}

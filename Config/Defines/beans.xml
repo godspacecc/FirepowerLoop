@@ -167,10 +167,6 @@
         <var name="ArenaHalfHeight" type="float"/>
         <var name="DropChance" type="float"/>
         <var name="SupportFireIntervalSeconds" type="float"/>
-        <var name="CoopDownedSeconds" type="float"/>
-        <var name="CoopRescueRadius" type="float"/>
-        <var name="CoopRescueSpeed" type="float"/>
-        <var name="CoopDonationMinLives" type="int"/>
         <var name="WeaponDeliverySeconds" type="float"/>
         <var name="EnemyDropHealthUnit" type="float"/>
         <var name="EnemyDropDamageUnit" type="float"/>
@@ -213,13 +209,6 @@
         <var name="PlayerDamageRatio" type="float"/>
         <var name="BossDamageRatio" type="float"/>
     </bean>
-    <bean name="ArcadeCrateConfig" group="e" sep="|">
-        <var name="Id" type="int"/>
-        <var name="X" type="float"/>
-        <var name="Y" type="float"/>
-        <var name="Radius" type="float"/>
-        <var name="Health" type="int"/>
-    </bean>
     <bean name="ArcadeArenaConfig" group="e">
         <var name="ArenaNumber" type="int"/>
         <var name="WaveGroupIds" type="(array#sep=;),string"/>
@@ -240,10 +229,6 @@
         <var name="CampfireIntervalSeconds" type="float"/>
         <var name="RoundRestSeconds" type="float"/>
         <var name="ExitRestSeconds" type="float"/>
-        <var name="Crates" type="(array#sep=;),(ArcadeCrateConfig#sep=|)"/>
-        <var name="ArmorWaveNumber" type="int"/>
-        <var name="ArmorHealth" type="int"/>
-        <var name="CrateTreasureWeightMultiplier" type="int"/>
         <var name="EnemySeaApproachDistance" type="float"/>
 
     </bean>
@@ -262,13 +247,6 @@
         <var name="RayDamageMultiplier" type="float"/>
         <var name="ReinforcementGroupId" type="string"/>
         <var name="ReinforcementIntervalSeconds" type="float"/>
-    </bean>
-    <bean name="ArcadeChallengeConfig" group="e">
-        <var name="Id" type="string"/>
-        <var name="EnemyGroupId" type="string"/>
-        <var name="StartArena" type="int"/>
-        <var name="Interval" type="int"/>
-        <var name="TimeLimitSeconds" type="float"/>
     </bean>
     <bean name="ArcadeEnemyGroupConfig" group="e">
         <var name="Id" type="string"/>
@@ -358,15 +336,6 @@
         <var name="Kind" type="ArcadeUpgradeKind"/>
         <var name="ValuePerStack" type="float"/>
         <var name="MaxStacks" type="int"/>
-    </bean>
-    <bean name="ArcadeRewardConfig" group="e">
-        <var name="Id" type="string"/>
-        <var name="Trigger" type="ArcadeRewardTrigger"/>
-        <var name="StartArena" type="int"/>
-        <var name="Interval" type="int"/>
-        <var name="RewardId" type="string"/>
-        <var name="Amount" type="int"/>
-        <var name="AmountPerTrigger" type="int"/>
     </bean>
     <bean name="AIConfig" group="s">
         <var name="Id" type="int"/>
@@ -728,39 +697,5 @@
     <bean name="SurvivorCharacterIconConfig" group="c">
         <var name="AppearanceId" type="int"/>
         <var name="IconName" type="string"/>
-    </bean>
-    <!-- 单人农场任务规则。 -->
-    <bean name="MissionRuleConfig" group="e">
-        <var name="Id" type="string"/>
-        <var name="SupplyCount" type="int"/><var name="AmbushCount" type="int"/>
-        <var name="InteractionRadius" type="float"/>
-        <var name="Supply1X" type="float"/><var name="Supply1Y" type="float"/>
-        <var name="Supply2X" type="float"/><var name="Supply2Y" type="float"/>
-        <var name="Supply3X" type="float"/><var name="Supply3Y" type="float"/>
-        <var name="ExitX" type="float"/><var name="ExitY" type="float"/>
-        <var name="EntryCount" type="int"/>
-        <var name="Search1Count" type="int"/>
-        <var name="Search2Count" type="int"/>
-        <var name="Search3Count" type="int"/>
-        <var name="DefendCount" type="int"/>
-        <var name="BreakthroughWaves" type="int"/>
-        <var name="BreakthroughCount" type="int"/>
-        <var name="AliveCap" type="int"/>
-        <var name="SpawnInterval" type="float"/>
-        <var name="ActivationSeconds" type="float"/>
-        <var name="DefendSeconds" type="float"/>
-        <var name="FacilityRadius" type="float"/>
-        <var name="FacilityX" type="float"/>
-        <var name="FacilityY" type="float"/>
-        <var name="BreakthroughX" type="float"/>
-        <var name="BreakthroughY" type="float"/>
-        <var name="EntryRoster" type="string"/>
-        <var name="Search1Roster" type="string"/>
-        <var name="Search2Roster" type="string"/>
-        <var name="Search3Roster" type="string"/>
-        <var name="DefendRoster" type="string"/>
-        <var name="Breakthrough1Roster" type="string"/>
-        <var name="Breakthrough2Roster" type="string"/>
-        <var name="Breakthrough3Roster" type="string"/>
     </bean>
 </beans>

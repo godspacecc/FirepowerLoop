@@ -162,7 +162,7 @@ namespace Game.Tests
         {
             Prepare();var e=new ArcadeEnemyRuntime{Id=900,ConfigId="enemy.arcade.zombie.shield",Health=1000,Position=Vector2.zero};
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);Call("RebuildHordeSpatial");
-            var type=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorWeaponRuntime+ModifierShot");var shot=Activator.CreateInstance(type);
+            var type=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorWeaponModel+ModifierShot");var shot=Activator.CreateInstance(type);
             type.GetField("BlastRadius").SetValue(shot,3f);type.GetField("BlastDamage").SetValue(shot,100);
             Call("TriggerModifierBlast",Vector2.up,0,shot);Assert.That(e.Health,Is.EqualTo(1000));
         }
@@ -228,7 +228,7 @@ namespace Game.Tests
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);Call("RebuildHordeSpatial");
             if(molotov)
             {
-                var t=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorWeaponRuntime+MolotovZone");var zone=Activator.CreateInstance(t);
+                var t=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorWeaponModel+MolotovZone");var zone=Activator.CreateInstance(t);
                 t.GetField("Level").SetValue(zone,config.WeaponLevel("Molotov",1));Call("AdvanceMolotovZone",zone,.25f);
             }
             else
@@ -239,7 +239,7 @@ namespace Game.Tests
                 Assert.That(owner.TryGetSnapshot(e.Id,out _),Is.True,$"target={e.Id} max={e.MaxHealth} speed={e.Speed}");
                 Assert.That(owner.Apply(e.Id,new SurvivorStatusEffectPayload(application.Effect.Id,3f,7),e.MaxHealth,e.Speed),Is.True,$"effect={application.Effect.Id} operation={application.Effect.Operation} duration=3 magnitude=7");
                 Assert.That(owner.TryGetSnapshot(e.Id,out var activeStatus),Is.True);Assert.That(activeStatus.BurnRemaining,Is.GreaterThan(0));
-                owner.Tick(1,(ISurvivorStatusEffectDamageSink)system);
+                owner.Tick(1,(ISurvivorStatusEffectDamageSink)((IBelongToArchitecture)system).GetArchitecture().GetSystem<SurvivorEnemySystem>());
             }
             Assert.That(e.Health,Is.EqualTo(200));var state=Call("SpecialState",e);
             Assert.That((int)state.GetType().GetField("ShieldRemaining").GetValue(state),Is.LessThan(100).And.GreaterThan(0));
@@ -268,8 +268,8 @@ namespace Game.Tests
             public void RemoveProjectile(int id){}
             public void SetDrop(int id,ArcadeDropDefinition d,Vector2 p){}
             public void RemoveDrop(int id){}
-            public void SetRemotePlayer(long id,Vector2 p,Vector2 f,bool v,bool i,int c,int m){}
-            public void RemoveRemotePlayer(long id){}
+
+
             public void TickPlayerFeedback(float d){}
         }
     }

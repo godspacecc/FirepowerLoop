@@ -297,8 +297,6 @@ namespace Game
             return true;
         }
 
-        /// <summary>幸存者独立加载，配置错误回传开局流程，不写入闯关状态。</summary>
-        public bool TryGetMission(out MissionConfiguration value,out string error){value=null;try{value=new MissionConfiguration(cachedTables??tablesFactory());error=null;return true;}catch(Exception ex){error=ex.Message;return false;}}
         public bool TryGetSurvivor(out FirepowerLoop.Arcade.SurvivorConfiguration value, out string error)
         {
             value = null;
@@ -1278,8 +1276,7 @@ namespace Game
                 !IsPositiveFinite(rule.ArenaHalfHeight) || !IsFinite(rule.DropChance) || rule.DropChance < 0f || rule.DropChance > 1f ||
                 !IsPositiveFinite(rule.EnemyDropHealthUnit) || !IsPositiveFinite(rule.EnemyDropDamageUnit) ||
                 !IsFinite(rule.EnemyDropMaxChance) || rule.EnemyDropMaxChance < rule.DropChance || rule.EnemyDropMaxChance > 1f ||
-                !IsPositiveFinite(rule.SupportFireIntervalSeconds) || !IsPositiveFinite(rule.CoopDownedSeconds) ||
-                !IsPositiveFinite(rule.WeaponDeliverySeconds) || !IsPositiveFinite(rule.CoopRescueRadius) || !IsPositiveFinite(rule.CoopRescueSpeed) || rule.CoopRescueSpeed<1 || rule.CoopDonationMinLives<2)
+                !IsPositiveFinite(rule.SupportFireIntervalSeconds) || !IsPositiveFinite(rule.WeaponDeliverySeconds))
                 return "TbArcadeRule[arcade.default] 数值无效";
 
             var weaponIds = new HashSet<string>(StringComparer.Ordinal);
@@ -1362,24 +1359,12 @@ namespace Game
                 if (string.IsNullOrEmpty(row.ReinforcementGroupId) && row.ReinforcementIntervalSeconds != 0f)
                     return $"TbArcadeBoss[{row.Id}] 未启用增援时必须为零间隔";
             }
-            var challengeIds = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var row in tables.TbArcadeChallenge.DataList)
-            {
-                if (row == null || string.IsNullOrWhiteSpace(row.Id) || !challengeIds.Add(row.Id) ||
-                    string.IsNullOrWhiteSpace(row.EnemyGroupId) || !groupIds.Contains(row.EnemyGroupId) ||
-                    row.StartArena <= 0 || row.Interval <= 0 || !IsPositiveFinite(row.TimeLimitSeconds))
-                    return $"TbArcadeChallenge[{row?.Id ?? "<null>"}] 数值或敌群引用无效";
-            }
-            if (challengeIds.Count == 0) return "TbArcadeChallenge 不能为空";
             var salts = new HashSet<int>();
             foreach (var row in arenas)
             {
                 try
                 {
                     var opening = FirepowerLoop.Arcade.ArcadeOpeningParameters.FromConfig(row);
-                    var content = FirepowerLoop.Arcade.ArcadeBabylonParameters.FromConfig(row);
-                    if (content.Crates.Any(c => Math.Abs(c.X) + c.Radius > rule.ArenaHalfWidth || Math.Abs(c.Y) + c.Radius > rule.ArenaHalfHeight))
-                        return "箱子位置越界";
                     if (opening.Enabled && (opening.WaterMinY <= -rule.ArenaHalfHeight || opening.WaterMinY >= rule.ArenaHalfHeight ||
                         Math.Abs(opening.CampfireX) + opening.CampfireRadius > rule.ArenaHalfWidth ||
                         Math.Abs(opening.CampfireY) + opening.CampfireRadius > rule.ArenaHalfHeight ||
@@ -1483,13 +1468,6 @@ namespace Game
                     return $"TbArcadeDrop[{row.Id}].ProductId 强化道具引用不存在";
             }
 
-            var rewardIds = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var row in tables.TbArcadeReward.DataList)
-            {
-                if (row == null || string.IsNullOrWhiteSpace(row.Id) || !rewardIds.Add(row.Id) || !Enum.IsDefined(typeof(global::ArcadeRewardTrigger), row.Trigger) ||
-                    row.StartArena <= 0 || row.Interval <= 0 || string.IsNullOrWhiteSpace(row.RewardId) || row.Amount <= 0 || row.AmountPerTrigger < 0)
-                    return $"TbArcadeReward[{row?.Id ?? "<null>"}] 无效";
-            }
             return null;
         }
 
@@ -1510,7 +1488,7 @@ namespace Game
                     rule.ContactInvulnerabilitySeconds, rule.RespawnDelaySeconds, rule.ArenaHalfWidth, rule.ArenaHalfHeight,
                     rule.DropChance, rule.SupportFireIntervalSeconds, rule.EnemyDropHealthUnit,
                     rule.EnemyDropDamageUnit, rule.EnemyDropMaxChance, rule.ConfigFingerprint,
-                    rule.CoopDownedSeconds,rule.CoopRescueRadius,rule.CoopRescueSpeed,rule.CoopDonationMinLives,rule.WeaponDeliverySeconds, FirepowerLoop.Arcade.ArcadeDroneTuning.FromConfig(tables.TbArcadeDrone.DataList[0]), FirepowerLoop.Arcade.ArcadeRoundRewardTuning.FromConfig(tables.TbArcadeRoundReward.DataList[0]), FirepowerLoop.Arcade.ArcadeWeaponUpgradeTuning.FromConfig(tables.TbArcadeWeaponUpgrade.DataList[0])),
+                    rule.WeaponDeliverySeconds, FirepowerLoop.Arcade.ArcadeDroneTuning.FromConfig(tables.TbArcadeDrone.DataList[0]), FirepowerLoop.Arcade.ArcadeRoundRewardTuning.FromConfig(tables.TbArcadeRoundReward.DataList[0]), FirepowerLoop.Arcade.ArcadeWeaponUpgradeTuning.FromConfig(tables.TbArcadeWeaponUpgrade.DataList[0])),
                 tables.TbArcadeWeapon.DataList.OrderBy(row => row.Id, StringComparer.Ordinal)
                     .Select(row => new ArcadeWeaponDefinition(row.Id, row.HeldVisualResourceName,
                         row.ProjectileVisualResourceName, row.MuzzleFlash,
@@ -1523,7 +1501,7 @@ namespace Game
                         row.Obstacles.Select(obstacle => new ArcadeObstacleDefinition(obstacle.CenterX, obstacle.CenterY,
                             obstacle.HalfWidth, obstacle.HalfHeight)),
                         row.IsBoss, row.BossId, row.ClearGold, row.EncounterSeedSalt, row.Hazards.Select(ToHazardParameters),
-                        row.NextArenaNumbers, row.FinalBossId, FirepowerLoop.Arcade.ArcadeOpeningParameters.FromConfig(row), FirepowerLoop.Arcade.ArcadeBabylonParameters.FromConfig(row))),
+                        row.NextArenaNumbers, row.FinalBossId, FirepowerLoop.Arcade.ArcadeOpeningParameters.FromConfig(row))),
                 tables.TbArcadeEnemyGroup.DataList.OrderBy(row => row.Id, StringComparer.Ordinal)
                     .Select(row => new ArcadeEnemyGroupDefinition(row.Id,
                         row.Members.Select(member => new ArcadeEnemyMemberDefinition(member.EnemyId, member.Count)),
@@ -1534,9 +1512,6 @@ namespace Game
                         row.ImpactRadius, row.ImpactDamageMultiplier, row.RayIntervalSeconds,
                         row.RayTelegraphSeconds, row.RaySpeed, row.RayDamageMultiplier,
                         row.ReinforcementGroupId, row.ReinforcementIntervalSeconds)),
-                tables.TbArcadeChallenge.DataList.OrderBy(row => row.StartArena).ThenBy(row => row.Id, StringComparer.Ordinal)
-                    .Select(row => new ArcadeChallengeDefinition(row.Id, row.EnemyGroupId, row.StartArena,
-                        row.Interval, row.TimeLimitSeconds)),
                 tables.TbArcadeDrop.DataList
                     .OrderBy(row => row.MinArena).ThenBy(row => row.Id, StringComparer.Ordinal)
                     .Select(row => new ArcadeDropDefinition(row.Id, row.MinArena, row.MaxArena, row.Weight, row.Kind,
@@ -1554,8 +1529,6 @@ namespace Game
                         new Vector3(row.VisualOffsetX, row.VisualOffsetY, row.VisualOffsetZ))),
                 tables.TbArcadeUpgrade.DataList.OrderBy(row => row.Id, StringComparer.Ordinal)
                     .Select(row => new ArcadeUpgradeDefinition(row.Id, row.Kind, row.ValuePerStack, row.MaxStacks)),
-                tables.TbArcadeReward.DataList.OrderBy(row => row.StartArena).ThenBy(row => row.Id, StringComparer.Ordinal)
-                    .Select(row => new ArcadeRewardDefinition(row.Id, row.Trigger, row.StartArena, row.Interval, row.RewardId, row.Amount, row.AmountPerTrigger)),
                 tables.TbArcadeTreasureRoom.DataList.Select(FirepowerLoop.Arcade.ArcadeTreasureRoomParameters.FromConfig),
                 tables.TbArcadeRoundLayout.DataList.OrderBy(row => row.ArenaConfigNumber).ThenBy(row => row.RoundNumber)
                     .Select(FirepowerLoop.Arcade.ArcadeRoundLayoutParameters.FromConfig),

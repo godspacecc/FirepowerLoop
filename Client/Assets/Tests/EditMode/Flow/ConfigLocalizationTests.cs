@@ -177,7 +177,7 @@ namespace Game.Tests
             var repoRoot = Path.GetFullPath(Path.Combine(ProjectRoot, ".."));
             var manifest = File.ReadAllText(Path.Combine(repoRoot, "Config/Localization/retired-keys.json"));
             var retired = JsonUtility.FromJson<RetiredLocalizationKeys>("{\"Keys\":" + manifest + "}").Keys;
-            Assert.That(retired.Length, Is.EqualTo(525));
+            Assert.That(retired.Length, Is.EqualTo(748));
             Assert.That(retired.Distinct().Count(), Is.EqualTo(retired.Length));
             var generated = File.ReadAllText(Path.Combine(ProjectRoot,
                 "Assets/Game/Scripts/Utility/Localization/TextsGenerated.cs"));

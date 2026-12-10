@@ -79,7 +79,8 @@ namespace Game.Tests
         {
             var provider = CreateProvider();
             Assert.That(provider.TryGetArcadeCatalog(out var catalog, out var error), Is.True, error);
-            Assert.That(catalog.Rewards, Is.Empty, "本局金币与宝藏奖励不通过局外货币目录发放");
+            Assert.That(typeof(ArcadeConfigCatalogDefinition).GetProperty("Rewards"), Is.Null,
+                "局外货币奖励不属于街机目录配置");
         }
 
         private static LubanRuntimeConfigProvider CreateProvider()

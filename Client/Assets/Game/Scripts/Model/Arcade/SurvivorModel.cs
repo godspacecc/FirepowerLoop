@@ -1,5 +1,6 @@
 using System;
 using QFramework;
+using UnityEngine;
 namespace Game
 {
     /// <summary>独立幸存者状态通知；界面从模型读取当前快照。</summary>
@@ -69,6 +70,9 @@ namespace Game
         /// <summary>界面展示值由系统事务提交。</summary>
         internal bool Active, Paused;
         internal int Health, MaximumHealth, Kills;
+        /// <summary>供敌人和武器规则读取的权威玩家位置、朝向与受击保护计时。</summary>
+        internal Vector2 PlayerPosition, PlayerFacing=Vector2.up;
+        internal float HurtClock;
         internal long Score;
         /// <summary>本局已落盘金币与累计余额，不从旧积分兑换。</summary>
         internal long RunGold, GoldBalance;
@@ -78,6 +82,12 @@ namespace Game
         internal SurvivorResultData Result;
         /// <summary>当前可选强化编号，每次读取返回副本。</summary>
         internal int[] Choices=Array.Empty<int>();
+        /// <summary>跨敌人、武器和掉落实体共用的本局编号序列。</summary>
+        internal int EntitySequence { get; private set; }
+        internal int CurrentEntityId=>EntitySequence;
+        internal int NextEntityId()=>++EntitySequence;
+        internal int NextEntityIdChecked()=>EntitySequence=checked(EntitySequence+1);
+        internal void ResetEntityIds()=>EntitySequence=0;
         public SurvivorHudSnapshot Snapshot => new SurvivorHudSnapshot(Active,Paused,State,Health,MaximumHealth,Kills,Score);
         public int[] UpgradeChoices => (int[])Choices.Clone();
         public SurvivorResultData ResultSnapshot => Result==null?null:new SurvivorResultData { RunId=Result.RunId,Score=Result.Score,Gold=Result.Gold,SurvivalSeconds=Result.SurvivalSeconds,Kills=Result.Kills,Level=Result.Level,Outcome=Result.Outcome };

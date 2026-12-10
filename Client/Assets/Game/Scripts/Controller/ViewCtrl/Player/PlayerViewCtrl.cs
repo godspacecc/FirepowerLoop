@@ -127,9 +127,6 @@ namespace Game
         {
             SetAlivePresentation(alive);
         }
-        /// <summary>转发服务器救援状态，控制器不推导救援资格。</summary>
-        public void SetArcadeRescueActive(bool active)=>ViewRef?.SetArcadeRescueActive(active);
-
         /// <summary>接收体力领域结果，同时刷新体力提示与跑步姿态；耗尽时清除加速表现。</summary>
         public void SetTiliRing(float current, float maximum, bool isSprinting, bool exhausted)
         {

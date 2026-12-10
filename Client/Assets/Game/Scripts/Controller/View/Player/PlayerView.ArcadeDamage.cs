@@ -14,11 +14,5 @@ namespace Game
             if(arcadeDamage==null&&arcadeDamageTemplate!=null)
                 arcadeDamage=new ArcadePlayerDamagePresentation(transform,arcadeDamageTemplate,presentationAlive);
         }
-        /// <summary>只镜像现有服务器可救援状态，倒地动画本身不能推导救援资格。</summary>
-        public void SetArcadeRescueActive(bool active)
-        {
-            if(!arcadePresentationActive)return;
-            PrepareArcadeDamage();arcadeDamage?.SetRescue(active&&isActiveAndEnabled);
-        }
     }
 }

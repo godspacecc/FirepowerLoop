@@ -34,10 +34,6 @@ public sealed partial class ArcadeArenaConfig : Luban.BeanBase
         CampfireIntervalSeconds = _buf.ReadFloat();
         RoundRestSeconds = _buf.ReadFloat();
         ExitRestSeconds = _buf.ReadFloat();
-        {int __n0 = _buf.ReadSize(); Crates = new ArcadeCrateConfig[__n0];for(var __index0 = 0 ; __index0 < __n0 ; __index0++) { ArcadeCrateConfig __e0;__e0 = global::ArcadeCrateConfig.DeserializeArcadeCrateConfig(_buf); Crates[__index0] = __e0;}}
-        ArmorWaveNumber = _buf.ReadInt();
-        ArmorHealth = _buf.ReadInt();
-        CrateTreasureWeightMultiplier = _buf.ReadInt();
         EnemySeaApproachDistance = _buf.ReadFloat();
     }
 
@@ -65,10 +61,6 @@ public sealed partial class ArcadeArenaConfig : Luban.BeanBase
     public readonly float CampfireIntervalSeconds;
     public readonly float RoundRestSeconds;
     public readonly float ExitRestSeconds;
-    public readonly ArcadeCrateConfig[] Crates;
-    public readonly int ArmorWaveNumber;
-    public readonly int ArmorHealth;
-    public readonly int CrateTreasureWeightMultiplier;
     public readonly float EnemySeaApproachDistance;
    
     public const int __ID__ = -1280955943;
@@ -78,7 +70,6 @@ public sealed partial class ArcadeArenaConfig : Luban.BeanBase
     {
         foreach (var _e in Obstacles) { _e?.ResolveRef(tables); }
         foreach (var _e in Hazards) { _e?.ResolveRef(tables); }
-        foreach (var _e in Crates) { _e?.ResolveRef(tables); }
     }
 
     public override string ToString()
@@ -103,10 +94,6 @@ public sealed partial class ArcadeArenaConfig : Luban.BeanBase
         + "CampfireIntervalSeconds:" + CampfireIntervalSeconds + ","
         + "RoundRestSeconds:" + RoundRestSeconds + ","
         + "ExitRestSeconds:" + ExitRestSeconds + ","
-        + "Crates:" + Luban.StringUtil.CollectionToString(Crates) + ","
-        + "ArmorWaveNumber:" + ArmorWaveNumber + ","
-        + "ArmorHealth:" + ArmorHealth + ","
-        + "CrateTreasureWeightMultiplier:" + CrateTreasureWeightMultiplier + ","
         + "EnemySeaApproachDistance:" + EnemySeaApproachDistance + ","
         + "}";
     }

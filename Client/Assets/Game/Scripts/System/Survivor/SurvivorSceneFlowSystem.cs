@@ -26,13 +26,10 @@ namespace Game
         }
 
         /// <summary>全部配置先校验，地图加载后才创建新局，失败释放本次现场。</summary>
-        public UniTask<SurvivorSceneFlowResult> StartAsync(CancellationToken cancellationToken = default) => StartModeAsync(false, cancellationToken);
-
-        /// <summary>任务模式复用真实场景事务，但使用独立目标和结果，不进入局外钱包。</summary>
-        public UniTask<SurvivorSceneFlowResult> StartMissionAsync(CancellationToken cancellationToken = default) => StartModeAsync(true, cancellationToken);
+        public UniTask<SurvivorSceneFlowResult> StartAsync(CancellationToken cancellationToken = default) => StartSurvivorAsync(cancellationToken);
 
         /// <summary>从入口到战场就绪保持同一事务，失败清理本次现场并返回菜单。</summary>
-        private async UniTask<SurvivorSceneFlowResult> StartModeAsync(bool mission, CancellationToken cancellationToken)
+        private async UniTask<SurvivorSceneFlowResult> StartSurvivorAsync(CancellationToken cancellationToken)
         {
             if (cancellationToken.IsCancellationRequested || lifetime.IsCancellationRequested)
                 return SurvivorSceneFlowResult.Fail("幸存者开局已取消");
@@ -42,15 +39,7 @@ namespace Game
             if (this.GetModel<SurvivorModel>().Snapshot.Active)
                 return SurvivorSceneFlowResult.Fail("请先结束当前幸存者局");
             var system = this.GetSystem<SurvivorSystem>();
-            if (mission)
-            {
-                if (!system.TryPrepareMission(out error)) return SurvivorSceneFlowResult.Fail(error);
-            }
-            else
-            {
-                system.ResetMissionMode();
-                if (!this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(this.GetModel<SurvivorModel>().SelectedCharacter,out error) || !system.TryPrepare(out error)) return SurvivorSceneFlowResult.Fail(error);
-            }
+            if (!this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(this.GetModel<SurvivorModel>().SelectedCharacter,out error) || !system.TryPrepare(out error)) return SurvivorSceneFlowResult.Fail(error);
             busy = true;
             shownBattleError = null;
             bool entered = false;
@@ -68,7 +57,7 @@ namespace Game
                 entered = true;
                 linked.Token.ThrowIfCancellationRequested();
                 loading.ReportEntryPreparation(loadingRequest, .82f, "ui.loading.stage.Players");
-                if (!(mission ? system.TryStartMission(out error) : system.TryStart(out error))) throw new InvalidOperationException(error);
+                if (!system.TryStart(out error)) throw new InvalidOperationException(error);
                 // 场景句柄就绪并不等于农场资源就绪；错误仍属于这次入场事务。
                 loading.ReportEntryPreparation(loadingRequest, .85f, "ui.arcade.island.loading");
                 var view = this.GetUtility<ISurvivorCombatViewPort>();
@@ -82,18 +71,6 @@ namespace Game
                     await UniTask.NextFrame(linked.Token);
                 }
                 loading.ReportEntryPreparation(loadingRequest, .95f, "ui.loading.stage.Activate");
-                if (mission)
-                {
-                    float supplyDeadline = UnityEngine.Time.realtimeSinceStartup + 30f;
-                    while (true)
-                    {
-                        linked.Token.ThrowIfCancellationRequested();
-                        if (!system.TryPrepareMissionPresentation(out bool suppliesReady, out error)) throw new InvalidOperationException(error);
-                        if (suppliesReady) break;
-                        if (UnityEngine.Time.realtimeSinceStartup >= supplyDeadline) throw new TimeoutException("任务物资准备超时，请重试");
-                        await UniTask.NextFrame(linked.Token);
-                    }
-                }
                 float warmDeadline=UnityEngine.Time.realtimeSinceStartup+30f;
                 while(true)
                 {
@@ -174,9 +151,8 @@ namespace Game
         /// <summary>先完成原局保存和释放，再走同一开局事务，防止复用旧敌人及强化。</summary>
         public async UniTask<SurvivorSceneFlowResult> RestartAsync(CancellationToken cancellationToken = default)
         {
-            bool mission = this.GetSystem<SurvivorSystem>().IsMission;
             var result = await ReturnToMenuAsync(cancellationToken);
-            return result.Success ? await StartModeAsync(mission, cancellationToken) : result;
+            return result.Success ? await StartSurvivorAsync(cancellationToken) : result;
         }
 
         /// <summary>只打开已采用的升级窗口，领域状态决定候选与暂停。</summary>

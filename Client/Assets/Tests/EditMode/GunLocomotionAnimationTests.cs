@@ -8,18 +8,16 @@ using Object = UnityEngine.Object;
 
 namespace Game.Tests
 {
-    /// <summary>使用正式玩家和动作资源验证移动射击分层，覆盖本机与远端反馈入口。</summary>
+    /// <summary>使用正式玩家和动作资源验证移动射击分层与本机反馈入口。</summary>
     public sealed class GunLocomotionAnimationTests
     {
-        [TestCase("arcade.weapon.basic", false)]
-        [TestCase("arcade.weapon.rapid", false)]
-        [TestCase("arcade.weapon.piercing", false)]
-        [TestCase("arcade.weapon.rocket", false)]
-        [TestCase("arcade.weapon.basic", true)]
-        [TestCase("arcade.weapon.rapid", true)]
-        public void ContinuousGunfireKeepsLocomotionOnBaseLayer(string weapon, bool remote)
+        [TestCase("arcade.weapon.basic")]
+        [TestCase("arcade.weapon.rapid")]
+        [TestCase("arcade.weapon.piercing")]
+        [TestCase("arcade.weapon.rocket")]
+        public void ContinuousGunfireKeepsLocomotionOnBaseLayer(string weapon)
         {
-            WithPlayer((presenter, view, animator, peer) =>
+            WithPlayer((presenter, view, animator) =>
             {
                 Equip(presenter, view, animator, weapon);
                 view.SetMovementSpeed(3f);
@@ -30,10 +28,8 @@ namespace Game.Tests
                 float largestLegAngle = 0f;
                 for (var shot = 0; shot < 6; shot++)
                 {
-                    if (remote) peer.SetTarget(peer.Instance.transform.localPosition + Vector3.forward * .3f, 0f);
-                    if (remote) peer.PlayProjectileFeedback();
-                    else view.PlayProjectileFireFeedback();
-                    Step(animator, view, 6, remote ? peer : null);
+                    view.PlayProjectileFireFeedback();
+                    Step(animator, view, 6);
                     largestLegAngle = Mathf.Max(largestLegAngle, Quaternion.Angle(initialLegRotation, leg.localRotation));
                     Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Run"), Is.True,
                         "连续射击不能抢占腿部移动状态");
@@ -62,7 +58,7 @@ namespace Game.Tests
         [TestCase("weapon.short-sword")]
         public void MeleeStillUsesFullBodyAttackWhileMoving(string weapon)
         {
-            WithPlayer((presenter, view, animator, peer) =>
+            WithPlayer((presenter, view, animator) =>
             {
                 Equip(presenter, view, animator, weapon);
                 view.SetMovementSpeed(3f);
@@ -78,7 +74,7 @@ namespace Game.Tests
         [Test]
         public void MovingGunUsesConfiguredFirePoseOnGunLayer()
         {
-            WithPlayer((presenter, view, animator, peer) =>
+            WithPlayer((presenter, view, animator) =>
             {
                 Equip(presenter, view, animator, "arcade.weapon.basic");
                 view.SetMovementSpeed(3f);
@@ -106,7 +102,7 @@ namespace Game.Tests
         [Test]
         public void ReloadRemovesPendingGunOverlay()
         {
-            WithPlayer((presenter, view, animator, peer) =>
+            WithPlayer((presenter, view, animator) =>
             {
                 Equip(presenter, view, animator, "arcade.weapon.rapid");
                 view.PlayProjectileFireFeedback();
@@ -131,7 +127,7 @@ namespace Game.Tests
         [TestCase("death")]
         public void InterruptionsRemoveGunOverlay(string interruption)
         {
-            WithPlayer((presenter, view, animator, peer) =>
+            WithPlayer((presenter, view, animator) =>
             {
                 Equip(presenter, view, animator, "arcade.weapon.basic");
                 view.PlayProjectileFireFeedback();
@@ -156,7 +152,7 @@ namespace Game.Tests
         [Test]
         public void ArcadeHurtKeepsRunningAndGunfireUntilDeath()
         {
-            WithPlayer((presenter, view, animator, peer) =>
+            WithPlayer((presenter, view, animator) =>
             {
                 view.SetArcadePresentationActive(true);
                 Equip(presenter, view, animator, "arcade.weapon.basic");
@@ -178,7 +174,7 @@ namespace Game.Tests
         [Test]
         public void ArcadeHurtAfterWeaponChangesOnlyTintsVisibleBody()
         {
-            WithPlayer((presenter, view, animator, peer) =>
+            WithPlayer((presenter, view, animator) =>
             {
                 view.SetArcadePresentationActive(true);
                 foreach (var weapon in new[] { "arcade.weapon.basic", "arcade.weapon.rapid" })
@@ -211,22 +207,20 @@ namespace Game.Tests
             animator.Update(0f);
         }
 
-        private static void Step(Animator animator, PlayerView view, int frames, OnlineRemotePlayerViewCtrl remote = null)
+        private static void Step(Animator animator, PlayerView view, int frames)
         {
             for (int frame = 0; frame < frames; frame++)
             {
                 animator.Update(1f / 60f);
-                if (remote != null) remote.Tick(1f / 60f);
-                else view.TickCombatFeedback(1f / 60f);
+                view.TickCombatFeedback(1f / 60f);
             }
         }
 
         /// <summary>隔离实例只使用正式 Prefab；关闭其他 MonoBehaviour，避免测试启动地图与存档。</summary>
-        private static void WithPlayer(Action<CharacterWeaponPresenter, PlayerView, Animator, OnlineRemotePlayerViewCtrl> check)
+        private static void WithPlayer(Action<CharacterWeaponPresenter, PlayerView, Animator> check)
         {
             var holder = new GameObject("GunLocomotionAnimationTest");
             holder.SetActive(false);
-            OnlineRemotePlayerViewCtrl remote = null;
             try
             {
                 var player = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(
@@ -237,8 +231,7 @@ namespace Game.Tests
                 animator.enabled = true;
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 holder.SetActive(true);
-                remote = new OnlineRemotePlayerViewCtrl(player);
-                check(presenter, player.GetComponent<PlayerView>(), animator, remote);
+                check(presenter, player.GetComponent<PlayerView>(), animator);
             }
             finally
             {

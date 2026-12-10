@@ -1,5 +1,7 @@
 # Survivor System Boundaries Implementation Plan
 
+> 历史计划：2026-12-06 至 2026-12-09 的拾取、经济、运行模块及状态效果实现已按当时方案完成。2026-12-10 起，普通 `Survivor*Runtime` 领域状态容器的架构选择由[QFramework 层级明确化设计](../specs/2026-12-10-survivor-qframework-layers-design.md)取代；下一阶段另行计划和验收。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use `executing-plans` to implement this plan task-by-task. Steps use checkbox syntax for tracking.
 
 **Goal:** Keep Survivor behavior stable while removing per-frame pickup array allocations and placing economy, pickup, enemy, and weapon state behind clear owners.

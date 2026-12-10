@@ -17,8 +17,7 @@ namespace Game
             bool hasContent = contentEnvironment != null && contentEnvironment.activeSelf;
             bool hasRound = roundLayoutReady && roundLayout != null &&
                 roundContentRoot != null && roundContentRoot.activeSelf;
-            bool hasShop = slayerMartRegionReady && slayerMartRegionRoot != null && slayerMartRegionRoot.activeSelf;
-            if (hasContent || hasRound || hasShop) HideBaseArena();
+            if (hasContent || hasRound) HideBaseArena();
         }
 
         /// <summary>正式环境就绪后隐藏当前场地的旧地板与四面墙；重复调用不覆盖原始状态。</summary>

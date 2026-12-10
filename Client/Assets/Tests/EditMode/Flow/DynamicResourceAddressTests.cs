@@ -65,8 +65,8 @@ namespace Game.Tests
         {
             Assert.That(ResourceAddress.TryFromRelativePath(ResourceAddressKind.UiPrefab, "Inventory/Bag", out var uiAddress, out var uiError), Is.True, uiError);
             Assert.That(uiAddress, Is.EqualTo("Prefabs/UI/Inventory/Bag"));
-            Assert.That(ResourceAddress.TryFromRelativePath(ResourceAddressKind.MapScene, "Mission/TaskSampleMap", out var mapAddress, out var mapError), Is.True, mapError);
-            Assert.That(mapAddress, Is.EqualTo("Scenes/Mission/TaskSampleMap"));
+            Assert.That(ResourceAddress.TryFromRelativePath(ResourceAddressKind.MapScene, "TaskSampleMap", out var mapAddress, out var mapError), Is.True, mapError);
+            Assert.That(mapAddress, Is.EqualTo("Scenes/TaskSampleMap"));
         }
 
         [TestCase("Prefabs/UI/Home/Start")]

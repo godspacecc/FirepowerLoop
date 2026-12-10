@@ -17,14 +17,12 @@
     <table name="TbArcadeArena" value="ArcadeArenaConfig" input="arcade_arena.csv" group="e"/>
     <table name="TbArcadeEnemyGroup" value="ArcadeEnemyGroupConfig" input="arcade_enemy_group.csv" group="e"/>
     <table name="TbArcadeBoss" value="ArcadeBossConfig" input="arcade_boss.csv" group="e"/>
-    <table name="TbArcadeChallenge" value="ArcadeChallengeConfig" input="arcade_challenge.csv" group="e"/>
     <table name="TbArcadeTreasureRoom" value="ArcadeTreasureRoomConfig" input="arcade_treasure_room.csv" group="e"/>
     <table name="TbArcadeDrop" value="ArcadeDropConfig" input="arcade_drop.csv" group="e"/>
     <table name="TbArcadePowerup" value="ArcadePowerupConfig" input="arcade_powerup.csv" group="e"/>
     <table name="TbArcadeDrone" value="ArcadeDroneConfig" input="arcade_drone.csv" group="e"/>
     <table name="TbArcadeSupportVisual" value="ArcadeSupportVisualConfig" input="arcade_support_visual.csv" group="e"/>
     <table name="TbArcadeUpgrade" value="ArcadeUpgradeConfig" input="arcade_upgrade.csv" group="e"/>
-    <table name="TbArcadeReward" value="ArcadeRewardConfig" input="arcade_reward.csv" group="e"/>
     <table name="TbAIConfig" value="AIConfig" input="server_ai.csv" group="s"/>
     <table name="TbUnitConfig" value="UnitConfig" input="server_unit.csv" group="s"/>
     <table name="TbStartMachine" value="StartMachineConfig" input="server_start_machine.csv" group="s"/>
@@ -45,5 +43,4 @@
     <table name="TbSurvivorEffectApplication" value="SurvivorEffectApplicationConfig" input="survivor_effect_application.csv" group="e"/>
     <table name="TbSurvivorCharacter" value="SurvivorCharacterConfig" input="survivor_character.csv" group="e"/>
     <table name="TbSurvivorCharacterIcon" value="SurvivorCharacterIconConfig" input="survivor_character_icon.csv" group="c"/>
-    <table name="TbMissionRule" value="MissionRuleConfig" input="mission_rule.csv" group="e"/>
 </tables>

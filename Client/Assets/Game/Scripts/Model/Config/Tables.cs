@@ -29,14 +29,12 @@ public partial class Tables
     public TbArcadeArena TbArcadeArena {get; }
     public TbArcadeEnemyGroup TbArcadeEnemyGroup {get; }
     public TbArcadeBoss TbArcadeBoss {get; }
-    public TbArcadeChallenge TbArcadeChallenge {get; }
     public TbArcadeTreasureRoom TbArcadeTreasureRoom {get; }
     public TbArcadeDrop TbArcadeDrop {get; }
     public TbArcadePowerup TbArcadePowerup {get; }
     public TbArcadeDrone TbArcadeDrone {get; }
     public TbArcadeSupportVisual TbArcadeSupportVisual {get; }
     public TbArcadeUpgrade TbArcadeUpgrade {get; }
-    public TbArcadeReward TbArcadeReward {get; }
     public TbArcadeRoundLayout TbArcadeRoundLayout {get; }
     public TbArcadeRoundReward TbArcadeRoundReward {get; }
     public TbArcadeWeaponUpgrade TbArcadeWeaponUpgrade {get; }
@@ -51,7 +49,6 @@ public partial class Tables
     public TbSurvivorEffectApplication TbSurvivorEffectApplication {get; }
     public TbSurvivorCharacter TbSurvivorCharacter {get; }
     public TbSurvivorCharacterIcon TbSurvivorCharacterIcon {get; }
-    public TbMissionRule TbMissionRule {get; }
 
     public Tables(System.Func<string, ByteBuf> loader)
     {
@@ -72,14 +69,12 @@ public partial class Tables
         TbArcadeArena = new TbArcadeArena(loader("tbarcadearena"));
         TbArcadeEnemyGroup = new TbArcadeEnemyGroup(loader("tbarcadeenemygroup"));
         TbArcadeBoss = new TbArcadeBoss(loader("tbarcadeboss"));
-        TbArcadeChallenge = new TbArcadeChallenge(loader("tbarcadechallenge"));
         TbArcadeTreasureRoom = new TbArcadeTreasureRoom(loader("tbarcadetreasureroom"));
         TbArcadeDrop = new TbArcadeDrop(loader("tbarcadedrop"));
         TbArcadePowerup = new TbArcadePowerup(loader("tbarcadepowerup"));
         TbArcadeDrone = new TbArcadeDrone(loader("tbarcadedrone"));
         TbArcadeSupportVisual = new TbArcadeSupportVisual(loader("tbarcadesupportvisual"));
         TbArcadeUpgrade = new TbArcadeUpgrade(loader("tbarcadeupgrade"));
-        TbArcadeReward = new TbArcadeReward(loader("tbarcadereward"));
         TbArcadeRoundLayout = new TbArcadeRoundLayout(loader("tbarcaderoundlayout"));
         TbArcadeRoundReward = new TbArcadeRoundReward(loader("tbarcaderoundreward"));
         TbArcadeWeaponUpgrade = new TbArcadeWeaponUpgrade(loader("tbarcadeweaponupgrade"));
@@ -94,7 +89,6 @@ public partial class Tables
         TbSurvivorEffectApplication = new TbSurvivorEffectApplication(loader("tbsurvivoreffectapplication"));
         TbSurvivorCharacter = new TbSurvivorCharacter(loader("tbsurvivorcharacter"));
         TbSurvivorCharacterIcon = new TbSurvivorCharacterIcon(loader("tbsurvivorcharactericon"));
-        TbMissionRule = new TbMissionRule(loader("tbmissionrule"));
         ResolveRef();
     }
     
@@ -117,14 +111,12 @@ public partial class Tables
         TbArcadeArena.ResolveRef(this);
         TbArcadeEnemyGroup.ResolveRef(this);
         TbArcadeBoss.ResolveRef(this);
-        TbArcadeChallenge.ResolveRef(this);
         TbArcadeTreasureRoom.ResolveRef(this);
         TbArcadeDrop.ResolveRef(this);
         TbArcadePowerup.ResolveRef(this);
         TbArcadeDrone.ResolveRef(this);
         TbArcadeSupportVisual.ResolveRef(this);
         TbArcadeUpgrade.ResolveRef(this);
-        TbArcadeReward.ResolveRef(this);
         TbArcadeRoundLayout.ResolveRef(this);
         TbArcadeRoundReward.ResolveRef(this);
         TbArcadeWeaponUpgrade.ResolveRef(this);
@@ -139,7 +131,6 @@ public partial class Tables
         TbSurvivorEffectApplication.ResolveRef(this);
         TbSurvivorCharacter.ResolveRef(this);
         TbSurvivorCharacterIcon.ResolveRef(this);
-        TbMissionRule.ResolveRef(this);
     }
 }
 

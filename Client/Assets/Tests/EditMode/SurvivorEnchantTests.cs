@@ -72,7 +72,7 @@ namespace Game.Tests
         [Test] public void ExtremeHealthSaturatesWithoutOverflow()
         {Prepare();Add(1,"enchant.health");var e=Add(2,hp:int.MaxValue-10);Tick(4);Assert.That(e.MaxHealth,Is.EqualTo(int.MaxValue));Assert.That(e.Health,Is.EqualTo(int.MaxValue));}
         [Test] public void SpeedKeepsFrostTimeReduction()
-        {Prepare();Add(1,"enchant.speed");var e=Add(2);Tick(4);var t=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorWeaponRuntime+ModifierShot");var shot=Activator.CreateInstance(t);var application=config.FindEffectApplication("Upgrade","survivor.rifle.frost","DirectHit");((List<SurvivorStatusEffectPayload>)t.GetField("StatusEffects").GetValue(shot)).Add(new SurvivorStatusEffectPayload(application.Effect.Id,3f,.5f));Call("ApplyElementHit",e,shot);Assert.That((float)Call("ElementMovementSeconds",e,1f),Is.LessThan(1));Assert.That(e.Speed,Is.EqualTo(2.2f).Within(.001));}
+        {Prepare();Add(1,"enchant.speed");var e=Add(2);Tick(4);var t=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorWeaponModel+ModifierShot");var shot=Activator.CreateInstance(t);var application=config.FindEffectApplication("Upgrade","survivor.rifle.frost","DirectHit");((List<SurvivorStatusEffectPayload>)t.GetField("StatusEffects").GetValue(shot)).Add(new SurvivorStatusEffectPayload(application.Effect.Id,3f,.5f));Call("ApplyElementHit",e,shot);Assert.That((float)Call("ElementMovementSeconds",e,1f),Is.LessThan(1));Assert.That(e.Speed,Is.EqualTo(2.2f).Within(.001));}
         [Test] public void EnchantedShieldCapsAndCanBeRefilledRepeatedly()
         {Prepare();Add(1,"enchant.shield");var e=Add(2);for(int i=0;i<6;i++)Tick(4);Assert.That(system.TryGetEnchantSnapshot(e.Id,out var snapshot),Is.True);Assert.That(snapshot.ShieldRemaining,Is.EqualTo(100));for(int i=0;i<9;i++){Call("ApplyModifierDamage",e,200,null);Tick(4);Assert.That(system.TryGetEnchantSnapshot(e.Id,out snapshot),Is.True);Assert.That(snapshot.ShieldRemaining,Is.EqualTo(20));}Assert.That(e.Health,Is.EqualTo(100));}
         [Test] public void GroundSourceDoesNotAccumulatePulseTime()
@@ -106,8 +106,8 @@ namespace Game.Tests
             public void RemoveProjectile(int id){}
             public void SetDrop(int id,ArcadeDropDefinition d,Vector2 p){}
             public void RemoveDrop(int id){}
-            public void SetRemotePlayer(long id,Vector2 p,Vector2 f,bool v,bool i,int c,int m){}
-            public void RemoveRemotePlayer(long id){}
+
+
             public void TickPlayerFeedback(float d){}
         }
     }

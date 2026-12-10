@@ -92,15 +92,6 @@ namespace Game.Tests
         }
 
         [Test]
-        public void ShopRegionKeepsBaseHiddenWhenOverlayIsReapplied()
-        {
-            Start(1);
-            view.SetSlayerMartRegion(new ArcadeSlayerMartRegionLayout(1, 8, 6, 0, 0, 0, -4, 1, new[] { new ArcadeSlayerMartPoint(2, 2) }), new[] { 1 });
-            Invoke("ReapplyBaseArenaOverlay"); AssertBaseHidden();
-            Assert.That(root.GetComponentsInChildren<Renderer>(true).Any(r => r.name == "NorthWall" && r.enabled), Is.True, "保留商店本身的正式墙体");
-        }
-
-        [Test]
         public void ContentLoadFailureCannotExposeAnAlreadyReadyEnvironment()
         {
             Start(1); AssertBaseHidden(); loader.FailContent = true;
