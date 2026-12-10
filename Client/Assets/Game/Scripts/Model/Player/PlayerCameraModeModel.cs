@@ -5,6 +5,7 @@ namespace Game
     public enum PlayerCameraMode
     {
         TopDown,
+        /// <summary>越肩第三人称镜头；瞄准时采用更明显的肩侧构图。</summary>
         Shoulder,
         /// <summary>眼睛高度的试用镜头；沿用越肩输入，隐藏本机角色表现。</summary>
         FirstPerson
