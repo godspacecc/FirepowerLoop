@@ -1150,7 +1150,6 @@ namespace Game
             /// <summary>挡伤脉冲剩余秒数；大于零时允许已耗尽护盾的视觉延迟回收。</summary>
             public float ShieldFlashRemaining;
             /// <summary>异步资源到达前也缓存无人机的最新强度。</summary>
-            public float PortalSeconds,PortalAppearSeconds;
             public bool IsDrone;
             public int DronePowerTier=1;
             /// <summary>已采用进化模板的最新快照和纯视觉烟尾，不持有玩法状态。</summary>

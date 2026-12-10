@@ -460,42 +460,6 @@ namespace Game
         /// </summary>
         public static string ArcadeEffectPickupradiuspercent(object arg0) => Loc.T("ui.arcade.effect.pickupradiuspercent", arg0);
         /// <summary>
-        /// FIREPOWER LOOP
-        /// </summary>
-        public static string ArcadeEntryBrand => Loc.T("ui.arcade.entry.brand");
-        /// <summary>
-        /// 选择游玩方式
-        /// </summary>
-        public static string ArcadeEntryChoose => Loc.T("ui.arcade.entry.choose");
-        /// <summary>
-        /// 本模式独立开局，不携带基地装备
-        /// </summary>
-        public static string ArcadeEntryIsolation => Loc.T("ui.arcade.entry.isolation");
-        /// <summary>
-        /// 进入大厅
-        /// </summary>
-        public static string ArcadeEntryLobby => Loc.T("ui.arcade.entry.lobby");
-        /// <summary>
-        /// 并肩作战，协力闯关
-        /// </summary>
-        public static string ArcadeEntryOnlineHint => Loc.T("ui.arcade.entry.online_hint");
-        /// <summary>
-        /// 单人挑战
-        /// </summary>
-        public static string ArcadeEntrySolo => Loc.T("ui.arcade.entry.solo");
-        /// <summary>
-        /// 独自迎战，突破重围
-        /// </summary>
-        public static string ArcadeEntrySoloHint => Loc.T("ui.arcade.entry.solo_hint");
-        /// <summary>
-        /// 开始游戏
-        /// </summary>
-        public static string ArcadeEntryStart => Loc.T("ui.arcade.entry.start");
-        /// <summary>
-        /// 街机挑战
-        /// </summary>
-        public static string ArcadeEntryTitle => Loc.T("ui.arcade.entry.title");
-        /// <summary>
         /// 街机入口暂时不可用
         /// </summary>
         public static string ArcadeErrorOpen => Loc.T("ui.arcade.error.open");
@@ -916,10 +880,6 @@ namespace Game
         /// </summary>
         public static string ArcadeOnlineCreate => Loc.T("ui.arcade.online.create");
         /// <summary>
-        /// 双人联机
-        /// </summary>
-        public static string ArcadeOnlineEntry => Loc.T("ui.arcade.online.entry");
-        /// <summary>
         /// 街机状态已变化，请重试
         /// </summary>
         public static string ArcadeOnlineErrorOperation => Loc.T("ui.arcade.online.error.operation");
@@ -1156,18 +1116,6 @@ namespace Game
         /// 散射武器
         /// </summary>
         public static string ArcadeProductArcadeWeaponSpreadName => Loc.T("ui.arcade.product.arcade.weapon.spread.name");
-        /// <summary>
-        /// 街机核心
-        /// </summary>
-        public static string ArcadeProductRewardArcadeCoreName => Loc.T("ui.arcade.product.reward.arcade.core.name");
-        /// <summary>
-        /// 街机废料
-        /// </summary>
-        public static string ArcadeProductRewardArcadeScrapName => Loc.T("ui.arcade.product.reward.arcade.scrap.name");
-        /// <summary>
-        /// 挑战代币
-        /// </summary>
-        public static string ArcadeProductRewardArcadeTokenName => Loc.T("ui.arcade.product.reward.arcade.token.name");
         /// <summary>
         /// 战斧
         /// </summary>
@@ -2808,7 +2756,7 @@ namespace Game
         /// </summary>
         public static string StartExit => Loc.T("ui.start.exit");
         /// <summary>
-        /// 单人开始
+        /// 开始游戏
         /// </summary>
         public static string StartNewGame => Loc.T("ui.start.new_game");
         /// <summary>

@@ -33,7 +33,6 @@ public partial class Tables
     public TbStartZone TbStartZone {get; }
     public TbStartScene TbStartScene {get; }
     public TbArcadeRoundLayout TbArcadeRoundLayout {get; }
-    public TbArcadeRoundReward TbArcadeRoundReward {get; }
     public TbArcadeWeaponUpgrade TbArcadeWeaponUpgrade {get; }
     public TbArcadeEarlyStage TbArcadeEarlyStage {get; }
     public TbSurvivorRule TbSurvivorRule {get; }
@@ -68,7 +67,6 @@ public partial class Tables
         TbStartZone = new TbStartZone(loader("tbstartzone"));
         TbStartScene = new TbStartScene(loader("tbstartscene"));
         TbArcadeRoundLayout = new TbArcadeRoundLayout(loader("tbarcaderoundlayout"));
-        TbArcadeRoundReward = new TbArcadeRoundReward(loader("tbarcaderoundreward"));
         TbArcadeWeaponUpgrade = new TbArcadeWeaponUpgrade(loader("tbarcadeweaponupgrade"));
         TbArcadeEarlyStage = new TbArcadeEarlyStage(loader("tbarcadeearlystage"));
         TbSurvivorRule = new TbSurvivorRule(loader("tbsurvivorrule"));
@@ -105,7 +103,6 @@ public partial class Tables
         TbStartZone.ResolveRef(this);
         TbStartScene.ResolveRef(this);
         TbArcadeRoundLayout.ResolveRef(this);
-        TbArcadeRoundReward.ResolveRef(this);
         TbArcadeWeaponUpgrade.ResolveRef(this);
         TbArcadeEarlyStage.ResolveRef(this);
         TbSurvivorRule.ResolveRef(this);
