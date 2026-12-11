@@ -15,6 +15,7 @@ namespace Game
         private ISurvivorCombatViewPort view;
         private SurvivorDroneModel Model=>this.GetModel<SurvivorDroneModel>();
         private SurvivorSystem Battle=>this.GetSystem<SurvivorSystem>();
+        private SurvivorPlayerSystem Player=>this.GetSystem<SurvivorPlayerSystem>();
         private SurvivorEnemySystem Enemies=>this.GetSystem<SurvivorEnemySystem>();
         private SurvivorWeaponSystem Weapons=>this.GetSystem<SurvivorWeaponSystem>();
         protected override void OnInit() { }
@@ -52,7 +53,7 @@ namespace Game
         {
             int levelNumber=Battle.WeaponLevel("Drone");if(levelNumber<=0)return;
             Enemies.EnsureHordeSpatial();var level=config.WeaponLevel("Drone",levelNumber);Model.FireClock-=dt;
-            Model.Position=Vector2.Lerp(Model.Position,Battle.PlayerPosition+new Vector2(catalog.Rule.Drone.OffsetX,catalog.Rule.Drone.OffsetZ),1-Mathf.Exp(-12*dt));
+            Model.Position=Vector2.Lerp(Model.Position,Player.Position+new Vector2(catalog.Rule.Drone.OffsetX,catalog.Rule.Drone.OffsetZ),1-Mathf.Exp(-12*dt));
             if(Model.FlameUpgrade!=null)
             {
                 TickFlame(dt,level);
@@ -66,7 +67,7 @@ namespace Game
                 if(!Enemies.TryGetTarget(id,out var enemy)||enemy.Health<=0||!CanSeeTarget(enemy.Position)||
                     SurvivorCombatGeometryUtility.IsBlocked(Model.Position,enemy.Position,obstacles)||
                     !Enemies.CanAimGroundBody(id,Model.Position,visual.VisualOffset.y))continue;
-                float distance=(enemy.Position-Battle.PlayerPosition).sqrMagnitude;
+                float distance=(enemy.Position-Player.Position).sqrMagnitude;
                 if(distance<nearest||(distance==nearest&&(targetId==0||id<targetId))){targetId=id;nearest=distance;}
             }
             if(targetId!=0&&Enemies.TryGetTarget(targetId,out var target))
@@ -88,13 +89,13 @@ namespace Game
         {
             Model.FlameElapsed+=dt;float interval=Model.FlameUpgrade.ActivationDelaySeconds;
             if(Model.FlameElapsed<interval)return;
-            Model.FlameElapsed-=interval;float range=Model.FlameUpgrade.EffectRadius(1),visibleRange=Battle.CurrentAimRange;
+            Model.FlameElapsed-=interval;float range=Model.FlameUpgrade.EffectRadius(1),visibleRange=Player.CurrentAimRange;
             Enemies.QueryTargets(Model.Position,range,Model.FlameCandidates);Model.FlameTargets.Clear();
             SurvivorEnemySnapshot target=default;bool found=false;float nearest=float.PositiveInfinity;
             foreach(int id in Model.FlameCandidates)
             {
                 if(!Enemies.TryGetTarget(id,out var enemy)||enemy.Health<=0||
-                    (enemy.Position-Battle.PlayerPosition).sqrMagnitude>visibleRange*visibleRange||!CanSeeTarget(enemy.Position)||
+                    (enemy.Position-Player.Position).sqrMagnitude>visibleRange*visibleRange||!CanSeeTarget(enemy.Position)||
                     SurvivorCombatGeometryUtility.IsSegmentBlocked(Model.Position,enemy.Position,obstacles)||
                     !Enemies.CanAimGroundBody(id,Model.Position,visual.VisualOffset.y))continue;
                 Model.FlameTargets.Add(id);float distance=(enemy.Position-Model.Position).sqrMagnitude;

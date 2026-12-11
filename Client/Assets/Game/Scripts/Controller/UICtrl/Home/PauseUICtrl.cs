@@ -75,7 +75,7 @@ namespace Game
         private void ReturnToMenu()
         {
             if (leavingMap) return;
-            if (this.GetModel<SurvivorModel>().Snapshot.Active)
+            if (this.GetSystem<SurvivorSystem>().Snapshot.Active)
             {
                 LeaveSurvivorAsync().Forget();
                 return;
@@ -96,7 +96,7 @@ namespace Game
                 var result = await this.GetSystem<SurvivorSceneFlowSystem>().ReturnToMenuAsync();
                 if (!result.Success)
                 {
-                    if (owner != null && owner == UI && this.GetModel<SurvivorModel>().Snapshot.Active) Show();
+                    if (owner != null && owner == UI && this.GetSystem<SurvivorSystem>().Snapshot.Active) Show();
                     Notify.ShowFloatTips(result.Error);
                 }
             }

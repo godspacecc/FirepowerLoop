@@ -17,6 +17,7 @@ namespace Game
         private SurvivorThrowableModel Model=>this.GetModel<SurvivorThrowableModel>();
         private SurvivorEnemySystem Enemies=>this.GetSystem<SurvivorEnemySystem>();
         private SurvivorSystem Battle=>this.GetSystem<SurvivorSystem>();
+        private SurvivorPlayerSystem Player=>this.GetSystem<SurvivorPlayerSystem>();
 
         public float MolotovCooldownRemaining=>Model.CooldownRemaining(Molotov);
         public float MolotovCooldownDuration=>Model.CooldownDuration(Molotov);
@@ -94,20 +95,20 @@ namespace Game
             int levelNumber=Battle.WeaponLevel(kind);
             if(levelNumber<=0||state.CooldownRemaining>0||state.Flights.Count>=FlightBudget||state.Zones.Count+state.Flights.Count>=ZoneBudget)return;
             Enemies.EnsureHordeSpatial();var level=config.WeaponLevel(kind,levelNumber);
-            float range=Mathf.Min(Battle.CurrentAimRange,level.Range),nearest=range*range;
+            float range=Mathf.Min(Player.CurrentAimRange,level.Range),nearest=range*range;
             SurvivorEnemySnapshot target=default;bool found=false;
-            Enemies.QueryTargets(Battle.PlayerPosition,range,state.Candidates);
+            Enemies.QueryTargets(Player.Position,range,state.Candidates);
             foreach(int id in state.Candidates)
             {
                 if(!Enemies.TryGetTarget(id,out var enemy)||enemy.Health<=0||!CanSeeTarget(enemy.Position)||
-                    SurvivorCombatGeometryUtility.IsBlocked(Battle.PlayerPosition,enemy.Position,obstacles)||
-                    !Enemies.CanAimGroundBody(id,Battle.PlayerPosition,.75f))continue;
-                float distance=(enemy.Position-Battle.PlayerPosition).sqrMagnitude;
+                    SurvivorCombatGeometryUtility.IsBlocked(Player.Position,enemy.Position,obstacles)||
+                    !Enemies.CanAimGroundBody(id,Player.Position,.75f))continue;
+                float distance=(enemy.Position-Player.Position).sqrMagnitude;
                 if(distance>nearest||(distance==nearest&&found&&id>target.Id))continue;
                 nearest=distance;target=enemy;found=true;
             }
             if(!found)return;
-            var launched=new SurvivorThrowableModel.Flight{Id=Battle.NextEntityId(),Origin=Battle.PlayerPosition,Target=target.Position,Level=level};
+            var launched=new SurvivorThrowableModel.Flight{Id=Battle.NextEntityId(),Origin=Player.Position,Target=target.Position,Level=level};
             state.Flights.Add(launched);state.CooldownRemaining=state.CooldownDuration=level.FireIntervalSeconds;ProjectFlight(kind,launched);
         }
 

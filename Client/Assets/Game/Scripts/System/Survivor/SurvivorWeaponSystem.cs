@@ -17,6 +17,7 @@ namespace Game
         private ISurvivorCombatViewPort view;
 
         private SurvivorModel Model=>this.GetModel<SurvivorModel>();
+        private SurvivorPlayerSystem Player=>this.GetSystem<SurvivorPlayerSystem>();
         private SurvivorWeaponUpgradeSystem Upgrades=>this.GetSystem<SurvivorWeaponUpgradeSystem>();
         private SurvivorWeaponModel State=>this.GetModel<SurvivorWeaponModel>();
         private SurvivorMagazineSystem Magazine=>this.GetSystem<SurvivorMagazineSystem>();
@@ -31,8 +32,8 @@ namespace Game
         private float fireClock {get=>State.fireClock;set=>State.fireClock=value;}
         private int fireSequence {get=>State.fireSequence;set=>State.fireSequence=value;}
         private int rifleFacingTarget {get=>State.rifleFacingTarget;set=>State.rifleFacingTarget=value;}
-        private Vector2 player {get=>Model.PlayerPosition;set=>Model.PlayerPosition=value;}
-        private Vector2 facing {get=>Model.PlayerFacing;set=>Model.PlayerFacing=value;}
+        private Vector2 player=>Player.Position;
+        private Vector2 facing {get=>Player.Facing;set=>Player.SetFacing(value);}
 
         protected override void OnInit() { }
         protected override void OnDeinit()=>Stop();
@@ -97,7 +98,7 @@ namespace Game
         }
 
         /// <summary>步枪射线攻击范围随昼夜切换，和玩家照明共用同一规则。</summary>
-        private float CurrentAimRange=>SurvivorDayNightRules.Range(config.AimRange,config.NightAimRange,Model.State.ElapsedSeconds);
+        private float CurrentAimRange=>Player.CurrentAimRange;
 
         /// <summary>唯一战斗帧在既有时钟位置推进步枪冷却。</summary>
         internal void AdvanceFrameClock(float deltaTime)=>fireClock-=deltaTime;
@@ -249,7 +250,7 @@ namespace Game
         /// <summary>自动索敌需同时满足视锥与人物视线可达。</summary>
         private bool CanSeeTarget(Vector2 position)=>view.IsArenaTargetVisible(position)&&view.IsSurvivorPointVisible(position);
         /// <summary>敌人和在途弹丸需留在玩家当前亮区。</summary>
-        private bool InsidePlayerVisibility(Vector2 position)=>(position-player).sqrMagnitude<=CurrentAimRange*CurrentAimRange;
+        private bool InsidePlayerVisibility(Vector2 position)=>Player.IsInsideVisibility(position);
         /// <summary>弹丸推进延续改装命中事务。</summary>
         private void AdvanceBullets(float dt)
         {

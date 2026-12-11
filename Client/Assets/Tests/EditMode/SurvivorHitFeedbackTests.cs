@@ -56,15 +56,18 @@ namespace Game.Tests
             {
                 var flags=BindingFlags.Instance|BindingFlags.NonPublic;
                 object Read(string field)=>typeof(SurvivorRuntimeTests).GetField(field,flags).GetValue(f);
-                var sys=(SurvivorSystem)Read("system");var model=(SurvivorModel)Read("model");var port=Read("view");
+                var sys=(SurvivorSystem)Read("system");var port=Read("view");
                 var architecture=(Game)Read("architecture");int hudHits=0;var subscription=architecture.RegisterEvent<SurvivorPlayerHurtEvent>(_=>hudHits++);
                 try
                 {
-                    typeof(SurvivorSystem).GetField("player",flags).SetValue(sys,new Vector2(3,2));
-                    var damage=typeof(SurvivorSystem).GetMethod("DamageSurvivorFrom",flags);
-                    damage.Invoke(sys,new object[]{10,(Vector2?)new Vector2(1,2)});
+                    var player=architecture.GetSystem<SurvivorPlayerSystem>();
+                    var playerModel=architecture.GetModel<SurvivorPlayerModel>();
+                    player.SetFacing(Vector2.up);
+                    playerModel.Position=new Vector2(3,2);
+                    var damage=typeof(SurvivorPlayerSystem).GetMethod("ApplyDamage",flags);
+                    damage.Invoke(player,new object[]{10,(Vector2?)new Vector2(1,2)});
                     Assert.That(port.GetType().GetField("PlayerHitPush").GetValue(port),Is.EqualTo(new Vector2(2,0)));Assert.That(hudHits,Is.EqualTo(1));
-                    int hp=model.Health;damage.Invoke(sys,new object[]{0,(Vector2?)new Vector2(4,2)});Assert.That(model.Health,Is.EqualTo(hp));Assert.That(hudHits,Is.EqualTo(1));
+                    int hp=playerModel.Health;damage.Invoke(player,new object[]{0,(Vector2?)new Vector2(4,2)});Assert.That(playerModel.Health,Is.EqualTo(hp));Assert.That(hudHits,Is.EqualTo(1));
                     var enemies=architecture.GetModel<SurvivorEnemyModel>().enemies;
                     var enemy=new ArcadeEnemyRuntime{Id=891,Position=new Vector2(3,1),Health=100,MaxHealth=100};enemies.Add(enemy.Id,enemy);
                     architecture.GetSystem<SurvivorEnemySystem>().ApplyDamage(enemy.Id,10,new Vector2(3,4));

@@ -16,7 +16,7 @@ namespace Game.Tests
     /// <summary>场内爬出规则及真实三体型动作；限定检查不启动自然对局。</summary>
     public sealed class SurvivorGroundEntryTests
     {
-        private Game architecture;private SurvivorSystem system;private SurvivorModel model;private SurvivorWeaponSystem weaponSystem;private SurvivorConfiguration config;
+        private Game architecture;private SurvivorSystem system;private SurvivorModel model;private SurvivorPlayerModel playerModel;private SurvivorWeaponSystem weaponSystem;private SurvivorConfiguration config;
         private PlayerInputCtrl input;private View view;private ArcadeConfigCatalogDefinition catalog;
         private const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
         private void Set(string key,object value)=>SurvivorTestRuntimeAccess.Set(system,key,value);
@@ -31,6 +31,7 @@ namespace Game.Tests
         {
             UIHelper.ResetForTests();architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);architecture.RegisterModel(new SurvivorWeaponModel());architecture.RegisterModel(new SurvivorEnemyModel());architecture.RegisterModel(new SurvivorEnemyEntryModel());architecture.RegisterModel(new MapSceneModel());
             SurvivorTestRuntimeAccess.EnsureCombatArchitecture(architecture);
+            playerModel=architecture.GetModel<SurvivorPlayerModel>();
             var app=new AppStateModel();architecture.RegisterModel(app);app.CurrentState.Value=AppState.Playing;
             var provider=new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes")))));
             architecture.RegisterUtility<IRuntimeConfigProvider>(provider);Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);
@@ -42,7 +43,7 @@ namespace Game.Tests
             Set("weapon",catalog.Weapons.Single(x=>x.Id==config.WeaponId));
             Set("obstacles",layout.Obstacles.Select(x=>new ArcadeObstacleDefinition(x.X,x.Y,x.HalfWidth,x.HalfHeight,x.BlocksProjectiles)).ToArray());
             Set("player",new Vector2(layout.SpawnX,layout.SpawnY));
-            model.State=new SurvivorRunState(10,5);weaponSystem.BeginRun(config.WeaponSlots);model.Active=true;model.Health=model.MaximumHealth=100;
+            model.State=new SurvivorRunState(10,5);weaponSystem.BeginRun(config.WeaponSlots);model.Active=true;playerModel.Health=playerModel.MaximumHealth=100;
             var obstacles=layout.Obstacles.Select(x=>new ArcadeObstacleDefinition(x.X,x.Y,x.HalfWidth,x.HalfHeight,x.BlocksProjectiles)).ToArray();
             SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,view,obstacles);
             SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,view,obstacles,model);
@@ -59,7 +60,7 @@ namespace Game.Tests
         [Test] public void CrawlPreventsMeleeUntilStandingAndProjectsAuthorityAge()
         {
             Call("Spawn");var e=Enemies.Values.Single();Set("player",e.Position);Set("spawnClock",100f);Set("fireClock",100f);
-            Call("TickFrame",.05f);Assert.That(model.Health,Is.EqualTo(100));Assert.That(e.MeleeWindupActive,Is.False);Assert.That(Age(e),Is.EqualTo(.05f).Within(.0001));Assert.That(view.GroundWrites,Is.GreaterThan(0));
+            Call("TickFrame",.05f);Assert.That(playerModel.Health,Is.EqualTo(100));Assert.That(e.MeleeWindupActive,Is.False);Assert.That(Age(e),Is.EqualTo(.05f).Within(.0001));Assert.That(view.GroundWrites,Is.GreaterThan(0));
         }
         [Test] public void UndergroundBodyDoesNotBlockBulletOrGiveEarlyExperience()
         {

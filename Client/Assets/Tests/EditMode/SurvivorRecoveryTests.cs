@@ -13,6 +13,7 @@ namespace Game.Tests
         private SurvivorRuntimeTests fixture;
         private SurvivorSystem system;
         private SurvivorModel model;
+        private SurvivorPlayerModel playerModel;
         private SurvivorUpgradeModel upgradeModel;private SurvivorDraftModel draftModel;
         private SurvivorConfiguration config;
         private PlayerInputCtrl input;
@@ -22,7 +23,7 @@ namespace Game.Tests
             fixture=new SurvivorRuntimeTests();fixture.Setup();
             T Read<T>(string name)=>(T)typeof(SurvivorRuntimeTests).GetField(name,Flags).GetValue(fixture);
             system=Read<SurvivorSystem>("system");model=Read<SurvivorModel>("model");upgradeModel=Read<SurvivorUpgradeModel>("upgradeModel");draftModel=Read<SurvivorDraftModel>("draftModel");config=Read<SurvivorConfiguration>("config");input=Read<PlayerInputCtrl>("input");
-            var architecture=Read<Game>("architecture");architecture.RegisterModel(new AppStateModel());architecture.GetModel<AppStateModel>().CurrentState.Value=AppState.Playing;
+            var architecture=Read<Game>("architecture");playerModel=architecture.GetModel<SurvivorPlayerModel>();architecture.RegisterModel(new AppStateModel());architecture.GetModel<AppStateModel>().CurrentState.Value=AppState.Playing;
             UIHelper.ResetForTests();Set("spawnClock",10000f);
         }
         [TearDown] public void Cleanup(){fixture?.Cleanup();UIHelper.ResetForTests();}
@@ -60,58 +61,58 @@ namespace Game.Tests
         }
         [Test] public void StillRecoveryWaitsAndMovementRestartsDelay()
         {
-            Grant("RecoveryStill");model.Health=50;Step(2);Assert.That(model.Health,Is.EqualTo(50));
-            Step(1);Assert.That(model.Health,Is.EqualTo(51));Step(.05f,true);Step(2);Assert.That(model.Health,Is.EqualTo(51));
-            Step(1);Assert.That(model.Health,Is.EqualTo(52));
+            Grant("RecoveryStill");playerModel.Health=50;Step(2);Assert.That(playerModel.Health,Is.EqualTo(50));
+            Step(1);Assert.That(playerModel.Health,Is.EqualTo(51));Step(.05f,true);Step(2);Assert.That(playerModel.Health,Is.EqualTo(51));
+            Step(1);Assert.That(playerModel.Health,Is.EqualTo(52));
         }
         [Test] public void SafeRecoveryWaitsAfterRealDamageAndIgnoresMovement()
         {
-            Grant("RecoverySafe");model.Health=50;Step(5,true);Assert.That(model.Health,Is.EqualTo(50));
-            Step(5,true);Assert.That(model.Health,Is.EqualTo(53));
-            Call("DamageSurvivor",10);Assert.That(model.Health,Is.EqualTo(43));Step(5);Assert.That(model.Health,Is.EqualTo(43));
-            Step(5);Assert.That(model.Health,Is.EqualTo(46));
+            Grant("RecoverySafe");playerModel.Health=50;Step(5,true);Assert.That(playerModel.Health,Is.EqualTo(50));
+            Step(5,true);Assert.That(playerModel.Health,Is.EqualTo(53));
+            Call("DamageSurvivor",10);Assert.That(playerModel.Health,Is.EqualTo(43));Step(5);Assert.That(playerModel.Health,Is.EqualTo(43));
+            Step(5);Assert.That(playerModel.Health,Is.EqualTo(46));
         }
         [Test] public void AlwaysRecoveryAccumulatesFractionalHealthWhileMoving()
         {
-            Grant("RecoveryAlways");model.Health=50;Step(10,true);Assert.That(model.Health,Is.EqualTo(53));
+            Grant("RecoveryAlways");playerModel.Health=50;Step(10,true);Assert.That(playerModel.Health,Is.EqualTo(53));
         }
         [Test] public void PauseAndChoiceFreezeRecoveryAndItsDelay()
         {
-            Grant("RecoveryStill");model.Health=50;Step(1);system.SetPaused(true);Step(10);Assert.That(model.Health,Is.EqualTo(50));
-            system.SetPaused(false);Step(1);Assert.That(model.Health,Is.EqualTo(50));
-            model.State.AddExperience(model.State.RequiredExperience);Call("Offer");Step(10);Assert.That(model.Health,Is.EqualTo(50));
+            Grant("RecoveryStill");playerModel.Health=50;Step(1);system.SetPaused(true);Step(10);Assert.That(playerModel.Health,Is.EqualTo(50));
+            system.SetPaused(false);Step(1);Assert.That(playerModel.Health,Is.EqualTo(50));
+            model.State.AddExperience(model.State.RequiredExperience);Call("Offer");Step(10);Assert.That(playerModel.Health,Is.EqualTo(50));
             Assert.That(model.Paused,Is.True);Assert.That(model.State.PendingChoices,Is.GreaterThan(0));
         }
         [Test] public void RecoveryCapsAtMaximumAndCannotReviveOrBankOverflow()
         {
-            Grant("RecoveryAlways");model.Health=99;Step(10);Assert.That(model.Health,Is.EqualTo(100));
-            Call("DamageSurvivor",10);Step(.05f);Assert.That(model.Health,Is.EqualTo(90));
-            Call("DamageSurvivor",1000);Call("AdvanceRecovery",1f,false);Assert.That(model.Health,Is.Zero);
+            Grant("RecoveryAlways");playerModel.Health=99;Step(10);Assert.That(playerModel.Health,Is.EqualTo(100));
+            Call("DamageSurvivor",10);Step(.05f);Assert.That(playerModel.Health,Is.EqualTo(90));
+            Call("DamageSurvivor",1000);Call("AdvanceRecovery",1f,false);Assert.That(playerModel.Health,Is.Zero);
         }
         [Test] public void MaximumLevelScalesFromCurrentMaximumHealth()
         {
-            for(int i=0;i<5;i++)Grant("RecoveryAlways");model.MaximumHealth=200;model.Health=50;
-            Step(10);Assert.That(model.Health,Is.EqualTo(80));
+            for(int i=0;i<5;i++)Grant("RecoveryAlways");playerModel.MaximumHealth=200;playerModel.Health=50;
+            Step(10);Assert.That(playerModel.Health,Is.EqualTo(80));
             model.State.AddExperience(model.State.RequiredExperience);Call("Offer");Assert.That(draftModel.Choices,Has.No.Member(Id("RecoveryAlways")));
         }
         [Test] public void SafeRecoveryZeroDamageDoesNotInterrupt()
         {
-            Grant("RecoverySafe");model.Health=50;Step(5);Call("DamageSurvivor",0);Step(5);Assert.That(model.Health,Is.EqualTo(53));
+            Grant("RecoverySafe");playerModel.Health=50;Step(5);Call("DamageSurvivor",0);Step(5);Assert.That(playerModel.Health,Is.EqualTo(53));
         }
         [Test] public void RealContactDamageRestartsSafeRecovery()
         {
-            Grant("RecoverySafe");model.Health=50;Step(5);
+            Grant("RecoverySafe");playerModel.Health=50;Step(5);
             var architecture=((IBelongToArchitecture)system).GetArchitecture();
             var foes=architecture.GetModel<SurvivorEnemyModel>().enemies;
-            var position=(Vector2)typeof(SurvivorSystem).GetField("player",Flags).GetValue(system);
+            var position=playerModel.Position;
             foes.Add(9001,new ArcadeEnemyRuntime{Id=9001,ConfigId=config.EnemyId,Position=position,Health=100,Damage=10});
-            Step(.05f);Assert.That(model.Health,Is.EqualTo(40));foes.Clear();
-            Step(5);Assert.That(model.Health,Is.EqualTo(40));Step(5);Assert.That(model.Health,Is.EqualTo(43));
+            Step(.05f);Assert.That(playerModel.Health,Is.EqualTo(40));foes.Clear();
+            Step(5);Assert.That(playerModel.Health,Is.EqualTo(40));Step(5);Assert.That(playerModel.Health,Is.EqualTo(43));
         }
         [Test] public void StopClearsRecoveryProgress()
         {
-            Grant("RecoveryAlways");model.Health=50;Step(3);system.Stop();
-            Call("AdvanceRecovery",.5f,false);Assert.That(model.Health,Is.EqualTo(50));
+            Grant("RecoveryAlways");playerModel.Health=50;Step(3);system.Stop();
+            Call("AdvanceRecovery",.5f,false);Assert.That(playerModel.Health,Is.EqualTo(50));
         }
     }
 }

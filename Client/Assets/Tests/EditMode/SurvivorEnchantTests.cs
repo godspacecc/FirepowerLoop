@@ -20,6 +20,7 @@ namespace Game.Tests
         private SurvivorEnemyAuraSystem auraSystem;
         private SurvivorEnemyAbilitySystem abilitySystem;
         private SurvivorModel model;
+        private SurvivorPlayerModel playerModel;
         private SurvivorConfiguration config;
         private ArcadeConfigCatalogDefinition catalog;
         private IRuntimeConfigProvider provider;
@@ -32,6 +33,7 @@ namespace Game.Tests
         {
             architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);
             SurvivorTestRuntimeAccess.EnsureCombatArchitecture(architecture);
+            playerModel=architecture.GetModel<SurvivorPlayerModel>();
             provider=new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes")))));
             architecture.RegisterUtility<IRuntimeConfigProvider>(provider);
             entrySystem=architecture.GetSystem<SurvivorEnemyEntrySystem>();
@@ -43,14 +45,13 @@ namespace Game.Tests
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);input=new PlayerInputCtrl();
             Set("input",input);Set("view",new View());Set("config",config);Set("catalog",catalog);
             Set("layout",config.Layout);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());
-            model.State=new SurvivorRunState(10,5);model.Active=true;model.Health=model.MaximumHealth=100;
+            model.State=new SurvivorRunState(10,5);model.Active=true;playerModel.Health=playerModel.MaximumHealth=100;
         }
         [TearDown] public void Cleanup(){auraSystem.Stop();enemySystem.Stop();input.Dispose();}
         private void Prepare()
         {
-            abilitySystem.Configure(config,catalog,Array.Empty<ArcadeObstacleDefinition>(),new View());
-            Assert.That(enemySystem.Configure(config,catalog,config.Layout,Array.Empty<ArcadeObstacleDefinition>(),new View(),
-                (damage,source)=>{},(id,position)=>0,error=>{},out var error),Is.True,error);
+            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,new View(),
+                Array.Empty<ArcadeObstacleDefinition>(),model);
             auraSystem.Configure(config);
         }
         private ArcadeEnemyRuntime Add(int id,string kind="shambler",float x=0,int hp=100,float speed=2)

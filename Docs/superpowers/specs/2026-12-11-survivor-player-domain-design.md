@@ -2,7 +2,7 @@
 
 **设计日期：** 2026-12-11
 
-**状态：** 用户已确认开始本次拆分；按架构流程，本文待用户审阅后编写实施计划，审阅前不改代码。
+**状态：** 用户于 2026-12-11 确认直接实施；拆分及静态整合检查已完成。
 
 ## 目标
 
@@ -53,6 +53,8 @@ SurvivorSystem 对 Controller 暴露组合后的只读 SurvivorHudSnapshot 查�
 5. SurvivorSystem 从本局 Model 与 SurvivorPlayerModel 读取状态生成 HUD 快照，发布 SurvivorChangedEvent；死亡判断读取 SurvivorPlayerSystem 当前生命。
 
 所有 Survivor 功能 System 仍由 SurvivorSystem 显式调用，不按注册顺序更新，也不另行注册 Update。
+
+实施清单见[玩家与恢复领域拆分实施计划](../plans/2026-12-11-survivor-player-domain.md)。
 
 ## 保持不变与排除项
 

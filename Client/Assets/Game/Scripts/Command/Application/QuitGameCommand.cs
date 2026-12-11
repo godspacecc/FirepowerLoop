@@ -12,7 +12,7 @@ namespace Game
         /// <summary>菜单退出与关闭窗口都先保存当前幸存者结果。</summary>
         public static bool TryPrepareQuit(IArchitecture architecture)
         {
-            return architecture?.GetModel<SurvivorModel>()?.Snapshot.Active != true ||
+            return architecture?.GetSystem<SurvivorSystem>()?.Snapshot.Active != true ||
                    architecture.GetSystem<SurvivorSystem>().TryFinish(out _);
         }
 

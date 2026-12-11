@@ -145,6 +145,9 @@ namespace Game.Tests
                 Assert.That(clock.text,Does.StartWith("Local time"));
                 arch.RegisterSystem(new MobileInputSystem());arch.RegisterModel(new MobileControlLayoutModel());
                 arch.RegisterModel(new SurvivorModel{Active=true,Paused=true,State=new SurvivorRunState(10,5)});
+                arch.RegisterModel(new SurvivorPlayerModel());
+                arch.RegisterSystem(new SurvivorPlayerSystem());
+                arch.RegisterSystem(new SurvivorSystem());
                 typeof(BaseUICtrl).GetField("_isActive",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(ctrl,true);
                 typeof(SurvivorHudUICtrl).GetField("renderedClockMinute",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(ctrl,long.MinValue);
                 var tick=typeof(SurvivorHudUICtrl).GetMethod("RefreshVisibleHud",BindingFlags.Instance|BindingFlags.NonPublic);

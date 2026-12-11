@@ -16,6 +16,7 @@ namespace Game.Tests
         private SurvivorSystem system;
         private Game architecture;
         private SurvivorModel model;
+        private SurvivorPlayerModel playerModel;
         private SurvivorWeaponSystem weaponSystem;
         private SurvivorConfiguration config;
         private IRuntimeConfigProvider provider;
@@ -28,6 +29,7 @@ namespace Game.Tests
         {
             architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);architecture.RegisterModel(new SurvivorWeaponModel());
             SurvivorTestRuntimeAccess.EnsureCombatArchitecture(architecture);
+            playerModel=architecture.GetModel<SurvivorPlayerModel>();
             provider=new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes")))));
             architecture.RegisterUtility<IRuntimeConfigProvider>(provider);
             Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);
@@ -36,7 +38,7 @@ namespace Game.Tests
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);input=new PlayerInputCtrl();
             Set("input",input);Set("view",new View());Set("config",config);Set("catalog",catalog);
             Set("layout",config.Layout);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());
-            model.State=new SurvivorRunState(10,5);model.Active=true;model.Health=model.MaximumHealth=100;
+            model.State=new SurvivorRunState(10,5);model.Active=true;playerModel.Health=playerModel.MaximumHealth=100;
             SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,Get<ISurvivorCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>());
             SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,Get<ISurvivorCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>(),model);
         }
@@ -142,9 +144,9 @@ namespace Game.Tests
         [Test] public void ZombieGrabDamagesAfterWindupAndCancelsOutOfRange()
         {
             Prepare();var e=new ArcadeEnemyRuntime{Id=11,ConfigId="enemy.arcade.zombie.shambler",Position=new Vector2(.7f,0),Damage=10};
-            Call("TickMeleeEnemy",e,.1f);Assert.That(model.Health,Is.EqualTo(100));Assert.That(e.MeleeWindupRemaining,Is.GreaterThan(0));
-            e.Position=new Vector2(3,0);Call("TickMeleeEnemy",e,1f);Assert.That(model.Health,Is.EqualTo(100));Assert.That(e.MeleeWindupActive,Is.False);
-            e.Position=new Vector2(.7f,0);Call("TickMeleeEnemy",e,.1f);Call("TickMeleeEnemy",e,.5f);Assert.That(model.Health,Is.EqualTo(90));
+            Call("TickMeleeEnemy",e,.1f);Assert.That(playerModel.Health,Is.EqualTo(100));Assert.That(e.MeleeWindupRemaining,Is.GreaterThan(0));
+            e.Position=new Vector2(3,0);Call("TickMeleeEnemy",e,1f);Assert.That(playerModel.Health,Is.EqualTo(100));Assert.That(e.MeleeWindupActive,Is.False);
+            e.Position=new Vector2(.7f,0);Call("TickMeleeEnemy",e,.1f);Call("TickMeleeEnemy",e,.5f);Assert.That(playerModel.Health,Is.EqualTo(90));
             Assert.That(e.MeleeRecoveryRemaining,Is.GreaterThan(0));
         }
         [Test] public void ApproachingExactMeleeBoundaryStillStartsAndHits()
@@ -155,7 +157,7 @@ namespace Game.Tests
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);
             Call("TickEnemies",.05f);Assert.That(e.MeleeWindupActive,Is.True,"浮点边界不能让敌人永久站住");
             for(int i=0;i<10;i++)Call("TickEnemies",.05f);
-            Assert.That(model.Health,Is.EqualTo(90));
+            Assert.That(playerModel.Health,Is.EqualTo(90));
         }
         private sealed class FixedRandom:System.Random {public override double NextDouble()=>.85;}
         /// <summary>三类丧尸在本模式均为1秒冷却，不修改闯关瘦削原有的2秒配置。</summary>

@@ -43,7 +43,7 @@ namespace Game.Tests
             var result = task.GetAwaiter().GetResult();
             Assert.That(result.Success, Is.False);
             Assert.That(result.Error, Is.Not.Empty);
-            Assert.That(architecture.GetModel<SurvivorModel>().Snapshot.Active, Is.False);
+            Assert.That(architecture.GetModel<SurvivorModel>().Active, Is.False);
         }
     }
 }

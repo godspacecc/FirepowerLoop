@@ -16,6 +16,7 @@ namespace Game
         private SurvivorSupportWeaponModel Model=>this.GetModel<SurvivorSupportWeaponModel>();
         private SurvivorEnemySystem Enemies=>this.GetSystem<SurvivorEnemySystem>();
         private SurvivorSystem Battle=>this.GetSystem<SurvivorSystem>();
+        private SurvivorPlayerSystem Player=>this.GetSystem<SurvivorPlayerSystem>();
         public float CooldownRemaining=>Model.CooldownRemaining;
         public float CooldownDuration=>Model.CooldownDuration;
         protected override void OnInit() { }
@@ -56,8 +57,8 @@ namespace Game
 
         private bool TryLock(SurvivorWeaponLevelDefinition definition,out Vector2 impact)
         {
-            impact=default;Enemies.EnsureHordeSpatial();float lockRange=Mathf.Min(Battle.CurrentAimRange,definition.Range);
-            Enemies.QueryTargets(Battle.PlayerPosition,lockRange,Model.Targets);
+            impact=default;Enemies.EnsureHordeSpatial();float lockRange=Mathf.Min(Player.CurrentAimRange,definition.Range);
+            Enemies.QueryTargets(Player.Position,lockRange,Model.Targets);
             int bestCount=1,sampled=0;float bestDistance=float.PositiveInfinity;
             for(int i=0;i<Model.Targets.Count;i++)
             {
@@ -67,8 +68,8 @@ namespace Game
                 if(sampled++>=MissileSampleBudget){Model.SearchOffset=index;break;}
                 var center=candidate.Position;Enemies.QueryTargets(center,definition.AreaRadius,Model.Neighbors);int count=0;
                 foreach(int id in Model.Neighbors)
-                    if(CanHit(id,center,out var neighbor)&&(neighbor.Position-Battle.PlayerPosition).sqrMagnitude<=lockRange*lockRange&&CanSeeTarget(neighbor.Position))count++;
-                float distance=(center-Battle.PlayerPosition).sqrMagnitude;
+                    if(CanHit(id,center,out var neighbor)&&(neighbor.Position-Player.Position).sqrMagnitude<=lockRange*lockRange&&CanSeeTarget(neighbor.Position))count++;
+                float distance=(center-Player.Position).sqrMagnitude;
                 if(count<2||count<bestCount||count==bestCount&&distance>=bestDistance)continue;
                 impact=center;bestCount=count;bestDistance=distance;
             }

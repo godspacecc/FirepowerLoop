@@ -36,7 +36,7 @@ namespace Game
             if (busy) return SurvivorSceneFlowResult.Fail("幸存者场景正在切换");
             if (!this.GetUtility<IRuntimeConfigProvider>().TryGetSurvivor(out _, out var error))
                 return SurvivorSceneFlowResult.Fail(error);
-            if (this.GetModel<SurvivorModel>().Snapshot.Active)
+            if (this.GetSystem<SurvivorSystem>().Snapshot.Active)
                 return SurvivorSceneFlowResult.Fail("请先结束当前幸存者局");
             var system = this.GetSystem<SurvivorSystem>();
             if (!this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(this.GetModel<SurvivorModel>().SelectedCharacter,out error) || !system.TryPrepare(out error)) return SurvivorSceneFlowResult.Fail(error);
@@ -130,7 +130,7 @@ namespace Game
         {
             if (busy) return SurvivorSceneFlowResult.Fail("幸存者场景正在切换");
             var system = this.GetSystem<SurvivorSystem>();
-            if (this.GetModel<SurvivorModel>().Snapshot.Active && !system.TryFinish(out var error))
+            if (system.Snapshot.Active && !system.TryFinish(out var error))
                 return SurvivorSceneFlowResult.Fail(error);
             busy = true;
             try
@@ -158,14 +158,15 @@ namespace Game
         /// <summary>只打开已采用的升级窗口，领域状态决定候选与暂停。</summary>
         private void RefreshPresentation()
         {
-            var model = this.GetModel<SurvivorModel>();
-            var error = this.GetSystem<SurvivorSystem>().LastError;
-            if (model.Snapshot.Active && !model.Snapshot.Finished && !busy && !string.IsNullOrEmpty(error))
+            var system = this.GetSystem<SurvivorSystem>();
+            var snapshot = system.Snapshot;
+            var error = system.LastError;
+            if (snapshot.Active && !snapshot.Finished && !busy && !string.IsNullOrEmpty(error))
             {
                 ShowBattleFailure(error);
                 return;
             }
-            if (model.Snapshot.Active && model.Snapshot.Finished && !busy)
+            if (snapshot.Active && snapshot.Finished && !busy)
             {
                 UIHelper.HideUI<SurvivorUpgradeUICtrl>();
                 UIHelper.HideUI<SurvivorHudUICtrl>();
@@ -173,7 +174,7 @@ namespace Game
                     UIHelper.ShowUI<SurvivorResultUICtrl>();
                 return;
             }
-            if (model.Snapshot.Active && this.GetSystem<SurvivorDraftSystem>().HasOffer &&
+            if (snapshot.Active && this.GetSystem<SurvivorDraftSystem>().HasOffer &&
                 UIHelper.GetUICtrl<SurvivorUpgradeUICtrl>()?.IsShow() != true)
                 UIHelper.ShowUI<SurvivorUpgradeUICtrl>();
         }

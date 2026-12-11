@@ -237,6 +237,7 @@ namespace Game.Tests
         private SurvivorSystem system;
         private SurvivorEconomySystem economy;
         private SurvivorModel model;
+        private SurvivorPlayerModel playerModel;
         private SurvivorMagazineModel magazineModel;
         private SurvivorMagazineSystem magazineSystem;
         private SurvivorUpgradeModel upgradeModel;
@@ -625,6 +626,7 @@ namespace Game.Tests
         {
             architecture=new Game();model=new SurvivorModel();upgradeModel=new SurvivorUpgradeModel();weaponUpgradeModel=new SurvivorWeaponUpgradeModel();draftModel=new SurvivorDraftModel();droneModel=new SurvivorDroneModel();magazineModel=new SurvivorMagazineModel();architecture.RegisterModel(model);architecture.RegisterModel(new SurvivorWeaponModel());architecture.RegisterModel(new SurvivorEnemyModel());architecture.RegisterModel(new SurvivorEnemyEntryModel());architecture.RegisterModel(new SurvivorEnemyAuraModel());architecture.RegisterModel(new SurvivorEnemyAbilityModel());architecture.RegisterModel(upgradeModel);architecture.RegisterModel(weaponUpgradeModel);architecture.RegisterModel(draftModel);architecture.RegisterModel(droneModel);architecture.RegisterModel(magazineModel);architecture.RegisterModel(new MapSceneModel());
             SurvivorTestRuntimeAccess.EnsureCombatArchitecture(architecture);
+            playerModel=architecture.GetModel<SurvivorPlayerModel>();
             var provider=new LubanRuntimeConfigProvider(()=>new Tables(name=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",name+".bytes")))));
             architecture.RegisterUtility<IRuntimeConfigProvider>(provider);
             economy=new SurvivorEconomySystem();architecture.RegisterSystem(economy);
@@ -640,7 +642,7 @@ namespace Game.Tests
             weaponSystem.Configure(config,catalog,catalog.Weapons.Single(x=>x.Id==config.WeaponId),droneVisual,Array.Empty<ArcadeObstacleDefinition>(),view);
             upgradeSystem.Configure(config);weaponUpgradeSystem.Configure(config);draftSystem.Configure(config);upgradeSystem.BeginRun();weaponUpgradeSystem.BeginRun();draftSystem.BeginRun(config.UpgradeRefreshes,123);magazineSystem.Configure(config);
             Set("config",config);Set("catalog",catalog);Set("layout",config.Layout);Set("weapon",catalog.Weapons.Single(x=>x.Id==config.WeaponId));Set("enemyConfig",enemy);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());Set("view",view);Set("input",input);Set("store",new SurvivorResultFileStore(1,root));Set("runId",123L);
-            model.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);weaponSystem.BeginRun(config.WeaponSlots);magazineSystem.BeginRun();model.Active=true;model.Health=model.MaximumHealth=config.PlayerMaxHealth;
+            model.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);weaponSystem.BeginRun(config.WeaponSlots);magazineSystem.BeginRun();model.Active=true;playerModel.Health=playerModel.MaximumHealth=config.PlayerMaxHealth;
             SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,view,Array.Empty<ArcadeObstacleDefinition>());
             SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,view,Array.Empty<ArcadeObstacleDefinition>(),model);
             draftSystem.BeginRun(config.UpgradeRefreshes,123);
@@ -1104,9 +1106,9 @@ namespace Game.Tests
         }
         [Test] public void HealthUpgradeAddsOnlyNewCapacityWithoutFullHeal()
         {
-            int id=Enumerable.Range(1,config.Upgrades.Count).Single(i=>config.Upgrades[i-1].Kind=="Health");model.Health=20;model.State.AddExperience(config.InitialExperienceThreshold);var eligible=Enumerable.Range(1,config.Upgrades.Count).ToArray();int seed=0;
+            int id=Enumerable.Range(1,config.Upgrades.Count).Single(i=>config.Upgrades[i-1].Kind=="Health");playerModel.Health=20;model.State.AddExperience(config.InitialExperienceThreshold);var eligible=Enumerable.Range(1,config.Upgrades.Count).ToArray();int seed=0;
             while(true){model.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);upgradeSystem.BeginRun();weaponUpgradeSystem.BeginRun();draftSystem.BeginRun(config.UpgradeRefreshes,seed);weaponSystem.BeginRun(config.WeaponSlots);model.State.AddExperience(config.InitialExperienceThreshold);if(draftModel.OfferWeighted(eligible,Enumerable.Repeat(1,eligible.Length).ToArray(),seed++,0).Contains(id))break;Assert.That(seed,Is.LessThan(100));}
-            Assert.That(system.Choose(0,id),Is.True);Assert.That(model.Health,Is.EqualTo(20+model.MaximumHealth-config.PlayerMaxHealth));Assert.That(model.Health,Is.LessThan(model.MaximumHealth));
+            Assert.That(system.Choose(0,id),Is.True);Assert.That(playerModel.Health,Is.EqualTo(20+playerModel.MaximumHealth-config.PlayerMaxHealth));Assert.That(playerModel.Health,Is.LessThan(playerModel.MaximumHealth));
         }
         [Test] public void AutoWeaponsWaitUntilTargetIsVisible()
         {
@@ -1209,7 +1211,7 @@ namespace Game.Tests
             var legacyPath = Path.Combine(root, "Saves", "arcade-run.json");
             var legacyBytes = new byte[] { 11, 31, 59 };
             File.WriteAllBytes(legacyPath, legacyBytes);
-            model.Health = 0;
+            playerModel.Health = 0;
             model.Kills = 2;
             model.Score = 20;
             Assert.That(system.TryFinish(out var error), Is.True, error);

@@ -441,7 +441,7 @@ namespace Game
         {
             if (activePlayer == null)
                 return;
-            if (!activePlayer.ApplyTestAppearance((this.GetModel<SurvivorModel>().Snapshot.Active?this.GetModel<SurvivorModel>().RunCharacter:this.GetModel<TestCmdModel>().PlayerAppearanceIndex)))
+            if (!activePlayer.ApplyTestAppearance((this.GetSystem<SurvivorSystem>().Snapshot.Active?this.GetModel<SurvivorModel>().RunCharacter:this.GetModel<TestCmdModel>().PlayerAppearanceIndex)))
                 Log.Error("[PlayerCtrl] 测试造型绑定缺失，保留原人物表现。");
         }
 

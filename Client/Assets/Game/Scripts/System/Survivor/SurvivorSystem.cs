@@ -6,8 +6,8 @@ using QFramework;
 using UnityEngine;
 namespace Game
 {
-    /// <summary>独立幸存者战斗权威；不进入闯关节点和存档事务。</summary>
-    public sealed partial class SurvivorSystem : AbstractSystem
+    /// <summary>协调幸存者单局生命周期与唯一战斗帧；不进入闯关节点和存档事务。</summary>
+    public sealed class SurvivorSystem : AbstractSystem
     {
         private static readonly Unity.Profiling.ProfilerMarker SurvivorFrameMarker=new Unity.Profiling.ProfilerMarker(Unity.Profiling.ProfilerCategory.Scripts,"FirepowerLoop.Survivor.Frame");
         // 本局依赖及运行实体只由本系统创建和释放。
@@ -19,11 +19,8 @@ namespace Game
         private ISurvivorCombatViewPort view;
         private PlayerInputCtrl input;
         private SurvivorResultFileStore store;
-        /// <summary>拾取阶段委托给独立注册的拾取规则系统。</summary>
-        private Vector2 player {get=>Model.PlayerPosition;set=>Model.PlayerPosition=value;}
-        private Vector2 facing {get=>Model.PlayerFacing;set=>Model.PlayerFacing=value;}
+        /// <summary>玩家战斗状态委托给独立的玩家领域 System。</summary>
         private float spawnClock;
-        private float hurtClock {get=>Model.HurtClock;set=>Model.HurtClock=value;}
         private long runId;
         private bool ownsView,saved;
         /// <summary>入口确认完整战场后才提交；用于区分正常等待和开局后的场地丢失。</summary>
@@ -37,7 +34,20 @@ namespace Game
         public string LastError {get;private set;}
         /// <summary>当前强化系统提供的不可变候选快照。</summary>
         public SurvivorUpgradeSnapshot UpgradeSnapshot=>DraftSystem.Snapshot;
+        /// <summary>组合本局与玩家领域数据，供界面和场景流读取统一快照。</summary>
+        public SurvivorHudSnapshot Snapshot
+        {
+            get
+            {
+                var run = Model;
+                var player = Player;
+                return new SurvivorHudSnapshot(run.Active, run.Paused, run.State,
+                    player.Health, player.MaximumHealth, run.Kills, run.Score);
+            }
+        }
         private SurvivorModel Model=>this.GetModel<SurvivorModel>();
+        private SurvivorPlayerSystem Player=>this.GetSystem<SurvivorPlayerSystem>();
+        private SurvivorRecoverySystem Recovery=>this.GetSystem<SurvivorRecoverySystem>();
         private SurvivorEconomySystem Economy=>this.GetSystem<SurvivorEconomySystem>();
         private SurvivorPickupSystem Pickup=>this.GetSystem<SurvivorPickupSystem>();
         private SurvivorStatusEffectSystem StatusEffectOwner=>this.GetSystem<SurvivorStatusEffectSystem>();
@@ -54,18 +64,13 @@ namespace Game
         private SurvivorUpgradeSystem UpgradeSystem=>this.GetSystem<SurvivorUpgradeSystem>();
         private SurvivorWeaponUpgradeSystem WeaponUpgradeSystem=>this.GetSystem<SurvivorWeaponUpgradeSystem>();
         private SurvivorDraftSystem DraftSystem=>this.GetSystem<SurvivorDraftSystem>();
-        /// <summary>武器模块读取统一的战斗位置、视距、等级和实体编号，不直接依赖本局 Model。</summary>
-        internal Vector2 PlayerPosition=>Model.PlayerPosition;
-        internal float CurrentAimRange=>config==null||Model.State==null?0:SurvivorDayNightRules.Range(config.AimRange,config.NightAimRange,Model.State.ElapsedSeconds);
+        /// <summary>武器模块读取强化等级与跨领域实体编号。</summary>
         internal int WeaponLevel(string kind)=>WeaponSystem.WeaponLevel(kind);
         internal int NextEntityId()=>Model.NextEntityId();
         internal bool IsRunActive=>Model.Active&&Model.State!=null&&!Model.State.Finished;
-        internal bool IsInsidePlayerVisibility(Vector2 position)=>(position-Model.PlayerPosition).sqrMagnitude<=CurrentAimRange*CurrentAimRange;
-        internal bool TryDamageFromEnemy(int damage,Vector2 source)
-        {
-            if(Model.HurtClock>0)return false;
-            DamageSurvivorFrom(damage,source);Model.HurtClock=catalog.Rule.ContactInvulnerabilitySeconds;return true;
-        }
+        /// <summary>恢复卡片只读详情仍通过原有协调层入口提供。</summary>
+        public bool TryGetRecoveryUpgradeDetails(int id,out string kind,out float delay,out double current,out double next)
+            =>Recovery.TryGetRecoveryUpgradeDetails(id,out kind,out delay,out current,out next);
         public const float MissileWarningSeconds=SurvivorSupportWeaponSystem.MissileWarningSeconds;
         public const float MissileDescentSeconds=SurvivorSupportWeaponSystem.MissileDescentSeconds;
         /// <summary>复用农场权威尺寸，不能退回旧竞技场的小边界。</summary>
@@ -95,6 +100,8 @@ namespace Game
                 obstacles=layout.Obstacles.Select(o=>new ArcadeObstacleDefinition(o.X,o.Y,o.HalfWidth,o.HalfHeight,o.BlocksProjectiles)).ToArray();
                 StatusEffectOwner.Configure(config);
                 UpgradeSystem.Configure(config);
+                Player.Configure(config,catalog,layout,obstacles,view);
+                Recovery.Configure(config);
                 WeaponUpgradeSystem.Configure(config);
                 DraftSystem.Configure(config);
                 Magazine.Configure(config);
@@ -107,7 +114,7 @@ namespace Game
                 EnemyAbility.Configure(config,catalog,obstacles,view);
                 Horde.Configure(config);
                 if(!EnemySystem.Configure(config,catalog,layout,obstacles,view,
-                    (damage,source)=>DamageSurvivorFrom(damage,source),Throwable.MovementFraction,
+                    Throwable.MovementFraction,
                     ReportEnemySystemFailure,out error))return false;
                 EnemyAura.Configure(config);
                 // 幸存者场内爬出不再依赖场外入口；地图障碍仍以同一权威布局为准。
@@ -140,17 +147,18 @@ namespace Game
             Stop();StatusEffectOwner.BeginRun();if(!Economy.BeginRun(out error))return false;Pickup.BeginRun();var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);
             runId=DateTime.UtcNow.Ticks;UpgradeSystem.BeginRun();WeaponUpgradeSystem.BeginRun();DraftSystem.BeginRun(config.UpgradeRefreshes,unchecked((int)runId));
             WeaponSystem.BeginRun(config.WeaponSlots);Magazine.BeginRun();Throwable.BeginRun();Support.BeginRun();Modifier.BeginRun();
-            m.Health=m.MaximumHealth=config.PlayerMaxHealth;m.Kills=0;m.Score=0;m.Result=null;m.Active=true;m.Paused=false;m.RunCharacter=m.SelectedCharacter;
-            saved=false;menuPaused=false;Model.ResetEntityIds();spawnClock=hurtClock=0;dayNightTimeOffset=0;LastError=null;
-            player=Resolve(new Vector2(layout.SpawnX,layout.SpawnY),catalog.Rule.PlayerRadius);
-            facing=Vector2.up;
-            EnemyAbility.BeginRun();EnemySystem.BeginRun(player);Horde.BeginRun();
-            Drone.BeginRun(player,facing);
+            Recovery.BeginRun();
+            m.Kills=0;m.Score=0;m.Result=null;m.Active=true;m.Paused=false;m.RunCharacter=m.SelectedCharacter;
+            saved=false;menuPaused=false;Model.ResetEntityIds();spawnClock=0;dayNightTimeOffset=0;LastError=null;
+            Player.BeginRun(new Vector2(layout.SpawnX,layout.SpawnY),config.PlayerMaxHealth);
+            var playerPosition=Player.Position;
+            EnemyAbility.BeginRun();EnemySystem.BeginRun();Horde.BeginRun();
+            Drone.BeginRun(playerPosition,Player.Facing);
             try{this.SendEvent<SurvivorCharacterApplyEvent>();ownsView=true;view.Begin(layout.ArenaConfigNumber,HalfWidth,HalfHeight,obstacles);view.BeginSurvivorDayNight();view.SetSurvivorEnvironment(config.EnvironmentPrefabAddress);view.SetRoundLayout(layout);view.SetPlayerWeapon(WeaponSystem.PrimaryWeapon);input.Enable();Publish();return true;}
             catch(Exception ex){Stop();error=ex.Message;return false;}
         }
         /// <summary>释放现场，不修改闯关进度；正常退出必须先结算。</summary>
-        public void Stop(){spawningEnabled=true;dayNightTimeOffset=0;ResetRecovery();battlePrepared=false;input?.Disable();Pickup.Stop();Horde.Stop();EnemySystem.Stop();EnemyAura.Stop();EnemyAbility.Stop();Throwable.Stop();Drone.Stop();Support.Stop();Modifier.Stop();WeaponSystem.Stop();Magazine.Stop();UpgradeSystem.Stop();WeaponUpgradeSystem.Stop();DraftSystem.Stop();StatusEffectOwner.EndRun();if(ownsView)view?.End();ownsView=false;Model.HurtClock=0;Model.Active=false;Model.Paused=false;Model.RifleAmmo=Model.RifleMagazineSize=0;Model.RifleReloadTimeRemaining=Model.RifleReloadProgress=0;Model.MolotovCooldownRemaining=Model.MolotovCooldownDuration=0;Model.SlimeBottleCooldownRemaining=Model.SlimeBottleCooldownDuration=0;Model.RocketCooldownRemaining=Model.RocketCooldownDuration=0;}
+        public void Stop(){spawningEnabled=true;dayNightTimeOffset=0;battlePrepared=false;input?.Disable();Recovery.Stop();Player.Stop();Pickup.Stop();Horde.Stop();EnemySystem.Stop();EnemyAura.Stop();EnemyAbility.Stop();Throwable.Stop();Drone.Stop();Support.Stop();Modifier.Stop();WeaponSystem.Stop();Magazine.Stop();UpgradeSystem.Stop();WeaponUpgradeSystem.Stop();DraftSystem.Stop();StatusEffectOwner.EndRun();if(ownsView)view?.End();ownsView=false;Model.Active=false;Model.Paused=false;Model.RifleAmmo=Model.RifleMagazineSize=0;Model.RifleReloadTimeRemaining=Model.RifleReloadProgress=0;Model.MolotovCooldownRemaining=Model.MolotovCooldownDuration=0;Model.SlimeBottleCooldownRemaining=Model.SlimeBottleCooldownDuration=0;Model.RocketCooldownRemaining=Model.RocketCooldownDuration=0;}
 
         /// <summary>允许在幸存者生存局暂停期间切换刷怪，离场后恢复默认。</summary>
         internal bool TrySetSpawningForTests(bool enabled, out string message)
@@ -183,6 +191,7 @@ namespace Game
             dayNightTimeOffset = seconds - Model.State.ElapsedSeconds;
             if (config != null && view != null)
             {
+                Player.SetElapsedSeconds(Model.State.ElapsedSeconds);
                 view.SetSurvivorTime(Model.State.ElapsedSeconds + dayNightTimeOffset);
                 ProjectVisibility();
             }
@@ -194,8 +203,8 @@ namespace Game
         {
             if(!Model.Active||view==null||!view.IsActive||!view.IsRoundLayoutReady||!view.IsSurvivorMolotovReady||!string.IsNullOrEmpty(view.RoundLayoutLoadError??view.SurvivorMolotovLoadError))
                 throw new InvalidOperationException(view?.RoundLayoutLoadError??view?.SurvivorMolotovLoadError??"幸存者战场尚未准备完成");
-            view.SetPlayer(player,facing,true,false);
-            if(view.TryGetPlayerPosition(out var initialPlayer))player=Resolve(initialPlayer,catalog.Rule.PlayerRadius);
+            view.SetPlayer(Player.Position,Player.Facing,true,false);
+            Player.SyncPositionFromView();
             EnemySystem.UpdateNavigationTargets();
             ProjectVisibility();
             view.TickSurvivorBuildingVisibility(0f);
@@ -205,7 +214,7 @@ namespace Game
         public bool TryFinish(out string error)
         {
             error=null;var m=Model;if(m.State==null){error="当前没有幸存者局";return false;}
-            if(m.Result==null){m.State.Finish();UpgradeSystem.Finish();WeaponUpgradeSystem.Finish();DraftSystem.Finish();m.Paused=true;input.Disable();m.Result=new SurvivorResultData{RunId=runId,Score=0,Gold=m.RunGold,SurvivalSeconds=m.State.ElapsedSeconds,Kills=m.Kills,Level=m.State.Level,Outcome=m.Health<=0?"failed":"abandoned"};}
+            if(m.Result==null){m.State.Finish();UpgradeSystem.Finish();WeaponUpgradeSystem.Finish();DraftSystem.Finish();m.Paused=true;input.Disable();m.Result=new SurvivorResultData{RunId=runId,Score=0,Gold=m.RunGold,SurvivalSeconds=m.State.ElapsedSeconds,Kills=m.Kills,Level=m.State.Level,Outcome=Player.Health<=0?"failed":"abandoned"};}
             if(!saved)saved=store.TrySave(m.Result,out error);LastError=error;Publish();return saved;
         }
         /// <summary>返回当前等级及下一等级的累计加成，只读查询供强化卡片展示。</summary>
@@ -258,14 +267,14 @@ namespace Game
             if(definition.IsWeapon)
             {
                 // 首次获取从当前玩家身边出现；升级不重置正在飞行的无人机。
-                if(definition.Kind=="Drone"&&WeaponSystem.WeaponLevel("Drone")==0)Drone.ResetPosition(player,facing);
+                if(definition.Kind=="Drone"&&WeaponSystem.WeaponLevel("Drone")==0)Drone.ResetPosition(Player.Position,Player.Facing);
                 if(!WeaponSystem.TryUpgradeWeapon(definition.Kind))return false;
             }
             else if(definition.IsPlayerUpgrade)
             {
                 if(!UpgradeSystem.TryChoose(definition))return false;
                 if(definition.Kind=="GlobalPickup"){EnsurePickupSystemConfigured();Pickup.ActivateGlobalPickup(m.State.ElapsedSeconds,definition.ActivationDelaySeconds);}
-                if(definition.IsRecovery&&UpgradeSystem.LevelOf(upgradeId)==1)ResetRecovery();
+                if(definition.IsRecovery&&UpgradeSystem.LevelOf(upgradeId)==1)Recovery.ResetProgress();
             }
             else
             {
@@ -273,7 +282,7 @@ namespace Game
                 if(definition.Kind=="DroneFlame")Drone.SetFlameUpgrade(definition);
             }
             if(!DraftSystem.CommitChoice(revision,upgradeId))return false;
-            Magazine.RefreshCapacity();int maximum=config.PlayerMaxHealth+(int)Bonus("Health");m.Health+=maximum-m.MaximumHealth;m.MaximumHealth=maximum;Offer();Publish();return true;
+            Magazine.RefreshCapacity();Player.ApplyHealthUpgrade();Offer();Publish();return true;
         }
         private double Bonus(string kind)=>UpgradeSystem.Bonus(kind);
         /// <summary>已有武器只提供升级，满槽/满级过滤；首次选择保底无人机。</summary>
@@ -293,39 +302,6 @@ namespace Game
         {
             var m=Model;if(!DraftSystem.Refresh(revision,slot))return false;
             Offer();Publish();return true;
-        }
-        /// <summary>将角色中心限制在战场内，并沿最短方向推出矩形障碍。</summary>
-        private Vector2 Resolve(Vector2 position, float radius) =>
-            ResolvePosition(position, radius, HalfWidth, HalfHeight, obstacles);
-
-        internal static Vector2 ResolvePosition(Vector2 position, float radius, float halfWidth, float halfHeight,
-            IReadOnlyList<ArcadeObstacleDefinition> obstacles)
-        {
-            float horizontal = halfWidth - radius;
-            float vertical = halfHeight - radius;
-            Vector2 Clamp(Vector2 point) => new Vector2(
-                Mathf.Clamp(point.x, -horizontal, horizontal),
-                Mathf.Clamp(point.y, -vertical, vertical));
-
-            var result = Clamp(position);
-            if (obstacles == null) return result;
-            for (int pass = 0; pass < 2; pass++)
-            {
-                foreach (var obstacle in obstacles)
-                {
-                    var half = obstacle.HalfExtents + Vector2.one * radius;
-                    var local = result - obstacle.Center;
-                    if (Mathf.Abs(local.x) >= half.x || Mathf.Abs(local.y) >= half.y) continue;
-                    float pushX = half.x - Mathf.Abs(local.x);
-                    float pushY = half.y - Mathf.Abs(local.y);
-                    if (pushX <= pushY)
-                        result.x = obstacle.Center.x + (local.x < 0f ? -half.x : half.x);
-                    else
-                        result.y = obstacle.Center.y + (local.y < 0f ? -half.y : half.y);
-                    result = Clamp(result);
-                }
-            }
-            return result;
         }
         /// <summary>将权威换弹计时投影到既有角色进度圈与动作；暂停只重绘，不推进计时。</summary>
         private void Publish()
@@ -365,13 +341,14 @@ namespace Game
             if(!string.IsNullOrEmpty(view.RoundLayoutLoadError)){if(LastError!=view.RoundLayoutLoadError){LastError=view.RoundLayoutLoadError;m.Paused=true;Publish();}return;}
             if(!view.IsRoundLayoutReady||!view.IsSurvivorMolotovReady||m.Paused||this.GetModel<AppStateModel>().CurrentState.Value!=AppState.Playing||UIHelper.HasUIOpen)return;
             if(frameSeconds<=0)return;
-            recoveryDamagedThisFrame=false;var previousPlayer=player;
-            float dt=Mathf.Min(frameSeconds,.05f);view.TickPlayerFeedback(dt);m.State.Advance(dt,false);view.SetSurvivorTime(m.State.ElapsedSeconds+dayNightTimeOffset);WeaponSystem.AdvanceFrameClock(dt);hurtClock-=dt;
+            Recovery.BeginFrame();
+            float dt=Mathf.Min(frameSeconds,.05f);
+            Player.TickFeedback(dt);
+            m.State.Advance(dt,false);
+            Player.SetElapsedSeconds(m.State.ElapsedSeconds);
+            view.SetSurvivorTime(m.State.ElapsedSeconds+dayNightTimeOffset);WeaponSystem.AdvanceFrameClock(dt);Player.AdvanceHurtClock(dt);
             if (spawningEnabled) spawnClock -= dt;
-            var movement=input.MoveInput*(float)(config.PlayerMoveSpeed*(1+Bonus("MoveSpeed")))*dt;
-            if(movement.sqrMagnitude>0)player=Resolve(player+movement*EnemySystem.ContactMoveMultiplier(),catalog.Rule.PlayerRadius);
-            view.SetPlayer(player,facing,true,hurtClock>0);
-            if(view.TryGetPlayerPosition(out var actualPlayer))player=Resolve(actualPlayer,catalog.Rule.PlayerRadius);
+            Player.Advance(dt,input.MoveInput,EnemySystem.ContactMoveMultiplier());
             ProjectVisibility();
             view.TickSurvivorBuildingVisibility(dt);
             EnemySystem.UpdateNavigationTargets();
@@ -387,7 +364,7 @@ namespace Game
                         config.MinimumSpawnIntervalSeconds, config.SpawnIntervalReductionPerMinute);
                 }
             }
-            AdvanceStatusEffects(dt);EnemyAura.Tick(dt);EnemySystem.TickEnemies(dt);EnemyAbility.AdvanceProjectiles(dt);EnemySystem.RebuildHordeSpatial();
+            EnsureStatusEffectConfiguration();StatusEffectOwner.Tick(dt,EnemySystem);EnemyAura.Tick(dt);EnemySystem.TickEnemies(dt);EnemyAbility.AdvanceProjectiles(dt);EnemySystem.RebuildHordeSpatial();
             // 保持旧武器帧内顺序；每个可选功能由各自 System 推进。
             Modifier.TickEffects(dt);
             Magazine.AdvanceReload(dt);
@@ -399,12 +376,12 @@ namespace Game
             EnsurePickupSystemConfigured();
             bool collectAll=Pickup.AdvanceGlobalPickup(m.State.ElapsedSeconds,m.CurrentEntityId);
             TickExperienceDrops(collectAll);
-            AdvanceRecovery(dt,input.MoveInput.sqrMagnitude>.0001f||(player-previousPlayer).sqrMagnitude>.000001f);
-            TickGold(dt);Offer();view.SetPlayerCombatState(facing,hurtClock>0);view.SetPlayerHealth(m.Health,m.MaximumHealth);
+            Recovery.Advance(dt,Player.MovedForRecovery);
+            TickGold(dt);Offer();Player.PresentCombatState();
             if(!EnemySystem.SyncEnemyPresentations())return;
             WeaponSystem.PresentProjectiles();
             Pickup.PresentExperienceDrops(view,config.ExperienceVisualPrefabAddress);
-            if(m.Health<=0)TryFinish(out _);else Publish();
+            if(Player.Health<=0)TryFinish(out _);else Publish();
         }
 
         /// <summary>在直接调用测试入口时同步注入配置；正常开局由TryPrepare绑定一次。</summary>
@@ -413,12 +390,25 @@ namespace Game
         /// <summary>直接规则入口与异步开局共用经验证的状态效果配置。</summary>
         private void EnsureStatusEffectConfiguration(){if(config!=null&&!StatusEffectOwner.IsConfigured)StatusEffectOwner.Configure(config);}
 
-        /// <summary>出生值由状态系统保留，供效果投影和金币规则查询。</summary>
         /// <summary>按原战斗帧阶段更新经验掉落，不创建额外系统回调。</summary>
         private void TickExperienceDrops(bool collectAll)
         {
             EnsurePickupSystemConfigured();
-            Pickup.TickExperienceDrops(collectAll,player,config.PickupRadius+Bonus("Pickup"),Model.State,view);
+            Pickup.TickExperienceDrops(collectAll,Player.Position,config.PickupRadius+Bonus("Pickup"),Model.State,view);
+        }
+
+        /// <summary>保持金币结算在经验拾取之后；失败提示仍由战斗系统限频。</summary>
+        private void TickGold(float dt)
+        {
+            EnsurePickupSystemConfigured();
+            bool collected=Pickup.TickGold(dt,Player.Position,config.PickupRadius+Bonus("Pickup"),
+                Economy,view,out var error);
+            if(error!=null)
+            {
+                if(LastError!=error)Notify.ShowFloatTips(error);
+                LastError=error;
+            }
+            else if(collected)LastError=null;
         }
 
         /// <summary>从玩家所在可达地面爬出，不限制存活数量；没有安全落点时等待下一次刷新。</summary>
@@ -430,7 +420,7 @@ namespace Game
         /// <summary>使用投影后的实际玩家位置同步照明中心。</summary>
         private void ProjectVisibility()
         {
-            view?.SetSurvivorVisibility(SurvivorDayNightRules.NightWeight(Model.State.ElapsedSeconds+dayNightTimeOffset),CurrentAimRange,player);
+            view?.SetSurvivorVisibility(SurvivorDayNightRules.NightWeight(Model.State.ElapsedSeconds+dayNightTimeOffset),Player.CurrentAimRange,Player.Position);
         }
     }
 }

@@ -14,6 +14,7 @@ namespace Game.Tests
         private SurvivorRuntimeTests fixture;
         private SurvivorSystem system;
         private SurvivorModel model;
+        private SurvivorPlayerModel playerModel;
         private SurvivorUpgradeModel upgradeModel;
         private SurvivorDraftModel draftModel;
         private SurvivorConfiguration config;
@@ -24,7 +25,7 @@ namespace Game.Tests
             fixture=new SurvivorRuntimeTests();fixture.Setup();
             T Read<T>(string name)=>(T)typeof(SurvivorRuntimeTests).GetField(name,Flags).GetValue(fixture);
             system=Read<SurvivorSystem>("system");model=Read<SurvivorModel>("model");upgradeModel=Read<SurvivorUpgradeModel>("upgradeModel");draftModel=Read<SurvivorDraftModel>("draftModel");config=Read<SurvivorConfiguration>("config");
-            var architecture=Read<Game>("architecture");architecture.RegisterModel(new AppStateModel());architecture.GetModel<AppStateModel>().CurrentState.Value=AppState.Playing;
+            var architecture=Read<Game>("architecture");playerModel=architecture.GetModel<SurvivorPlayerModel>();architecture.RegisterModel(new AppStateModel());architecture.GetModel<AppStateModel>().CurrentState.Value=AppState.Playing;
             UIHelper.ResetForTests();Set("spawnClock",10000f);enemies=Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");
             Set("navigation",new SurvivorNavigation(30.5f,30.5f,.5f,Array.Empty<ArcadeObstacleDefinition>()));
         }
@@ -148,10 +149,10 @@ namespace Game.Tests
             Grant("RifleFrost");var iced=Target();Hit();Assert.That(Call("PrepareEnemyRoster",new object[]{null}),Is.True);
             iced.ConfigId="enemy.arcade.zombie.shambler";iced.Position=new Vector2(.7f,0);iced.Damage=10;
             foreach(float dt in new[]{.1f,.25f,.25f})Call("TickEnemies",dt);
-            int hp=model.Health;var normal=new ArcadeEnemyRuntime{Id=901,ConfigId=iced.ConfigId,Position=new Vector2(.7f,0),Damage=10,Speed=2,Health=100};
-            enemies.Clear();enemies.Add(normal.Id,normal);model.Health=100;Set("hurtClock",0f);
+            int hp=playerModel.Health;var normal=new ArcadeEnemyRuntime{Id=901,ConfigId=iced.ConfigId,Position=new Vector2(.7f,0),Damage=10,Speed=2,Health=100};
+            enemies.Clear();enemies.Add(normal.Id,normal);playerModel.Health=100;Set("hurtClock",0f);
             foreach(float dt in new[]{.1f,.25f,.25f})Call("TickEnemies",dt);
-            Assert.That(model.Health,Is.EqualTo(hp));Assert.That(iced.AttackSequence,Is.EqualTo(normal.AttackSequence));Assert.That(iced.MeleeRecoveryRemaining,Is.EqualTo(normal.MeleeRecoveryRemaining));Assert.That(iced.AttackCooldown,Is.EqualTo(normal.AttackCooldown));
+            Assert.That(playerModel.Health,Is.EqualTo(hp));Assert.That(iced.AttackSequence,Is.EqualTo(normal.AttackSequence));Assert.That(iced.MeleeRecoveryRemaining,Is.EqualTo(normal.MeleeRecoveryRemaining));Assert.That(iced.AttackCooldown,Is.EqualTo(normal.AttackCooldown));
         }
     }
 }

@@ -16,6 +16,7 @@ namespace Game
         private SurvivorEnemyAbilityModel Model=>this.GetModel<SurvivorEnemyAbilityModel>();
         private SurvivorEnemySystem Enemies=>this.GetSystem<SurvivorEnemySystem>();
         private SurvivorSystem Battle=>this.GetSystem<SurvivorSystem>();
+        private SurvivorPlayerSystem Player=>this.GetSystem<SurvivorPlayerSystem>();
 
         protected override void OnInit() { }
         protected override void OnDeinit()=>Stop();
@@ -32,7 +33,7 @@ namespace Game
         internal Vector2 Facing(SurvivorEnemySnapshot enemy)
         {
             if(!Enemies.TryGetEnemyShape(enemy.ConfigId,out var shape)||shape.SpecialKind!="Shield")
-                return (Battle.PlayerPosition-enemy.Position).normalized;
+                return (Player.Position-enemy.Position).normalized;
             return State(enemy.Id,shape).Facing;
         }
 
@@ -40,7 +41,7 @@ namespace Game
         {
             if(!Enemies.TryGetEnemyShape(enemy.ConfigId,out var shape)||string.IsNullOrEmpty(shape.SpecialKind)||shape.SpecialKind=="StatusAura")return false;
             if(enemy.Health<=0||!Enemies.ContainsEnemy(enemy.Id))return true;
-            var state=State(enemy.Id,shape);var delta=Battle.PlayerPosition-enemy.Position;
+            var state=State(enemy.Id,shape);var delta=Player.Position-enemy.Position;
             if(shape.SpecialKind=="Shield")
             {
                 if(delta.sqrMagnitude>0.000001f)
@@ -52,7 +53,7 @@ namespace Game
                 return false;
             }
             state.Cooldown=Mathf.Max(0,state.Cooldown-dt);
-            if(shape.SpecialKind=="Caster"&&(CasterShotBlocked(enemy.Position,Battle.PlayerPosition)||state.Warning&&CasterShotBlocked(enemy.Position,state.Target)))
+            if(shape.SpecialKind=="Caster"&&(CasterShotBlocked(enemy.Position,Player.Position)||state.Warning&&CasterShotBlocked(enemy.Position,state.Target)))
             {state.Warning=false;state.Remaining=0;return true;}
             if(state.Warning)
             {
@@ -60,7 +61,7 @@ namespace Game
                 state.Warning=false;Enemies.IncrementAttackSequence(enemy.Id);
                 if(shape.SpecialKind=="Exploder")
                 {
-                    if(delta.sqrMagnitude<=shape.BlastRadius*shape.BlastRadius)Battle.TryDamageFromEnemy(shape.SpecialDamage,enemy.Position);
+                    if(delta.sqrMagnitude<=shape.BlastRadius*shape.BlastRadius)Player.TryApplyDamage(shape.SpecialDamage,enemy.Position);
                     if(Model.Blasts.Count<config.MaxBlastEffects)
                     {
                         var blast=new SurvivorEnemyAbilityModel.Blast{Id=Battle.NextEntityId(),Position=enemy.Position,Radius=shape.BlastRadius};
@@ -80,7 +81,7 @@ namespace Game
             if(delta.sqrMagnitude>shape.TriggerRange*shape.TriggerRange)return true;
             if(state.Cooldown<=0)
             {
-                state.Warning=true;state.Remaining=shape.WindupSeconds;state.Target=Battle.PlayerPosition;
+                state.Warning=true;state.Remaining=shape.WindupSeconds;state.Target=Player.Position;
                 if(delta.sqrMagnitude>0.000001f)state.Facing=delta.normalized;
             }
             return true;
@@ -90,8 +91,8 @@ namespace Game
         {
             if(Model.Deaths.Contains(enemy.Id))return false;
             if(!Enemies.TryGetEnemyShape(enemy.ConfigId,out var shape)||shape==null||!Model.Enemies.TryGetValue(enemy.Id,out var state)||state.Warning)return false;
-            return (Battle.PlayerPosition-enemy.Position).sqrMagnitude>shape.TriggerRange*shape.TriggerRange||
-                shape.SpecialKind=="Caster"&&CasterShotBlocked(enemy.Position,Battle.PlayerPosition);
+            return (Player.Position-enemy.Position).sqrMagnitude>shape.TriggerRange*shape.TriggerRange||
+                shape.SpecialKind=="Caster"&&CasterShotBlocked(enemy.Position,Player.Position);
         }
 
         internal bool ApplyShieldDamage(int enemyId,string configId,int damage)
@@ -106,8 +107,8 @@ namespace Game
         {
             if(!Enemies.TryGetEnemyShape(enemy.ConfigId,out var shape)||shape==null||string.IsNullOrEmpty(shape.SpecialKind)||shape.SpecialKind=="StatusAura")return;
             var state=State(enemy.Id,shape);var direction=state.Facing;
-            if(shape.SpecialKind!="Shield"&&!state.Warning&&(Battle.PlayerPosition-enemy.Position).sqrMagnitude>.000001f)
-                direction=(Battle.PlayerPosition-enemy.Position).normalized;
+            if(shape.SpecialKind!="Shield"&&!state.Warning&&(Player.Position-enemy.Position).sqrMagnitude>.000001f)
+                direction=(Player.Position-enemy.Position).normalized;
             if(shape.SpecialKind=="Shield")view.SetSurvivorEnemyShield(enemy.Id,state.ShieldRemaining>0);
             view.SetSurvivorEnemySpecial(enemy.Id,shape.SpecialKind,direction,state.Warning,
                 state.Warning?Mathf.Clamp01(1-state.Remaining/shape.WindupSeconds):0,state.Target,shape.BlastRadius);
@@ -134,9 +135,9 @@ namespace Game
             {
                 var segment=projectile.Velocity*Mathf.Min(dt,Mathf.Max(0,projectile.RemainingSeconds));
                 float wall=HostileWallSweep(projectile.Position,segment);
-                float hit=PlayerSweep(projectile.Position,segment,Battle.PlayerPosition,catalog.Rule.PlayerRadius);
+                float hit=PlayerSweep(projectile.Position,segment,Player.Position,catalog.Rule.PlayerRadius);
                 if(hit<wall&&hit<=1)
-                {Battle.TryDamageFromEnemy(projectile.Damage,projectile.Position-projectile.Velocity);Model.ExpiredProjectiles.Add(projectile.Id);continue;}
+                {Player.TryApplyDamage(projectile.Damage,projectile.Position-projectile.Velocity);Model.ExpiredProjectiles.Add(projectile.Id);continue;}
                 projectile.Position+=segment;projectile.RemainingSeconds-=dt;
                 if(wall<=1||projectile.RemainingSeconds<=0){Model.ExpiredProjectiles.Add(projectile.Id);continue;}
                 view.SetSurvivorHostileProjectile(projectile.Id,projectile.Position,projectile.Velocity.normalized);

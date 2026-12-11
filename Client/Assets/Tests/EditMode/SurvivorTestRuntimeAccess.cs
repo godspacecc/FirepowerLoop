@@ -17,6 +17,8 @@ namespace Game.Tests
         public static void EnsureCombatArchitecture(Game architecture)
         {
             EnsureModel(architecture,()=>new SurvivorModel());
+            EnsureModel(architecture,()=>new SurvivorPlayerModel());
+            EnsureModel(architecture,()=>new SurvivorRecoveryModel());
             EnsureModel(architecture,()=>new SurvivorWeaponModel());
             EnsureModel(architecture,()=>new SurvivorMagazineModel());
             EnsureModel(architecture,()=>new SurvivorWeaponUpgradeModel());
@@ -35,6 +37,7 @@ namespace Game.Tests
             EnsureModel(architecture,()=>new SurvivorDraftModel());
 
             EnsureSystem(architecture,()=>new SurvivorStatusEffectSystem());
+            EnsureSystem(architecture,()=>new SurvivorPlayerSystem());
             EnsureSystem(architecture,()=>new SurvivorEnemyEntrySystem());
             EnsureSystem(architecture,()=>new SurvivorEnemyAuraSystem());
             EnsureSystem(architecture,()=>new SurvivorEnemyAbilitySystem());
@@ -49,6 +52,7 @@ namespace Game.Tests
             EnsureSystem(architecture,()=>new SurvivorDroneSystem());
             EnsureSystem(architecture,()=>new SurvivorSupportWeaponSystem());
             EnsureSystem(architecture,()=>new SurvivorUpgradeSystem());
+            EnsureSystem(architecture,()=>new SurvivorRecoverySystem());
             EnsureSystem(architecture,()=>new SurvivorDraftSystem());
         }
 
@@ -56,15 +60,19 @@ namespace Game.Tests
             ArcadeConfigCatalogDefinition catalog,ISurvivorCombatViewPort view,ArcadeObstacleDefinition[] obstacles,
             SurvivorModel model)
         {
+            var upgrades=architecture.GetSystem<SurvivorUpgradeSystem>();upgrades.Configure(config);upgrades.BeginRun();
+            var player=architecture.GetSystem<SurvivorPlayerSystem>();
+            player.Configure(config,catalog,config.Layout,obstacles,view);
+            player.BeginRun(new Vector2(config.Layout.SpawnX,config.Layout.SpawnY),config.PlayerMaxHealth);
+            var recovery=architecture.GetSystem<SurvivorRecoverySystem>();recovery.Configure(config);recovery.BeginRun();
             var status=architecture.GetSystem<SurvivorStatusEffectSystem>();status.Configure(config);
             architecture.GetSystem<SurvivorEnemyAbilitySystem>().Configure(config,catalog,obstacles,view);
             architecture.GetSystem<SurvivorEnemyAuraSystem>().Configure(config);
             architecture.GetSystem<SurvivorHordeSystem>().Configure(config);
             var enemies=architecture.GetSystem<SurvivorEnemySystem>();
-            if(!enemies.Configure(config,catalog,config.Layout,obstacles,view,
-                (damage,_)=>model.Health=Math.Max(0,model.Health-damage),(_,__)=>0,_=>{ },out var error))
+            if(!enemies.Configure(config,catalog,config.Layout,obstacles,view,(_,__)=>0,_=>{ },out var error))
                 throw new InvalidOperationException(error);
-            enemies.BeginRun(new UnityEngine.Vector2(config.Layout.SpawnX,config.Layout.SpawnY));
+            enemies.BeginRun();
             architecture.GetSystem<SurvivorEnemyAbilitySystem>().BeginRun();
             architecture.GetSystem<SurvivorHordeSystem>().BeginRun();
         }
@@ -97,6 +105,9 @@ namespace Game.Tests
 
         public static T Get<T>(SurvivorSystem system,string name)
         {
+            if(name=="player")return (T)(object)((IBelongToArchitecture)system).GetArchitecture().GetModel<SurvivorPlayerModel>().Position;
+            if(name=="facing")return (T)(object)((IBelongToArchitecture)system).GetArchitecture().GetModel<SurvivorPlayerModel>().Facing;
+            if(name=="hurtClock")return (T)(object)((IBelongToArchitecture)system).GetArchitecture().GetModel<SurvivorPlayerModel>().HurtClock;
             var (owner,field,property)=FindMember(system,name);
             if(field!=null)return (T)field.GetValue(owner);
             if(property!=null)return (T)property.GetValue(owner);
@@ -105,6 +116,11 @@ namespace Game.Tests
 
         public static void Set(SurvivorSystem system,string name,object value)
         {
+            var architecture=((IBelongToArchitecture)system).GetArchitecture();
+            var player=architecture.GetModel<SurvivorPlayerModel>();
+            if(name=="player"){player.Position=(Vector2)value;return;}
+            if(name=="facing"){player.Facing=(Vector2)value;return;}
+            if(name=="hurtClock"){player.HurtClock=(float)value;return;}
             var owners=Owners(system);
             if(name=="obstacles"||name=="view")
             {
@@ -125,6 +141,9 @@ namespace Game.Tests
             var architecture=((IBelongToArchitecture)system).GetArchitecture();
             var enemies=TryGet(()=>architecture.GetSystem<SurvivorEnemySystem>());
             var abilities=TryGet(()=>architecture.GetSystem<SurvivorEnemyAbilitySystem>());
+            var player=TryGet(()=>architecture.GetSystem<SurvivorPlayerSystem>());
+            var recovery=TryGet(()=>architecture.GetSystem<SurvivorRecoverySystem>());
+            var status=TryGet(()=>architecture.GetSystem<SurvivorStatusEffectSystem>());
 
             switch(name)
             {
@@ -149,6 +168,12 @@ namespace Game.Tests
                     abilities.FlushDeaths();return null;
                 case "AdvanceHostileProjectiles":
                     abilities.AdvanceProjectiles((float)args[0]);return null;
+                case "DamageSurvivor":
+                    return Invoke(player,"ApplyDamage",new object[]{args[0],args.Length>1?args[1]:null});
+                case "AdvanceRecovery":
+                    recovery.Advance((float)args[0],(bool)args[1]);return null;
+                case "AdvanceStatusEffects":
+                    status.Tick((float)args[0],enemies);return null;
                 case "TickMolotov":
                 case "TickSlimeBottle":
                     architecture.GetSystem<SurvivorThrowableSystem>().Tick((float)args[0]);return null;
@@ -222,6 +247,10 @@ namespace Game.Tests
             Add(()=>architecture.GetModel<SurvivorSupportWeaponModel>());
             Add(()=>architecture.GetSystem<SurvivorStatusEffectSystem>());
             Add(()=>architecture.GetModel<SurvivorStatusEffectModel>());
+            Add(()=>architecture.GetSystem<SurvivorPlayerSystem>());
+            Add(()=>architecture.GetModel<SurvivorPlayerModel>());
+            Add(()=>architecture.GetSystem<SurvivorRecoverySystem>());
+            Add(()=>architecture.GetModel<SurvivorRecoveryModel>());
             return values.ToArray();
 
             void Add<T>(Func<T> resolve) where T:class

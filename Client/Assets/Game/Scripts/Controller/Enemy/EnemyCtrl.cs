@@ -819,8 +819,8 @@ namespace Game
         private void TickArcadeFeedback(float seconds,float now)
         {
             // 幸存者升级暂停不一定切换AppState；同时遵守本模式暂停与既有活动门禁。
-            var survivor=architecture.GetModel<SurvivorModel>();
-            groundEntries?.Tick(seconds,herdActivityPaused||(survivor!=null&&survivor.Active&&survivor.Paused));
+            var survivor=architecture.GetSystem<SurvivorSystem>().Snapshot;
+            groundEntries?.Tick(seconds,herdActivityPaused||(survivor.Active&&survivor.Paused));
             explosionDeaths?.Tick(seconds);
             for (var i = dyingArcadeEnemies.Count - 1; i >= 0; i--)
             {
@@ -840,7 +840,7 @@ namespace Game
             }
 
             var appState=architecture.GetModel<AppStateModel>();
-            bool elementsPaused=herdActivityPaused||survivor==null||!survivor.Active||survivor.Paused||appState==null||appState.CurrentState.Value!=AppState.Playing||UIHelper.HasUIOpen;
+            bool elementsPaused=herdActivityPaused||!survivor.Active||survivor.Paused||appState==null||appState.CurrentState.Value!=AppState.Playing||UIHelper.HasUIOpen;
             TickEnchantPulses(seconds,elementsPaused);
             foreach (var entry in arcadeEnemies.Values)
             {

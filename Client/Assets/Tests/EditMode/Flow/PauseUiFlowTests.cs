@@ -430,6 +430,7 @@ namespace Game.Tests
             architecture.RegisterModel(new RuntimeLogModel());
             architecture.RegisterModel(new MapSceneModel());
             architecture.RegisterModel(new SurvivorModel());
+            architecture.RegisterModel(new SurvivorPlayerModel());
             architecture.RegisterModel(new ResourceUpdateModel());
 
             architecture.RegisterUtility(new LocalizationUtility(loadConfiguredTables: false));
@@ -440,6 +441,8 @@ namespace Game.Tests
             architecture.RegisterSystem(new MobileInputSystem());
             architecture.RegisterSystem(new HotKeySystem());
             architecture.RegisterSystem(new MapSceneSystem(null, null, null, null));
+            architecture.RegisterSystem(new SurvivorPlayerSystem());
+            architecture.RegisterSystem(new SurvivorSystem());
             architecture.RegisterSystem(new ResourceUpdateSystem());
         }
 

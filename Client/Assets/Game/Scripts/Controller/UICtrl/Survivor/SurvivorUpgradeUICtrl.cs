@@ -58,12 +58,12 @@ namespace Game
         /// <summary>按当前领域状态重画，结束或无候选时关闭遮罩。</summary>
         private void Refresh()
         {
-            var model = this.GetModel<SurvivorModel>();
+            var state = this.GetSystem<SurvivorSystem>().Snapshot;
             var upgradeSnapshot = this.GetSystem<SurvivorDraftSystem>().Snapshot;
             choices = upgradeSnapshot.Choices;
             revision = upgradeSnapshot.ChoiceRevision;
             remainingRefreshes = upgradeSnapshot.RemainingRefreshes;
-            if (!model.Snapshot.Active || model.Snapshot.Finished || choices.Length == 0) { Hide(); return; }
+            if (!state.Active || state.Finished || choices.Length == 0) { Hide(); return; }
             UI.Cards.totalCount = choices.Length;
             UI.Cards.RefreshCells();
         }

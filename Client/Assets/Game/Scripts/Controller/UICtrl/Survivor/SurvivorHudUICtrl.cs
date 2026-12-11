@@ -53,7 +53,7 @@ namespace Game
             if(UI==null||!IsShow())return;
             RefreshJoystick();
             AdvanceGoldPickups(Time.unscaledDeltaTime);
-            var combat=this.GetModel<SurvivorModel>().Snapshot;
+            var combat=this.GetSystem<SurvivorSystem>().Snapshot;
             UI.HurtEdges.Tick(combat.Active&&!combat.Paused&&!combat.Finished&&!UIHelper.HasUIOpen?Time.unscaledDeltaTime:0);
             if(Time.realtimeSinceStartup<nextClockSample)return;
             nextClockSample=Time.realtimeSinceStartup+1f;
@@ -76,7 +76,7 @@ namespace Game
             // PC通过Esc暂停，触屏模式保留按钮；跟随输入模式切换即时刷新。
             bool mobile=this.GetSystem<MobileInputSystem>().IsMobileInputMode;
             UI.BtnPause.gameObject.SetActive(mobile);
-            var state=this.GetModel<SurvivorModel>().Snapshot;
+            var state=this.GetSystem<SurvivorSystem>().Snapshot;
             bool visible=IsShow()&&state.Active&&!state.Finished&&!state.Paused&&!UIHelper.HasUIOpen&&mobile;
             if(!visible&&UI.MoveJoystickRoot.activeSelf)UI.MoveJoystick.OnPointerUp(null);
             UI.MoveJoystickRoot.SetActive(visible);
@@ -88,7 +88,7 @@ namespace Game
         /// <summary>只展示当前快照；每次覆盖文字和条值，不缓存领域状态。</summary>
         private void Refresh()
         {
-            var s=this.GetModel<SurvivorModel>().Snapshot;
+            var s=this.GetSystem<SurvivorSystem>().Snapshot;
             if(!s.Active || s.Finished){Hide();return;}
             UI.HealthText.text=Loc.T("ui.survivor.hud.health",s.Health,s.MaximumHealth);
             UI.TimeText.text=Loc.T("ui.survivor.time",FormatTime(s.SurvivalSeconds));

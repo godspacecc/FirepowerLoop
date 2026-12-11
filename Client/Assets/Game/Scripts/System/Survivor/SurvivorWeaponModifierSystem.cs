@@ -17,6 +17,7 @@ namespace Game
         private SurvivorWeaponUpgradeSystem Upgrades=>this.GetSystem<SurvivorWeaponUpgradeSystem>();
         private SurvivorEnemySystem Enemies=>this.GetSystem<SurvivorEnemySystem>();
         private SurvivorSystem Battle=>this.GetSystem<SurvivorSystem>();
+        private SurvivorPlayerSystem Player=>this.GetSystem<SurvivorPlayerSystem>();
         private SurvivorWeaponSystem Weapon=>this.GetSystem<SurvivorWeaponSystem>();
         internal IReadOnlyList<ArcadeProjectileRuntime> PendingChildren=>Model.PendingChildren;
 
@@ -127,7 +128,7 @@ namespace Game
             foreach(int id in Model.BlastCandidates)
             {
                 if(id==directTarget||!Enemies.TryGetTarget(id,out var enemy))continue;
-                if(!Battle.IsInsidePlayerVisibility(enemy.Position)||Vector2.Distance(point,enemy.Position)>shot.BlastRadius||
+                if(!Player.IsInsideVisibility(enemy.Position)||Vector2.Distance(point,enemy.Position)>shot.BlastRadius||
                     SurvivorCombatGeometryUtility.IsBlocked(point,enemy.Position,obstacles)||!Enemies.CanAimGroundBody(id,point,.75f))continue;
                 Enemies.ApplyDamage(enemy.Id,shot.BlastDamage,point);
             }

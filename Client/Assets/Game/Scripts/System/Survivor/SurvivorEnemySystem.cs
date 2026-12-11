@@ -24,12 +24,12 @@ namespace Game
         private ArcadeRoundLayoutParameters layout;
         private ArcadeObstacleDefinition[] obstacles;
         private ISurvivorCombatViewPort view;
-        private Action<int, Vector2> damagePlayer;
         private Action<string> reportBattleFailure;
         private Func<int,Vector2,float> queryAreaSlowFraction;
 
         private SurvivorModel Model=>this.GetModel<SurvivorModel>();
         private SurvivorEnemyModel State=>this.GetModel<SurvivorEnemyModel>();
+        private SurvivorPlayerSystem Player=>this.GetSystem<SurvivorPlayerSystem>();
         private SurvivorEnemyEntrySystem Entry=>this.GetSystem<SurvivorEnemyEntrySystem>();
         private SurvivorStatusEffectSystem StatusEffectOwner=>this.GetSystem<SurvivorStatusEffectSystem>();
         private SurvivorEnemyAbilitySystem Ability=>this.GetSystem<SurvivorEnemyAbilitySystem>();
@@ -50,8 +50,7 @@ namespace Game
         private bool spatialFrameReady {get=>State.spatialFrameReady;set=>State.spatialFrameReady=value;}
         private int spatialPopulationCount {get=>State.spatialPopulationCount;set=>State.spatialPopulationCount=value;}
 
-        private Vector2 player {get=>Model.PlayerPosition;set=>Model.PlayerPosition=value;}
-        private float hurtClock {get=>Model.HurtClock;set=>Model.HurtClock=value;}
+        private Vector2 player=>Player.Position;
 
         protected override void OnInit() { }
         protected override void OnDeinit()=>Stop();
@@ -96,15 +95,14 @@ namespace Game
         /// <summary>绑定开局校验通过的配置与表现端口；敌人池在地图进入前完整校验。</summary>
         public bool Configure(SurvivorConfiguration survivor,ArcadeConfigCatalogDefinition arcade,
             ArcadeRoundLayoutParameters round,ArcadeObstacleDefinition[] arenaObstacles,
-            ISurvivorCombatViewPort combatView,Action<int,Vector2> playerDamageSink,
-            Func<int,Vector2,float> areaSlowFractionQuery,Action<string> battleFailureSink,out string error)
+            ISurvivorCombatViewPort combatView,Func<int,Vector2,float> areaSlowFractionQuery,
+            Action<string> battleFailureSink,out string error)
         {
             config=survivor??throw new ArgumentNullException(nameof(survivor));
             catalog=arcade??throw new ArgumentNullException(nameof(arcade));
             layout=round??throw new ArgumentNullException(nameof(round));
             obstacles=arenaObstacles??Array.Empty<ArcadeObstacleDefinition>();
             view=combatView??throw new ArgumentNullException(nameof(combatView));
-            damagePlayer=playerDamageSink??throw new ArgumentNullException(nameof(playerDamageSink));
             queryAreaSlowFraction=areaSlowFractionQuery??throw new ArgumentNullException(nameof(areaSlowFractionQuery));
             reportBattleFailure=battleFailureSink??throw new ArgumentNullException(nameof(battleFailureSink));
             if(!PrepareEnemyRoster(out error))return false;
@@ -114,17 +112,16 @@ namespace Game
             return true;
         }
 
-        /// <summary>新局建立基础导航与拾取可达场；目标位置由共享幸存者 Model 提供。</summary>
-        public void BeginRun(Vector2 start)
+        /// <summary>新局建立基础导航与拾取可达场；目标位置由玩家 System 提供。</summary>
+        public void BeginRun()
         {
             State.Stop();
             Entry.Stop();
-            player=start;
             navigation=new SurvivorNavigation(HalfWidth,HalfHeight,catalog.Rule.EnemyContactRadius,obstacles);
-            navigation.SetTarget(start);
+            navigation.SetTarget(player);
             PrepareSizedNavigation();
             pickupNavigation=new SurvivorNavigation(HalfWidth,HalfHeight,catalog.Rule.PlayerRadius,obstacles);
-            pickupNavigation.SetTarget(start);
+            pickupNavigation.SetTarget(player);
         }
 
         /// <summary>在敌人阶段统一更新导航目标，保持不同体型只重算一次。</summary>
@@ -288,9 +285,6 @@ namespace Game
         /// <summary>清理敌人本局状态；配置与随机流保留以支持再次开局。</summary>
         public void Stop(){State.Stop();Entry.Stop();}
 
-        /// <summary>敌人接触与攻击使用同一个玩家受击入口，战斗系统保留生命结算权威。</summary>
-        private void DamageSurvivorFrom(int damage,Vector2 source)=>damagePlayer?.Invoke(damage,source);
-
         private static readonly Unity.Profiling.ProfilerMarker HordeWakeMarker=
             new Unity.Profiling.ProfilerMarker(Unity.Profiling.ProfilerCategory.Scripts,"FirepowerLoop.Horde.Wake");
 
@@ -400,8 +394,8 @@ namespace Game
                     enemy.Position=NavigationFor(enemy).Move(enemy.Position,player,enemy.Speed*(dt>0?moveSeconds/dt:1)*approach);
                 }
                 if(configured)TickMeleeEnemy(enemy,dt);
-                else if(hurtClock<=0&&Vector2.Distance(enemy.Position,player)<=catalog.Rule.PlayerRadius+catalog.Rule.EnemyContactRadius)
-                {DamageSurvivorFrom(enemy.Damage,enemy.Position);hurtClock=catalog.Rule.ContactInvulnerabilitySeconds;enemy.AttackSequence++;}
+                else if(!Player.IsInvulnerable&&Vector2.Distance(enemy.Position,player)<=catalog.Rule.PlayerRadius+catalog.Rule.EnemyContactRadius)
+                {if(Player.TryApplyDamage(enemy.Damage,enemy.Position))enemy.AttackSequence++;}
             }
             Ability.FlushDeaths();
         }
@@ -421,8 +415,8 @@ namespace Game
             if(enemy.MeleeWindupRemaining>0)return;
             enemy.MeleeWindupActive=false;enemy.MeleeRecoveryRemaining=FirepowerLoop.Arcade.ArcadeMeleeRules.RecoverySeconds;
             enemy.AttackCooldown=Shape(enemy.ConfigId)?.AttackCooldownSeconds??definition.AttackCooldownSeconds;enemy.AttackSequence++;
-            if(hurtClock>0)return;
-            DamageSurvivorFrom(enemy.Damage,enemy.Position);hurtClock=catalog.Rule.ContactInvulnerabilitySeconds;
+            if(Player.IsInvulnerable)return;
+            Player.TryApplyDamage(enemy.Damage,enemy.Position);
         }
 
         /// <summary>对外仅投影状态系统的只读战斗结果。</summary>

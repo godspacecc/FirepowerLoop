@@ -16,6 +16,7 @@ namespace Game.Tests
         private SurvivorSystem system;
         private Game architecture;
         private SurvivorModel model;
+        private SurvivorPlayerModel playerModel;
         private SurvivorConfiguration config;
         private IRuntimeConfigProvider provider;
         private PlayerInputCtrl input;
@@ -27,6 +28,7 @@ namespace Game.Tests
         {
             architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);architecture.RegisterModel(new SurvivorEnemyEntryModel());
             SurvivorTestRuntimeAccess.EnsureCombatArchitecture(architecture);
+            playerModel=architecture.GetModel<SurvivorPlayerModel>();
             provider=new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes")))));
             architecture.RegisterUtility<IRuntimeConfigProvider>(provider);
             Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);
@@ -35,7 +37,7 @@ namespace Game.Tests
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);input=new PlayerInputCtrl();
             Set("input",input);Set("view",new View());Set("config",config);Set("catalog",catalog);
             Set("layout",config.Layout);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());
-            model.State=new SurvivorRunState(10,5);model.Active=true;model.Health=model.MaximumHealth=100;
+            model.State=new SurvivorRunState(10,5);model.Active=true;playerModel.Health=playerModel.MaximumHealth=100;
             SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,Get<ISurvivorCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>());
             SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,Get<ISurvivorCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>(),model);
         }
@@ -54,15 +56,15 @@ namespace Game.Tests
         {
             Prepare();var e=new ArcadeEnemyRuntime{Id=11,ConfigId="enemy.arcade.zombie.exploder",Position=new Vector2(1,0),Health=60,Damage=25};
             var all=Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");all.Add(e.Id,e);
-            Call("TickSpecialEnemy",e,.01f);Assert.That(model.Health,Is.EqualTo(100));
+            Call("TickSpecialEnemy",e,.01f);Assert.That(playerModel.Health,Is.EqualTo(100));
             Call("TickSpecialEnemy",e,.5f);Assert.That(all.ContainsKey(11),Is.True);
-            Call("TickSpecialEnemy",e,.51f);Call("FlushSpecialDeaths");Assert.That(model.Health,Is.EqualTo(75));Assert.That(all.Count,Is.Zero);Assert.That(model.Kills,Is.Zero);
+            Call("TickSpecialEnemy",e,.51f);Call("FlushSpecialDeaths");Assert.That(playerModel.Health,Is.EqualTo(75));Assert.That(all.Count,Is.Zero);Assert.That(model.Kills,Is.Zero);
         }
         [Test] public void KilledWarningEnemyCannotExplode()
         {
             Prepare();var e=new ArcadeEnemyRuntime{Id=11,ConfigId="enemy.arcade.zombie.exploder",Position=new Vector2(1,0),Health=60,Damage=25};
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);Call("TickSpecialEnemy",e,.01f);
-            e.Health=0;Call("TickSpecialEnemy",e,2f);Assert.That(model.Health,Is.EqualTo(100));
+            e.Health=0;Call("TickSpecialEnemy",e,2f);Assert.That(playerModel.Health,Is.EqualTo(100));
         }
         [TestCase(0f,1f,0)] [TestCase(1f,0f,0)] [TestCase(0f,-1f,0)]
         public void ShieldUsesIncomingSource(float x,float y,int damage)
@@ -145,7 +147,7 @@ namespace Game.Tests
         {
             Prepare();if(wall)Set("obstacles",new[]{new ArcadeObstacleDefinition(0,1,.5f,.1f,true)});
             Get<Dictionary<int,ArcadeProjectileRuntime>>("hostileProjectiles").Add(25,new ArcadeProjectileRuntime{Id=25,Position=new Vector2(0,3),Velocity=new Vector2(0,-100),Damage=15,RemainingSeconds=1});
-            Call("AdvanceHostileProjectiles",.05f);Assert.That(model.Health,Is.EqualTo(health));Assert.That(Get<Dictionary<int,ArcadeProjectileRuntime>>("hostileProjectiles").Count,Is.Zero);
+            Call("AdvanceHostileProjectiles",.05f);Assert.That(playerModel.Health,Is.EqualTo(health));Assert.That(Get<Dictionary<int,ArcadeProjectileRuntime>>("hostileProjectiles").Count,Is.Zero);
         }
         [TestCase("Rifle")] [TestCase("Drone")]
         public void RealProjectilePathRespectsShield(string owner)
@@ -176,7 +178,7 @@ namespace Game.Tests
             var e=new ArcadeEnemyRuntime{Id=11,ConfigId="enemy.arcade.zombie.exploder",Health=60,Position=Vector2.up};
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);Call("TickSpecialEnemy",e,.01f);
             var shots=Get<Dictionary<int,ArcadeProjectileRuntime>>("hostileProjectiles");shots.Add(100,new ArcadeProjectileRuntime{Id=100,Position=Vector2.up*2,Velocity=Vector2.down,RemainingSeconds=2,Damage=15});
-            model.Paused=true;Call("TickFrame",5f);Assert.That(shots[100].RemainingSeconds,Is.EqualTo(2));Assert.That(model.Health,Is.EqualTo(100));
+            model.Paused=true;Call("TickFrame",5f);Assert.That(shots[100].RemainingSeconds,Is.EqualTo(2));Assert.That(playerModel.Health,Is.EqualTo(100));
             system.Stop();Assert.That(shots,Is.Empty);Assert.That(Get<System.Collections.IDictionary>("specialEnemies").Count,Is.Zero);
         }
         [Test] public void GroundEntryCannotStartSpecialAttack()
