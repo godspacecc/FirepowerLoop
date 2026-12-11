@@ -30,6 +30,4 @@
 - **`main`：**当前开发与发布主线，维护幸存者玩法及可复用的联机基础。
 - **`origin/codex/deferred-game-modes`：**保留旧单人闯关、经典挑战及进入房间后的双人战斗实现，供后续查阅或复用；这些玩法不属于当前主线。
 
-`origin/codex/fix-pier-collision` 已于 2026-12-11 删除。该分支的提交历史已包含在 `origin/codex/deferred-game-modes` 中；码头与木箱碰撞、靠岸恢复位置的修复属于旧单人闯关流程，不代表当前幸存者主线仍包含对应实现。
-
 `origin/codex/deferred-game-modes` 作为旧玩法存档分支保留，分支内容停留在较早的开发阶段，不会自动同步 `main` 后续的幸存者更新和清理。当前项目状态以 `main` 为准。
