@@ -92,7 +92,7 @@ namespace Game.Tests
         [Test] public void ConfigurationAllowsTwoUnlimitedChoicesAndNoRifleUpgrade()
         {
             var tables = Load();
-            Assert.That(tables.TbSurvivorUpgrade.DataList.Any(x=>x.Kind=="Rifle"||x.Kind=="Damage"||x.Kind=="FireRate"),Is.False);
+            Assert.That(tables.TbSurvivorPlayerUpgrade.DataList.Any(x=>x.Kind=="Rifle"||x.Kind=="Damage"||x.Kind=="FireRate"),Is.False);
             Assert.DoesNotThrow(() => SurvivorConfiguration.FromTables(tables));
         }
         /// <summary>时间成长允许关闭；负数及非有限值仍拒绝开局。</summary>

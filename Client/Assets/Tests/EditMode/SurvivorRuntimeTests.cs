@@ -16,10 +16,10 @@ namespace Game.Tests
         /// <summary>从上方跨墙锁定，预警与垂降冻结落点，离屏后按原落点炸一次。</summary>
         [Test] public void MissileLocksGroupAcrossWallAndHitsOnlyAfterDescent()
         {
-            Assert.That(model.Loadout.TryUpgrade("RocketSupport",5),Is.True);
-            Assert.That(model.Loadout.UsedSlots,Is.EqualTo(2));
-            Assert.That(model.Loadout.LevelOf("Rifle"),Is.EqualTo(1));
-            model.RifleRounds=17;
+            Assert.That(weaponSystem.TryUpgradeWeapon("RocketSupport"),Is.True);
+            Assert.That(weaponSystem.UsedWeaponSlots,Is.EqualTo(2));
+            Assert.That(weaponSystem.WeaponLevel("Rifle"),Is.EqualTo(1));
+            magazineModel.Rounds=17;
             var enemies=Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");
             var near=new ArcadeEnemyRuntime{Id=900,ConfigId=config.EnemyId,Health=1000,MaxHealth=1000,Position=new Vector2(0,2)};
             enemies.Add(near.Id,near);
@@ -49,7 +49,7 @@ namespace Game.Tests
             Assert.That(view.MissileExplosions,Is.EqualTo(1));
             Assert.That(near.Health,Is.EqualTo(1000-config.WeaponLevel("RocketSupport",1).Damage));
             Assert.That(second.Health,Is.EqualTo(1000));
-            Assert.That(model.RifleRounds,Is.EqualTo(17));
+            Assert.That(magazineModel.Rounds,Is.EqualTo(17));
         }
 
         /// <summary>只有已装备无人机能抽取改装，提交后保留原武器等级及槽位。</summary>
@@ -58,28 +58,28 @@ namespace Game.Tests
             int id=Enumerable.Range(1,config.Upgrades.Count).Single(i=>config.Upgrades[i-1].Kind=="DroneFlame");
             Assert.That((int[])CallUpgrade("EligibleUpgradeIds"),Has.No.Member(id));
             model.State.AddExperience(config.InitialExperienceThreshold);
-            upgradeModel.OfferWeighted(new[]{id},new[]{1},1,0);
-            Assert.That(system.Choose(upgradeModel.ChoiceRevision,id),Is.False);
-            model.Loadout.TryUpgrade("Drone",5);model.Loadout.TryUpgrade("Drone",5);
+            draftModel.OfferWeighted(new[]{id},new[]{1},1,0);
+            Assert.That(system.Choose(draftModel.ChoiceRevision,id),Is.False);
+            weaponSystem.TryUpgradeWeapon("Drone");weaponSystem.TryUpgradeWeapon("Drone");
             Assert.That((int[])CallUpgrade("EligibleUpgradeIds"),Does.Contain(id));
-            Assert.That(system.Choose(upgradeModel.ChoiceRevision,id),Is.True);
-            Assert.That(model.DroneFlameUpgraded,Is.True);
-            Assert.That(model.WeaponLevel("Drone"),Is.EqualTo(2));Assert.That(model.UsedWeaponSlots,Is.EqualTo(2));
+            Assert.That(system.Choose(draftModel.ChoiceRevision,id),Is.True);
+            Assert.That((droneModel.FlameUpgrade!=null),Is.True);
+            Assert.That(weaponSystem.WeaponLevel("Drone"),Is.EqualTo(2));Assert.That(weaponSystem.UsedWeaponSlots,Is.EqualTo(2));
             Assert.That((int[])CallUpgrade("EligibleUpgradeIds"),Has.No.Member(id));
             model.State.AddExperience(model.State.RequiredExperience);
-            upgradeModel.OfferWeighted(new[]{id},new[]{1},1,0);
-            Assert.That(system.Choose(upgradeModel.ChoiceRevision,id),Is.False);
+            draftModel.OfferWeighted(new[]{id},new[]{1},1,0);
+            Assert.That(system.Choose(draftModel.ChoiceRevision,id),Is.False);
         }
 
         /// <summary>喷火不再生成无人机子弹；锥内多个身体持续受伤，升级增加伤害，暂停及退出清理。</summary>
         [Test] public void DroneFlameReplacesBulletsAndScalesConeDamageWithDroneLevel()
         {
-            model.Loadout.TryUpgrade("Drone",5);
+            weaponSystem.TryUpgradeWeapon("Drone");
             int droneId=Enumerable.Range(1,config.Upgrades.Count).Single(i=>config.Upgrades[i-1].Kind=="Drone");
             Assert.That(system.TryGetDroneFlameUpgradeDamage(droneId,out _,out _),Is.False);
             int id=Enumerable.Range(1,config.Upgrades.Count).Single(i=>config.Upgrades[i-1].Kind=="DroneFlame");
-            model.State.AddExperience(config.InitialExperienceThreshold);upgradeModel.OfferWeighted(new[]{id},new[]{1},1,0);
-            Assert.That(system.Choose(upgradeModel.ChoiceRevision,id),Is.True);
+            model.State.AddExperience(config.InitialExperienceThreshold);draftModel.OfferWeighted(new[]{id},new[]{1},1,0);
+            Assert.That(system.Choose(draftModel.ChoiceRevision,id),Is.True);
             Assert.That(system.TryGetDroneFlameUpgradeDamage(droneId,out var currentDps,out var nextDps),Is.True);
             Assert.That(currentDps,Is.EqualTo(24f));Assert.That(nextDps,Is.EqualTo(36f));
             Assert.That(system.TryGetDroneFlameUpgradeDamage(id,out _,out _),Is.False);
@@ -91,14 +91,12 @@ namespace Game.Tests
             for(int i=0;i<offsets.Length;i++)
                 enemies[i+1]=new ArcadeEnemyRuntime{Id=i+1,ConfigId=config.EnemyId,Health=1000,MaxHealth=1000,Position=origin+offsets[i]};
             var underground=new ArcadeEnemyRuntime{Id=6,ConfigId="enemy.arcade.zombie.shambler",Health=1000,MaxHealth=1000,
-                Position=origin+Vector2.up*2,GroundEntry=new SurvivorGroundEntryState{Started=true,ForwardZ=1,Age=0}};
-            var provider=architecture.GetUtility<IRuntimeConfigProvider>();
-            Assert.That(provider.TryGetDockHitPose("Prefabs/Characters/ZombieShambler",out var poses,out var error),Is.True,error);
-            Get<Dictionary<string,ArcadeHitPoseSequence>>("groundHitPoses")[underground.ConfigId]=poses;
+                Position=origin+Vector2.up*2};
+            SetGroundState(underground,new SurvivorGroundEntryState{Started=true,ForwardZ=1,Age=0});
             enemies.Add(6,underground);
             Set("droneVisual",new ArcadePowerupDefinition("survivor.drone",global::ArcadePowerupBehavior.Drone,"",false,new Vector3(0,1.6f,0),0,0,0,0,0,0));
             Set("obstacles",new[]{new ArcadeObstacleDefinition(origin.x-.25f,origin.y+1,.05f,.2f,true)});
-            model.RifleRounds=17;
+            magazineModel.Rounds=17;
             Call("TickDrone",.2f);
             int damage=1000-enemies[1].Health;
             Assert.That(damage,Is.GreaterThan(0));
@@ -110,20 +108,20 @@ namespace Game.Tests
             system.SetPaused(true);Call("TickFrame",.2f);
             Assert.That(enemies[1].Health,Is.EqualTo(1000-damage));
             system.SetPaused(false);
-            model.Loadout.TryUpgrade("Drone",5);
+            weaponSystem.TryUpgradeWeapon("Drone");
             Call("TickDrone",.2f);
             Assert.That(1000-damage-enemies[1].Health,Is.GreaterThan(damage));
-            Assert.That(model.UsedWeaponSlots,Is.EqualTo(2));Assert.That(model.RifleRounds,Is.EqualTo(17));
+            Assert.That(weaponSystem.UsedWeaponSlots,Is.EqualTo(2));Assert.That(magazineModel.Rounds,Is.EqualTo(17));
             view.TargetVisible=false;Call("TickDrone",.2f);
             Assert.That(view.FlameEquipped,Is.True);Assert.That(view.FlameEmitting,Is.False);
             system.Stop();
-            Assert.That(view.FlameEquipped,Is.False);Assert.That(model.DroneFlameUpgraded,Is.False);
+            Assert.That(view.FlameEquipped,Is.False);Assert.That((droneModel.FlameUpgrade!=null),Is.False);
         }
 
         /// <summary>只看到一只敌人时保持就绪，邻居必须同时在屏内且在当前射程中。</summary>
         [Test] public void MissileNeedsTwoVisibleEnemiesInsideLockRange()
         {
-            model.Loadout.TryUpgrade("RocketSupport",5);
+            weaponSystem.TryUpgradeWeapon("RocketSupport");
             float range=Mathf.Min(config.AimRange,config.WeaponLevel("RocketSupport",1).Range);
             var enemies=Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");
             var first=new ArcadeEnemyRuntime{Id=900,ConfigId=config.EnemyId,Health=100,Position=new Vector2(0,range-.5f)};
@@ -147,7 +145,7 @@ namespace Game.Tests
         /// <summary>爆心与身体间的墙挡住伤害；新一轮空袭可在预警时退出。</summary>
         [Test] public void MissileBlastRespectsWallAndStopClearsPendingStrike()
         {
-            model.Loadout.TryUpgrade("RocketSupport",5);
+            weaponSystem.TryUpgradeWeapon("RocketSupport");
             var enemies=Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");
             for(int id=900;id<903;id++)
                 enemies[id]=new ArcadeEnemyRuntime{Id=id,ConfigId=config.EnemyId,Health=1000,MaxHealth=1000,Position=new Vector2((id-900)*.3f,2)};
@@ -155,10 +153,8 @@ namespace Game.Tests
             Call("TickSupport",.01f);
             Assert.That(view.MissilePoint,Is.EqualTo(enemies[900].Position),"锁点在薄墙左侧");
             var underground=new ArcadeEnemyRuntime{Id=903,ConfigId="enemy.arcade.zombie.shambler",Health=1000,MaxHealth=1000,
-                Position=new Vector2(-.8f,2),GroundEntry=new SurvivorGroundEntryState{Started=true,StartX=-.8f,StartZ=2,ForwardZ=1,Age=0}};
-            var provider=architecture.GetUtility<IRuntimeConfigProvider>();
-            Assert.That(provider.TryGetDockHitPose("Prefabs/Characters/ZombieShambler",out var poses,out var error),Is.True,error);
-            Get<Dictionary<string,ArcadeHitPoseSequence>>("groundHitPoses")[underground.ConfigId]=poses;
+                Position=new Vector2(-.8f,2)};
+            SetGroundState(underground,new SurvivorGroundEntryState{Started=true,StartX=-.8f,StartZ=2,ForwardZ=1,Age=0});
             enemies.Add(underground.Id,underground);
             Call("TickSupport",1.66f);
             Assert.That(underground.Health,Is.EqualTo(1000),"地下身体避开爆炸");
@@ -174,7 +170,7 @@ namespace Game.Tests
         /// <summary>粘液池不伤血，区域减速不叠加，离开立即恢复。</summary>
         [Test] public void SlimeZonesSlowWithoutDamageAndRestoreOutside()
         {
-            model.Loadout.TryUpgrade("SlimeBottle",5);
+            weaponSystem.TryUpgradeWeapon("SlimeBottle");
             var e=new ArcadeEnemyRuntime{Id=900,ConfigId=config.EnemyId,Health=100,MaxHealth=100,Position=new Vector2(0,2)};
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);
             Call("TickSlimeBottle",.01f);Call("TickSlimeBottle",.8f);
@@ -186,7 +182,7 @@ namespace Game.Tests
         /// <summary>两片粘液与冰霜取更强值，不相乘；到期停止后恢复原速。</summary>
         [Test] public void SlimeOverlapAndFrostUseStrongestAndExpire()
         {
-            model.Loadout.TryUpgrade("SlimeBottle",5);
+            weaponSystem.TryUpgradeWeapon("SlimeBottle");
             var e=new ArcadeEnemyRuntime{Id=900,ConfigId=config.EnemyId,Health=100,MaxHealth=100,Position=new Vector2(0,2)};
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);
             Call("TickSlimeBottle",.01f);Call("TickSlimeBottle",.8f);
@@ -203,8 +199,8 @@ namespace Game.Tests
         [Test] public void SlimeRouteRejectsMolotovAndKeepsRifleFire()
         {
             int id=Enumerable.Range(1,config.Upgrades.Count).Single(i=>config.Upgrades[i-1].Kind=="SlimeBottle");
-            model.State.AddExperience(model.State.RequiredExperience);upgradeModel.OfferWeighted(new[]{id},new[]{1},1,0);
-            Assert.That(system.Choose(upgradeModel.ChoiceRevision,id),Is.True);
+            model.State.AddExperience(model.State.RequiredExperience);draftModel.OfferWeighted(new[]{id},new[]{1},1,0);
+            Assert.That(system.Choose(draftModel.ChoiceRevision,id),Is.True);
             Assert.That((bool)CallUpgrade("CanChooseRoute",config.Upgrades.Single(x=>x.Kind=="Molotov")),Is.False);
             Assert.That((bool)CallUpgrade("CanChooseRoute",config.Upgrades.Single(x=>x.Kind=="RifleFire")),Is.True);
             system.Stop();Assert.That(Get<System.Collections.IList>("slimeBottleZones").Count,Is.Zero);
@@ -221,7 +217,7 @@ namespace Game.Tests
         /// <summary>暂停冻结在途、区域和冷却；停止及复用不残留上一局粘液。</summary>
         [Test] public void SlimePauseStopAndReuseClearEffects()
         {
-            model.Loadout.TryUpgrade("SlimeBottle",5);
+            weaponSystem.TryUpgradeWeapon("SlimeBottle");
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(900,new ArcadeEnemyRuntime{Id=900,ConfigId=config.EnemyId,Health=100,MaxHealth=100,Position=new Vector2(0,2)});
             Call("TickSlimeBottle",.01f);Call("TickSlimeBottle",.8f);Set("slimeBottleClock",0f);Call("TickSlimeBottle",.01f);
             var flights=Get<System.Collections.IList>("slimeBottleFlights");var zones=Get<System.Collections.IList>("slimeBottleZones");
@@ -230,15 +226,27 @@ namespace Game.Tests
             float flightAge=Age(flights[0]),zoneAge=Age(zones[0]),clock=Get<float>("slimeBottleClock");
             system.SetPaused(true);Call("TickFrame",1f);Assert.That(Age(flights[0]),Is.EqualTo(flightAge));Assert.That(Age(zones[0]),Is.EqualTo(zoneAge));Assert.That(Get<float>("slimeBottleClock"),Is.EqualTo(clock));
             system.Stop();Assert.That(flights,Is.Empty);Assert.That(zones,Is.Empty);Assert.That(model.MolotovCooldownTimeRemaining,Is.Zero);
-            model.Loadout=new SurvivorLoadout(config.WeaponSlots,"Rifle");Call("TickSlimeBottle",.1f);Assert.That(flights,Is.Empty);Assert.That(zones,Is.Empty);
+            weaponSystem.BeginRun(config.WeaponSlots);Call("TickSlimeBottle",.1f);Assert.That(flights,Is.Empty);Assert.That(zones,Is.Empty);
         }
         private object CallResult(string name,params object[] args)=>typeof(SurvivorSystem).GetMethod(name,Flags).Invoke(system,args);
+        private SurvivorGroundEntryState GroundState(ArcadeEnemyRuntime enemy)
+            =>architecture.GetModel<SurvivorEnemyEntryModel>().Crawls.TryGetValue(enemy.Id,out var state)?state:default;
+        private void SetGroundState(ArcadeEnemyRuntime enemy,SurvivorGroundEntryState state)
+            =>architecture.GetModel<SurvivorEnemyEntryModel>().Crawls[enemy.Id]=state;
         private Game architecture;
         private SurvivorSystem system;
         private SurvivorEconomySystem economy;
         private SurvivorModel model;
+        private SurvivorMagazineModel magazineModel;
+        private SurvivorMagazineSystem magazineSystem;
         private SurvivorUpgradeModel upgradeModel;
+        private SurvivorWeaponUpgradeModel weaponUpgradeModel;
+        private SurvivorDraftModel draftModel;
+        private SurvivorDroneModel droneModel;
         private SurvivorUpgradeSystem upgradeSystem;
+        private SurvivorWeaponUpgradeSystem weaponUpgradeSystem;
+        private SurvivorDraftSystem draftSystem;
+        private SurvivorWeaponSystem weaponSystem;
         private SurvivorConfiguration config;
         private TestView view;
         private PlayerInputCtrl input;
@@ -248,46 +256,46 @@ namespace Game.Tests
         [Test] public void DisabledMainWeaponChoicesAreNotOfferedOrAccepted()
         {
             model.State.AddExperience(config.InitialExperienceThreshold);Call("Offer");
-            foreach(int id in upgradeModel.Choices)Assert.That(config.Upgrades[id-1].Weight,Is.GreaterThan(0));
+            foreach(int id in draftModel.Choices)Assert.That(config.Upgrades[id-1].Weight,Is.GreaterThan(0));
             foreach(string kind in new[]{"Rifle","Damage","FireRate"})
             {
                 Assert.That(config.Upgrades.Any(x=>x.Kind==kind),Is.False);
                 Assert.That(system.Choose(0,config.Upgrades.Count+1),Is.False);
             }
-            Assert.That(model.WeaponLevel("Rifle"),Is.EqualTo(1));
+            Assert.That(weaponSystem.WeaponLevel("Rifle"),Is.EqualTo(1));
         }
         /// <summary>快速弹夹等有限项升满后，生命仍能完成下一次强化，不因只剩一项而卡住。</summary>
         [Test] public void MaxedLimitedUpgradesLeaveUsableHealthChoice()
         {
-            for(int i=0;i<5;i++){model.Loadout.TryUpgrade("Drone",5);model.Loadout.TryUpgrade("Molotov",5);}
+            for(int i=0;i<5;i++){weaponSystem.TryUpgradeWeapon("Drone");weaponSystem.TryUpgradeWeapon("Molotov");}
             foreach(int id in Enumerable.Range(1,config.Upgrades.Count).Where(i=>config.Upgrades[i-1].Weight>0&&!config.Upgrades[i-1].IsWeapon&&config.Upgrades[i-1].MaxLevel>0))
                 for(int level=0;level<config.Upgrades[id-1].MaxLevel;level++)
                 {
                     model.State.AddExperience(model.State.RequiredExperience);
-                    upgradeModel.OfferWeighted(new[]{id},new[]{1},1,0);
-                    Assert.That(upgradeModel.Choose(upgradeModel.ChoiceRevision,id),Is.True);
+                    draftModel.OfferWeighted(new[]{id},new[]{1},1,0);
+                    Assert.That(system.Choose(draftModel.ChoiceRevision,id),Is.True);
                 }
             model.State.AddExperience(model.State.RequiredExperience);Call("Offer");
-            Assert.That(upgradeModel.Choices.Select(i=>config.Upgrades[i-1].Kind),Is.EquivalentTo(new[]{"Health"}));
-            Assert.That(system.Choose(upgradeModel.ChoiceRevision,upgradeModel.Choices[0]),Is.True);
+            Assert.That(draftModel.Choices.Select(i=>config.Upgrades[i-1].Kind),Is.EquivalentTo(new[]{"Health"}));
+            Assert.That(system.Choose(draftModel.ChoiceRevision,draftModel.Choices[0]),Is.True);
             Assert.That(model.Paused,Is.False);
         }
         /// <summary>燃烧弹完整落地后固定持续三秒，独立结算且不消耗步枪弹夹。</summary>
         [Test] public void MolotovBurnsForThreeSecondsWithoutSpendingRifleAmmo()
         {
             Assert.That(config.Upgrades.Any(x=>x.Kind=="Molotov"),Is.True);
-            model.Loadout.TryUpgrade("Molotov",5);
+            weaponSystem.TryUpgradeWeapon("Molotov");
             var enemy=new ArcadeEnemyRuntime{Id=900,ConfigId=config.EnemyId,Health=100,MaxHealth=100,Position=new Vector2(0,2)};
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(enemy.Id,enemy);
-            int ammo=model.RifleRounds;
+            int ammo=magazineModel.Rounds;
             Call("TickMolotov",.01f);Call("TickMolotov",.8f);Call("TickMolotov",3f);
-            Assert.That(enemy.Health,Is.EqualTo(64));Assert.That(model.RifleRounds,Is.EqualTo(ammo));
+            Assert.That(enemy.Health,Is.EqualTo(64));Assert.That(magazineModel.Rounds,Is.EqualTo(ammo));
             Call("TickMolotov",.1f);Assert.That(enemy.Health,Is.EqualTo(64));
         }
         /// <summary>无有效屏内目标保持就绪，升级提高火区输出但固定五秒投掷一次。</summary>
         [Test] public void MolotovWaitsForVisibleTargetAndKeepsFiveSecondInterval()
         {
-            model.Loadout.TryUpgrade("Molotov",5);Call("TickMolotov",10f);
+            weaponSystem.TryUpgradeWeapon("Molotov");Call("TickMolotov",10f);
             Assert.That(view.MolotovLaunched,Is.Empty);
             var enemy=new ArcadeEnemyRuntime{Id=900,ConfigId=config.EnemyId,Health=1000,MaxHealth=1000,Position=new Vector2(0,2)};
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(enemy.Id,enemy);Set("spatialFrameReady",false);
@@ -295,7 +303,7 @@ namespace Game.Tests
             view.TargetVisible=true;Call("TickMolotov",.01f);Assert.That(view.MolotovLaunched.Count,Is.EqualTo(1));
             Call("TickMolotov",.8f);Call("TickMolotov",3f);Assert.That(enemy.Health,Is.EqualTo(964));
             Assert.That(view.LastFireZoneRadius,Is.EqualTo(1.2f));
-            for(int i=0;i<4;i++)model.Loadout.TryUpgrade("Molotov",5);
+            for(int i=0;i<4;i++)weaponSystem.TryUpgradeWeapon("Molotov");
             Call("TickMolotov",1.19f);Assert.That(view.MolotovLaunched.Count,Is.EqualTo(1));
             Call("TickMolotov",.02f);Assert.That(view.MolotovLaunched.Count,Is.EqualTo(2));
             Assert.That(Get<float>("molotovClock"),Is.EqualTo(5f));
@@ -305,7 +313,7 @@ namespace Game.Tests
         /// <summary>暂停入口冻结在途与燃烧时间，停止时显式回收两类表现及领域实体。</summary>
         [Test] public void MolotovPauseAndStopClearActiveEffects()
         {
-            model.Loadout.TryUpgrade("Molotov",5);
+            weaponSystem.TryUpgradeWeapon("Molotov");
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(900,new ArcadeEnemyRuntime{Id=900,ConfigId=config.EnemyId,Health=1000,MaxHealth=1000,Position=new Vector2(0,2)});
             Call("TickMolotov",.01f);Call("TickMolotov",.8f);
             // 独立制造在途与燃烧同时存在，以检查停止事务两种回收分支。
@@ -324,19 +332,17 @@ namespace Game.Tests
         /// <summary>火区沿用实体障碍与真实爬出身体判定，不能穿墙或提前伤害地下敌人。</summary>
         [Test] public void MolotovFireRespectsWallsAndUndergroundBodies()
         {
-            model.Loadout.TryUpgrade("Molotov",5);
+            weaponSystem.TryUpgradeWeapon("Molotov");
             var enemies=Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");
             var visible=new ArcadeEnemyRuntime{Id=900,ConfigId=config.EnemyId,Health=100,MaxHealth=100,Position=new Vector2(0,2)};
             enemies.Add(visible.Id,visible);Call("TickMolotov",.01f);Call("TickMolotov",.8f);
             // 落地后加入附近目标，固定投掷落点，不让选敌规则代替火区命中验证。
             var behindWall=new ArcadeEnemyRuntime{Id=901,ConfigId=config.EnemyId,Health=100,MaxHealth=100,Position=new Vector2(.8f,2)};
-            var underground=new ArcadeEnemyRuntime{Id=902,ConfigId="enemy.arcade.zombie.shambler",Health=100,MaxHealth=100,Position=new Vector2(-.8f,2),GroundEntry=new SurvivorGroundEntryState{Started=true,StartX=-.8f,StartZ=2,ForwardZ=1,Age=0}};
+            var underground=new ArcadeEnemyRuntime{Id=902,ConfigId="enemy.arcade.zombie.shambler",Health=100,MaxHealth=100,Position=new Vector2(-.8f,2)};
+            SetGroundState(underground,new SurvivorGroundEntryState{Started=true,StartX=-.8f,StartZ=2,ForwardZ=1,Age=0});
             enemies.Add(behindWall.Id,behindWall);enemies.Add(underground.Id,underground);
             Set("obstacles",new[]{new ArcadeObstacleDefinition(.4f,2,.05f,.3f,true)});Set("spatialFrameReady",false);
-            var provider=architecture.GetUtility<IRuntimeConfigProvider>();
-            Assert.That(provider.TryGetDockHitPose("Prefabs/Characters/ZombieShambler",out var poses,out var error),Is.True,error);
-            Get<Dictionary<string,ArcadeHitPoseSequence>>("groundHitPoses")[underground.ConfigId]=poses;
-            Assert.That((bool)Call("CanAimGroundBody",underground,new Vector2(0,2),.75f),Is.False,"使用正式身体采样确认该敌人仍在地下");
+            Assert.That(architecture.GetSystem<SurvivorEnemySystem>().CanAimGroundBody(underground.Id,new Vector2(0,2),.75f),Is.False,"使用正式身体采样确认该敌人仍在地下");
             Call("TickMolotov",3f);
             Assert.That(new[]{visible.Health,behindWall.Health,underground.Health},Is.EqualTo(new[]{64,100,100}),"地面目标受伤，墙后和地下目标不受伤");
         }
@@ -344,7 +350,7 @@ namespace Game.Tests
         /// <summary>显示快照跟随真实投掷冷却，暂停冻结，无目标就绪和退出清理。</summary>
         [Test] public void MolotovCooldownSnapshotTracksThrowPauseReadyAndStop()
         {
-            model.Loadout.TryUpgrade("Molotov",5);Assert.That(model.MolotovCooldownProgress,Is.EqualTo(1f));
+            weaponSystem.TryUpgradeWeapon("Molotov");Assert.That(model.MolotovCooldownProgress,Is.EqualTo(1f));
             var enemies=Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");
             enemies.Add(900,new ArcadeEnemyRuntime{Id=900,ConfigId=config.EnemyId,Health=100,MaxHealth=100,Position=new Vector2(0,2)});
             Call("TickMolotov",.01f);Assert.That(model.MolotovCooldownProgress,Is.Zero);Assert.That(model.MolotovCooldownTimeRemaining,Is.EqualTo(5f));
@@ -353,34 +359,21 @@ namespace Game.Tests
             model.Paused=false;Call("TickMolotov",2.5f);Assert.That(model.MolotovCooldownProgress,Is.EqualTo(1f));Call("TickMolotov",1f);Assert.That(model.MolotovCooldownProgress,Is.EqualTo(1f));
             system.Stop();Assert.That(model.MolotovCooldownTimeRemaining,Is.Zero);
         }
-        private void Set(string name,object value)
-        {
-            var owner=(object)system;var field=typeof(SurvivorSystem).GetField(name,Flags);if(field!=null){field.SetValue(owner,value);return;}
-            var property=typeof(SurvivorSystem).GetProperty(name,Flags);if(property!=null&&property.GetSetMethod(true)!=null){property.SetValue(owner,value);return;}
-            owner=typeof(SurvivorSystem).GetField("enemyRuntime",Flags).GetValue(system);field=owner.GetType().GetField(name,Flags);if(field!=null){field.SetValue(owner,value);return;}
-            owner=typeof(SurvivorSystem).GetField("pickupRuntime",Flags).GetValue(system);field=owner.GetType().GetField(name,Flags);field.SetValue(owner,value);
-        }
-        private T Get<T>(string name)
-        {
-            object owner=system;var field=typeof(SurvivorSystem).GetField(name,Flags);
-            if(field!=null)return (T)field.GetValue(owner);
-            var property=typeof(SurvivorSystem).GetProperty(name,Flags);if(property!=null)return (T)property.GetValue(owner);
-            owner=typeof(SurvivorSystem).GetField("enemyRuntime",Flags).GetValue(system);field=owner.GetType().GetField(name,Flags);if(field!=null)return (T)field.GetValue(owner);
-            owner=typeof(SurvivorSystem).GetField("pickupRuntime",Flags).GetValue(system);field=owner.GetType().GetField(name,Flags);
-            return (T)field.GetValue(owner);
-        }
+        private void Set(string name,object value)=>SurvivorTestRuntimeAccess.Set(system,name,value);
+        private T Get<T>(string name)=>SurvivorTestRuntimeAccess.Get<T>(system,name);
         private void SetEconomy(string name,object value)=>typeof(SurvivorEconomySystem).GetField(name,Flags).SetValue(economy,value);
         private T GetEconomy<T>(string name)=>(T)typeof(SurvivorEconomySystem).GetField(name,Flags).GetValue(economy);
-        private object Call(string name,params object[] args)=>typeof(SurvivorSystem).GetMethod(name,Flags).Invoke(system,args);
+        private object Call(string name,params object[] args)=>SurvivorTestRuntimeAccess.Call(system,name,args);
+        private object CallMagazine(string name,params object[] args)=>typeof(SurvivorMagazineSystem).GetMethod(name,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic).Invoke(magazineSystem,args);
         [Test] public void ReloadPresentationFollowsAuthorityAndClearsAtCompletion()
         {
-            model.RifleCapacity=30;model.RifleRounds=0;model.RifleReloadDuration=2;model.RifleReloadRemaining=1.5f;
+            magazineModel.Capacity=30;magazineModel.Rounds=0;magazineModel.ReloadDuration=2;magazineModel.ReloadRemaining=1.5f;
             Call("Publish");Assert.That(view.ReloadVisible,Is.True);Assert.That(view.ReloadProgress,Is.EqualTo(.25f));
             Assert.That(view.AmmoVisible,Is.False);Assert.That(view.AmmoCurrent,Is.Zero);Assert.That(view.AmmoCapacity,Is.EqualTo(30));
             system.SetPaused(true);Assert.That(view.ReloadProgress,Is.EqualTo(.25f));
-            model.RifleReloadRemaining=0;model.RifleRounds=30;Call("Publish");Assert.That(view.ReloadVisible,Is.False);
+            magazineModel.ReloadRemaining=0;magazineModel.Rounds=30;Call("Publish");Assert.That(view.ReloadVisible,Is.False);
             Assert.That(view.AmmoCurrent,Is.EqualTo(30));
-            model.RifleReloadRemaining=1;model.Active=false;Call("Publish");Assert.That(view.ReloadVisible,Is.False);
+            magazineModel.ReloadRemaining=1;model.Active=false;Call("Publish");Assert.That(view.ReloadVisible,Is.False);
             Assert.That(view.AmmoVisible,Is.False);
         }
         /// <summary>新强化不能给未拥有的武器，满级及旧请求不能再次领取。</summary>
@@ -388,15 +381,15 @@ namespace Game.Tests
         {
             int drone=config.Upgrades.Count+1,rifle=ModifierId("RiflePierce");
             model.State.AddExperience(model.State.RequiredExperience);
-            upgradeModel.OfferWeighted(new[]{drone},new[]{1},1,0);
-            Assert.That(system.Choose(upgradeModel.ChoiceRevision,drone),Is.False);
+            draftModel.OfferWeighted(new[]{drone},new[]{1},1,0);
+            Assert.That(system.Choose(draftModel.ChoiceRevision,drone),Is.False);
             // 从另一轮干净状态验证合法武器独立升满。
-            model.State=new SurvivorRunState(10,5);upgradeSystem.BeginRun(config.UpgradeRefreshes,123);
+            model.State=new SurvivorRunState(10,5);upgradeSystem.BeginRun();weaponUpgradeSystem.BeginRun();draftSystem.BeginRun(config.UpgradeRefreshes,123);weaponSystem.BeginRun(config.WeaponSlots);
             for(int i=0;i<3;i++)GrantModifier("RiflePierce");
             model.State.AddExperience(model.State.RequiredExperience);Call("Offer");
-            Assert.That(upgradeModel.Choices,Has.No.Member(rifle));
-            Assert.That(upgradeModel.Choices,Has.No.Member(drone));
-            Assert.That(system.Choose(upgradeModel.ChoiceRevision,rifle),Is.False);
+            Assert.That(draftModel.Choices,Has.No.Member(rifle));
+            Assert.That(draftModel.Choices,Has.No.Member(drone));
+            Assert.That(system.Choose(draftModel.ChoiceRevision,rifle),Is.False);
         }
         [Test] public void ModifierShotSnapshotsAreIndependentPerWeapon()
         {
@@ -405,7 +398,7 @@ namespace Game.Tests
             var shots=Get<Dictionary<int,ArcadeProjectileRuntime>>("bullets");
             var first=shots.Values.Single();Assert.That(first.RemainingHits,Is.EqualTo(2));
             GrantModifier("RiflePierce");Assert.That(first.RemainingHits,Is.EqualTo(2),"在途弹不追改");
-            model.Loadout.TryUpgrade("Drone",5);
+            weaponSystem.TryUpgradeWeapon("Drone");
             Call("Shoot",Vector2.zero,Vector2.up,config.WeaponLevel("Drone",1),"Drone");
             Assert.That(shots.Values.Single(b=>b.SourceWeaponId=="survivor.drone").RemainingHits,Is.EqualTo(1));
         }
@@ -476,9 +469,9 @@ namespace Game.Tests
             int children=Get<int>("splitShotCount");foes.Clear();Call("Fire");
             Assert.That(shots.Count,Is.EqualTo(config.MaxProjectiles));Assert.That(Get<int>("splitShotCount"),Is.EqualTo(children));
             foes.Add(90,new ArcadeEnemyRuntime{Id=90,Health=100000,Position=new Vector2(0,.7f)});Set("spatialFrameReady",false);
-            model.RifleReloadRemaining=2;model.RifleRounds=0;Call("Fire");
+            magazineModel.ReloadRemaining=2;magazineModel.Rounds=0;Call("Fire");
             Assert.That(Get<int>("splitShotCount"),Is.EqualTo(children));
-            model.RifleReloadRemaining=0;model.RifleRounds=1;Call("Fire");
+            magazineModel.ReloadRemaining=0;magazineModel.Rounds=1;Call("Fire");
             Assert.That(shots.Count,Is.EqualTo(config.MaxProjectiles));Assert.That(Get<int>("splitShotCount"),Is.EqualTo(children-1));
         }
         [Test] public void InFlightExplosionAndSplitKeepLaunchLevel()
@@ -524,11 +517,11 @@ namespace Game.Tests
         /// <summary>无人机不接受弹丸强化，历史等级也不应影响新发射的子弹。</summary>
         [Test] public void DroneRejectsAllProjectileModifiersAndIgnoresLegacyLevels()
         {
-            model.Loadout.TryUpgrade("Drone",5);
+            weaponSystem.TryUpgradeWeapon("Drone");
             foreach(var effect in new[]{"Pierce","Explosion","Split"})
                 Assert.That(config.Upgrades.Any(x=>x.Kind=="Drone"+effect),Is.False);
             model.State.AddExperience(model.State.RequiredExperience);Call("Offer");
-            Assert.That(upgradeModel.Choices.Any(id=>config.Upgrades[id-1].IsModifier&&config.Upgrades[id-1].TargetWeapon=="Drone"),Is.False);
+            Assert.That(draftModel.Choices.Any(id=>config.Upgrades[id-1].IsModifier&&config.Upgrades[id-1].TargetWeapon=="Drone"),Is.False);
             Call("Shoot",Vector2.zero,Vector2.up,config.WeaponLevel("Drone",1),"Drone");
             var shot=Get<Dictionary<int,ArcadeProjectileRuntime>>("bullets").Values.Single();
             Assert.That(shot.RemainingHits,Is.EqualTo(1));
@@ -544,9 +537,9 @@ namespace Game.Tests
             var shots=Get<Dictionary<int,ArcadeProjectileRuntime>>("bullets");
             for(int level=1;level<=4;level++){
                 GrantModifier("RifleMultishot");shots.Clear();Set("fireClock",0f);
-                model.RifleCapacity=30;model.RifleRounds=30;model.RifleReloadRemaining=0;
+                magazineModel.Capacity=30;magazineModel.Rounds=30;magazineModel.ReloadRemaining=0;
                 Call("Fire");Assert.That(shots.Count,Is.EqualTo(level+1));
-                Assert.That(model.RifleRounds,Is.EqualTo(30-level-1));
+                Assert.That(magazineModel.Rounds,Is.EqualTo(30-level-1));
                 Assert.That(shots.Values.All(b=>b.Damage==config.WeaponLevel("Rifle",1).Damage),Is.True);
                 Assert.That(shots.Values.Sum(b=>b.Velocity.x),Is.EqualTo(0).Within(.001));
                 var angles=shots.Values.Select(b=>Mathf.Atan2(b.Velocity.x,b.Velocity.y)*Mathf.Rad2Deg).OrderBy(a=>a).ToArray();
@@ -556,7 +549,7 @@ namespace Game.Tests
             shots.Clear();Call("Shoot",Vector2.zero,Vector2.up,config.WeaponLevel("Drone",1),"Drone");
             Assert.That(shots.Count,Is.EqualTo(1));
             model.State.AddExperience(model.State.RequiredExperience);Call("Offer");
-            Assert.That(upgradeModel.Choices,Has.No.Member(ModifierId("RifleMultishot")));
+            Assert.That(draftModel.Choices,Has.No.Member(ModifierId("RifleMultishot")));
         }
         /// <summary>预算只剩一个位置仍能发射，且不会超额或额外扣弹。</summary>
         [Test] public void MultishotRespectsCapacityAndCopiesPiercingToEachLane()
@@ -576,18 +569,18 @@ namespace Game.Tests
             }
             shots.Clear();
             while(shots.Count<config.MaxProjectiles-1)Call("Shoot",new Vector2(10,10),Vector2.up,config.WeaponLevel("Rifle",1),"Rifle");
-            int ammo=model.RifleRounds;Set("fireClock",0f);Call("Fire");
+            int ammo=magazineModel.Rounds;Set("fireClock",0f);Call("Fire");
             Assert.That(shots.Count,Is.EqualTo(config.MaxProjectiles));
-            Assert.That(model.RifleRounds,Is.EqualTo(ammo-1));
+            Assert.That(magazineModel.Rounds,Is.EqualTo(ammo-1));
             var last=shots.Values.OrderByDescending(b=>b.Id).First();
             Assert.That(last.Velocity.x,Is.EqualTo(0).Within(.001));
-            Set("fireClock",0f);Call("Fire");Assert.That(model.RifleRounds,Is.EqualTo(ammo-1));
+            Set("fireClock",0f);Call("Fire");Assert.That(magazineModel.Rounds,Is.EqualTo(ammo-1));
         }
         /// <summary>双向分支互斥不影响继续升级或叠加穿透、多重；旧请求也必须被拒绝。</summary>
         [Test] public void BodyBranchLocksRivalButKeepsChosenUpgrades()
         {
             foreach(var chosen in new[]{"RifleExplosion","RifleSplit"}){
-                model.State=new SurvivorRunState(10,5);upgradeSystem.BeginRun(config.UpgradeRefreshes,123);
+                model.State=new SurvivorRunState(10,5);upgradeSystem.BeginRun();weaponUpgradeSystem.BeginRun();draftSystem.BeginRun(config.UpgradeRefreshes,123);weaponSystem.BeginRun(config.WeaponSlots);
                 string rival=chosen=="RifleExplosion"?"RifleSplit":"RifleExplosion";
                 GrantModifier(chosen);
                 int rivalId=ModifierId(rival);
@@ -595,9 +588,9 @@ namespace Game.Tests
                 GrantModifier(chosen);GrantModifier(chosen);
                 GrantModifier("RiflePierce");GrantModifier("RifleMultishot");
                 model.State.AddExperience(model.State.RequiredExperience);Call("Offer");
-                Assert.That(upgradeModel.Choices,Has.No.Member(rivalId));
-                upgradeModel.OfferWeighted(new[]{rivalId},new[]{1},1,0);
-                Assert.That(system.Choose(upgradeModel.ChoiceRevision,rivalId),Is.False);
+                Assert.That(draftModel.Choices,Has.No.Member(rivalId));
+                draftModel.OfferWeighted(new[]{rivalId},new[]{1},1,0);
+                Assert.That(system.Choose(draftModel.ChoiceRevision,rivalId),Is.False);
                 int id=ModifierId(chosen);Assert.That(CallWeapon("CanChooseModifier",config.Upgrades[id-1],id),Is.False);
             }
         }
@@ -609,9 +602,9 @@ namespace Game.Tests
             foes.Add(90,new ArcadeEnemyRuntime{Id=90,Health=1000,Position=new Vector2(0,3)});
             var shots=Get<Dictionary<int,ArcadeProjectileRuntime>>("bullets");
             for(int rounds=1;rounds<=5;rounds++){
-                shots.Clear();Set("fireClock",0f);model.RifleRounds=rounds;model.RifleCapacity=30;model.RifleReloadRemaining=0;
+                shots.Clear();Set("fireClock",0f);magazineModel.Rounds=rounds;magazineModel.Capacity=30;magazineModel.ReloadRemaining=0;
                 Call("Fire");Assert.That(shots.Count,Is.EqualTo(rounds));
-                Assert.That(model.RifleRounds,Is.Zero);Assert.That(model.RifleReloadRemaining,Is.GreaterThan(0));
+                Assert.That(magazineModel.Rounds,Is.Zero);Assert.That(magazineModel.ReloadRemaining,Is.GreaterThan(0));
                 Set("fireClock",0f);Call("Fire");Assert.That(shots.Count,Is.EqualTo(rounds));
             }
         }
@@ -623,28 +616,34 @@ namespace Game.Tests
         private void GrantModifier(string kind)
         {
             int id=ModifierId(kind);model.State.AddExperience(model.State.RequiredExperience);
-            upgradeModel.OfferWeighted(new[]{id},new[]{1},1,0);
-            Assert.That(system.Choose(upgradeModel.ChoiceRevision,id),Is.True);
+            draftModel.OfferWeighted(new[]{id},new[]{1},1,0);
+            Assert.That(system.Choose(draftModel.ChoiceRevision,id),Is.True);
         }
         private object CallUpgrade(string name,params object[] args)=>typeof(SurvivorUpgradeSystem).GetMethod(name,Flags).Invoke(upgradeSystem,args);
         private object CallWeapon(string name,params object[] args)=>typeof(SurvivorWeaponSystem).GetMethod(name,Flags).Invoke(architecture.GetSystem<SurvivorWeaponSystem>(),args);
         [SetUp] public void Setup()
         {
-            architecture=new Game();model=new SurvivorModel();upgradeModel=new SurvivorUpgradeModel();architecture.RegisterModel(model);architecture.RegisterModel(upgradeModel);architecture.RegisterModel(new MapSceneModel());
+            architecture=new Game();model=new SurvivorModel();upgradeModel=new SurvivorUpgradeModel();weaponUpgradeModel=new SurvivorWeaponUpgradeModel();draftModel=new SurvivorDraftModel();droneModel=new SurvivorDroneModel();magazineModel=new SurvivorMagazineModel();architecture.RegisterModel(model);architecture.RegisterModel(new SurvivorWeaponModel());architecture.RegisterModel(new SurvivorEnemyModel());architecture.RegisterModel(new SurvivorEnemyEntryModel());architecture.RegisterModel(new SurvivorEnemyAuraModel());architecture.RegisterModel(new SurvivorEnemyAbilityModel());architecture.RegisterModel(upgradeModel);architecture.RegisterModel(weaponUpgradeModel);architecture.RegisterModel(draftModel);architecture.RegisterModel(droneModel);architecture.RegisterModel(magazineModel);architecture.RegisterModel(new MapSceneModel());
+            SurvivorTestRuntimeAccess.EnsureCombatArchitecture(architecture);
             var provider=new LubanRuntimeConfigProvider(()=>new Tables(name=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",name+".bytes")))));
             architecture.RegisterUtility<IRuntimeConfigProvider>(provider);
             economy=new SurvivorEconomySystem();architecture.RegisterSystem(economy);
-            architecture.RegisterSystem(new SurvivorStatusEffectSystem());
-            var weaponSystem=new SurvivorWeaponSystem();architecture.RegisterSystem(weaponSystem);
-            upgradeSystem=new SurvivorUpgradeSystem();architecture.RegisterSystem(upgradeSystem);
+            magazineSystem=architecture.GetSystem<SurvivorMagazineSystem>();
+            weaponSystem=architecture.GetSystem<SurvivorWeaponSystem>();
+            upgradeSystem=architecture.GetSystem<SurvivorUpgradeSystem>();
+            weaponUpgradeSystem=architecture.GetSystem<SurvivorWeaponUpgradeSystem>();
+            draftSystem=architecture.GetSystem<SurvivorDraftSystem>();
             Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);Assert.That(provider.TryGetArcadeCatalog(out var catalog,out error),Is.True,error);Assert.That(provider.TryGetEnemy(config.EnemyId,out var enemy,out error),Is.True,error);
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);view=new TestView();input=new PlayerInputCtrl();root=Path.Combine(Path.GetTempPath(),"SurvivorRuntimeTests-"+Guid.NewGuid().ToString("N"));
             var support=catalog.SupportVisuals.Single(x=>x.ProductId=="arcade.support.drone");
             var droneVisual=new ArcadePowerupDefinition("survivor.drone",global::ArcadePowerupBehavior.Drone,support.ActiveVisualPrefabAddress,false,new Vector3(0,1.6f,0),0,0,0,0,0,0);
             weaponSystem.Configure(config,catalog,catalog.Weapons.Single(x=>x.Id==config.WeaponId),droneVisual,Array.Empty<ArcadeObstacleDefinition>(),view);
-            upgradeSystem.Configure(config);upgradeSystem.BeginRun(config.UpgradeRefreshes,123);
+            upgradeSystem.Configure(config);weaponUpgradeSystem.Configure(config);draftSystem.Configure(config);upgradeSystem.BeginRun();weaponUpgradeSystem.BeginRun();draftSystem.BeginRun(config.UpgradeRefreshes,123);magazineSystem.Configure(config);
             Set("config",config);Set("catalog",catalog);Set("layout",config.Layout);Set("weapon",catalog.Weapons.Single(x=>x.Id==config.WeaponId));Set("enemyConfig",enemy);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());Set("view",view);Set("input",input);Set("store",new SurvivorResultFileStore(1,root));Set("runId",123L);
-            model.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);model.Loadout=new SurvivorLoadout(config.WeaponSlots,"Rifle");model.Active=true;model.Health=model.MaximumHealth=config.PlayerMaxHealth;
+            model.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);weaponSystem.BeginRun(config.WeaponSlots);magazineSystem.BeginRun();model.Active=true;model.Health=model.MaximumHealth=config.PlayerMaxHealth;
+            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,view,Array.Empty<ArcadeObstacleDefinition>());
+            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,view,Array.Empty<ArcadeObstacleDefinition>(),model);
+            draftSystem.BeginRun(config.UpgradeRefreshes,123);
         }
         [TearDown] public void Cleanup(){system.Stop();input.Dispose();if(Directory.Exists(root))Directory.Delete(root,true);}
         /// <summary>拾取状态集中在普通运行模块内，不新增独立逐帧系统。</summary>
@@ -662,20 +661,22 @@ namespace Game.Tests
                 Assert.That(typeof(SurvivorSystem).GetField(fieldName,Flags),Is.Null,$"战斗系统不能继续拥有 {fieldName}");
             }
         }
-        /// <summary>敌人、尸潮和特殊状态由单一敌人运行模块持有。</summary>
-        [Test] public void EnemyRuntimeOwnsEnemyAndHordeStateWithoutAddingFrameSystem()
+        /// <summary>敌人实体归敌人 Model，爬出与光环状态归各自 QFramework Model/System。</summary>
+        [Test] public void EnemyFeaturesUseExplicitQFrameworkOwners()
         {
-            var runtimeType=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorEnemyRuntime");
-            Assert.That(runtimeType,Is.Not.Null,"敌人和尸潮状态应由独立运行模块承载");
-            Assert.That(typeof(AbstractSystem).IsAssignableFrom(runtimeType),Is.False,"模块不能注册第二个逐帧更新");
-            var runtimeField=typeof(SurvivorSystem).GetField("enemyRuntime",Flags);
-            Assert.That(runtimeField,Is.Not.Null,"战斗系统应持有唯一敌人运行模块");
-            Assert.That(runtimeField.GetValue(system),Is.Not.Null);
-            foreach(string fieldName in new[]{"enemies","enemyRoster","enemyRandom","enemyConfigs","navigation","sizedNavigation","horde","activationRequests","presentedEnemies","enemySpatial","enemyCandidates","specialEnemies","hostileProjectiles","groundHitPoses","pickupNavigation"})
+            Assert.That(typeof(AbstractSystem).IsAssignableFrom(typeof(SurvivorEnemySystem)),Is.True);
+            Assert.That(architecture.GetSystem<SurvivorEnemySystem>(),Is.Not.Null);
+            Assert.That(architecture.GetSystem<SurvivorEnemyEntrySystem>(),Is.Not.Null);
+            Assert.That(architecture.GetSystem<SurvivorEnemyAuraSystem>(),Is.Not.Null);
+            foreach(string fieldName in new[]{"enemies","enemyRoster","enemyRandom","enemyConfigs","navigation","sizedNavigation","presentedEnemies","enemySpatial","enemyCandidates","pickupNavigation"})
             {
-                Assert.That(runtimeType.GetField(fieldName,Flags),Is.Not.Null,$"运行模块必须拥有 {fieldName}");
+                Assert.That(typeof(SurvivorEnemyModel).GetField(fieldName,Flags),Is.Not.Null,$"敌人 Model 必须拥有 {fieldName}");
                 Assert.That(typeof(SurvivorSystem).GetField(fieldName,Flags),Is.Null,$"战斗系统不能直接持有 {fieldName}");
             }
+            Assert.That(typeof(ArcadeEnemyRuntime).GetField("GroundEntry",Flags),Is.Null,"爬出状态由 Entry Model 按敌人 ID 管理");
+            Assert.That(typeof(SurvivorEnemyEntryModel).GetField("Crawls",Flags),Is.Not.Null);
+            Assert.That(typeof(SurvivorEnemyEntryModel).GetField("ActiveIds",Flags),Is.Not.Null);
+            Assert.That(typeof(SurvivorEnemyAuraModel).GetField("ElapsedBySource",Flags),Is.Not.Null);
         }
         /// <summary>状态定义、实例和时钟由独立注册系统拥有，不再塞进敌人运行状态。</summary>
         [Test] public void StatusEffectSystemOwnsStatusStateWithoutAddingFrameUpdate()
@@ -711,9 +712,9 @@ namespace Game.Tests
             UIHelper.ResetForTests();architecture.RegisterModel(new AppStateModel());
             architecture.GetModel<AppStateModel>().CurrentState.Value=AppState.Playing;
             Set("spawnClock",100f);Set("spawningEnabled",false);
-            model.RifleCapacity=30;model.RifleRounds=0;model.RifleReloadDuration=2;model.RifleReloadRemaining=1;
+            magazineModel.Capacity=30;magazineModel.Rounds=0;magazineModel.ReloadDuration=2;magazineModel.ReloadRemaining=1;
             Call("TickFrame",.05f);
-            Assert.That(model.RifleReloadRemaining,Is.EqualTo(.95f).Within(.0001f),"武器帧必须由战斗唯一入口推进");
+            Assert.That(magazineModel.ReloadRemaining,Is.EqualTo(.95f).Within(.0001f),"武器帧必须由战斗唯一入口推进");
             var bullets=Get<Dictionary<int,ArcadeProjectileRuntime>>("bullets");
             bullets.Add(99,new ArcadeProjectileRuntime{Id=99});system.Stop();
             Assert.That(bullets,Is.Empty,"退出应由武器运行模块释放弹丸状态");
@@ -794,51 +795,51 @@ namespace Game.Tests
             var shots=Get<Dictionary<int,ArcadeProjectileRuntime>>("bullets");
             for(int i=0;i<31;i++){Set("fireClock",0f);Call("Fire");}
             Assert.That(shots.Count,Is.EqualTo(30),"空弹夹必须停火");
-            Call("AdvanceRifleReload",1f);Set("fireClock",0f);Call("Fire");Assert.That(shots.Count,Is.EqualTo(30));
-            Call("AdvanceRifleReload",1f);Set("fireClock",0f);Call("Fire");Assert.That(shots.Count,Is.EqualTo(31));
+            CallMagazine("AdvanceReload",1f);Set("fireClock",0f);Call("Fire");Assert.That(shots.Count,Is.EqualTo(30));
+            CallMagazine("AdvanceReload",1f);Set("fireClock",0f);Call("Fire");Assert.That(shots.Count,Is.EqualTo(31));
         }
         /// <summary>通过真实选择事务取得指定强化，避免直接改内部层数。</summary>
         private int SelectMagazineUpgrade(string kind)
         {
             int id=Enumerable.Range(1,config.Upgrades.Count).Single(i=>config.Upgrades[i-1].Kind==kind);
-            model.State.AddExperience(model.State.RequiredExperience);upgradeModel.OfferWeighted(new[]{id,1,2},new[]{1,1,1},17,0);
-            Assert.That(system.Choose(upgradeModel.ChoiceRevision,id),Is.True);return id;
+            model.State.AddExperience(model.State.RequiredExperience);draftModel.OfferWeighted(new[]{id,1,2},new[]{1,1,1},17,0);
+            Assert.That(system.Choose(draftModel.ChoiceRevision,id),Is.True);return id;
         }
         [Test] public void MagazineUpgradeAddsThreeRoundsWithoutRefillingCurrentMagazine()
         {
-            Call("EnsureRifleMagazine");for(int i=0;i<8;i++)Assert.That(Call("TryConsumeRifleRound"),Is.True);
+            CallMagazine("RefreshCapacity");for(int i=0;i<8;i++)Assert.That(CallMagazine("TryConsumeRound"),Is.True);
             int id=SelectMagazineUpgrade("Magazine");SelectMagazineUpgrade("Magazine");
-            Assert.That(model.RifleAmmo,Is.EqualTo(22));Assert.That(model.RifleMagazineSize,Is.EqualTo(36));
+            Assert.That(magazineModel.Rounds,Is.EqualTo(22));Assert.That(magazineModel.Capacity,Is.EqualTo(36));
             Assert.That(system.TryGetRifleUpgradeDetails(id,out var magazine,out var current,out var next),Is.True);
             Assert.That(magazine,Is.True);Assert.That(current,Is.EqualTo(36));Assert.That(next,Is.EqualTo(39));
-            for(int i=0;i<22;i++)Call("TryConsumeRifleRound");Call("AdvanceRifleReload",2f);Assert.That(model.RifleAmmo,Is.EqualTo(36));
+            for(int i=0;i<22;i++)CallMagazine("TryConsumeRound");CallMagazine("AdvanceReload",2f);Assert.That(magazineModel.Rounds,Is.EqualTo(36));
         }
         [Test] public void ReloadUpgradeKeepsActiveTimerAndStopsAtOneSecond()
         {
-            for(int i=0;i<30;i++)Call("TryConsumeRifleRound");Call("AdvanceRifleReload",.5f);
-            int id=SelectMagazineUpgrade("Reload");Assert.That(model.RifleReloadTimeRemaining,Is.EqualTo(1.5f));
+            for(int i=0;i<30;i++)CallMagazine("TryConsumeRound");CallMagazine("AdvanceReload",.5f);
+            int id=SelectMagazineUpgrade("Reload");Assert.That(magazineModel.ReloadRemaining,Is.EqualTo(1.5f));
             for(int i=0;i<4;i++)SelectMagazineUpgrade("Reload");
             Assert.That(system.TryGetRifleUpgradeDetails(id,out _,out var current,out _),Is.True);Assert.That(current,Is.EqualTo(1));
-            Call("AdvanceRifleReload",1.5f);for(int i=0;i<30;i++)Call("TryConsumeRifleRound");Assert.That(model.RifleReloadTimeRemaining,Is.EqualTo(1f));
-            model.State.AddExperience(model.State.RequiredExperience);Call("Offer");Assert.That(upgradeModel.Choices,Has.No.Member(id));
+            CallMagazine("AdvanceReload",1.5f);for(int i=0;i<30;i++)CallMagazine("TryConsumeRound");Assert.That(magazineModel.ReloadRemaining,Is.EqualTo(1f));
+            model.State.AddExperience(model.State.RequiredExperience);Call("Offer");Assert.That(draftModel.Choices,Has.No.Member(id));
         }
         [Test] public void ReloadFreezesDuringPauseAndResetsForNewRun()
         {
             UIHelper.ResetForTests();architecture.RegisterModel(new AppStateModel());architecture.GetModel<AppStateModel>().CurrentState.Value=AppState.Playing;
             Set("navigation",new SurvivorNavigation(30.5f,30.5f,.5f,Array.Empty<ArcadeObstacleDefinition>()));Set("spawnClock",100f);
-            for(int i=0;i<30;i++)Call("TryConsumeRifleRound");system.SetPaused(true);Call("TickFrame",.05f);Assert.That(model.RifleReloadTimeRemaining,Is.EqualTo(2f));
-            system.SetPaused(false);Call("TickFrame",.05f);Assert.That(model.RifleReloadTimeRemaining,Is.LessThan(2f));
-            system.Stop();Assert.That(model.RifleAmmo,Is.Zero);Assert.That(model.RifleReloadTimeRemaining,Is.Zero);
-            model.State=new SurvivorRunState(10,5);Call("EnsureRifleMagazine");Assert.That(model.RifleAmmo,Is.EqualTo(30));
+            for(int i=0;i<30;i++)CallMagazine("TryConsumeRound");system.SetPaused(true);Call("TickFrame",.05f);Assert.That(magazineModel.ReloadRemaining,Is.EqualTo(2f));
+            system.SetPaused(false);Call("TickFrame",.05f);Assert.That(magazineModel.ReloadRemaining,Is.LessThan(2f));
+            system.Stop();Assert.That(magazineModel.Rounds,Is.Zero);Assert.That(magazineModel.ReloadRemaining,Is.Zero);
+            model.State=new SurvivorRunState(10,5);CallMagazine("RefreshCapacity");Assert.That(magazineModel.Rounds,Is.EqualTo(30));
         }
         [Test] public void MissingTargetAndProjectileBudgetDoNotConsumeAmmoAndDroneKeepsFiring()
         {
-            Call("EnsureRifleMagazine");Call("Fire");Assert.That(model.RifleAmmo,Is.EqualTo(30));
+            CallMagazine("RefreshCapacity");Call("Fire");Assert.That(magazineModel.Rounds,Is.EqualTo(30));
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(901,new ArcadeEnemyRuntime{Id=901,Health=100,Position=new Vector2(2,0)});
             var shots=Get<Dictionary<int,ArcadeProjectileRuntime>>("bullets");for(int i=0;i<config.MaxProjectiles;i++)shots.Add(1000+i,new ArcadeProjectileRuntime());
-            Call("Fire");Assert.That(model.RifleAmmo,Is.EqualTo(30));shots.Clear();
-            for(int i=0;i<30;i++)Call("TryConsumeRifleRound");model.Loadout.TryUpgrade("Drone",5);Call("TickDrone",.01f);
-            Assert.That(shots.Values.Single().SourceWeaponId,Is.EqualTo("survivor.drone"));Assert.That(model.RifleAmmo,Is.Zero);
+            Call("Fire");Assert.That(magazineModel.Rounds,Is.EqualTo(30));shots.Clear();
+            for(int i=0;i<30;i++)CallMagazine("TryConsumeRound");weaponSystem.TryUpgradeWeapon("Drone");Call("TickDrone",.01f);
+            Assert.That(shots.Values.Single().SourceWeaponId,Is.EqualTo("survivor.drone"));Assert.That(magazineModel.Rounds,Is.Zero);
         }
         /// <summary>拾取卡展示包含基础半径的真实数值，后续升级持续累加。</summary>
         [Test] public void PickupUpgradeDetailsIncludeBaseRadiusAndCurrentLevels()
@@ -850,7 +851,7 @@ namespace Game.Tests
                 object[] args={id,0d,0d};Assert.That(method.Invoke(system,args),Is.True);
                 Assert.That((double)args[1],Is.EqualTo(2+level*.25));Assert.That((double)args[2],Is.EqualTo(2+(level+1)*.25));
                 model.State.AddExperience(model.State.RequiredExperience);
-                upgradeModel.OfferWeighted(new[]{id,1,2},new[]{1,1,1},17,0);Assert.That(upgradeModel.Choose(upgradeModel.ChoiceRevision,id),Is.True);
+                draftModel.OfferWeighted(new[]{id,1,2},new[]{1,1,1},17,0);Assert.That(system.Choose(draftModel.ChoiceRevision,id),Is.True);
             }
             object[] other={1,0d,0d};Assert.That(method.Invoke(system,other),Is.False);
         }
@@ -906,8 +907,8 @@ namespace Game.Tests
             view.SpawnHidden=p=>Mathf.Abs(p.x)>45||Mathf.Abs(p.y)>45;
             Call("Spawn");var enemy=Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Values.Single();
             Assert.That(view.SpawnHidden(enemy.Position),Is.False,"场内可见落点应通过爬出过程自然登场");
-            Assert.That(enemy.OutsideEntry.Active,Is.False);Assert.That(enemy.GroundEntry.Active,Is.True);
-            var state=enemy.GroundEntry;Assert.That(SurvivorGroundEntryRules.Advance(ref state,.1f),Is.True);
+            Assert.That(enemy.OutsideEntry.Active,Is.False);Assert.That(GroundState(enemy).Active,Is.True);
+            var state=GroundState(enemy);Assert.That(SurvivorGroundEntryRules.Advance(ref state,.1f),Is.True);
             Assert.That(state.Age,Is.EqualTo(.1f));Assert.That(SurvivorGroundEntryRules.Position(state),Is.EqualTo(enemy.Position),"翻土提示期不移动");
         }
         [Test] public void VisibleGroundSpawnDoesNotNeedHiddenOutsideLane()
@@ -919,10 +920,10 @@ namespace Game.Tests
         [Test] public void GroundSpawnPauseAndStandingKillLandExperienceInsideFarm()
         {
             Call("Spawn");var enemies=Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");var enemy=enemies.Values.Single();
-            Assert.That(enemy.GroundEntry.Active,Is.True);Assert.That(Mathf.Abs(enemy.Position.x),Is.LessThan(30.5f));
+            Assert.That(GroundState(enemy).Active,Is.True);Assert.That(Mathf.Abs(enemy.Position.x),Is.LessThan(30.5f));
             var start=enemy.Position;system.SetPaused(true);Call("Tick");Assert.That(enemy.Position,Is.EqualTo(start));
             var bullets=Get<Dictionary<int,ArcadeProjectileRuntime>>("bullets");
-            enemy.GroundEntry.Age=SurvivorGroundEntryRules.TotalSeconds;
+            var entryState=GroundState(enemy);entryState.Age=SurvivorGroundEntryRules.TotalSeconds;SetGroundState(enemy,entryState);
             bullets.Add(500,new ArcadeProjectileRuntime{Id=500,Position=start-Vector2.right,Velocity=Vector2.right*10,Damage=enemy.Health,RemainingSeconds=1});
             Call("AdvanceBullets",.1f);Assert.That(enemies,Is.Empty);Assert.That(model.Kills,Is.EqualTo(1));
             var drops=Get<Dictionary<int,(Vector2 Position,long Experience)>>("drops");
@@ -936,7 +937,7 @@ namespace Game.Tests
             typeof(PlayerInputCtrl).GetProperty("MoveInput").SetValue(input,Vector2.zero);Call("Fire");
             Assert.That(Get<Vector2>("facing"),Is.EqualTo(Vector2.right));
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(901,new ArcadeEnemyRuntime{Id=901,Health=100,Position=new Vector2(0,4)});
-            Call("EnsureRifleMagazine");model.RifleReloadRemaining=1;
+            CallMagazine("RefreshCapacity");magazineModel.ReloadRemaining=1;
             typeof(PlayerInputCtrl).GetProperty("MoveInput").SetValue(input,Vector2.left);Call("Fire");
             Assert.That(Get<Vector2>("facing"),Is.EqualTo(Vector2.left));Assert.That(Get<Dictionary<int,ArcadeProjectileRuntime>>("bullets"),Is.Empty);
         }
@@ -952,7 +953,7 @@ namespace Game.Tests
             Assert.That(Get<Dictionary<int,ArcadeProjectileRuntime>>("bullets").Count,Is.EqualTo(count),"冷却阶段不额外发射");
             view.TargetVisible=false;Call("Fire");Assert.That(Get<Vector2>("facing"),Is.EqualTo(Vector2.right));
             view.TargetVisible=true;Set("fireClock",0f);Call("Fire");enemy.Health=0;Call("Fire");Assert.That(Get<Vector2>("facing"),Is.EqualTo(Vector2.right));
-            enemy.Health=100;Set("fireClock",0f);Call("Fire");model.RifleReloadRemaining=1;
+            enemy.Health=100;Set("fireClock",0f);Call("Fire");magazineModel.ReloadRemaining=1;
             typeof(PlayerInputCtrl).GetProperty("MoveInput").SetValue(input,Vector2.down);Call("Fire");Assert.That(Get<Vector2>("facing"),Is.EqualTo(Vector2.down));
         }
         [Test] public void ContactSlowIsIndependentOfInvulnerabilityAndNeverStacks()
@@ -963,9 +964,9 @@ namespace Game.Tests
                 crowd.Add(id,new ArcadeEnemyRuntime{Id=id,Health=10,Position=Get<Vector2>("player")});
             Assert.That(Call("ContactMoveMultiplier"),Is.EqualTo(.7f));
             crowd[1].Health=0;
-            crowd[2].GroundEntry.Started=true;
+            var entryState=GroundState(crowd[2]);entryState.Started=true;SetGroundState(crowd[2],entryState);
             Assert.That(Call("ContactMoveMultiplier"),Is.EqualTo(1f));
-            crowd[2].GroundEntry.Started=false;
+            entryState.Started=false;SetGroundState(crowd[2],entryState);
             Set("player",Get<Vector2>("player")+Vector2.right*10);
             Assert.That(Call("ContactMoveMultiplier"),Is.EqualTo(1f));
         }
@@ -979,8 +980,8 @@ namespace Game.Tests
             Assert.That(economy.BeginRun(out var beginError),Is.True,beginError);
             int id=config.Upgrades.ToList().FindIndex(u=>u.Kind=="GlobalPickup")+1;
             model.State.AddExperience(config.InitialExperienceThreshold);
-            upgradeModel.OfferWeighted(new[]{id},new[]{1},1,0);
-            Assert.That(system.Choose(upgradeModel.ChoiceRevision,id),Is.True);
+            draftModel.OfferWeighted(new[]{id},new[]{1},1,0);
+            Assert.That(system.Choose(draftModel.ChoiceRevision,id),Is.True);
             var xp=Get<Dictionary<int,(Vector2 Position,long Experience)>>("drops");
             var gold=Get<Dictionary<int,Vector2>>("goldDrops");
             var far=new Vector2(25,25);
@@ -1003,10 +1004,10 @@ namespace Game.Tests
             foreach(int expected in new[]{150,150,135,120,120})
             {
                 model.State.AddExperience(model.State.RequiredExperience);
-                upgradeModel.OfferWeighted(new[]{id,other},new[]{15,10},1,0);
+                draftModel.OfferWeighted(new[]{id,other},new[]{15,10},1,0);
                 Assert.That(CallUpgrade("DrawWeight",id),Is.EqualTo(expected));
                 Assert.That(CallUpgrade("DrawWeight",other),Is.EqualTo(100));
-                Assert.That(upgradeModel.Choose(upgradeModel.ChoiceRevision,id),Is.True);
+                Assert.That(system.Choose(draftModel.ChoiceRevision,id),Is.True);
             }
         }
         [Test] public void MovementTickDoesNotClearAnimationWithSecondMove()
@@ -1061,22 +1062,22 @@ namespace Game.Tests
         }
         [Test] public void ConsecutiveLevelsRequireSeparateVersionedChoices()
         {
-            model.State.AddExperience(config.InitialExperienceThreshold*2L+config.ExperienceThresholdGrowth);Call("Offer");Assert.That(model.State.PendingChoices,Is.EqualTo(2));int revision=upgradeModel.ChoiceRevision,id=upgradeModel.Choices[0];Assert.That(system.Choose(revision,id),Is.True);Assert.That(model.Paused,Is.True);Assert.That(system.Choose(revision,id),Is.False);Assert.That(system.Choose(upgradeModel.ChoiceRevision,upgradeModel.Choices[0]),Is.True);Assert.That(model.Paused,Is.False);
+            model.State.AddExperience(config.InitialExperienceThreshold*2L+config.ExperienceThresholdGrowth);Call("Offer");Assert.That(model.State.PendingChoices,Is.EqualTo(2));int revision=draftModel.ChoiceRevision,id=draftModel.Choices[0];Assert.That(system.Choose(revision,id),Is.True);Assert.That(model.Paused,Is.True);Assert.That(system.Choose(revision,id),Is.False);Assert.That(system.Choose(draftModel.ChoiceRevision,draftModel.Choices[0]),Is.True);Assert.That(model.Paused,Is.False);
         }
         [Test] public void FirstUpgradeAcquiresDroneAndNextChoiceUpgradesSameSlot()
         {
             int id=Enumerable.Range(1,config.Upgrades.Count).Single(i=>config.Upgrades[i-1].Kind=="Drone");
-            model.State.AddExperience(config.InitialExperienceThreshold);Call("Offer");Assert.That(upgradeModel.Choices,Does.Contain(id));
-            Assert.That(system.Choose(0,id),Is.True);Assert.That(model.WeaponLevel("Drone"),Is.EqualTo(1));Assert.That(model.UsedWeaponSlots,Is.EqualTo(2));
+            model.State.AddExperience(config.InitialExperienceThreshold);Call("Offer");Assert.That(draftModel.Choices,Does.Contain(id));
+            Assert.That(system.Choose(0,id),Is.True);Assert.That(weaponSystem.WeaponLevel("Drone"),Is.EqualTo(1));Assert.That(weaponSystem.UsedWeaponSlots,Is.EqualTo(2));
             Assert.That(system.TryGetWeaponUpgrade(id,out var kind,out var level,out var current,out var next),Is.True);Assert.That(level,Is.EqualTo(1));Assert.That(next.Damage,Is.GreaterThan(current.Damage));
-            model.State.AddExperience(model.State.RequiredExperience);upgradeModel.OfferWeighted(new[]{id,1,2},new[]{1,1,1},1,id);
-            Assert.That(system.Choose(1,id),Is.True);Assert.That(model.WeaponLevel("Drone"),Is.EqualTo(2));Assert.That(model.UsedWeaponSlots,Is.EqualTo(2));Assert.That(system.Choose(1,id),Is.False);
+            model.State.AddExperience(model.State.RequiredExperience);draftModel.OfferWeighted(new[]{id,1,2},new[]{1,1,1},1,id);
+            Assert.That(system.Choose(1,id),Is.True);Assert.That(weaponSystem.WeaponLevel("Drone"),Is.EqualTo(2));Assert.That(weaponSystem.UsedWeaponSlots,Is.EqualTo(2));Assert.That(system.Choose(1,id),Is.False);
         }
         [Test] public void MaxLevelDroneIsRemovedFromCandidates()
         {
             int id=Enumerable.Range(1,config.Upgrades.Count).Single(i=>config.Upgrades[i-1].Kind=="Drone");
-            for(int i=0;i<5;i++)model.Loadout.TryUpgrade("Drone",5);
-            model.State.AddExperience(config.InitialExperienceThreshold);Call("Offer");Assert.That(upgradeModel.Choices,Has.No.Member(id));Assert.That(system.Choose(0,id),Is.False);
+            for(int i=0;i<5;i++)weaponSystem.TryUpgradeWeapon("Drone");
+            model.State.AddExperience(config.InitialExperienceThreshold);Call("Offer");Assert.That(draftModel.Choices,Has.No.Member(id));Assert.That(system.Choose(0,id),Is.False);
         }
         [Test] public void NewlyAcquiredDroneStartsBesideCurrentPlayer()
         {
@@ -1088,7 +1089,7 @@ namespace Game.Tests
         }
         [Test] public void DroneFiresAtPlayerThreatAndSharesProjectileBudget()
         {
-            model.Loadout.TryUpgrade("Drone",5);
+            weaponSystem.TryUpgradeWeapon("Drone");
             var enemies=Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");
             enemies.Add(201,new ArcadeEnemyRuntime{Id=201,Health=100,Position=new Vector2(0,2)});
             enemies.Add(202,new ArcadeEnemyRuntime{Id=202,Health=100,Position=new Vector2(4,0)});
@@ -1099,18 +1100,18 @@ namespace Game.Tests
         }
         [Test] public void UpgradeSelectionDoesNotDismissMenuPause()
         {
-            model.State.AddExperience(config.InitialExperienceThreshold);Call("Offer");system.SetPaused(true);Assert.That(system.Choose(upgradeModel.ChoiceRevision,upgradeModel.Choices[0]),Is.True);Assert.That(model.Paused,Is.True);system.SetPaused(false);Assert.That(model.Paused,Is.False);
+            model.State.AddExperience(config.InitialExperienceThreshold);Call("Offer");system.SetPaused(true);Assert.That(system.Choose(draftModel.ChoiceRevision,draftModel.Choices[0]),Is.True);Assert.That(model.Paused,Is.True);system.SetPaused(false);Assert.That(model.Paused,Is.False);
         }
         [Test] public void HealthUpgradeAddsOnlyNewCapacityWithoutFullHeal()
         {
             int id=Enumerable.Range(1,config.Upgrades.Count).Single(i=>config.Upgrades[i-1].Kind=="Health");model.Health=20;model.State.AddExperience(config.InitialExperienceThreshold);var eligible=Enumerable.Range(1,config.Upgrades.Count).ToArray();int seed=0;
-            while(true){model.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);upgradeSystem.BeginRun(config.UpgradeRefreshes,seed);model.State.AddExperience(config.InitialExperienceThreshold);if(upgradeModel.OfferWeighted(eligible,Enumerable.Repeat(1,eligible.Length).ToArray(),seed++,0).Contains(id))break;Assert.That(seed,Is.LessThan(100));}
+            while(true){model.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);upgradeSystem.BeginRun();weaponUpgradeSystem.BeginRun();draftSystem.BeginRun(config.UpgradeRefreshes,seed);weaponSystem.BeginRun(config.WeaponSlots);model.State.AddExperience(config.InitialExperienceThreshold);if(draftModel.OfferWeighted(eligible,Enumerable.Repeat(1,eligible.Length).ToArray(),seed++,0).Contains(id))break;Assert.That(seed,Is.LessThan(100));}
             Assert.That(system.Choose(0,id),Is.True);Assert.That(model.Health,Is.EqualTo(20+model.MaximumHealth-config.PlayerMaxHealth));Assert.That(model.Health,Is.LessThan(model.MaximumHealth));
         }
         [Test] public void AutoWeaponsWaitUntilTargetIsVisible()
         {
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(901,new ArcadeEnemyRuntime{Id=901,Health=100,MaxHealth=100,Position=new Vector2(2,0)});
-            model.Loadout.TryUpgrade("Drone",5);
+            weaponSystem.TryUpgradeWeapon("Drone");
             Set("droneVisual",new ArcadePowerupDefinition("survivor.drone",global::ArcadePowerupBehavior.Drone,"",false,Vector3.zero,0,0,0,0,0,0));
             var bullets=Get<Dictionary<int,ArcadeProjectileRuntime>>("bullets");
             view.TargetVisible=false;Call("Fire");Call("TickDrone",.01f);

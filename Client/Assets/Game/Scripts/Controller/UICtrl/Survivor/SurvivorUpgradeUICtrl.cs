@@ -59,7 +59,7 @@ namespace Game
         private void Refresh()
         {
             var model = this.GetModel<SurvivorModel>();
-            var upgradeSnapshot = this.GetSystem<SurvivorUpgradeSystem>().Snapshot;
+            var upgradeSnapshot = this.GetSystem<SurvivorDraftSystem>().Snapshot;
             choices = upgradeSnapshot.Choices;
             revision = upgradeSnapshot.ChoiceRevision;
             remainingRefreshes = upgradeSnapshot.RemainingRefreshes;

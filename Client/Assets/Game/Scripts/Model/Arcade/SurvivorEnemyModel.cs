@@ -42,56 +42,19 @@ namespace Game
         internal readonly Dictionary<float,SurvivorNavigation> sizedNavigation=new();
         internal SurvivorNavigation navigation;
         internal SurvivorNavigation pickupNavigation;
-        internal readonly Dictionary<string,ArcadeHitPoseSequence> groundHitPoses=new();
-        internal readonly System.Random groundRandom=new System.Random();
-        internal readonly SurvivorHordeState horde=new SurvivorHordeState();
-        internal readonly List<SurvivorActivationRequest> activationRequests=new();
         internal readonly HashSet<int> presentedEnemies=new();
-        internal bool hordeInitialized;
-        internal float hordeWaveClock;
-        internal int nearbySpawnSequence,hordeWaveSide,hordeWarmIndex;
         internal readonly SurvivorEnemySpatialIndex enemySpatial=new SurvivorEnemySpatialIndex(4);
         internal readonly List<int> enemyCandidates=new();
-        internal readonly List<int> groundEntryCandidates=new();
         internal float maximumEnemyRadius;
         internal bool spatialFrameReady;
         internal int spatialPopulationCount;
-        internal readonly Dictionary<int,SpecialEnemyState> specialEnemies=new();
-        internal readonly Dictionary<int,ArcadeProjectileRuntime> hostileProjectiles=new();
-        internal readonly List<EnemyBlast> specialBlasts=new();
-        internal readonly List<int> specialDeaths=new(),expiredHostileProjectiles=new();
 
         /// <summary>退出本局时清理敌人和尸潮状态，保留配置与缓冲容量供重开复用。</summary>
         public void Stop()
         {
             enemies.Clear();sizedNavigation.Clear();navigation=null;pickupNavigation=null;
-            ResetHorde();specialEnemies.Clear();hostileProjectiles.Clear();specialBlasts.Clear();specialDeaths.Clear();expiredHostileProjectiles.Clear();
-        }
-
-        /// <summary>重置尸潮请求、已借出的表现及空间查询缓存。</summary>
-        public void ResetHorde()
-        {
-            horde.Clear();presentedEnemies.Clear();activationRequests.Clear();enemySpatial.Clear();enemyCandidates.Clear();groundEntryCandidates.Clear();
-            hordeInitialized=spatialFrameReady=false;hordeWaveClock=0;nearbySpawnSequence=hordeWaveSide=hordeWarmIndex=0;
-            maximumEnemyRadius=0;spatialPopulationCount=0;
-        }
-
-        /// <summary>仅敌人域使用的特殊攻击状态。</summary>
-        internal sealed class SpecialEnemyState
-        {
-            public Vector2 Facing=Vector2.up,Target;
-            public float Remaining,Cooldown;
-            public bool Warning;
-            /// <summary>本局剩余盾耐久，完整投影不得重置；零表示已破盾。</summary>
-            public int ShieldRemaining;
-        }
-
-        /// <summary>特殊敌人爆炸只记录视觉寿命，伤害在触发帧已完成。</summary>
-        internal sealed class EnemyBlast
-        {
-            public int Id;
-            public Vector2 Position;
-            public float Radius,Age;
+            presentedEnemies.Clear();enemySpatial.Clear();enemyCandidates.Clear();
+            spatialFrameReady=false;spatialPopulationCount=0;maximumEnemyRadius=0;
         }
 
         protected override void OnInit() { }

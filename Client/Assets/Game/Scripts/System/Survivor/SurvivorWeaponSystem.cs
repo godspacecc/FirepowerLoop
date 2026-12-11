@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using FirepowerLoop.Arcade;
 using QFramework;
@@ -5,8 +6,8 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>幸存者武器射击、改装、弹丸和区域效果的唯一规则所有者。</summary>
-    public sealed partial class SurvivorWeaponSystem : AbstractSystem
+    /// <summary>步枪射击与基础弹丸的规则所有者；可选武器效果由组合 System 承担。</summary>
+    public sealed class SurvivorWeaponSystem : AbstractSystem
     {
         private SurvivorConfiguration config;
         private ArcadeConfigCatalogDefinition catalog;
@@ -16,11 +17,13 @@ namespace Game
         private ISurvivorCombatViewPort view;
 
         private SurvivorModel Model=>this.GetModel<SurvivorModel>();
-        private SurvivorUpgradeModel Upgrades=>this.GetModel<SurvivorUpgradeModel>();
+        private SurvivorWeaponUpgradeSystem Upgrades=>this.GetSystem<SurvivorWeaponUpgradeSystem>();
         private SurvivorWeaponModel State=>this.GetModel<SurvivorWeaponModel>();
+        private SurvivorMagazineSystem Magazine=>this.GetSystem<SurvivorMagazineSystem>();
         private SurvivorEnemySystem EnemyOwner=>this.GetSystem<SurvivorEnemySystem>();
-        private SurvivorStatusEffectSystem StatusEffectOwner=>this.GetSystem<SurvivorStatusEffectSystem>();
+        private SurvivorWeaponModifierSystem Modifiers=>this.GetSystem<SurvivorWeaponModifierSystem>();
         internal ArcadeWeaponDefinition PrimaryWeapon=>weapon;
+        internal int ProjectileCount=>bullets.Count;
         private Dictionary<int,ArcadeProjectileRuntime> bullets=>State.bullets;
         private List<int> expiredBullets=>State.expiredBullets;
         private List<int> targetCandidates=>State.targetCandidates;
@@ -30,35 +33,6 @@ namespace Game
         private int rifleFacingTarget {get=>State.rifleFacingTarget;set=>State.rifleFacingTarget=value;}
         private Vector2 player {get=>Model.PlayerPosition;set=>Model.PlayerPosition=value;}
         private Vector2 facing {get=>Model.PlayerFacing;set=>Model.PlayerFacing=value;}
-        private Vector2 dronePosition {get=>State.dronePosition;set=>State.dronePosition=value;}
-        private Vector2 droneFacing {get=>State.droneFacing;set=>State.droneFacing=value;}
-        private float droneFireClock {get=>State.droneFireClock;set=>State.droneFireClock=value;}
-        private Dictionary<int,SurvivorWeaponModel.ModifierShot> modifierShots=>State.modifierShots;
-        private List<ArcadeProjectileRuntime> pendingSplitShots=>State.pendingSplitShots;
-        private List<(int Id,float Fraction)> modifierHits=>State.modifierHits;
-        private List<int> blastCandidates=>State.blastCandidates;
-        private List<SurvivorWeaponModel.ModifierBlast> modifierBlasts=>State.modifierBlasts;
-        private int splitShotCount {get=>State.splitShotCount;set=>State.splitShotCount=value;}
-        private float droneFlameElapsed {get=>State.droneFlameElapsed;set=>State.droneFlameElapsed=value;}
-        private float droneFlameFraction {get=>State.droneFlameFraction;set=>State.droneFlameFraction=value;}
-        private bool droneFlameEmitting {get=>State.droneFlameEmitting;set=>State.droneFlameEmitting=value;}
-        private List<int> droneFlameCandidates=>State.droneFlameCandidates;
-        private List<int> droneFlameTargets=>State.droneFlameTargets;
-        private List<SurvivorWeaponModel.MolotovFlight> molotovFlights=>State.molotovFlights;
-        private List<SurvivorWeaponModel.MolotovZone> molotovZones=>State.molotovZones;
-        private List<int> molotovCandidates=>State.molotovCandidates;
-        private float molotovClock {get=>State.molotovClock;set=>State.molotovClock=value;}
-        private List<SurvivorWeaponModel.SlimeBottleFlight> slimeBottleFlights=>State.slimeBottleFlights;
-        private List<SurvivorWeaponModel.SlimeBottleZone> slimeBottleZones=>State.slimeBottleZones;
-        private List<int> slimeBottleCandidates=>State.slimeBottleCandidates;
-        private float slimeBottleClock {get=>State.slimeBottleClock;set=>State.slimeBottleClock=value;}
-        private List<int> missileTargets=>State.missileTargets;
-        private List<int> missileNeighbors=>State.missileNeighbors;
-        private float missileRetry {get=>State.missileRetry;set=>State.missileRetry=value;}
-        private float missileAge {get=>State.missileAge;set=>State.missileAge=value;}
-        private int missileSearchOffset {get=>State.missileSearchOffset;set=>State.missileSearchOffset=value;}
-        private Vector2 missileImpact {get=>State.missileImpact;set=>State.missileImpact=value;}
-        private SurvivorWeaponLevelDefinition armedMissile {get=>State.armedMissile;set=>State.armedMissile=value;}
 
         protected override void OnInit() { }
         protected override void OnDeinit()=>Stop();
@@ -76,11 +50,28 @@ namespace Game
             view=combatView;
         }
 
+        /// <summary>新局由武器系统建立槽位集合，初始主武器占用第一槽。</summary>
+        public void BeginRun(int capacity)=>State.Loadout=new SurvivorLoadout(capacity,"Rifle");
+
+        /// <summary>读取武器槽中某类武器的等级。</summary>
+        public int WeaponLevel(string kind)=>State.Loadout?.LevelOf(kind)??0;
+        public int WeaponSlotCapacity=>State.Loadout?.Capacity??0;
+        public int UsedWeaponSlots=>State.Loadout?.UsedSlots??0;
+        public string[] EquippedWeapons=>State.Loadout?.Weapons??Array.Empty<string>();
+
+        /// <summary>询问槽位和等级上限是否允许获取或升级该武器。</summary>
+        internal bool CanUpgradeWeapon(string kind)
+            =>config!=null&&State.Loadout!=null&&State.Loadout.CanUpgrade(kind,config.MaximumWeaponLevel(kind));
+
+        /// <summary>由抽卡提交事务增加武器等级；同种武器升级不会占新槽。</summary>
+        internal bool TryUpgradeWeapon(string kind)
+            =>CanUpgradeWeapon(kind)&&State.Loadout.TryUpgrade(kind,config.MaximumWeaponLevel(kind));
+
         /// <summary>武器卡读取当前与下一级效果，配置仍从统一 Survivor 配置读取。</summary>
         public bool TryGetUpgradeDetails(int id,out int level,out double currentBonus,out double nextBonus,out bool percentage)
         {
             level=0;currentBonus=nextBonus=0;percentage=false;
-            if(config==null||Model.State==null||id<1||id>config.Upgrades.Count)return false;
+            if(config==null||Model.State==null||id<1||id>config.Upgrades.Count||!config.Upgrades[id-1].IsWeaponUpgrade)return false;
             var definition=config.Upgrades[id-1];level=Upgrades.LevelOf(id);
             currentBonus=definition.BonusAtLevel(level);nextBonus=definition.BonusAtLevel(level+1);
             percentage=definition.Kind=="Damage"||definition.Kind=="FireRate"||definition.Kind=="MoveSpeed";
@@ -91,41 +82,222 @@ namespace Game
         public bool TryGetWeaponUpgrade(int id,out string kind,out int level,out SurvivorWeaponLevelDefinition current,out SurvivorWeaponLevelDefinition next)
         {
             kind=null;level=0;current=next=null;
-            if(config==null||Model.Loadout==null||id<1||id>config.Upgrades.Count||!config.Upgrades[id-1].IsWeapon)return false;
-            kind=config.Upgrades[id-1].Kind;level=Model.Loadout.LevelOf(kind);
-            if(!Model.Loadout.CanUpgrade(kind,config.MaximumWeaponLevel(kind)))return false;
+            if(config==null||State.Loadout==null||id<1||id>config.Upgrades.Count||!config.Upgrades[id-1].IsWeapon)return false;
+            kind=config.Upgrades[id-1].Kind;level=State.Loadout.LevelOf(kind);
+            if(!State.Loadout.CanUpgrade(kind,config.MaximumWeaponLevel(kind)))return false;
             current=level>0?config.WeaponLevel(kind,level):null;
             next=config.WeaponLevel(kind,level+1);
             return true;
         }
 
-        /// <summary>新局把常驻无人机放回玩家偏移点并清零其独立攻击计时。</summary>
-        internal void BeginRun(Vector2 playerPosition,Vector2 playerFacing)
-        {
-            State.dronePosition=playerPosition+new Vector2(catalog.Rule.Drone.OffsetX,catalog.Rule.Drone.OffsetZ);
-            State.droneFacing=playerFacing.sqrMagnitude>.0001f?playerFacing.normalized:Vector2.up;
-            State.droneFireClock=0;
-        }
-
-        /// <summary>首次取得无人机时从玩家位置部署，不复用此前未装备的漂移位置。</summary>
-        internal void ResetDronePosition(Vector2 playerPosition,Vector2 playerFacing)
-        {
-            State.dronePosition=playerPosition+new Vector2(catalog.Rule.Drone.OffsetX,catalog.Rule.Drone.OffsetZ);
-            State.droneFacing=playerFacing.sqrMagnitude>.0001f?playerFacing.normalized:Vector2.up;
-            State.droneFireClock=0;
-        }
-
-        /// <summary>退出本局时清除弹丸、强化快照、冷却和区域状态。</summary>
+        /// <summary>退出本局时清除核心步枪弹丸状态。</summary>
         public void Stop()
         {
-            ClearMolotov();
-            ClearSlimeBottle();
-            ClearSupport();
-            ClearDroneFlame();
-            ClearModifiers();
             State.Stop();
         }
 
-        /// <summary>减速由粘液区域规则查询；区域实际伤害与投影同属此 System。</summary>
+        /// <summary>步枪射线攻击范围随昼夜切换，和玩家照明共用同一规则。</summary>
+        private float CurrentAimRange=>SurvivorDayNightRules.Range(config.AimRange,config.NightAimRange,Model.State.ElapsedSeconds);
+
+        /// <summary>唯一战斗帧在既有时钟位置推进步枪冷却。</summary>
+        internal void AdvanceFrameClock(float deltaTime)=>fireClock-=deltaTime;
+
+        /// <summary>由幸存者帧编排者推进步枪索敌与射击。</summary>
+        internal void TickPrimaryWeapon(Vector2 moveInput)=>Fire(moveInput);
+        /// <summary>由幸存者帧编排者推进共享弹丸集合。</summary>
+        internal void AdvanceProjectileFrame(float deltaTime)=>AdvanceBullets(deltaTime);
+
+        /// <summary>无人机通过核心武器系统复用弹丸预算、伤害快照与改装快照。</summary>
+        internal bool TryShootDrone(Vector2 origin,Vector2 direction,SurvivorWeaponLevelDefinition level,out float cooldown)
+        {
+            cooldown=0;if(!TryFirePrimary())return false;
+            int shots=ShootWeaponVolley(origin,direction,level,"Drone",config.MaxProjectiles-bullets.Count);
+            if(shots<=0)return false;
+            cooldown=level.FireIntervalSeconds/(float)(1+Bonus("FireRate"));return true;
+        }
+
+        /// <summary>将本帧武器实体投影给表现端口，规则状态继续留在 Weapon Model。</summary>
+        internal void PresentProjectiles()
+        {
+            foreach(var bullet in bullets.Values)
+            {
+                if(bullet.SourceWeaponId=="survivor.drone")
+                    view.SetDroneProjectile(bullet.Id,bullet.Position,bullet.Velocity.normalized,weapon.ProjectileVisualResourceName,droneVisual.VisualOffset.y);
+                else view.SetProjectile(bullet.Id,false,bullet.Position,bullet.Velocity.normalized,weapon.ProjectileVisualResourceName,!Modifiers.IsSplitProjectile(bullet.Id));
+            }
+        }
+
+        /// <summary>计算当前强化总加成，供武器发射时冻结实际数值。</summary>
+        private double Bonus(string kind)
+        {
+            double value=0;
+            foreach(var upgrade in config.WeaponUpgrades)
+                if(upgrade.Kind==kind)value+=upgrade.BonusAtLevel(Upgrades.LevelOf(upgrade.CardId));
+            return value;
+        }
+
+        /// <summary>敌人可见且无遮挡时步枪才自动发射，沿用最近目标和编号打平规则。</summary>
+        private void Fire(Vector2 moveInput)
+        {
+            if(fireClock>0){UpdateFacingBetweenRifleShots(moveInput);return;}
+            var level=config.WeaponLevel("Rifle",State.Loadout.LevelOf("Rifle"));
+            float range=Mathf.Min(CurrentAimRange,level.Range);
+            EnemyOwner.QueryTargets(player,range,targetCandidates);
+            int target=0;float nearest=range*range;
+            foreach(int id in targetCandidates)
+            {
+                if(!EnemyOwner.TryGetTarget(id,out var enemy)||enemy.Health<=0)continue;
+                float distance=(enemy.Position-player).sqrMagnitude;
+                if(distance>nearest||!CanSeeTarget(enemy.Position)||Blocked(player,enemy.Position)||!EnemyOwner.CanAimGroundBody(id,player,.75f))continue;
+                if(distance==nearest&&target!=0&&id>target)continue;
+                target=id;nearest=distance;
+            }
+            if(target==0||!Magazine.CanFire||!TryFirePrimary())
+            {FaceMovementWhenNotFiring(moveInput);return;}
+            rifleFacingTarget=target;
+            if(!EnemyOwner.TryGetTarget(target,out var selected))return;
+            var aim=selected.Position-player;
+            if(aim.sqrMagnitude>.0001f)facing=aim.normalized;
+            fireClock=level.FireIntervalSeconds/(float)(1+Bonus("FireRate"));
+            ShootRifleVolley(level);view.SetPlayerFireSequence(++fireSequence,fireClock);
+        }
+
+        /// <summary>冷却中只检查上次目标；失效后立即恢复移动朝向。</summary>
+        private void UpdateFacingBetweenRifleShots(Vector2 moveInput)
+        {
+            if(rifleFacingTarget!=0&&Magazine.CanFire&&
+                EnemyOwner.TryGetTarget(rifleFacingTarget,out var enemy)&&enemy.Health>0)
+            {
+                float range=Mathf.Min(CurrentAimRange,config.WeaponLevel("Rifle",State.Loadout.LevelOf("Rifle")).Range);
+                var direction=enemy.Position-player;
+                if(direction.sqrMagnitude<=range*range&&CanSeeTarget(enemy.Position)&&!Blocked(player,enemy.Position)&&
+                    EnemyOwner.CanAimGroundBody(rifleFacingTarget,player,.75f))
+                {
+                    if(direction.sqrMagnitude>.0001f)facing=direction.normalized;
+                    return;
+                }
+            }
+            FaceMovementWhenNotFiring(moveInput);
+        }
+
+        /// <summary>无有效射击时跟随移动输入，松开后保留最后朝向。</summary>
+        private void FaceMovementWhenNotFiring(Vector2 moveInput)
+        {
+            rifleFacingTarget=0;
+            if(moveInput.sqrMagnitude>.0001f)facing=moveInput.normalized;
+        }
+
+        /// <summary>步枪齐射逐颗扣弹，余弹和共用弹丸预算共同限制条数。</summary>
+        private void ShootRifleVolley(SurvivorWeaponLevelDefinition level)
+        {
+            ShootWeaponVolley(player,facing,level,"Rifle",Math.Min(Magazine.Rounds,config.MaxProjectiles-bullets.Count));
+        }
+
+        /// <summary>各武器只消费目标武器配置的齐射强化，弹丸后续效果按同一目标快照应用。</summary>
+        private int ShootWeaponVolley(Vector2 origin,Vector2 baseDirection,SurvivorWeaponLevelDefinition level,string owner,int budget)
+        {
+            int count=1;float spacing=0;
+            foreach(var upgrade in config.WeaponUpgrades)
+            {
+                if(upgrade.TargetWeapon!=owner||upgrade.ModifierKind!="Multishot")continue;
+                count+=Upgrades.LevelOf(upgrade.CardId)>0?upgrade.EffectCount(Upgrades.LevelOf(upgrade.CardId)):0;
+                spacing=upgrade.EffectAngleDegrees;break;
+            }
+            count=Math.Min(count,Math.Max(0,budget));
+            int fired=0;
+            for(int i=0;i<count;i++)
+            {
+                if(owner=="Rifle"&&!Magazine.TryConsumeRound())break;
+                float angle=(i-(count-1)*.5f)*spacing*Mathf.Deg2Rad;
+                var direction=new Vector2(baseDirection.x*Mathf.Cos(angle)-baseDirection.y*Mathf.Sin(angle),baseDirection.x*Mathf.Sin(angle)+baseDirection.y*Mathf.Cos(angle));
+                Shoot(origin,direction,level,owner);
+                fired++;
+            }
+            return fired;
+        }
+
+        /// <summary>全部武器共享弹丸预算，伤害、寿命和来源在发射时冻结。</summary>
+        private void Shoot(Vector2 origin,Vector2 direction,SurvivorWeaponLevelDefinition level,string kind)
+        {
+            var bullet=new ArcadeProjectileRuntime
+            {
+                Id=Model.NextEntityId(),Position=origin,Velocity=direction*level.ProjectileSpeed,
+                Damage=(int)Math.Min(int.MaxValue,level.Damage*(1+Bonus("Damage"))),
+                RemainingSeconds=level.ProjectileLifetimeSeconds,
+                SourceWeaponId=kind=="Drone"?"survivor.drone":config.WeaponId
+            };
+            bullets.Add(bullet.Id,bullet);Modifiers.SnapshotProjectile(bullet,kind);
+        }
+
+        /// <summary>弹丸达到预算时先回收最早的分裂弹，保证主武器仍可发射。</summary>
+        private bool TryFirePrimary()
+        {
+            if(bullets.Count<config.MaxProjectiles)return true;
+            if(!Modifiers.TryGetOldestSplitProjectile(out int oldest))return false;
+            RemoveProjectile(oldest);return true;
+        }
+
+        private void RemoveProjectile(int id)
+        {
+            if(!bullets.Remove(id))return;
+            Modifiers.OnProjectileRemoved(id);view?.RemoveProjectile(id);
+        }
+
+        /// <summary>沿用既有逐点扫描与包含端点的墙体阻挡规则。</summary>
+        private bool Blocked(Vector2 from,Vector2 to)=>SurvivorCombatGeometryUtility.IsBlocked(from,to,obstacles);
+
+        /// <summary>自动索敌需同时满足视锥与人物视线可达。</summary>
+        private bool CanSeeTarget(Vector2 position)=>view.IsArenaTargetVisible(position)&&view.IsSurvivorPointVisible(position);
+        /// <summary>敌人和在途弹丸需留在玩家当前亮区。</summary>
+        private bool InsidePlayerVisibility(Vector2 position)=>(position-player).sqrMagnitude<=CurrentAimRange*CurrentAimRange;
+        /// <summary>弹丸推进延续改装命中事务。</summary>
+        private void AdvanceBullets(float dt)
+        {
+            EnemyOwner.EnsureHordeSpatial();expiredBullets.Clear();Modifiers.ClearPendingChildren();
+            foreach(var bullet in bullets.Values)
+            {
+                var old=bullet.Position;bool limited=bullet.SourceWeaponId!="survivor.drone";
+                if(limited&&!InsidePlayerVisibility(old)){expiredBullets.Add(bullet.Id);continue;}
+                float step=Mathf.Min(dt,Mathf.Max(0,bullet.RemainingSeconds));var next=old+bullet.Velocity*step;bullet.RemainingSeconds-=dt;
+                State.segmentHits.Clear();EnemyOwner.QueryTargets(old,next,EnemyOwner.MaximumEnemyRadius,segmentCandidates);
+                var segment=next-old;float length=segment.magnitude;
+                foreach(int id in segmentCandidates)
+                {
+                    if(bullet.HitEnemyIds.Contains(id)||!EnemyOwner.TryGetTarget(id,out var enemy))continue;
+                    if(limited&&!InsidePlayerVisibility(enemy.Position))continue;
+                    float fraction;
+                    if(enemy.GroundEntryActive)
+                    {
+                        float height=bullet.SourceWeaponId=="survivor.drone"?droneVisual.VisualOffset.y:.75f;
+                        if(!EnemyOwner.TryGroundBodySweep(id,old,next,height,out fraction))continue;
+                    }
+                    else
+                    {
+                        float projection=length<=.000001f?0:Vector2.Dot(enemy.Position-old,segment/length);
+                        var closest=old+(length<=.000001f?Vector2.zero:segment/length)*Mathf.Clamp(projection,0,length);
+                        float radius=enemy.BodyRadius;if((enemy.Position-closest).sqrMagnitude>radius*radius)continue;
+                        float perpendicular=Mathf.Max(0,(enemy.Position-old).sqrMagnitude-projection*projection);
+                        fraction=length<=.000001f?0:Mathf.Clamp01((projection-Mathf.Sqrt(Mathf.Max(0,radius*radius-perpendicular)))/length);
+                    }
+                    State.segmentHits.Add((id,fraction));
+                }
+                State.segmentHits.Sort((a,b)=>{int order=a.Fraction.CompareTo(b.Fraction);return order!=0?order:a.Id.CompareTo(b.Id);});
+                bool remove=false;
+                foreach(var hit in State.segmentHits)
+                {
+                    if(!EnemyOwner.TryGetTarget(hit.Id,out var enemy))continue;
+                    var point=Vector2.Lerp(old,next,hit.Fraction);if(Blocked(old,point)){remove=true;break;}
+                    bullet.HitEnemyIds.Add(hit.Id);EnemyOwner.ApplyDamage(enemy.Id,bullet.Damage,enemy.Position-bullet.Velocity);
+                    Modifiers.OnProjectileHit(bullet,hit.Id,point);
+                    bullet.RemainingHits=Math.Max(1,bullet.RemainingHits)-1;
+                    if(bullet.RemainingHits==0){remove=true;break;}
+                }
+                bullet.Position=next;
+                if(remove||bullet.RemainingSeconds<=0||Blocked(old,next)||(limited&&!InsidePlayerVisibility(next)))expiredBullets.Add(bullet.Id);
+            }
+            foreach(int id in expiredBullets)RemoveProjectile(id);
+            foreach(var child in Modifiers.PendingChildren){bullets.Add(child.Id,child);Modifiers.RegisterSplitProjectile(child.Id);}
+            Modifiers.ClearPendingChildren();EnemyOwner.InvalidateSpatialFrame();
+        }
     }
 }

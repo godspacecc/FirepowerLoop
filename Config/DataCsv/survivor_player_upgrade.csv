@@ -1,0 +1,10 @@
+##var,Id,Kind,AmountPerLevel,MaximumBonus,MaxLevel,ActivationDelaySeconds,IconName
+##type,string,string,float,float,int,float,string
+##,标识,种类,每级数值,最大Bonus,最大等级,触发等待秒数,图标短名称
+,survivor.health,Health,10,10000,0,0,IconAmmoBullet
+,survivor.moveSpeed,MoveSpeed,0.08,0.8,10,0,IconAmmoBullet
+,survivor.pickup,Pickup,0.25,3,12,0,IconAmmoBullet
+,survivor.recovery.still,RecoveryStill,.01,.05,5,2,IconAmmoBullet
+,survivor.recovery.safe,RecoverySafe,.006,.03,5,5,IconAmmoBullet
+,survivor.recovery.always,RecoveryAlways,.003,.015,5,0,IconAmmoBullet
+,survivor.globalPickup,GlobalPickup,1,1,1,30,IconAmmoBullet

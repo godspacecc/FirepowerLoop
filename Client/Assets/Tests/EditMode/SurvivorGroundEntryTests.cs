@@ -16,45 +16,36 @@ namespace Game.Tests
     /// <summary>场内爬出规则及真实三体型动作；限定检查不启动自然对局。</summary>
     public sealed class SurvivorGroundEntryTests
     {
-        private Game architecture;private SurvivorSystem system;private SurvivorModel model;private SurvivorConfiguration config;
+        private Game architecture;private SurvivorSystem system;private SurvivorModel model;private SurvivorWeaponSystem weaponSystem;private SurvivorConfiguration config;
         private PlayerInputCtrl input;private View view;private ArcadeConfigCatalogDefinition catalog;
         private const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
-        private void Set(string key,object value)
-        {
-            var owner=(object)system;var field=typeof(SurvivorSystem).GetField(key,Flags);if(field!=null){field.SetValue(owner,value);return;}
-            var property=typeof(SurvivorSystem).GetProperty(key,Flags);if(property!=null&&property.GetSetMethod(true)!=null){property.SetValue(owner,value);return;}
-            owner=typeof(SurvivorSystem).GetField("enemyRuntime",Flags).GetValue(system);owner.GetType().GetField(key,Flags).SetValue(owner,value);
-        }
-        private T Get<T>(string key)
-        {
-            object owner=system;var field=typeof(SurvivorSystem).GetField(key,Flags);
-            if(field!=null)return (T)field.GetValue(owner);
-            var property=typeof(SurvivorSystem).GetProperty(key,Flags);if(property!=null)return (T)property.GetValue(owner);
-            owner=typeof(SurvivorSystem).GetField("enemyRuntime",Flags).GetValue(system);field=owner.GetType().GetField(key,Flags);
-            if(field==null){owner=typeof(SurvivorSystem).GetField("pickupRuntime",Flags).GetValue(system);field=owner.GetType().GetField(key,Flags);}
-            return (T)field.GetValue(owner);
-        }
-        private object Call(string key,params object[] args)=>typeof(SurvivorSystem).GetMethod(key,Flags).Invoke(system,args);
+        private void Set(string key,object value)=>SurvivorTestRuntimeAccess.Set(system,key,value);
+        private T Get<T>(string key)=>SurvivorTestRuntimeAccess.Get<T>(system,key);
+        private object Call(string key,params object[] args)=>SurvivorTestRuntimeAccess.Call(system,key,args);
         private Dictionary<int,ArcadeEnemyRuntime> Enemies=>Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");
-        private object Ground(ArcadeEnemyRuntime e)
-        {var f=typeof(ArcadeEnemyRuntime).GetField("GroundEntry");Assert.That(f,Is.Not.Null,"缺少场内爬出状态");return f.GetValue(e);}
-        private float Age(ArcadeEnemyRuntime e)=>(float)Ground(e).GetType().GetField("Age").GetValue(Ground(e));
+        private SurvivorGroundEntryState Ground(ArcadeEnemyRuntime enemy)=>architecture.GetModel<SurvivorEnemyEntryModel>().Crawls[enemy.Id];
+        private float Age(ArcadeEnemyRuntime enemy)=>Ground(enemy).Age;
         private void SetAge(ArcadeEnemyRuntime e,float age)
-        {var g=Ground(e);g.GetType().GetField("Age").SetValue(g,age);typeof(ArcadeEnemyRuntime).GetField("GroundEntry").SetValue(e,g);}
+        {var state=Ground(e);state.Age=age;architecture.GetModel<SurvivorEnemyEntryModel>().Crawls[e.Id]=state;}
         [SetUp] public void Setup()
         {
-            UIHelper.ResetForTests();architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);architecture.RegisterModel(new MapSceneModel());
+            UIHelper.ResetForTests();architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);architecture.RegisterModel(new SurvivorWeaponModel());architecture.RegisterModel(new SurvivorEnemyModel());architecture.RegisterModel(new SurvivorEnemyEntryModel());architecture.RegisterModel(new MapSceneModel());
+            SurvivorTestRuntimeAccess.EnsureCombatArchitecture(architecture);
             var app=new AppStateModel();architecture.RegisterModel(app);app.CurrentState.Value=AppState.Playing;
             var provider=new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes")))));
-            architecture.RegisterUtility<IRuntimeConfigProvider>(provider);architecture.RegisterSystem(new SurvivorStatusEffectSystem());Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);
+            architecture.RegisterUtility<IRuntimeConfigProvider>(provider);Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);
             Assert.That(provider.TryGetArcadeCatalog(out catalog,out error),Is.True,error);
+            weaponSystem=architecture.GetSystem<SurvivorWeaponSystem>();
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);input=new PlayerInputCtrl();view=new View();
             var layout=config.Layout;
             Set("config",config);Set("catalog",catalog);Set("layout",layout);Set("view",view);Set("input",input);
             Set("weapon",catalog.Weapons.Single(x=>x.Id==config.WeaponId));
             Set("obstacles",layout.Obstacles.Select(x=>new ArcadeObstacleDefinition(x.X,x.Y,x.HalfWidth,x.HalfHeight,x.BlocksProjectiles)).ToArray());
             Set("player",new Vector2(layout.SpawnX,layout.SpawnY));
-            model.State=new SurvivorRunState(10,5);model.Loadout=new SurvivorLoadout(config.WeaponSlots,"Rifle");model.Active=true;model.Health=model.MaximumHealth=100;
+            model.State=new SurvivorRunState(10,5);weaponSystem.BeginRun(config.WeaponSlots);model.Active=true;model.Health=model.MaximumHealth=100;
+            var obstacles=layout.Obstacles.Select(x=>new ArcadeObstacleDefinition(x.X,x.Y,x.HalfWidth,x.HalfHeight,x.BlocksProjectiles)).ToArray();
+            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,view,obstacles);
+            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,view,obstacles,model);
         }
         [TearDown] public void Cleanup(){system.Stop();input.Dispose();}
         [Test] public void VisibleSpawnUsesReachableFarmFloorAndSafeDistance()
@@ -86,8 +77,8 @@ namespace Game.Tests
         [Test] public void ExposedClimbingBodyCanBeHitBeforeStanding()
         {
             Call("Spawn");var e=Enemies.Values.Single();SetAge(e,2.5f);var p=e.Position;
-            var forward=new Vector2(e.GroundEntry.ForwardX,e.GroundEntry.ForwardZ);
-            bool hit=(bool)Call("TryGroundBodySweep",e,p-forward*3,p+forward*3,.75f,0f);
+            var entry=Ground(e);var forward=new Vector2(entry.ForwardX,entry.ForwardZ);
+            bool hit=architecture.GetSystem<SurvivorEnemySystem>().TryGroundBodySweep(e.Id,p-forward*3,p+forward*3,.75f,out _);
             Assert.That(hit,Is.True,"露出身体时不能因为登场阶段而免伤");
         }
         /// <summary>爬出前后通路必须属于玩家同一连通区。</summary>

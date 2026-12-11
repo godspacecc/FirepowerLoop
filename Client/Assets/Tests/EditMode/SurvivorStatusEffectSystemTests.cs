@@ -14,6 +14,7 @@ namespace Game.Tests
     public sealed class SurvivorStatusEffectSystemTests
     {
         private SurvivorStatusEffectSystem status;
+        private SurvivorEnemyAuraSystem aura;
         private SurvivorConfiguration config;
         private DamageSink sink;
 
@@ -26,12 +27,14 @@ namespace Game.Tests
         [SetUp] public void Setup()
         {
             var architecture=new Game();
+            architecture.RegisterModel(new SurvivorEnemyAuraModel());
             status=new SurvivorStatusEffectSystem();architecture.RegisterSystem(status);
+            aura=new SurvivorEnemyAuraSystem();architecture.RegisterSystem(aura);
             var tables=new Tables(name=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",name+".bytes"))));
             config=SurvivorConfiguration.FromTables(tables);
             status.Configure(config);sink=new DamageSink{Status=status};
         }
-        [TearDown] public void Cleanup()=>status.EndRun();
+        [TearDown] public void Cleanup(){status.EndRun();aura.Stop();}
 
         [Test] public void ConfigBindsWeaponAndAuraSourcesToReusableEffects()
         {
@@ -148,15 +151,15 @@ namespace Game.Tests
         [Test] public void AuraClockAndTargetResetDoNotLeakAcrossReusedIds()
         {
             status.TrackTarget(10,100,2);
-            Assert.That(status.AdvanceAuraPulse(10,3.9f,4),Is.Zero);
-            Assert.That(status.AdvanceAuraPulse(10,.2f,4),Is.EqualTo(1));
-            Assert.That(status.AdvanceAuraPulse(10,8.1f,4),Is.EqualTo(2));
+            Assert.That(aura.AdvancePulse(10,3.9f,4),Is.Zero);
+            Assert.That(aura.AdvancePulse(10,.2f,4),Is.EqualTo(1));
+            Assert.That(aura.AdvancePulse(10,8.1f,4),Is.EqualTo(2));
             var fire=config.FindEffectApplication("Upgrade","survivor.rifle.fire","DirectHit");
             status.Apply(10,new SurvivorStatusEffectPayload(fire.Effect.Id,3,1),100,2);
-            status.RemoveTarget(10);status.TrackTarget(10,100,2);
+            status.RemoveTarget(10);status.TrackTarget(10,100,2);aura.RemoveSource(10);
             Assert.That(status.TryGetSnapshot(10,out var snapshot),Is.True);
             Assert.That(snapshot.BurnRemaining,Is.Zero);
-            status.BeginRun();Assert.That(status.TryGetSnapshot(10,out _),Is.False);
+            status.BeginRun();aura.Stop();Assert.That(status.TryGetSnapshot(10,out _),Is.False);
         }
 
         private sealed class DamageSink:ISurvivorStatusEffectDamageSink

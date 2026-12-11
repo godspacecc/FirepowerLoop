@@ -1,0 +1,115 @@
+using System;
+using FirepowerLoop.Arcade;
+using QFramework;
+
+namespace Game
+{
+    /// <summary>步枪弹量、容量与自动换弹的唯一规则所有者。</summary>
+    public sealed class SurvivorMagazineSystem : AbstractSystem
+    {
+        private SurvivorConfiguration config;
+        private SurvivorMagazineModel Model=>this.GetModel<SurvivorMagazineModel>();
+        private SurvivorWeaponUpgradeSystem Upgrades=>this.GetSystem<SurvivorWeaponUpgradeSystem>();
+
+        /// <summary>只读弹量；界面取快照，武器通过 TryConsumeRound 扣弹。</summary>
+        public int Rounds=>Model.Rounds;
+        public int Capacity=>Model.Capacity;
+        public float ReloadTimeRemaining=>Model.ReloadRemaining;
+        public float ReloadDuration=>Model.ReloadDuration;
+        public bool IsReloading=>Model.ReloadRemaining>0;
+        public bool CanFire=>Model.ReloadRemaining<=0&&Model.Rounds>0;
+
+        protected override void OnInit() { }
+        protected override void OnDeinit()=>Stop();
+
+        /// <summary>绑定已经完成校验的本局弹匣与强化配置。</summary>
+        public void Configure(SurvivorConfiguration survivorConfiguration)
+            =>config=survivorConfiguration??throw new ArgumentNullException(nameof(survivorConfiguration));
+
+        /// <summary>新局装满基础弹匣，不继承上一局的弹药或换弹进度。</summary>
+        public void BeginRun()
+        {
+            if(config==null)throw new InvalidOperationException("弹匣配置尚未就绪");
+            Model.Capacity=CurrentCapacity();
+            Model.Rounds=Model.Capacity;
+            Model.ReloadRemaining=Model.ReloadDuration=0;
+        }
+
+        /// <summary>停止时清除唯一弹匣状态。</summary>
+        public void Stop()=>Model.Clear();
+
+        /// <summary>升级只刷新容量，不补弹、不改变正在进行的换弹计时。</summary>
+        public void RefreshCapacity()
+        {
+            if(config==null)return;
+            if(Model.Capacity<=0)BeginRun();
+            Model.Capacity=CurrentCapacity();
+        }
+
+        /// <summary>只在武器确认实际发射时扣弹；最后一发启动自动换弹。</summary>
+        public bool TryConsumeRound()
+        {
+            if(config==null||Model.ReloadRemaining>0||Model.Rounds<=0)return false;
+            Model.Rounds--;
+            if(Model.Rounds==0)Model.ReloadRemaining=Model.ReloadDuration=CurrentReloadSeconds();
+            return true;
+        }
+
+        /// <summary>由武器阶段在有效战斗帧推进；暂停帧不会调用。</summary>
+        public void AdvanceReload(float seconds)
+        {
+            if(config==null||seconds<=0||float.IsNaN(seconds)||float.IsInfinity(seconds)||Model.ReloadRemaining<=0)return;
+            Model.ReloadRemaining=Math.Max(0,Model.ReloadRemaining-seconds);
+            if(Model.ReloadRemaining<=0.000001f)
+            {
+                Model.ReloadRemaining=0;
+                RefreshCapacity();
+                Model.Rounds=Model.Capacity;
+            }
+        }
+
+        /// <summary>向 HUD 投影不可变弹匣状态，不暴露 Model 的可写字段。</summary>
+        public SurvivorMagazineSnapshot Snapshot=>new SurvivorMagazineSnapshot(
+            Model.Rounds,Model.Capacity,Model.ReloadRemaining,Model.ReloadDuration);
+
+        /// <summary>强化卡展示实际容量和换弹时间，而不是无单位的强化百分比。</summary>
+        public bool TryGetUpgradeDetails(int id,out bool magazine,out double current,out double next)
+        {
+            magazine=false;current=next=0;
+            if(config==null||id<1||id>config.Upgrades.Count||
+                !Upgrades.TryGetUpgradeDetails(id,out _,out double before,out double after,out _))return false;
+            string kind=config.Upgrades[id-1].Kind;
+            if(kind=="Magazine")
+            {
+                magazine=true;current=CurrentCapacity();
+                next=Math.Min(int.MaxValue,Math.Floor(config.RifleMagazineCapacity*(1+Upgrades.Bonus("Magazine")+after-before)+0.000001));
+                return true;
+            }
+            if(kind=="Reload")
+            {
+                current=CurrentReloadSeconds();
+                next=Math.Max(config.RifleMinimumReloadSeconds,current-(after-before));
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>容量按基础弹匣的累计百分比线性增长，向下取整并保护整数上限。</summary>
+        private int CurrentCapacity()
+            =>(int)Math.Min(int.MaxValue,Math.Floor(config.RifleMagazineCapacity*(1+Upgrades.Bonus("Magazine"))+0.000001));
+
+        /// <summary>换弹强化缩短时间并始终遵守配置下限。</summary>
+        private float CurrentReloadSeconds()
+            =>(float)Math.Max(config.RifleMinimumReloadSeconds,config.RifleReloadSeconds-Upgrades.Bonus("Reload"));
+    }
+
+    /// <summary>向 HUD 发布的只读弹匣快照。</summary>
+    public readonly struct SurvivorMagazineSnapshot
+    {
+        public readonly int Rounds,Capacity;
+        public readonly float ReloadRemaining,ReloadDuration;
+        public SurvivorMagazineSnapshot(int rounds,int capacity,float reloadRemaining,float reloadDuration)
+        {Rounds=rounds;Capacity=capacity;ReloadRemaining=reloadRemaining;ReloadDuration=reloadDuration;}
+        public float ReloadProgress=>ReloadDuration>0?UnityEngine.Mathf.Clamp01(1-ReloadRemaining/ReloadDuration):0;
+    }
+}

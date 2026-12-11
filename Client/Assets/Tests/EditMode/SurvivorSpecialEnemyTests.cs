@@ -14,31 +14,21 @@ namespace Game.Tests
     public sealed class SurvivorSpecialEnemyTests
     {
         private SurvivorSystem system;
+        private Game architecture;
         private SurvivorModel model;
         private SurvivorConfiguration config;
         private IRuntimeConfigProvider provider;
         private PlayerInputCtrl input;
         private readonly BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
-        private void Set(string n,object v)
-        {
-            var field=typeof(SurvivorSystem).GetField(n,flags);if(field!=null){field.SetValue(system,v);return;}
-            var property=typeof(SurvivorSystem).GetProperty(n,flags);if(property!=null&&property.GetSetMethod(true)!=null){property.SetValue(system,v);return;}
-            var owner=typeof(SurvivorSystem).GetField("enemyRuntime",flags).GetValue(system);owner.GetType().GetField(n,flags).SetValue(owner,v);
-        }
-        private T Get<T>(string n)
-        {
-            var field=typeof(SurvivorSystem).GetField(n,flags);if(field!=null)return (T)field.GetValue(system);
-            var property=typeof(SurvivorSystem).GetProperty(n,flags);if(property!=null)return (T)property.GetValue(system);
-            var owner=typeof(SurvivorSystem).GetField("enemyRuntime",flags).GetValue(system);return (T)owner.GetType().GetField(n,flags).GetValue(owner);
-        }
-        private object Call(string n,params object[] v)
-        {var method=typeof(SurvivorSystem).GetMethod(n,flags);Assert.That(method,Is.Not.Null,n);return method.Invoke(system,v);}
+        private void Set(string n,object v)=>SurvivorTestRuntimeAccess.Set(system,n,v);
+        private T Get<T>(string n)=>SurvivorTestRuntimeAccess.Get<T>(system,n);
+        private object Call(string n,params object[] v)=>SurvivorTestRuntimeAccess.Call(system,n,v);
         [SetUp] public void Setup()
         {
-            var architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);
+            architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);architecture.RegisterModel(new SurvivorEnemyEntryModel());
+            SurvivorTestRuntimeAccess.EnsureCombatArchitecture(architecture);
             provider=new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes")))));
             architecture.RegisterUtility<IRuntimeConfigProvider>(provider);
-            architecture.RegisterSystem(new SurvivorStatusEffectSystem());
             Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);
             Assert.That(provider.TryGetArcadeCatalog(out var catalog,out error),Is.True,error);
             architecture.GetSystem<SurvivorStatusEffectSystem>().Configure(config);
@@ -46,9 +36,16 @@ namespace Game.Tests
             Set("input",input);Set("view",new View());Set("config",config);Set("catalog",catalog);
             Set("layout",config.Layout);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());
             model.State=new SurvivorRunState(10,5);model.Active=true;model.Health=model.MaximumHealth=100;
+            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,Get<ISurvivorCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>());
+            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,Get<ISurvivorCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>(),model);
         }
         [TearDown] public void Cleanup(){system.Stop();input.Dispose();}
-        private void Prepare(){Assert.That(Call("PrepareEnemyRoster",new object[]{null}),Is.True);}
+        private void Prepare()
+        {
+            var catalog=Get<ArcadeConfigCatalogDefinition>("catalog");var view=Get<ISurvivorCombatViewPort>("view");var obstacles=Get<ArcadeObstacleDefinition[]>("obstacles");
+            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,view,obstacles);
+            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,view,obstacles,model);
+        }
         [Test] public void SpecialRosterContainsNineIndependentEnemies()
         {
             Prepare();Assert.That(Get<SurvivorEnemyRoster>("enemyRoster").Entries.Count,Is.EqualTo(9));
@@ -90,7 +87,7 @@ namespace Game.Tests
         public void CasterDoesNotAttackThroughWalls(float halfThickness)
         {
             Prepare();Set("player",new Vector2(0,5));
-            Set("obstacles",new[]{new ArcadeObstacleDefinition(0,2.55f,.5f,halfThickness,true)});
+            Set("obstacles",new[]{new ArcadeObstacleDefinition(0,2.55f,.5f,halfThickness,true)});Prepare();
             var e=AddCaster();Call("TickSpecialEnemy",e,.01f);Call("TickSpecialEnemy",e,1f);
             Assert.That(Get<Dictionary<int,ArcadeProjectileRuntime>>("hostileProjectiles"),Is.Empty);
             Assert.That(CasterWarning(e),Is.False);Assert.That(e.AttackSequence,Is.Zero);
@@ -99,7 +96,7 @@ namespace Game.Tests
         [Test] public void CasterWalksAroundWallInsideAttackRange()
         {
             Prepare();Set("player",new Vector2(0,5));
-            var walls=new[]{new ArcadeObstacleDefinition(0,2.5f,.5f,.5f,true)};Set("obstacles",walls);
+            var walls=new[]{new ArcadeObstacleDefinition(0,2.5f,.5f,.5f,true)};Set("obstacles",walls);Prepare();
             var nav=new SurvivorNavigation(20,20,.3f,walls);nav.SetTarget(new Vector2(0,5));Set("navigation",nav);
             var e=AddCaster();Call("TickEnemies",.05f);
             Assert.That(e.Position.sqrMagnitude,Is.GreaterThan(0),"不能在射程内隔墙停步");
@@ -110,7 +107,7 @@ namespace Game.Tests
         [Test] public void CasterCancelsWindupWhenPlayerMovesBehindWall()
         {
             Prepare();Set("player",new Vector2(0,5));
-            Set("obstacles",new[]{new ArcadeObstacleDefinition(2,0,.1f,1,true)});
+            Set("obstacles",new[]{new ArcadeObstacleDefinition(2,0,.1f,1,true)});Prepare();
             var e=AddCaster();Call("TickSpecialEnemy",e,.01f);Assert.That(CasterWarning(e),Is.True);
             Set("player",new Vector2(5,0));Call("TickSpecialEnemy",e,.81f);
             Assert.That(CasterWarning(e),Is.False);Assert.That(e.AttackSequence,Is.Zero);
@@ -132,7 +129,7 @@ namespace Game.Tests
         /// <summary>不阻挡子弹的装饰物不影响远程攻击。</summary>
         [Test] public void CasterCanShootThroughNonblockingDecoration()
         {
-            Prepare();Set("player",new Vector2(0,5));Set("obstacles",new[]{new ArcadeObstacleDefinition(0,2.5f,.5f,.5f,false)});
+            Prepare();Set("player",new Vector2(0,5));Set("obstacles",new[]{new ArcadeObstacleDefinition(0,2.5f,.5f,.5f,false)});Prepare();
             var e=AddCaster();Call("TickSpecialEnemy",e,.01f);Call("TickSpecialEnemy",e,.81f);
             Assert.That(Get<Dictionary<int,ArcadeProjectileRuntime>>("hostileProjectiles").Count,Is.EqualTo(1));
         }
@@ -162,9 +159,8 @@ namespace Game.Tests
         {
             Prepare();var e=new ArcadeEnemyRuntime{Id=900,ConfigId="enemy.arcade.zombie.shield",Health=1000,Position=Vector2.zero};
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);Call("RebuildHordeSpatial");
-            var type=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorWeaponModel+ModifierShot");var shot=Activator.CreateInstance(type);
-            type.GetField("BlastRadius").SetValue(shot,3f);type.GetField("BlastDamage").SetValue(shot,100);
-            Call("TriggerModifierBlast",Vector2.up,0,shot);Assert.That(e.Health,Is.EqualTo(1000));
+            var shot=new SurvivorWeaponModifierModel.Shot{BlastRadius=3f,BlastDamage=100};
+            Call("TriggerBlast",Vector2.up,0,shot);Assert.That(e.Health,Is.EqualTo(1000));
         }
         [Test] public void BreakingShieldAbsorbsWholeHitThenHealthTakesNextHit()
         {
@@ -186,7 +182,8 @@ namespace Game.Tests
         [Test] public void GroundEntryCannotStartSpecialAttack()
         {
             Prepare();Set("navigation",new SurvivorNavigation(40,40,.3f,Array.Empty<ArcadeObstacleDefinition>()));
-            var e=new ArcadeEnemyRuntime{Id=11,ConfigId="enemy.arcade.zombie.exploder",Health=60,GroundEntry=new SurvivorGroundEntryState{Started=true,ForwardZ=1}};
+            var e=new ArcadeEnemyRuntime{Id=11,ConfigId="enemy.arcade.zombie.exploder",Health=60};
+            architecture.GetModel<SurvivorEnemyEntryModel>().Crawls[e.Id]=new SurvivorGroundEntryState{Started=true,ForwardZ=1};
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);Call("TickEnemies",.05f);
             Assert.That(Get<System.Collections.IDictionary>("specialEnemies").Count,Is.Zero);
         }
@@ -228,8 +225,9 @@ namespace Game.Tests
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);Call("RebuildHordeSpatial");
             if(molotov)
             {
-                var t=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorWeaponModel+MolotovZone");var zone=Activator.CreateInstance(t);
-                t.GetField("Level").SetValue(zone,config.WeaponLevel("Molotov",1));Call("AdvanceMolotovZone",zone,.25f);
+                var throwable=architecture.GetModel<SurvivorThrowableModel>();var weaponState=throwable.For("Molotov");
+                var zone=new SurvivorThrowableModel.Zone{Level=config.WeaponLevel("Molotov",1),Position=e.Position};weaponState.Zones.Add(zone);
+                Call("AdvanceZone","Molotov",weaponState,zone,.25f);
             }
             else
             {

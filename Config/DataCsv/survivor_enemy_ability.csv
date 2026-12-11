@@ -1,0 +1,9 @@
+##var,Id,Kind,TriggerRange,WindupSeconds,BlastRadius,Damage,ProjectileSpeed,ProjectileLifetime,ShieldDurability,TurnDegreesPerSecond,PulseIntervalSeconds,Radius
+##type,string,string,float,float,float,int,float,float,int,float,float,float
+##,敌人池标识,能力类别,触发范围,预警秒数,爆炸半径,伤害,投射物速度,投射物存活时长,护盾耐久,转向角速度,脉冲间隔,作用半径
+,exploder,Exploder,1.7,1,1.5,25,0,0,0,0,0,0
+,caster,Caster,10,.8,0,15,7,2.5,0,0,0,0
+,shield,Shield,0,0,0,0,0,0,100,120,0,0
+,enchant.health,StatusAura,0,0,0,0,0,0,0,0,4,6
+,enchant.speed,StatusAura,0,0,0,0,0,0,0,0,4,6
+,enchant.shield,StatusAura,0,0,0,0,0,0,0,0,4,6

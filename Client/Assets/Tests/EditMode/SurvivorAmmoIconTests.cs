@@ -17,12 +17,12 @@ namespace Game.Tests
                 var render=typeof(SurvivorHudUICtrl).GetMethod("RenderWeaponSlot",BindingFlags.Static|BindingFlags.NonPublic);
                 Assert.That(render,Is.Not.Null);
                 var model=new SurvivorModel();
-                Set(model,"RifleCapacity",30);Set(model,"RifleRounds",15);
+                Set(model,"RifleMagazineSize",30);Set(model,"RifleAmmo",15);
                 render.Invoke(null,new object[]{box,model,"Rifle"});
                 var ring=go.transform.Find("AmmoRing").GetComponent<Image>();
                 Assert.That(ring.fillAmount,Is.EqualTo(.5f).Within(.001f));
                 Assert.That(go.GetComponentsInChildren<TMPro.TMP_Text>(true),Is.Empty);
-                Set(model,"RifleReloadDuration",2f);Set(model,"RifleReloadRemaining",.5f);
+                Set(model,"RifleReloadProgress",.75f);Set(model,"RifleReloadTimeRemaining",.5f);
                 render.Invoke(null,new object[]{box,model,"Rifle"});
                 Assert.That(ring.fillAmount,Is.EqualTo(.75f).Within(.001f));Assert.That(ring.color.b,Is.GreaterThan(ring.color.r));
                 render.Invoke(null,new object[]{box,model,"Drone"});Assert.That(ring.gameObject.activeSelf,Is.False);
@@ -47,6 +47,11 @@ namespace Game.Tests
                 render.Invoke(null,new object[]{box,model,null});Assert.That(box.AmmoRing.gameObject.activeSelf,Is.False);
             }finally{Object.DestroyImmediate(go);}
         }
-        private static void Set(object target,string field,object value)=>target.GetType().GetField(field,BindingFlags.Instance|BindingFlags.NonPublic).SetValue(target,value);
+        private static void Set(object target,string member,object value)
+        {
+            var property=target.GetType().GetProperty(member,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
+            if(property!=null){property.GetSetMethod(true).Invoke(target,new[]{value});return;}
+            target.GetType().GetField(member,BindingFlags.Instance|BindingFlags.NonPublic).SetValue(target,value);
+        }
     }
 }

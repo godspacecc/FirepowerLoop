@@ -96,23 +96,23 @@ namespace Game
             UI.HealthBar.value=s.MaximumHealth>0?Mathf.Clamp01((float)s.Health/s.MaximumHealth):0;
             UI.ExperienceBar.value=s.RequiredExperience>0?Mathf.Clamp01((float)s.Experience/s.RequiredExperience):0;
             UI.BtnPause.interactable=!s.Paused;
-            var model=this.GetModel<SurvivorModel>();weaponKinds=model.EquippedWeapons;
-            UI.WeaponSlots.totalCount=model.WeaponSlotCapacity;UI.WeaponSlots.RefreshCells();
+            var weapons=this.GetSystem<SurvivorWeaponSystem>();weaponKinds=weapons.EquippedWeapons;
+            UI.WeaponSlots.totalCount=weapons.WeaponSlotCapacity;UI.WeaponSlots.RefreshCells();
         }
         /// <summary>从权威模型完整覆盖槽状态；无人机无弹夹，空槽不沿用上次图标或进度。</summary>
         internal static void RenderWeaponSlot(SurvivorWeaponSlotBoxUI box,SurvivorModel model,string kind)
         {
-            bool rifle=kind=="Rifle",drone=kind=="Drone",molotov=kind=="Molotov"||kind=="SlimeBottle";
+            bool rifle=kind=="Rifle",drone=kind=="Drone",molotov=kind=="Molotov",slimeBottle=kind=="SlimeBottle";
             bool missile=kind=="RocketSupport";
-            box.Icon.gameObject.SetActive(rifle||drone||molotov||missile);
+            box.Icon.gameObject.SetActive(rifle||drone||molotov||slimeBottle||missile);
             box.Icon.color=kind=="SlimeBottle"?new Color(.35f,1f,.2f):Color.white;
-            box.Icon.sprite=rifle?box.RifleIcon:drone?box.DroneIcon:molotov?box.MolotovIcon:missile?box.MissileIcon:null;
-            box.AmmoRing.gameObject.SetActive(rifle||molotov||missile);
+            box.Icon.sprite=rifle?box.RifleIcon:drone?box.DroneIcon:molotov||slimeBottle?box.MolotovIcon:missile?box.MissileIcon:null;
+            box.AmmoRing.gameObject.SetActive(rifle||molotov||slimeBottle||missile);
             // 投掷冷却复用换弹外圈与颜色，仅消费系统快照，不增加UI计时器。
-            if(molotov||missile)
+            if(molotov||slimeBottle||missile)
             {
-                box.AmmoRing.fillAmount=missile?model.SupportCooldownProgress(kind):model.MolotovCooldownProgress;
-                bool cooling=(missile?model.SupportCooldownTimeRemaining(kind):model.MolotovCooldownTimeRemaining)>0;
+                box.AmmoRing.fillAmount=missile?model.SupportCooldownProgress(kind):molotov?model.MolotovCooldownProgress:model.SlimeBottleCooldownProgress;
+                bool cooling=(missile?model.SupportCooldownTimeRemaining(kind):molotov?model.MolotovCooldownTimeRemaining:model.SlimeBottleCooldownTimeRemaining)>0;
                 box.AmmoRing.color=cooling?new Color(.25f,.75f,1f):new Color(1f,.94f,.72f);
                 return;
             }

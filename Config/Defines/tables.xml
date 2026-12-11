@@ -34,10 +34,14 @@
     <table name="TbArcadeEarlyStage" value="ArcadeEarlyStageConfig" input="arcade_early_stage.csv" group="e"/>
     <table name="TbSurvivorRule" value="SurvivorRuleConfig" input="survivor_rule.csv" group="e"/>
     <table name="TbSurvivorMapLayout" value="ArcadeRoundLayoutConfig" input="survivor_map_layout.csv" group="e"/>
-    <table name="TbSurvivorUpgrade" value="SurvivorUpgradeConfig" input="survivor_upgrade.csv" group="e"/>
+    <table name="TbSurvivorPlayerUpgrade" value="SurvivorPlayerUpgradeConfig" input="survivor_player_upgrade.csv" group="e"/>
+    <table name="TbSurvivorWeaponUpgrade" value="SurvivorWeaponUpgradeConfig" input="survivor_weapon_upgrade.csv" group="e"/>
+    <table name="TbSurvivorWeapon" value="SurvivorWeaponConfig" input="survivor_weapon.csv" group="e"/>
+    <table name="TbSurvivorDraftOption" value="SurvivorDraftOptionConfig" input="survivor_draft_option.csv" group="e"/>
     <table name="TbSurvivorWeaponLevel" value="SurvivorWeaponLevelConfig" input="survivor_weapon_level.csv" group="e"/>
     <table name="TbArcadeDockHitPose" value="ArcadeDockHitPoseConfig" input="arcade_dock_hit_pose.csv" group="e"/>
     <table name="TbSurvivorEnemy" value="SurvivorEnemyConfig" input="survivor_enemy.csv" group="e"/>
+    <table name="TbSurvivorEnemyAbility" value="SurvivorEnemyAbilityConfig" input="survivor_enemy_ability.csv" group="e"/>
     <table name="TbSurvivorStatusEffect" value="SurvivorStatusEffectConfig" input="survivor_status_effect.csv" group="e"/>
     <table name="TbSurvivorEffectApplication" value="SurvivorEffectApplicationConfig" input="survivor_effect_application.csv" group="e"/>
     <table name="TbSurvivorCharacter" value="SurvivorCharacterConfig" input="survivor_character.csv" group="e"/>

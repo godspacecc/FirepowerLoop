@@ -173,7 +173,7 @@ namespace Game
                     UIHelper.ShowUI<SurvivorResultUICtrl>();
                 return;
             }
-            if (model.Snapshot.Active && this.GetSystem<SurvivorUpgradeSystem>().HasOffer &&
+            if (model.Snapshot.Active && this.GetSystem<SurvivorDraftSystem>().HasOffer &&
                 UIHelper.GetUICtrl<SurvivorUpgradeUICtrl>()?.IsShow() != true)
                 UIHelper.ShowUI<SurvivorUpgradeUICtrl>();
         }

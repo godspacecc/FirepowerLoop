@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FirepowerLoop.Arcade;
 using UnityEngine;
 
 namespace Game
@@ -18,8 +19,15 @@ namespace Game
             if(tables==null)throw new ArgumentNullException(nameof(tables));
             var rows=tables.TbSurvivorEnemy.DataList;
             if(rows.Count==0)throw new ArgumentException("幸存者敌池不能为空");
+            var rowIds=rows.Select(x=>x.Id).ToHashSet(StringComparer.Ordinal);
+            var abilityRows=tables.TbSurvivorEnemyAbility.DataList.ToDictionary(x=>x.Id,StringComparer.Ordinal);
+            if(abilityRows.Keys.Any(x=>!rowIds.Contains(x)))throw new ArgumentException("敌人能力引用了不存在的敌池条目");
+            var abilities=abilityRows.ToDictionary(x=>x.Key,x=>new SurvivorEnemyAbilityDefinition(x.Value.Kind,x.Value.TriggerRange,x.Value.WindupSeconds,
+                x.Value.BlastRadius,x.Value.Damage,x.Value.ProjectileSpeed,x.Value.ProjectileLifetime,x.Value.ShieldDurability,
+                x.Value.TurnDegreesPerSecond,x.Value.PulseIntervalSeconds,x.Value.Radius),StringComparer.Ordinal);
             var entries=rows.Select(r=>new SurvivorEnemyDefinition(r.Id,r.EnemyId,r.UnlockSeconds,r.PhaseSeconds,r.PhaseWeights,
-                r.HealthMultiplier,r.DamageMultiplier,r.SpeedMultiplier,new Vector3(r.ScaleX,r.ScaleY,r.ScaleZ),r.AttackCooldownSeconds,r.SpecialKind,r.TriggerRange,r.WindupSeconds,r.BlastRadius,r.SpecialDamage,r.ProjectileSpeed,r.ProjectileLifetime,r.ShieldDurability,r.TurnDegreesPerSecond,r.EnchantIntervalSeconds,r.EnchantRadius)).ToArray();
+                r.HealthMultiplier,r.DamageMultiplier,r.SpeedMultiplier,new Vector3(r.ScaleX,r.ScaleY,r.ScaleZ),r.AttackCooldownSeconds,
+                abilities.TryGetValue(r.Id,out var ability)?ability:null)).ToArray();
             if(entries.Select(e=>e.Id).Distinct().Count()!=entries.Length ||
                 entries.Any(e=>tables.TbEnemy.GetOrDefault(e.EnemyId)==null) ||
                 !entries.Any(e=>e.UnlockSeconds==0))
@@ -70,38 +78,34 @@ namespace Game
         /// <summary>幸存者独立命中后冷却，来自本模式权威表。</summary>
         public float AttackCooldownSeconds { get; }
         /// <summary>本模式特殊行为及数值由权威敌池读取，普通敌人全部留空或零。</summary>
-        public string SpecialKind { get; }
-        public float TriggerRange { get; }
-        public float WindupSeconds { get; }
-        public float BlastRadius { get; }
-        public int SpecialDamage { get; }
-        public float ProjectileSpeed { get; }
-        public float ProjectileLifetime { get; }
+        public SurvivorEnemyAbilityDefinition Ability { get; }
+        public string SpecialKind => Ability?.Kind??string.Empty;
+        public float TriggerRange => Ability?.TriggerRange??0;
+        public float WindupSeconds => Ability?.WindupSeconds??0;
+        public float BlastRadius => Ability?.BlastRadius??0;
+        public int SpecialDamage => Ability?.Damage??0;
+        public float ProjectileSpeed => Ability?.ProjectileSpeed??0;
+        public float ProjectileLifetime => Ability?.ProjectileLifetime??0;
         /// <summary>完整盾耐久；只在新实体建立规则状态时读取。</summary>
-        public int ShieldDurability { get; }
-        public float TurnDegreesPerSecond { get; }
+        public int ShieldDurability => Ability?.ShieldDurability??0;
+        public float TurnDegreesPerSecond => Ability?.TurnDegreesPerSecond??0;
         /// <summary>状态光环触发时保留脉冲间隔和作用范围；效果数值来自来源应用表。</summary>
-        public float EnchantIntervalSeconds { get; }
-        public float EnchantRadius { get; }
+        public float EnchantIntervalSeconds => Ability?.PulseIntervalSeconds??0;
+        public float EnchantRadius => Ability?.Radius??0;
         /// <summary>复制并校验敌池行，不暴露生成表中的可变数组。</summary>
         public SurvivorEnemyDefinition(string id,string enemyId,float unlock,float phaseSeconds,int[] phaseWeights,float health,float damage,float speed,Vector3 scale,float cooldown,string specialKind="",float triggerRange=0,float windup=0,float blastRadius=0,int specialDamage=0,float projectileSpeed=0,float projectileLifetime=0,int shieldDurability=0,float turnDegrees=0,float enchantInterval=0,float enchantRadius=0)
+            :this(id,enemyId,unlock,phaseSeconds,phaseWeights,health,damage,speed,scale,cooldown,
+                string.IsNullOrEmpty(specialKind)?null:new SurvivorEnemyAbilityDefinition(specialKind,triggerRange,windup,blastRadius,specialDamage,
+                    projectileSpeed,projectileLifetime,shieldDurability,turnDegrees,enchantInterval,enchantRadius)) { }
+
+        /// <summary>能力和敌池数据分开传入，构成可独立配置的敌方能力组合。</summary>
+        public SurvivorEnemyDefinition(string id,string enemyId,float unlock,float phaseSeconds,int[] phaseWeights,float health,float damage,float speed,Vector3 scale,float cooldown,SurvivorEnemyAbilityDefinition ability)
         {
             if(string.IsNullOrWhiteSpace(id)||string.IsNullOrWhiteSpace(enemyId)||phaseWeights==null||phaseWeights.Length==0||phaseWeights.Any(w=>w<0||w>100)||
                 new[]{unlock,phaseSeconds,health,damage,speed,scale.x,scale.y,scale.z,cooldown}.Any(x=>float.IsNaN(x)||float.IsInfinity(x)) ||
                 unlock<0||phaseSeconds<=0||health<=0||damage<=0||speed<=0||scale.x<=0||scale.y<=0||scale.z<=0||cooldown<=0)
                 throw new ArgumentException("幸存者敌池参数无效");
-            if(new[]{triggerRange,windup,blastRadius,projectileSpeed,projectileLifetime,turnDegrees}.Any(x=>float.IsNaN(x)||float.IsInfinity(x)||x<0)||specialDamage<0||shieldDurability<0||
-                (!string.IsNullOrEmpty(specialKind)&&specialKind!="Exploder"&&specialKind!="Caster"&&specialKind!="Shield"&&specialKind!="StatusAura")||
-                (specialKind=="Exploder"&&(triggerRange<=0||windup<=0||blastRadius<=0||specialDamage<=0))||
-                (specialKind=="Caster"&&(triggerRange<=0||windup<=0||projectileSpeed<=0||projectileLifetime<=0||specialDamage<=0))||
-                (specialKind=="Shield"&&(shieldDurability<=0||turnDegrees<=0)))
-                throw new ArgumentException("幸存者特殊敌人参数无效");
-            if(new[]{enchantInterval,enchantRadius}.Any(x=>float.IsNaN(x)||float.IsInfinity(x)||x<0)||
-                (specialKind=="StatusAura"&&(enchantInterval<=0||enchantRadius<=0)))
-                throw new ArgumentException("幸存者附魔参数无效");
-            EnchantIntervalSeconds=enchantInterval;EnchantRadius=enchantRadius;
-            SpecialKind=specialKind;TriggerRange=triggerRange;WindupSeconds=windup;BlastRadius=blastRadius;SpecialDamage=specialDamage;
-            ProjectileSpeed=projectileSpeed;ProjectileLifetime=projectileLifetime;ShieldDurability=shieldDurability;TurnDegreesPerSecond=turnDegrees;
+            Ability=ability;
             Id=id;EnemyId=enemyId;UnlockSeconds=unlock;PhaseSeconds=phaseSeconds;PhaseWeights=Array.AsReadOnly((int[])phaseWeights.Clone());HealthMultiplier=health;
             DamageMultiplier=damage;SpeedMultiplier=speed;VisualScale=scale;AttackCooldownSeconds=cooldown;
         }

@@ -28,17 +28,6 @@ public sealed partial class SurvivorEnemyConfig : Luban.BeanBase
         ScaleY = _buf.ReadFloat();
         ScaleZ = _buf.ReadFloat();
         AttackCooldownSeconds = _buf.ReadFloat();
-        SpecialKind = _buf.ReadString();
-        TriggerRange = _buf.ReadFloat();
-        WindupSeconds = _buf.ReadFloat();
-        BlastRadius = _buf.ReadFloat();
-        SpecialDamage = _buf.ReadInt();
-        ProjectileSpeed = _buf.ReadFloat();
-        ProjectileLifetime = _buf.ReadFloat();
-        ShieldDurability = _buf.ReadInt();
-        TurnDegreesPerSecond = _buf.ReadFloat();
-        EnchantIntervalSeconds = _buf.ReadFloat();
-        EnchantRadius = _buf.ReadFloat();
     }
 
     public static SurvivorEnemyConfig DeserializeSurvivorEnemyConfig(ByteBuf _buf)
@@ -59,17 +48,6 @@ public sealed partial class SurvivorEnemyConfig : Luban.BeanBase
     public readonly float ScaleY;
     public readonly float ScaleZ;
     public readonly float AttackCooldownSeconds;
-    public readonly string SpecialKind;
-    public readonly float TriggerRange;
-    public readonly float WindupSeconds;
-    public readonly float BlastRadius;
-    public readonly int SpecialDamage;
-    public readonly float ProjectileSpeed;
-    public readonly float ProjectileLifetime;
-    public readonly int ShieldDurability;
-    public readonly float TurnDegreesPerSecond;
-    public readonly float EnchantIntervalSeconds;
-    public readonly float EnchantRadius;
    
     public const int __ID__ = -2055649804;
     public override int GetTypeId() => __ID__;
@@ -94,17 +72,6 @@ public sealed partial class SurvivorEnemyConfig : Luban.BeanBase
         + "ScaleY:" + ScaleY + ","
         + "ScaleZ:" + ScaleZ + ","
         + "AttackCooldownSeconds:" + AttackCooldownSeconds + ","
-        + "SpecialKind:" + SpecialKind + ","
-        + "TriggerRange:" + TriggerRange + ","
-        + "WindupSeconds:" + WindupSeconds + ","
-        + "BlastRadius:" + BlastRadius + ","
-        + "SpecialDamage:" + SpecialDamage + ","
-        + "ProjectileSpeed:" + ProjectileSpeed + ","
-        + "ProjectileLifetime:" + ProjectileLifetime + ","
-        + "ShieldDurability:" + ShieldDurability + ","
-        + "TurnDegreesPerSecond:" + TurnDegreesPerSecond + ","
-        + "EnchantIntervalSeconds:" + EnchantIntervalSeconds + ","
-        + "EnchantRadius:" + EnchantRadius + ","
         + "}";
     }
 }

@@ -37,10 +37,14 @@ public partial class Tables
     public TbArcadeEarlyStage TbArcadeEarlyStage {get; }
     public TbSurvivorRule TbSurvivorRule {get; }
     public TbSurvivorMapLayout TbSurvivorMapLayout {get; }
-    public TbSurvivorUpgrade TbSurvivorUpgrade {get; }
+    public TbSurvivorPlayerUpgrade TbSurvivorPlayerUpgrade {get; }
+    public TbSurvivorWeaponUpgrade TbSurvivorWeaponUpgrade {get; }
+    public TbSurvivorWeapon TbSurvivorWeapon {get; }
+    public TbSurvivorDraftOption TbSurvivorDraftOption {get; }
     public TbSurvivorWeaponLevel TbSurvivorWeaponLevel {get; }
     public TbArcadeDockHitPose TbArcadeDockHitPose {get; }
     public TbSurvivorEnemy TbSurvivorEnemy {get; }
+    public TbSurvivorEnemyAbility TbSurvivorEnemyAbility {get; }
     public TbSurvivorStatusEffect TbSurvivorStatusEffect {get; }
     public TbSurvivorEffectApplication TbSurvivorEffectApplication {get; }
     public TbSurvivorCharacter TbSurvivorCharacter {get; }
@@ -71,10 +75,14 @@ public partial class Tables
         TbArcadeEarlyStage = new TbArcadeEarlyStage(loader("tbarcadeearlystage"));
         TbSurvivorRule = new TbSurvivorRule(loader("tbsurvivorrule"));
         TbSurvivorMapLayout = new TbSurvivorMapLayout(loader("tbsurvivormaplayout"));
-        TbSurvivorUpgrade = new TbSurvivorUpgrade(loader("tbsurvivorupgrade"));
+        TbSurvivorPlayerUpgrade = new TbSurvivorPlayerUpgrade(loader("tbsurvivorplayerupgrade"));
+        TbSurvivorWeaponUpgrade = new TbSurvivorWeaponUpgrade(loader("tbsurvivorweaponupgrade"));
+        TbSurvivorWeapon = new TbSurvivorWeapon(loader("tbsurvivorweapon"));
+        TbSurvivorDraftOption = new TbSurvivorDraftOption(loader("tbsurvivordraftoption"));
         TbSurvivorWeaponLevel = new TbSurvivorWeaponLevel(loader("tbsurvivorweaponlevel"));
         TbArcadeDockHitPose = new TbArcadeDockHitPose(loader("tbarcadedockhitpose"));
         TbSurvivorEnemy = new TbSurvivorEnemy(loader("tbsurvivorenemy"));
+        TbSurvivorEnemyAbility = new TbSurvivorEnemyAbility(loader("tbsurvivorenemyability"));
         TbSurvivorStatusEffect = new TbSurvivorStatusEffect(loader("tbsurvivorstatuseffect"));
         TbSurvivorEffectApplication = new TbSurvivorEffectApplication(loader("tbsurvivoreffectapplication"));
         TbSurvivorCharacter = new TbSurvivorCharacter(loader("tbsurvivorcharacter"));
@@ -107,10 +115,14 @@ public partial class Tables
         TbArcadeEarlyStage.ResolveRef(this);
         TbSurvivorRule.ResolveRef(this);
         TbSurvivorMapLayout.ResolveRef(this);
-        TbSurvivorUpgrade.ResolveRef(this);
+        TbSurvivorPlayerUpgrade.ResolveRef(this);
+        TbSurvivorWeaponUpgrade.ResolveRef(this);
+        TbSurvivorWeapon.ResolveRef(this);
+        TbSurvivorDraftOption.ResolveRef(this);
         TbSurvivorWeaponLevel.ResolveRef(this);
         TbArcadeDockHitPose.ResolveRef(this);
         TbSurvivorEnemy.ResolveRef(this);
+        TbSurvivorEnemyAbility.ResolveRef(this);
         TbSurvivorStatusEffect.ResolveRef(this);
         TbSurvivorEffectApplication.ResolveRef(this);
         TbSurvivorCharacter.ResolveRef(this);

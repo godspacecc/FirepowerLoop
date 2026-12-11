@@ -15,6 +15,7 @@ namespace Game.Tests
         private SurvivorSystem system;
         private SurvivorModel model;
         private SurvivorUpgradeModel upgradeModel;
+        private SurvivorDraftModel draftModel;
         private SurvivorConfiguration config;
         private Dictionary<int,ArcadeEnemyRuntime> enemies;
         private const BindingFlags Flags=BindingFlags.NonPublic|BindingFlags.Instance;
@@ -22,33 +23,20 @@ namespace Game.Tests
         {
             fixture=new SurvivorRuntimeTests();fixture.Setup();
             T Read<T>(string name)=>(T)typeof(SurvivorRuntimeTests).GetField(name,Flags).GetValue(fixture);
-            system=Read<SurvivorSystem>("system");model=Read<SurvivorModel>("model");upgradeModel=Read<SurvivorUpgradeModel>("upgradeModel");config=Read<SurvivorConfiguration>("config");
+            system=Read<SurvivorSystem>("system");model=Read<SurvivorModel>("model");upgradeModel=Read<SurvivorUpgradeModel>("upgradeModel");draftModel=Read<SurvivorDraftModel>("draftModel");config=Read<SurvivorConfiguration>("config");
             var architecture=Read<Game>("architecture");architecture.RegisterModel(new AppStateModel());architecture.GetModel<AppStateModel>().CurrentState.Value=AppState.Playing;
             UIHelper.ResetForTests();Set("spawnClock",10000f);enemies=Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies");
             Set("navigation",new SurvivorNavigation(30.5f,30.5f,.5f,Array.Empty<ArcadeObstacleDefinition>()));
         }
         [TearDown] public void Cleanup(){fixture?.Cleanup();UIHelper.ResetForTests();}
         private T Get<T>(string name)
-        {
-            object owner=system;var field=typeof(SurvivorSystem).GetField(name,Flags);
-            if(field!=null)return (T)field.GetValue(owner);
-            var property=typeof(SurvivorSystem).GetProperty(name,Flags);if(property!=null)return (T)property.GetValue(owner);
-            owner=typeof(SurvivorSystem).GetField("enemyRuntime",Flags).GetValue(system);field=owner.GetType().GetField(name,Flags);
-            if(field==null){owner=typeof(SurvivorSystem).GetField("pickupRuntime",Flags).GetValue(system);field=owner.GetType().GetField(name,Flags);}
-            return (T)field.GetValue(owner);
-        }
-        private void Set(string name,object value)
-        {
-            var owner=(object)system;var field=typeof(SurvivorSystem).GetField(name,Flags);if(field!=null){field.SetValue(owner,value);return;}
-            var property=typeof(SurvivorSystem).GetProperty(name,Flags);if(property!=null&&property.GetSetMethod(true)!=null){property.SetValue(owner,value);return;}
-            owner=typeof(SurvivorSystem).GetField("enemyRuntime",Flags).GetValue(system);owner.GetType().GetField(name,Flags).SetValue(owner,value);
-        }
-        private object Call(string name,params object[] args)
-        {var method=typeof(SurvivorSystem).GetMethod(name,Flags);Assert.That(method,Is.Not.Null,name+"尚未实现");return method.Invoke(system,args);}
+            =>SurvivorTestRuntimeAccess.Get<T>(system,name);
+        private void Set(string name,object value)=>SurvivorTestRuntimeAccess.Set(system,name,value);
+        private object Call(string name,params object[] args)=>SurvivorTestRuntimeAccess.Call(system,name,args);
         private int Id(string kind)
         {int at=config.Upgrades.ToList().FindIndex(x=>x.Kind==kind);Assert.That(at,Is.GreaterThanOrEqualTo(0),kind+"尚未进入配置");return at+1;}
         private void Grant(string kind)
-        {int id=Id(kind);model.State.AddExperience(model.State.RequiredExperience);upgradeModel.OfferWeighted(new[]{id},new[]{1},1,0);Assert.That(system.Choose(upgradeModel.ChoiceRevision,id),Is.True,kind+" current="+upgradeModel.LevelOf(id)+" offered="+string.Join(",",upgradeModel.Choices));}
+        {int id=Id(kind);model.State.AddExperience(model.State.RequiredExperience);draftModel.OfferWeighted(new[]{id},new[]{1},1,0);Assert.That(system.Choose(draftModel.ChoiceRevision,id),Is.True,kind+" current="+system.CardLevel(id)+" offered="+string.Join(",",draftModel.Choices));}
         private ArcadeEnemyRuntime Target(int health=1000)
         {var e=new ArcadeEnemyRuntime{Id=900,ConfigId=config.EnemyId,Health=health,MaxHealth=health,Position=new Vector2(0,.8f),Speed=2};enemies.Add(e.Id,e);return e;}
         private void Hit(string owner="Rifle")
@@ -58,9 +46,9 @@ namespace Game.Tests
         [TestCase("RiflePierce","RifleFire")][TestCase("RiflePierce","RifleFrost")]
         public void ElementAndPierceLockEachOtherInBothDirections(string chosen,string rival)
         {
-            Grant(chosen);Grant(chosen);Assert.That(upgradeModel.LevelOf(Id(chosen)),Is.EqualTo(2));
-            int id=Id(rival);model.State.AddExperience(model.State.RequiredExperience);Call("Offer");Assert.That(upgradeModel.Choices,Has.No.Member(id));
-            upgradeModel.OfferWeighted(new[]{id},new[]{1},1,0);Assert.That(system.Choose(upgradeModel.ChoiceRevision,id),Is.False);
+            Grant(chosen);Grant(chosen);Assert.That(system.CardLevel(Id(chosen)),Is.EqualTo(2));
+            int id=Id(rival);model.State.AddExperience(model.State.RequiredExperience);Call("Offer");Assert.That(draftModel.Choices,Has.No.Member(id));
+            draftModel.OfferWeighted(new[]{id},new[]{1},1,0);Assert.That(system.Choose(draftModel.ChoiceRevision,id),Is.False);
         }
         [Test] public void FireDealsFractionalDamageForExactlyThreeSeconds()
         {
@@ -90,7 +78,7 @@ namespace Game.Tests
             Assert.That((float)Call("ElementMovementSeconds",e,2.5f),Is.EqualTo(2.1f).Within(.00001));
         }
         [Test] public void ElementCanCombineWithMultishotAndEitherBodyBranch()
-        {Grant("RifleFire");Grant("RifleMultishot");Grant("RifleExplosion");Assert.That(upgradeModel.LevelOf(Id("RifleExplosion")),Is.EqualTo(1));}
+        {Grant("RifleFire");Grant("RifleMultishot");Grant("RifleExplosion");Assert.That(system.CardLevel(Id("RifleExplosion")),Is.EqualTo(1));}
         [Test] public void DroneDoesNotApplyPlayerElement()
         {
             Grant("RifleFire");var e=Target();Hit("Drone");int hp=e.Health;Call("AdvanceStatusEffects",3f);Assert.That(e.Health,Is.EqualTo(hp));

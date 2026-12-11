@@ -92,8 +92,16 @@ namespace FirepowerLoop.Arcade
         public float AimRange { get; private set; }
         /// <summary>深夜主角有效攻击及亮区半径。</summary>
         public float NightAimRange { get; private set; }
-        /// <summary>强化快照；MaxLevel为零表示可无限选择，效果由MaximumBonus渐近封顶。</summary>
+        /// <summary>卡牌按稳定 CardId 排序的只读配置投影；权威数据由领域表和抽卡表组合而来。</summary>
         public IReadOnlyList<SurvivorUpgradeDefinition> Upgrades { get; private set; }
+        /// <summary>只包含玩家属性与玩家能力的强化定义。</summary>
+        public IReadOnlyList<SurvivorUpgradeDefinition> PlayerUpgrades { get; private set; }
+        /// <summary>只包含武器专属强化效果的定义；每项都显式声明目标武器。</summary>
+        public IReadOnlyList<SurvivorUpgradeDefinition> WeaponUpgrades { get; private set; }
+        /// <summary>可装备到独占武器槽的武器定义。</summary>
+        public IReadOnlyList<SurvivorWeaponDefinition> Weapons { get; private set; }
+        /// <summary>抽卡顺序、来源、权重和互斥规则，与效果定义分开。</summary>
+        public IReadOnlyList<SurvivorDraftOptionDefinition> DraftOptions { get; private set; }
         /// <summary>跨武器与敌人的共用效果操作定义。</summary>
         public IReadOnlyList<SurvivorStatusEffectDefinition> StatusEffects { get; private set; }
         /// <summary>把来源和触发条件映射到状态效果及展示文案。</summary>
@@ -143,23 +151,57 @@ namespace FirepowerLoop.Arcade
                 throw new ArgumentException("幸存者经验掉率必须在0到1之间");
             if (!global::Game.ResourceAddress.TryFromFileName(global::Game.ResourceAddressKind.SceneObjectPrefab,r.ExperienceVisualPrefabName,false,out var experienceAddress,out var experienceError))
                 throw new ArgumentException("幸存者经验模型无效："+experienceError);
-            var upgrades = tables.TbSurvivorUpgrade.DataList.Select(x =>
+            var weaponLevels=tables.TbSurvivorWeaponLevel.DataList.Select(x=>new SurvivorWeaponLevelDefinition(x.Kind,x.Level,x.Damage,x.FireIntervalSeconds,x.Range,x.ProjectileSpeed,x.ProjectileLifetimeSeconds,x.AreaRadius,x.AreaDurationSeconds,x.AreaSlowFraction)).ToArray();
+            var weapons=tables.TbSurvivorWeapon.DataList.Select(x=>new SurvivorWeaponDefinition(x.Id,ResolveIcon(x.IconName,x.Id))).ToArray();
+            if(weapons.Length==0||weapons.Select(x=>x.Kind).Distinct(StringComparer.Ordinal).Count()!=weapons.Length)
+                throw new ArgumentException("武器定义不能为空且种类不能重复");
+            var playerUpgradeRows=tables.TbSurvivorPlayerUpgrade.DataList.ToDictionary(x=>x.Id,StringComparer.Ordinal);
+            var weaponUpgradeRows=tables.TbSurvivorWeaponUpgrade.DataList.ToDictionary(x=>x.Id,StringComparer.Ordinal);
+            var weaponByKind=weapons.ToDictionary(x=>x.Kind,StringComparer.Ordinal);
+            var draftOptions=tables.TbSurvivorDraftOption.DataList.OrderBy(x=>x.Id)
+                .Select(x=>new SurvivorDraftOptionDefinition(x.Id,x.SourceKind,x.SourceId,x.Weight,x.ExclusiveGroup)).ToArray();
+            if(draftOptions.Length==0||!draftOptions.Select(x=>x.CardId).SequenceEqual(Enumerable.Range(1,draftOptions.Length)))
+                throw new ArgumentException("抽卡选项编号必须从1连续配置且不能重复");
+            var upgrades=draftOptions.Select(option=>
             {
-                if (!global::Game.ResourceAddress.TryFromFileName(global::Game.ResourceAddressKind.ItemIcon, x.IconName, false, out var iconAddress, out var iconError))
-                    throw new ArgumentException($"幸存者强化 {x.Id} 图标配置无效：{iconError}");
-                return new SurvivorUpgradeDefinition(x.Id, x.Kind, x.AmountPerLevel, x.MaximumBonus, x.MaxLevel,x.Weight,x.EffectCountBase,x.EffectCountStep,x.EffectRadiusBase,x.EffectRadiusStep,x.EffectDamageBase,x.EffectDamageStep,x.EffectAngleDegrees,x.ExclusiveGroup,x.ActivationDelaySeconds,x.AreaSlowBase,x.AreaSlowStep,iconAddress);
+                if(option.SourceKind=="PlayerUpgrade"&&playerUpgradeRows.TryGetValue(option.SourceId,out var playerRow))
+                    return new SurvivorUpgradeDefinition(option.CardId,option.SourceKind,option.SourceId,string.Empty,playerRow.Id,playerRow.Kind,
+                        playerRow.AmountPerLevel,playerRow.MaximumBonus,playerRow.MaxLevel,option.Weight,0,0,0,0,0,0,option.ExclusiveGroup,
+                        playerRow.ActivationDelaySeconds,0,0,ResolveIcon(playerRow.IconName,playerRow.Id));
+                if(option.SourceKind=="WeaponUpgrade"&&weaponUpgradeRows.TryGetValue(option.SourceId,out var weaponRow))
+                {
+                    if(!weaponByKind.ContainsKey(weaponRow.TargetWeapon))throw new ArgumentException($"武器强化 {weaponRow.Id} 的目标武器不存在：{weaponRow.TargetWeapon}");
+                    return new SurvivorUpgradeDefinition(option.CardId,option.SourceKind,option.SourceId,weaponRow.TargetWeapon,weaponRow.Id,weaponRow.Kind,
+                        weaponRow.AmountPerLevel,weaponRow.MaximumBonus,weaponRow.MaxLevel,option.Weight,weaponRow.EffectCountBase,weaponRow.EffectCountStep,
+                        weaponRow.EffectRadiusBase,weaponRow.EffectRadiusStep,weaponRow.EffectDamageBase,weaponRow.EffectDamageStep,option.ExclusiveGroup,
+                        weaponRow.ActivationDelaySeconds,0,0,ResolveIcon(weaponRow.IconName,weaponRow.Id),weaponRow.EffectAngleDegrees);
+                }
+                if(option.SourceKind=="Weapon"&&weaponByKind.TryGetValue(option.SourceId,out var weapon))
+                {
+                    var levels=weaponLevels.Where(x=>x.Kind==weapon.Kind).OrderBy(x=>x.Level).ToArray();
+                    int maximum=levels.Select(x=>x.Level).DefaultIfEmpty(0).Max();
+                    float slowBase=levels.Length==0?0:levels[0].AreaSlowFraction;
+                    float slowStep=levels.Length<2?0:levels[1].AreaSlowFraction-levels[0].AreaSlowFraction;
+                    return new SurvivorUpgradeDefinition(option.CardId,option.SourceKind,option.SourceId,weapon.Kind,weapon.Kind,weapon.Kind,
+                        1,Math.Max(1,maximum),maximum,option.Weight,0,0,0,0,0,0,option.ExclusiveGroup,0,slowBase,slowStep,weapon.IconAddress);
+                }
+                throw new ArgumentException($"抽卡选项 {option.CardId} 的来源不存在或类别无效：{option.SourceKind}/{option.SourceId}");
             }).ToArray();
+            if(playerUpgradeRows.Keys.Except(draftOptions.Where(x=>x.SourceKind=="PlayerUpgrade").Select(x=>x.SourceId),StringComparer.Ordinal).Any()||
+                weaponUpgradeRows.Keys.Except(draftOptions.Where(x=>x.SourceKind=="WeaponUpgrade").Select(x=>x.SourceId),StringComparer.Ordinal).Any())
+                throw new ArgumentException("存在未加入抽卡表的玩家或武器强化定义");
             var statusEffects=tables.TbSurvivorStatusEffect.DataList.Select(x=>new SurvivorStatusEffectDefinition(x.Id,x.Operation,x.StackPolicy,x.MaxStacks,x.ValueCap,x.DurationPolicy)).ToArray();
             if(statusEffects.Length==0||statusEffects.Select(x=>x.Id).Distinct().Count()!=statusEffects.Length)throw new ArgumentException("状态效果定义不能为空且标识不能重复");
             var effectById=statusEffects.ToDictionary(x=>x.Id,StringComparer.Ordinal);
             var upgradeById=upgrades.ToDictionary(x=>x.Id,StringComparer.Ordinal);
-            var enemyRows=tables.TbSurvivorEnemy.DataList.ToDictionary(x=>x.Id,StringComparer.Ordinal);
+            var enemyRoster=Game.SurvivorEnemyRoster.FromTables(tables);
+            var enemyRows=enemyRoster.Entries.ToDictionary(x=>x.Id,StringComparer.Ordinal);
             var applications=tables.TbSurvivorEffectApplication.DataList.Select(x=>
             {
                 if(x.EffectId_Ref==null||!effectById.TryGetValue(x.EffectId,out var effect))throw new ArgumentException($"状态效果应用 {x.Id} 引用了不存在的效果 {x.EffectId}");
                 if(x.SourceKind=="Upgrade")
                 {
-                    if(!upgradeById.TryGetValue(x.SourceId,out var upgrade)||!upgrade.IsModifier||upgrade.TargetWeapon!="Rifle"||x.Trigger!="DirectHit")throw new ArgumentException($"状态效果应用 {x.Id} 的强化来源或触发条件无效");
+                    if(!upgradeById.TryGetValue(x.SourceId,out var upgrade)||!upgrade.IsModifier||string.IsNullOrEmpty(upgrade.TargetWeapon)||x.Trigger!="DirectHit")throw new ArgumentException($"状态效果应用 {x.Id} 的武器强化来源或触发条件无效");
                 }
                 else if(x.SourceKind=="EnemyAura")
                 {
@@ -178,24 +220,25 @@ namespace FirepowerLoop.Arcade
             foreach(var enemy in enemyRows.Values.Where(x=>x.SpecialKind=="StatusAura"))
                 if(applications.Count(x=>x.SourceKind=="EnemyAura"&&x.SourceId==enemy.Id&&x.Trigger=="AuraPulse")!=1)throw new ArgumentException($"敌人光环 {enemy.Id} 必须恰好绑定一个状态效果");
             // 有限项目选满后仍须有可选项；停用项不计入兜底候选。
-            if (upgrades.Select(x => x.Kind).Distinct().Count() != upgrades.Length || !upgrades.Any(x => x.MaxLevel == 0 && x.Weight > 0)) throw new ArgumentException("幸存者需要至少一种启用的无限强化且类型不重复");
+            if (upgrades.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != upgrades.Length || !upgrades.Any(x => x.IsPlayerUpgrade&&x.MaxLevel == 0 && x.Weight > 0)) throw new ArgumentException("幸存者需要至少一种启用的无限玩家强化且标识不重复");
             if(r.MaxSplitProjectiles<0||r.MaxSplitProjectiles>=r.MaxProjectiles||r.MaxBlastEffects<1)
                 throw new ArgumentException("强化弹丸与特效预算无效");
             if(upgrades.Count(x=>x.Kind=="RifleMultishot")!=1)throw new ArgumentException("缺少或重复步枪多重射击");
-            if(upgrades.Any(u=>u.IsModifier&&u.TargetWeapon!="Rifle"&&u.Weight>0))throw new ArgumentException("弹丸强化只允许主武器启用");
+            if(upgrades.Any(u=>u.IsModifier&&!weaponByKind.ContainsKey(u.TargetWeapon)))throw new ArgumentException("武器效果目标必须引用有效武器");
             foreach(var owner in new[]{"Rifle"})
                 foreach(var effect in new[]{"Pierce","Explosion","Split"})
-                    if(upgrades.Count(u=>u.Kind==owner+effect)!=1)throw new ArgumentException("武器强化必须完整配置");
+                    if(upgrades.Count(u=>u.IsModifier&&u.TargetWeapon==owner&&u.ModifierKind==effect)!=1)throw new ArgumentException("步枪武器强化必须完整配置");
             if(r.WeaponSlots<1||r.WeaponSlots>3)throw new ArgumentException("幸存者武器槽必须为1至3");
-            var weaponLevels=tables.TbSurvivorWeaponLevel.DataList.Select(x=>new SurvivorWeaponLevelDefinition(x.Kind,x.Level,x.Damage,x.FireIntervalSeconds,x.Range,x.ProjectileSpeed,x.ProjectileLifetimeSeconds,x.AreaRadius,x.AreaDurationSeconds)).ToArray();
-            foreach(var kind in new[]{"Rifle","Drone","Molotov","SlimeBottle","RocketSupport"})
+            foreach(var kind in weapons.Select(x=>x.Kind))
             {
                 var levels=weaponLevels.Where(x=>x.Kind==kind).OrderBy(x=>x.Level).ToArray();
                 if(levels.Length==0 || !levels.Select(x=>x.Level).SequenceEqual(Enumerable.Range(1,levels.Length)))throw new ArgumentException("武器等级必须从1连续配置且不重复");
-                var upgrade=upgrades.SingleOrDefault(x=>x.Kind==kind);
+                var upgrade=upgrades.SingleOrDefault(x=>x.IsWeapon&&x.Kind==kind);
                 // 主武器可以只提供基础能力；辅助武器仍必须具备完整升级链。
                 if((upgrade==null && kind!="Rifle") || (upgrade!=null && upgrade.MaxLevel!=(kind=="Rifle"?levels.Length-1:levels.Length)))throw new ArgumentException("武器升级上限与等级表不一致");
             }
+            if(weaponLevels.Select(x=>x.Kind).Distinct(StringComparer.Ordinal).Except(weapons.Select(x=>x.Kind),StringComparer.Ordinal).Any())
+                throw new ArgumentException("武器等级表中存在未定义武器");
             return new SurvivorConfiguration {
                 Id = r.Id,
 
@@ -240,14 +283,88 @@ namespace FirepowerLoop.Arcade
                 AimRange = r.AimRange,
                 NightAimRange = r.NightAimRange,
                 Upgrades = Array.AsReadOnly(upgrades),
+                PlayerUpgrades=Array.AsReadOnly(upgrades.Where(x=>x.IsPlayerUpgrade).ToArray()),
+                WeaponUpgrades=Array.AsReadOnly(upgrades.Where(x=>x.IsWeaponUpgrade).ToArray()),
+                Weapons=Array.AsReadOnly(weapons),
+                DraftOptions=Array.AsReadOnly(draftOptions),
                 StatusEffects=Array.AsReadOnly(statusEffects),
                 EffectApplications=Array.AsReadOnly(applications)
             };
         }
+
+        private static string ResolveIcon(string iconName,string sourceId)
+        {
+            if(!global::Game.ResourceAddress.TryFromFileName(global::Game.ResourceAddressKind.ItemIcon,iconName,false,out var address,out var error))
+                throw new ArgumentException($"幸存者强化 {sourceId} 图标配置无效：{error}");
+            return address;
+        }
     }
-    /// <summary>强化只读定义；有限项线性增加，无限项采用渐近上限避免数值无限增长。</summary>
+    /// <summary>武器槽系统使用的不可变武器定义。</summary>
+    public sealed class SurvivorWeaponDefinition
+    {
+        public string Kind { get; }
+        public string IconAddress { get; }
+        public SurvivorWeaponDefinition(string kind,string iconAddress)
+        {
+            if(string.IsNullOrWhiteSpace(kind)||string.IsNullOrWhiteSpace(iconAddress))throw new ArgumentException("幸存者武器定义无效");
+            Kind=kind;IconAddress=iconAddress;
+        }
+    }
+
+    /// <summary>抽卡专属定义；只存稳定编号、来源、权重和互斥组。</summary>
+    public sealed class SurvivorDraftOptionDefinition
+    {
+        public int CardId { get; }
+        public string SourceKind { get; }
+        public string SourceId { get; }
+        public int Weight { get; }
+        public string ExclusiveGroup { get; }
+        public SurvivorDraftOptionDefinition(int cardId,string sourceKind,string sourceId,int weight,string exclusiveGroup)
+        {
+            if(cardId<=0||string.IsNullOrWhiteSpace(sourceId)||weight<0||
+                (sourceKind!="PlayerUpgrade"&&sourceKind!="WeaponUpgrade"&&sourceKind!="Weapon"))
+                throw new ArgumentException("幸存者抽卡选项无效");
+            CardId=cardId;SourceKind=sourceKind;SourceId=sourceId;Weight=weight;ExclusiveGroup=exclusiveGroup??string.Empty;
+        }
+    }
+
+    /// <summary>敌人专属能力定义；只描述能力规则，不混入敌池解锁和倍率。</summary>
+    public sealed class SurvivorEnemyAbilityDefinition
+    {
+        public string Kind { get; }
+        public float TriggerRange { get; }
+        public float WindupSeconds { get; }
+        public float BlastRadius { get; }
+        public int Damage { get; }
+        public float ProjectileSpeed { get; }
+        public float ProjectileLifetime { get; }
+        public int ShieldDurability { get; }
+        public float TurnDegreesPerSecond { get; }
+        public float PulseIntervalSeconds { get; }
+        public float Radius { get; }
+        public SurvivorEnemyAbilityDefinition(string kind,float triggerRange,float windup,float blastRadius,int damage,
+            float projectileSpeed,float projectileLifetime,int shieldDurability,float turnDegrees,float pulseInterval,float radius)
+        {
+            if((kind!="Exploder"&&kind!="Caster"&&kind!="Shield"&&kind!="StatusAura")||
+                new[]{triggerRange,windup,blastRadius,projectileSpeed,projectileLifetime,turnDegrees,pulseInterval,radius}
+                    .Any(x=>float.IsNaN(x)||float.IsInfinity(x)||x<0)||damage<0||shieldDurability<0||
+                (kind=="Exploder"&&(triggerRange<=0||windup<=0||blastRadius<=0||damage<=0))||
+                (kind=="Caster"&&(triggerRange<=0||windup<=0||projectileSpeed<=0||projectileLifetime<=0||damage<=0))||
+                (kind=="Shield"&&(shieldDurability<=0||turnDegrees<=0))||
+                (kind=="StatusAura"&&(pulseInterval<=0||radius<=0)))
+                throw new ArgumentException("幸存者敌人能力配置无效");
+            Kind=kind;TriggerRange=triggerRange;WindupSeconds=windup;BlastRadius=blastRadius;Damage=damage;
+            ProjectileSpeed=projectileSpeed;ProjectileLifetime=projectileLifetime;ShieldDurability=shieldDurability;
+            TurnDegreesPerSecond=turnDegrees;PulseIntervalSeconds=pulseInterval;Radius=radius;
+        }
+    }
+
+    /// <summary>按来源配置组合出的卡牌定义；效果数据和抽卡规则仍分别归属各表。</summary>
     public sealed class SurvivorUpgradeDefinition
     {
+        public int CardId { get; }
+        public string SourceKind { get; }
+        public string SourceId { get; }
         /// <summary>强化配置 Id。</summary>
         public string Id { get; }
         /// <summary>强化配置 Kind。</summary>
@@ -263,11 +380,14 @@ namespace FirepowerLoop.Arcade
         /// <summary>候选无放回抽取权重；零表示停用，保留配置顺序与旧文案编号。</summary>
         public int Weight { get; }
         /// <summary>武器候选使用独立装备等级，不把全局属性层数当武器等级。</summary>
-        public bool IsWeapon => Kind=="Rifle"||Kind=="Drone"||Kind=="Molotov"||Kind=="SlimeBottle"||Kind=="RocketSupport";
+        public bool IsWeapon => SourceKind=="Weapon"||Kind=="Rifle"||Kind=="Drone"||Kind=="Molotov"||Kind=="SlimeBottle"||Kind=="RocketSupport";
+        public bool IsPlayerUpgrade => SourceKind=="PlayerUpgrade";
+        public bool IsWeaponUpgrade => SourceKind=="WeaponUpgrade";
         /// <summary>独立强化的武器归属与效果；基础武器升级不作为效果等级。</summary>
         public bool IsModifier => ModifierKind!=null;
-        public string TargetWeapon => Kind.StartsWith("Rifle",StringComparison.Ordinal)?"Rifle":Kind.StartsWith("Drone",StringComparison.Ordinal)?"Drone":null;
-        public string ModifierKind => Kind!="DroneFlame"&&TargetWeapon!=null&&Kind.Length>TargetWeapon.Length?Kind.Substring(TargetWeapon.Length):null;
+        public string TargetWeapon { get; }
+        public string ModifierKind => TargetWeapon!=null&&Kind.StartsWith(TargetWeapon,StringComparison.Ordinal)&&Kind.Length>TargetWeapon.Length
+            ?Kind.Substring(TargetWeapon.Length):null;
         /// <summary>多重射击相邻弹道角度，来自权威配置。</summary>
         public float EffectAngleDegrees { get; }
         private readonly int effectCountBase,effectCountStep;
@@ -290,9 +410,23 @@ namespace FirepowerLoop.Arcade
             :this(id,kind,amountPerLevel,maximumBonus,maxLevel,10) { }
         /// <summary>正式配置显式传入权重；旧构造仅保留既有调用兼容。</summary>
         public SurvivorUpgradeDefinition(string id, string kind, float amountPerLevel, float maximumBonus, int maxLevel,int weight,int countBase=0,int countStep=0,float radiusBase=0,float radiusStep=0,float damageBase=0,float damageStep=0,float angleDegrees=0,string exclusiveGroup="",float activationDelaySeconds=0,float areaSlowBase=0,float areaSlowStep=0,string iconAddress="")
+            :this(0,LegacySourceKind(kind),id,LegacyTargetWeapon(kind),id,kind,amountPerLevel,maximumBonus,maxLevel,weight,countBase,countStep,
+                radiusBase,radiusStep,damageBase,damageStep,exclusiveGroup,activationDelaySeconds,areaSlowBase,areaSlowStep,iconAddress,angleDegrees) { }
+
+        /// <summary>完整卡牌定义由领域效果表与抽卡选项表组合构造。</summary>
+        public SurvivorUpgradeDefinition(int cardId,string sourceKind,string sourceId,string targetWeapon,string id,string kind,
+            float amountPerLevel,float maximumBonus,int maxLevel,int weight,int countBase,int countStep,float radiusBase,float radiusStep,
+            float damageBase,float damageStep,string exclusiveGroup,float activationDelaySeconds,float areaSlowBase,float areaSlowStep,
+            string iconAddress,float angleDegrees=0)
         {
-            if (string.IsNullOrWhiteSpace(id) || !new[] { "Damage", "FireRate", "Health", "MoveSpeed", "Pickup","GlobalPickup","Rifle","Drone","Molotov","SlimeBottle","RocketSupport","DroneFlame","Magazine","Reload","RiflePierce","RifleExplosion","RifleSplit","DronePierce","DroneExplosion","DroneSplit","RifleMultishot","RecoveryStill","RecoverySafe","RecoveryAlways","RifleFire","RifleFrost" }.Contains(kind) || float.IsNaN(amountPerLevel) || float.IsInfinity(amountPerLevel) || amountPerLevel <= 0 || float.IsNaN(maximumBonus) || float.IsInfinity(maximumBonus) || maximumBonus <= 0 || maxLevel < 0 || weight<0) throw new ArgumentException("幸存者强化配置无效");
+            if (string.IsNullOrWhiteSpace(id) || !new[] { "Damage", "FireRate", "Health", "MoveSpeed", "Pickup","GlobalPickup","Rifle","Drone","Molotov","SlimeBottle","RocketSupport","DroneFlame","Magazine","Reload","RiflePierce","RifleExplosion","RifleSplit","DronePierce","DroneExplosion","DroneSplit","RifleMultishot","DroneMultishot","RecoveryStill","RecoverySafe","RecoveryAlways","RifleFire","RifleFrost","DroneFire","DroneFrost" }.Contains(kind) || float.IsNaN(amountPerLevel) || float.IsInfinity(amountPerLevel) || amountPerLevel <= 0 || float.IsNaN(maximumBonus) || float.IsInfinity(maximumBonus) || maximumBonus <= 0 || maxLevel < 0 || weight<0) throw new ArgumentException("幸存者强化配置无效");
             if(float.IsNaN(activationDelaySeconds)||float.IsInfinity(activationDelaySeconds)||activationDelaySeconds<0)throw new ArgumentException("恢复等待时间必须是有限非负数");
+            if(cardId<0||string.IsNullOrWhiteSpace(sourceKind)||string.IsNullOrWhiteSpace(sourceId)||
+                (sourceKind!="Legacy"&&sourceKind!="PlayerUpgrade"&&sourceKind!="WeaponUpgrade"&&sourceKind!="Weapon")||
+                (sourceKind=="WeaponUpgrade"&&string.IsNullOrWhiteSpace(targetWeapon))||
+                (!string.IsNullOrEmpty(targetWeapon)&&sourceKind!="WeaponUpgrade"&&sourceKind!="Weapon"&&sourceKind!="Legacy"))
+                throw new ArgumentException("幸存者强化来源或目标无效");
+            CardId=cardId;SourceKind=sourceKind;SourceId=sourceId;TargetWeapon=targetWeapon;
             ExclusiveGroup=exclusiveGroup??string.Empty;ActivationDelaySeconds=activationDelaySeconds;
             this.areaSlowBase=areaSlowBase;this.areaSlowStep=areaSlowStep;
             if(new[]{areaSlowBase,areaSlowStep}.Any(v=>float.IsNaN(v)||float.IsInfinity(v)||v<0)||
@@ -310,6 +444,13 @@ namespace FirepowerLoop.Arcade
                 (ModifierKind=="Explosion"&&(radiusBase<=0||damageBase<=0))||EffectCount(3)>16||EffectDamage(3)>1))
                 throw new ArgumentException("武器强化参数无效");
         }
+
+        private static string LegacySourceKind(string kind)
+            =>kind=="Rifle"||kind=="Drone"||kind=="Molotov"||kind=="SlimeBottle"||kind=="RocketSupport"?"Weapon":
+                kind.StartsWith("Rifle",StringComparison.Ordinal)||kind.StartsWith("Drone",StringComparison.Ordinal)||kind=="Magazine"||kind=="Reload"?"WeaponUpgrade":"PlayerUpgrade";
+        private static string LegacyTargetWeapon(string kind)
+            =>kind.StartsWith("Rifle",StringComparison.Ordinal)||kind=="Magazine"||kind=="Reload"?"Rifle":
+                kind.StartsWith("Drone",StringComparison.Ordinal)?"Drone":null;
         /// <summary>返回累计加成；伤害/射速/移速为比例，生命/拾取为绝对值。</summary>
         public double BonusAtLevel(int level)
         {
@@ -412,12 +553,14 @@ namespace FirepowerLoop.Arcade
         /// <summary>火区半径与持续时间；燃烧弹Damage为每秒伤害，ProjectileLifetimeSeconds为飞行时长。</summary>
         public float AreaRadius { get; }
         public float AreaDurationSeconds { get; }
-        public SurvivorWeaponLevelDefinition(string kind,int level,int damage,float interval,float range,float speed,float lifetime,float areaRadius=0,float areaDurationSeconds=0)
+        public float AreaSlowFraction { get; }
+        public SurvivorWeaponLevelDefinition(string kind,int level,int damage,float interval,float range,float speed,float lifetime,float areaRadius=0,float areaDurationSeconds=0,float areaSlowFraction=0)
         {
             if((kind!="Rifle"&&kind!="Drone"&&kind!="Molotov"&&kind!="SlimeBottle"&&kind!="RocketSupport")||level<1||(kind=="SlimeBottle"?damage!=0:damage<1)||new[]{interval,range,speed,lifetime}.Any(x=>float.IsNaN(x)||float.IsInfinity(x)||x<=0))throw new ArgumentException("幸存者武器等级参数无效");
-            if(new[]{areaRadius,areaDurationSeconds}.Any(x=>float.IsNaN(x)||float.IsInfinity(x)||x<0)||((kind=="Molotov"||kind=="SlimeBottle")&&(areaRadius<=0||areaDurationSeconds<=0)))throw new ArgumentException("火区参数无效");
+            if(new[]{areaRadius,areaDurationSeconds,areaSlowFraction}.Any(x=>float.IsNaN(x)||float.IsInfinity(x)||x<0)||((kind=="Molotov"||kind=="SlimeBottle")&&(areaRadius<=0||areaDurationSeconds<=0))||
+                (kind=="SlimeBottle"&&areaSlowFraction>=1)||(kind!="SlimeBottle"&&areaSlowFraction!=0))throw new ArgumentException("火区参数无效");
             if(kind=="RocketSupport" && areaRadius<=0) throw new ArgumentException("支援武器范围无效");
-            AreaRadius=areaRadius;AreaDurationSeconds=areaDurationSeconds;
+            AreaRadius=areaRadius;AreaDurationSeconds=areaDurationSeconds;AreaSlowFraction=areaSlowFraction;
             Kind=kind;Level=level;Damage=damage;FireIntervalSeconds=interval;Range=range;ProjectileSpeed=speed;ProjectileLifetimeSeconds=lifetime;
         }
     }

@@ -19,12 +19,12 @@ namespace Game.Tests
         /// <summary>有限项目选满后剩余两项仍能选择，不因不足三张卡卡住升级。</summary>
         [Test] public void TwoRemainingChoicesStayStableAndCanBeSelected()
         {
-            var state = new SurvivorUpgradeModel();state.BeginRun(3);
+            var state = new SurvivorDraftModel();state.BeginRun(3);
             var run = new SurvivorRunState(10,5);run.AddExperience(10);
             var choices = state.OfferWeighted(new[]{3,8},new[]{10,10},7,0);
             Assert.That(choices, Is.EquivalentTo(new[]{3,8}));
             Assert.That(state.OfferWeighted(new[]{3,8},new[]{10,10},99,0), Is.EqualTo(choices));
-            Assert.That(state.Choose(0,choices[0]),Is.True);
+            Assert.That(state.Commit(0,choices[0]),Is.True);
             Assert.That(run.ConsumePendingChoice(),Is.True);
             Assert.That(run.PendingChoices,Is.Zero);
         }
@@ -36,7 +36,7 @@ namespace Game.Tests
         [Test] public void NewRunDoesNotInheritEquipment(){var old=NewLoadout();Call(old,"TryUpgrade","Drone",5);Assert.That(Call(NewLoadout(),"LevelOf","Drone"),Is.Zero);}
         [Test] public void WeightedFirstChoiceIsGuaranteedDistinctAndStable()
         {
-            var type=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorUpgradeModel");
+            var type=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorDraftModel");
             var state=Activator.CreateInstance(type);
             var method=type.GetMethod("OfferWeighted",BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);Assert.That(method,Is.Not.Null,"缺少加权候选与首次武器保底");
             var args=new object[]{new[]{1,2,3,4},new[]{1,1,1,1},7,4};

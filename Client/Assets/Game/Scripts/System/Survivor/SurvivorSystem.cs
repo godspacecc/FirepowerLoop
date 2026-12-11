@@ -36,23 +36,45 @@ namespace Game
         private bool menuPaused;
         public string LastError {get;private set;}
         /// <summary>当前强化系统提供的不可变候选快照。</summary>
-        public SurvivorUpgradeSnapshot UpgradeSnapshot=>UpgradeSystem.Snapshot;
+        public SurvivorUpgradeSnapshot UpgradeSnapshot=>DraftSystem.Snapshot;
         private SurvivorModel Model=>this.GetModel<SurvivorModel>();
         private SurvivorEconomySystem Economy=>this.GetSystem<SurvivorEconomySystem>();
         private SurvivorPickupSystem Pickup=>this.GetSystem<SurvivorPickupSystem>();
         private SurvivorStatusEffectSystem StatusEffectOwner=>this.GetSystem<SurvivorStatusEffectSystem>();
         private SurvivorEnemySystem EnemySystem=>this.GetSystem<SurvivorEnemySystem>();
+        private SurvivorEnemyAbilitySystem EnemyAbility=>this.GetSystem<SurvivorEnemyAbilitySystem>();
+        private SurvivorEnemyAuraSystem EnemyAura=>this.GetSystem<SurvivorEnemyAuraSystem>();
+        private SurvivorHordeSystem Horde=>this.GetSystem<SurvivorHordeSystem>();
+        private SurvivorMagazineSystem Magazine=>this.GetSystem<SurvivorMagazineSystem>();
+        private SurvivorThrowableSystem Throwable=>this.GetSystem<SurvivorThrowableSystem>();
+        private SurvivorDroneSystem Drone=>this.GetSystem<SurvivorDroneSystem>();
+        private SurvivorSupportWeaponSystem Support=>this.GetSystem<SurvivorSupportWeaponSystem>();
+        private SurvivorWeaponModifierSystem Modifier=>this.GetSystem<SurvivorWeaponModifierSystem>();
         private SurvivorWeaponSystem WeaponSystem=>this.GetSystem<SurvivorWeaponSystem>();
         private SurvivorUpgradeSystem UpgradeSystem=>this.GetSystem<SurvivorUpgradeSystem>();
-        public const float MissileWarningSeconds=SurvivorWeaponSystem.MissileWarningSeconds;
-        public const float MissileDescentSeconds=SurvivorWeaponSystem.MissileDescentSeconds;
+        private SurvivorWeaponUpgradeSystem WeaponUpgradeSystem=>this.GetSystem<SurvivorWeaponUpgradeSystem>();
+        private SurvivorDraftSystem DraftSystem=>this.GetSystem<SurvivorDraftSystem>();
+        /// <summary>武器模块读取统一的战斗位置、视距、等级和实体编号，不直接依赖本局 Model。</summary>
+        internal Vector2 PlayerPosition=>Model.PlayerPosition;
+        internal float CurrentAimRange=>config==null||Model.State==null?0:SurvivorDayNightRules.Range(config.AimRange,config.NightAimRange,Model.State.ElapsedSeconds);
+        internal int WeaponLevel(string kind)=>WeaponSystem.WeaponLevel(kind);
+        internal int NextEntityId()=>Model.NextEntityId();
+        internal bool IsRunActive=>Model.Active&&Model.State!=null&&!Model.State.Finished;
+        internal bool IsInsidePlayerVisibility(Vector2 position)=>(position-Model.PlayerPosition).sqrMagnitude<=CurrentAimRange*CurrentAimRange;
+        internal bool TryDamageFromEnemy(int damage,Vector2 source)
+        {
+            if(Model.HurtClock>0)return false;
+            DamageSurvivorFrom(damage,source);Model.HurtClock=catalog.Rule.ContactInvulnerabilitySeconds;return true;
+        }
+        public const float MissileWarningSeconds=SurvivorSupportWeaponSystem.MissileWarningSeconds;
+        public const float MissileDescentSeconds=SurvivorSupportWeaponSystem.MissileDescentSeconds;
         /// <summary>复用农场权威尺寸，不能退回旧竞技场的小边界。</summary>
         private ArcadeEarlyStageParameters Stage => catalog.EarlyStages.FirstOrDefault(x => x.ArenaConfigNumber == layout.ArenaConfigNumber);
         private float HalfWidth => Stage?.HalfWidth ?? catalog.Rule.ArenaHalfWidth;
         private float HalfHeight => Stage?.HalfHeight ?? catalog.Rule.ArenaHalfHeight;
         /// <summary>保留场景准备调用契约，实际预热由敌人系统执行。</summary>
         public bool TryPrepareHordePresentation(out bool complete,out string error)
-            =>EnemySystem.TryPrepareHordePresentation(out complete,out error);
+            =>Horde.TryPreparePresentation(out complete,out error);
         /// <summary>保留既有 UI 查询入口，结果直接来自状态效果系统。</summary>
         public bool TryGetEnchantSnapshot(int id,out SurvivorEnchantSnapshot snapshot)
             =>EnemySystem.TryGetEnchantSnapshot(id,out snapshot);
@@ -73,11 +95,21 @@ namespace Game
                 obstacles=layout.Obstacles.Select(o=>new ArcadeObstacleDefinition(o.X,o.Y,o.HalfWidth,o.HalfHeight,o.BlocksProjectiles)).ToArray();
                 StatusEffectOwner.Configure(config);
                 UpgradeSystem.Configure(config);
+                WeaponUpgradeSystem.Configure(config);
+                DraftSystem.Configure(config);
+                Magazine.Configure(config);
+                Throwable.Configure(config,obstacles,view);
+                Drone.Configure(config,catalog,droneVisual,obstacles,view);
+                Support.Configure(config,obstacles,view);
+                Modifier.Configure(config,obstacles,view);
                 Pickup.Configure(config,catalog);
                 WeaponSystem.Configure(config,catalog,primaryWeapon,droneVisual,obstacles,view);
+                EnemyAbility.Configure(config,catalog,obstacles,view);
+                Horde.Configure(config);
                 if(!EnemySystem.Configure(config,catalog,layout,obstacles,view,
-                    (damage,source)=>DamageSurvivorFrom(damage,source),WeaponSystem.SlimeMovementFraction,
+                    (damage,source)=>DamageSurvivorFrom(damage,source),Throwable.MovementFraction,
                     ReportEnemySystemFailure,out error))return false;
+                EnemyAura.Configure(config);
                 // 幸存者场内爬出不再依赖场外入口；地图障碍仍以同一权威布局为准。
                 store = new SurvivorResultFileStore(1);
                 if (!store.TryRead(out _, out error)) return false;
@@ -106,19 +138,19 @@ namespace Game
             if(this.GetModel<MapSceneModel>().Status.Value!=MapLoadStatus.Loaded){error="战场尚未加载完成";return false;}
             if(!TryPrepare(out error)||!Economy.TrySelectCharacter(Model.SelectedCharacter,out error))return false;
             Stop();StatusEffectOwner.BeginRun();if(!Economy.BeginRun(out error))return false;Pickup.BeginRun();var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);
-            runId=DateTime.UtcNow.Ticks;UpgradeSystem.BeginRun(config.UpgradeRefreshes,unchecked((int)runId));
-            m.Loadout=new SurvivorLoadout(config.WeaponSlots,"Rifle");WeaponSystem.EnsureRifleMagazine();
+            runId=DateTime.UtcNow.Ticks;UpgradeSystem.BeginRun();WeaponUpgradeSystem.BeginRun();DraftSystem.BeginRun(config.UpgradeRefreshes,unchecked((int)runId));
+            WeaponSystem.BeginRun(config.WeaponSlots);Magazine.BeginRun();Throwable.BeginRun();Support.BeginRun();Modifier.BeginRun();
             m.Health=m.MaximumHealth=config.PlayerMaxHealth;m.Kills=0;m.Score=0;m.Result=null;m.Active=true;m.Paused=false;m.RunCharacter=m.SelectedCharacter;
             saved=false;menuPaused=false;Model.ResetEntityIds();spawnClock=hurtClock=0;dayNightTimeOffset=0;LastError=null;
             player=Resolve(new Vector2(layout.SpawnX,layout.SpawnY),catalog.Rule.PlayerRadius);
             facing=Vector2.up;
-            EnemySystem.BeginRun(player);
-            WeaponSystem.BeginRun(player,facing);
+            EnemyAbility.BeginRun();EnemySystem.BeginRun(player);Horde.BeginRun();
+            Drone.BeginRun(player,facing);
             try{this.SendEvent<SurvivorCharacterApplyEvent>();ownsView=true;view.Begin(layout.ArenaConfigNumber,HalfWidth,HalfHeight,obstacles);view.BeginSurvivorDayNight();view.SetSurvivorEnvironment(config.EnvironmentPrefabAddress);view.SetRoundLayout(layout);view.SetPlayerWeapon(WeaponSystem.PrimaryWeapon);input.Enable();Publish();return true;}
             catch(Exception ex){Stop();error=ex.Message;return false;}
         }
         /// <summary>释放现场，不修改闯关进度；正常退出必须先结算。</summary>
-        public void Stop(){spawningEnabled=true;dayNightTimeOffset=0;ResetRecovery();battlePrepared=false;input?.Disable();Pickup.Stop();EnemySystem.Stop();WeaponSystem.Stop();UpgradeSystem.Stop();StatusEffectOwner.EndRun();if(ownsView)view?.End();ownsView=false;Model.HurtClock=0;Model.Active=false;Model.Paused=false;Model.Loadout=null;Model.RifleRounds=Model.RifleCapacity=0;Model.RifleReloadRemaining=Model.RifleReloadDuration=0;}
+        public void Stop(){spawningEnabled=true;dayNightTimeOffset=0;ResetRecovery();battlePrepared=false;input?.Disable();Pickup.Stop();Horde.Stop();EnemySystem.Stop();EnemyAura.Stop();EnemyAbility.Stop();Throwable.Stop();Drone.Stop();Support.Stop();Modifier.Stop();WeaponSystem.Stop();Magazine.Stop();UpgradeSystem.Stop();WeaponUpgradeSystem.Stop();DraftSystem.Stop();StatusEffectOwner.EndRun();if(ownsView)view?.End();ownsView=false;Model.HurtClock=0;Model.Active=false;Model.Paused=false;Model.RifleAmmo=Model.RifleMagazineSize=0;Model.RifleReloadTimeRemaining=Model.RifleReloadProgress=0;Model.MolotovCooldownRemaining=Model.MolotovCooldownDuration=0;Model.SlimeBottleCooldownRemaining=Model.SlimeBottleCooldownDuration=0;Model.RocketCooldownRemaining=Model.RocketCooldownDuration=0;}
 
         /// <summary>允许在幸存者生存局暂停期间切换刷怪，离场后恢复默认。</summary>
         internal bool TrySetSpawningForTests(bool enabled, out string message)
@@ -173,12 +205,18 @@ namespace Game
         public bool TryFinish(out string error)
         {
             error=null;var m=Model;if(m.State==null){error="当前没有幸存者局";return false;}
-            if(m.Result==null){m.State.Finish();UpgradeSystem.Finish();m.Paused=true;input.Disable();m.Result=new SurvivorResultData{RunId=runId,Score=0,Gold=m.RunGold,SurvivalSeconds=m.State.ElapsedSeconds,Kills=m.Kills,Level=m.State.Level,Outcome=m.Health<=0?"failed":"abandoned"};}
+            if(m.Result==null){m.State.Finish();UpgradeSystem.Finish();WeaponUpgradeSystem.Finish();DraftSystem.Finish();m.Paused=true;input.Disable();m.Result=new SurvivorResultData{RunId=runId,Score=0,Gold=m.RunGold,SurvivalSeconds=m.State.ElapsedSeconds,Kills=m.Kills,Level=m.State.Level,Outcome=m.Health<=0?"failed":"abandoned"};}
             if(!saved)saved=store.TrySave(m.Result,out error);LastError=error;Publish();return saved;
         }
         /// <summary>返回当前等级及下一等级的累计加成，只读查询供强化卡片展示。</summary>
         public bool TryGetUpgradeDetails(int id,out int level,out double currentBonus,out double nextBonus,out bool percentage)
-            =>UpgradeSystem.TryGetUpgradeDetails(id,out level,out currentBonus,out nextBonus,out percentage);
+        {
+            if(config==null||id<1||id>config.Upgrades.Count){level=0;currentBonus=nextBonus=0;percentage=false;return false;}
+            var definition=config.Upgrades[id-1];
+            if(definition.IsPlayerUpgrade)return UpgradeSystem.TryGetUpgradeDetails(id,out level,out currentBonus,out nextBonus,out percentage);
+            if(definition.IsWeaponUpgrade)return WeaponUpgradeSystem.TryGetUpgradeDetails(id,out level,out currentBonus,out nextBonus,out percentage);
+            level=0;currentBonus=nextBonus=0;percentage=false;return false;
+        }
         /// <summary>拾取强化卡读取实际半径及下一层半径，与战斗拾取判定使用同一基础值和累计加成。</summary>
         public bool TryGetPickupUpgradeDetails(int id,out double currentRadius,out double nextRadius)
         {
@@ -186,7 +224,15 @@ namespace Game
         }
         /// <summary>标题只以当前快照的稳定类型寻址，不依赖表行顺序。</summary>
         public bool TryGetUpgradeKind(int id,out string kind)
-            =>UpgradeSystem.TryGetUpgradeKind(id,out kind);
+        {kind=null;if(config==null||id<1||id>config.Upgrades.Count)return false;kind=config.Upgrades[id-1].Kind;return true;}
+        /// <summary>读取卡牌所属领域当前等级，用于只读展示与调试。</summary>
+        public int CardLevel(int id)
+        {
+            if(config==null||id<1||id>config.Upgrades.Count)return 0;
+            var definition=config.Upgrades[id-1];
+            return definition.IsWeapon?WeaponSystem.WeaponLevel(definition.Kind):
+                definition.IsPlayerUpgrade?UpgradeSystem.LevelOf(id):WeaponUpgradeSystem.LevelOf(id);
+        }
         /// <summary>速度卡读取与实际移动相同的基础速度和加成。</summary>
         public bool TryGetMoveSpeedUpgradeDetails(int id,out double current,out double next)
             =>UpgradeSystem.TryGetMoveSpeedUpgradeDetails(id,out current,out next);
@@ -195,48 +241,57 @@ namespace Game
         public bool TryGetWeaponUpgrade(int id,out string kind,out int level,out SurvivorWeaponLevelDefinition current,out SurvivorWeaponLevelDefinition next)
             =>WeaponSystem.TryGetWeaponUpgrade(id,out kind,out level,out current,out next);
         public bool TryGetRifleUpgradeDetails(int id,out bool magazine,out double current,out double next)
-            =>WeaponSystem.TryGetRifleUpgradeDetails(id,out magazine,out current,out next);
+            =>Magazine.TryGetUpgradeDetails(id,out magazine,out current,out next);
         public bool TryGetModifierUpgrade(int id,out SurvivorUpgradeDefinition definition,out int level)
-            =>WeaponSystem.TryGetModifierUpgrade(id,out definition,out level);
+            =>Modifier.TryGetModifierUpgrade(id,out definition,out level);
         public bool TryGetModifierStatusEffect(int id,out SurvivorEffectApplicationDefinition application,out int level)
-            =>WeaponSystem.TryGetModifierStatusEffect(id,out application,out level);
+            =>Modifier.TryGetModifierStatusEffect(id,out application,out level);
         public bool TryGetDroneFlameUpgradeDamage(int id,out float currentDps,out float nextDps)
-            =>WeaponSystem.TryGetDroneFlameUpgradeDamage(id,out currentDps,out nextDps);
+            =>Drone.TryGetFlameUpgradeDamage(id,out currentDps,out nextDps);
         public bool TryGetSlimeUpgradeStrength(int id,out float current,out float next)
-            =>WeaponSystem.TryGetSlimeUpgradeStrength(id,out current,out next);
+            =>Throwable.TryGetSlimeUpgradeStrength(id,out current,out next);
         /// <summary>菜单暂停不清空升级队列，恢复时仍先完成升级。</summary>
         public void SetPaused(bool paused){if(!Model.Active||Model.State.Finished)return;menuPaused=paused;Model.Paused=paused||Model.State.PendingChoices>0;Publish();}
         public bool Choose(int revision,int upgradeId)
         {
-            var m=Model;if(!UpgradeSystem.TryChoose(revision,upgradeId,out var definition))return false;
+            var m=Model;if(!DraftSystem.TryGetChoice(revision,upgradeId,out var definition))return false;
             if(definition.IsWeapon)
             {
                 // 首次获取从当前玩家身边出现；升级不重置正在飞行的无人机。
-                if(definition.Kind=="Drone"&&m.Loadout.LevelOf("Drone")==0)WeaponSystem.ResetDronePosition(player,facing);
-                m.Loadout.TryUpgrade(definition.Kind,config.MaximumWeaponLevel(definition.Kind));
+                if(definition.Kind=="Drone"&&WeaponSystem.WeaponLevel("Drone")==0)Drone.ResetPosition(player,facing);
+                if(!WeaponSystem.TryUpgradeWeapon(definition.Kind))return false;
             }
-            if(definition.Kind=="GlobalPickup"){EnsurePickupSystemConfigured();Pickup.ActivateGlobalPickup(m.State.ElapsedSeconds,definition.ActivationDelaySeconds);}
-            if(definition.Kind=="DroneFlame")m.DroneFlameUpgrade=definition;
-            if(definition.IsRecovery&&UpgradeSystem.LevelOf(upgradeId)==1)ResetRecovery();
-            WeaponSystem.UpdateRifleCapacity();int maximum=config.PlayerMaxHealth+(int)Bonus("Health");m.Health+=maximum-m.MaximumHealth;m.MaximumHealth=maximum;Offer();Publish();return true;
+            else if(definition.IsPlayerUpgrade)
+            {
+                if(!UpgradeSystem.TryChoose(definition))return false;
+                if(definition.Kind=="GlobalPickup"){EnsurePickupSystemConfigured();Pickup.ActivateGlobalPickup(m.State.ElapsedSeconds,definition.ActivationDelaySeconds);}
+                if(definition.IsRecovery&&UpgradeSystem.LevelOf(upgradeId)==1)ResetRecovery();
+            }
+            else
+            {
+                if(!WeaponUpgradeSystem.TryChoose(definition))return false;
+                if(definition.Kind=="DroneFlame")Drone.SetFlameUpgrade(definition);
+            }
+            if(!DraftSystem.CommitChoice(revision,upgradeId))return false;
+            Magazine.RefreshCapacity();int maximum=config.PlayerMaxHealth+(int)Bonus("Health");m.Health+=maximum-m.MaximumHealth;m.MaximumHealth=maximum;Offer();Publish();return true;
         }
         private double Bonus(string kind)=>UpgradeSystem.Bonus(kind);
         /// <summary>已有武器只提供升级，满槽/满级过滤；首次选择保底无人机。</summary>
         private void Offer()
         {
-            var m=Model;UpgradeSystem.Offer();
+            var m=Model;DraftSystem.Offer();
             m.Paused=menuPaused||m.State.PendingChoices>0;
         }
         /// <summary>界面查询单卡是否存在合法替代项；不改变候选与次数。</summary>
         public bool CanRefreshUpgrade(int revision,int slot)
         {
             if(!Model.Active||Model.State==null||config==null)return false;
-            return UpgradeSystem.CanRefresh(revision,slot);
+            return DraftSystem.CanRefresh(revision,slot);
         }
         /// <summary>仅替换指定槽位，失败不扣次数；成功同步快照，仍保持升级及菜单暂停。</summary>
         public bool RefreshUpgrade(int revision,int slot)
         {
-            var m=Model;if(!UpgradeSystem.Refresh(revision,slot))return false;
+            var m=Model;if(!DraftSystem.Refresh(revision,slot))return false;
             Offer();Publish();return true;
         }
         /// <summary>将角色中心限制在战场内，并沿最短方向推出矩形障碍。</summary>
@@ -276,10 +331,16 @@ namespace Game
         private void Publish()
         {
             var m=Model;
-            bool reloading=m.Active&&m.State!=null&&!m.State.Finished&&m.RifleReloadRemaining>0&&m.RifleReloadDuration>0;
-            view?.SetPlayerReload(reloading,reloading?Mathf.Clamp01(1-m.RifleReloadRemaining/m.RifleReloadDuration):0f);
+            var magazine=Magazine.Snapshot;
+            m.RifleAmmo=magazine.Rounds;m.RifleMagazineSize=magazine.Capacity;
+            m.RifleReloadTimeRemaining=magazine.ReloadRemaining;m.RifleReloadProgress=magazine.ReloadProgress;
+            m.MolotovCooldownRemaining=Throwable.MolotovCooldownRemaining;m.MolotovCooldownDuration=Throwable.MolotovCooldownDuration;
+            m.SlimeBottleCooldownRemaining=Throwable.SlimeBottleCooldownRemaining;m.SlimeBottleCooldownDuration=Throwable.SlimeBottleCooldownDuration;
+            m.RocketCooldownRemaining=Support.CooldownRemaining;m.RocketCooldownDuration=Support.CooldownDuration;
+            bool reloading=m.Active&&m.State!=null&&!m.State.Finished&&magazine.ReloadRemaining>0&&magazine.ReloadDuration>0;
+            view?.SetPlayerReload(reloading,reloading?magazine.ReloadProgress:0f);
             // 余弹改由底部武器图标外圈显示，隐藏重复的头顶数字；换弹动作与进度仍保留。
-            view?.SetPlayerAmmo(false,m.RifleRounds,m.RifleCapacity);
+            view?.SetPlayerAmmo(false,magazine.Rounds,magazine.Capacity);
             this.SendEvent<SurvivorChangedEvent>();
         }
         /// <summary>暂停时不推进敌人、子弹、刷怪或升级时钟。</summary>
@@ -316,18 +377,25 @@ namespace Game
             EnemySystem.UpdateNavigationTargets();
             if (spawningEnabled)
             {
-                bool usesHorde = EnemySystem.TickHorde(dt);
+                bool usesHorde = Horde.Tick(dt);
                 if (m.Paused) return;
                 if (spawnClock <= 0f)
                 {
-                    if (!usesHorde || ++EnemySystem.NearbySpawnSequence % config.HordeNearEvery == 0) Spawn();
+                    if (!usesHorde || ++Horde.NearbySpawnSequence % config.HordeNearEvery == 0) Spawn();
                     if (m.Paused) return;
                     spawnClock = SurvivorCombatRules.SpawnInterval(m.State.ElapsedSeconds, config.SpawnIntervalSeconds,
                         config.MinimumSpawnIntervalSeconds, config.SpawnIntervalReductionPerMinute);
                 }
             }
-            AdvanceStatusEffects(dt);EnemySystem.AdvanceEnchantments(dt);EnemySystem.TickEnemies(dt);EnemySystem.AdvanceHostileProjectiles(dt);EnemySystem.RebuildHordeSpatial();
-            WeaponSystem.Tick(dt,input.MoveInput);
+            AdvanceStatusEffects(dt);EnemyAura.Tick(dt);EnemySystem.TickEnemies(dt);EnemyAbility.AdvanceProjectiles(dt);EnemySystem.RebuildHordeSpatial();
+            // 保持旧武器帧内顺序；每个可选功能由各自 System 推进。
+            Modifier.TickEffects(dt);
+            Magazine.AdvanceReload(dt);
+            WeaponSystem.TickPrimaryWeapon(input.MoveInput);
+            Drone.Tick(dt);
+            Throwable.Tick(dt);
+            Support.Tick(dt);
+            WeaponSystem.AdvanceProjectileFrame(dt);
             EnsurePickupSystemConfigured();
             bool collectAll=Pickup.AdvanceGlobalPickup(m.State.ElapsedSeconds,m.CurrentEntityId);
             TickExperienceDrops(collectAll);
@@ -359,8 +427,6 @@ namespace Game
             if(EnemySystem.TrySpawnEnemy(out var spawnError))return;
             LastError=spawnError;Model.Paused=true;input.Disable();Publish();
         }
-        /// <summary>亮区与主角攻击边界来自同一份实时规则。</summary>
-        private float CurrentAimRange=>SurvivorDayNightRules.Range(config.AimRange,config.NightAimRange,Model.State.ElapsedSeconds);
         /// <summary>使用投影后的实际玩家位置同步照明中心。</summary>
         private void ProjectVisibility()
         {

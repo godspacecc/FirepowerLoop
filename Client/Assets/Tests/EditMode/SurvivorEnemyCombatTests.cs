@@ -14,40 +14,38 @@ namespace Game.Tests
     public sealed class SurvivorEnemyCombatTests
     {
         private SurvivorSystem system;
+        private Game architecture;
         private SurvivorModel model;
+        private SurvivorWeaponSystem weaponSystem;
         private SurvivorConfiguration config;
         private IRuntimeConfigProvider provider;
         private PlayerInputCtrl input;
         private readonly BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
-        private void Set(string n,object v)
-        {
-            var field=typeof(SurvivorSystem).GetField(n,flags);if(field!=null){field.SetValue(system,v);return;}
-            var property=typeof(SurvivorSystem).GetProperty(n,flags);if(property!=null&&property.GetSetMethod(true)!=null){property.SetValue(system,v);return;}
-            var owner=typeof(SurvivorSystem).GetField("enemyRuntime",flags).GetValue(system);owner.GetType().GetField(n,flags).SetValue(owner,v);
-        }
-        private T Get<T>(string n)
-        {
-            var field=typeof(SurvivorSystem).GetField(n,flags);if(field!=null)return (T)field.GetValue(system);
-            var property=typeof(SurvivorSystem).GetProperty(n,flags);if(property!=null)return (T)property.GetValue(system);
-            var owner=typeof(SurvivorSystem).GetField("enemyRuntime",flags).GetValue(system);return (T)owner.GetType().GetField(n,flags).GetValue(owner);
-        }
-        private object Call(string n,params object[] v)
-        {var method=typeof(SurvivorSystem).GetMethod(n,flags);Assert.That(method,Is.Not.Null,n);return method.Invoke(system,v);}
+        private void Set(string n,object v)=>SurvivorTestRuntimeAccess.Set(system,n,v);
+        private T Get<T>(string n)=>SurvivorTestRuntimeAccess.Get<T>(system,n);
+        private object Call(string n,params object[] v)=>SurvivorTestRuntimeAccess.Call(system,n,v);
         [SetUp] public void Setup()
         {
-            var architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);
+            architecture=new Game();model=new SurvivorModel();architecture.RegisterModel(model);architecture.RegisterModel(new SurvivorWeaponModel());
+            SurvivorTestRuntimeAccess.EnsureCombatArchitecture(architecture);
             provider=new LubanRuntimeConfigProvider(()=>new Tables(n=>new ByteBuf(File.ReadAllBytes(Path.Combine(Application.dataPath,"Game/Config",n+".bytes")))));
             architecture.RegisterUtility<IRuntimeConfigProvider>(provider);
-            architecture.RegisterSystem(new SurvivorStatusEffectSystem());
             Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);
             Assert.That(provider.TryGetArcadeCatalog(out var catalog,out error),Is.True,error);
+            weaponSystem=architecture.GetSystem<SurvivorWeaponSystem>();
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);input=new PlayerInputCtrl();
             Set("input",input);Set("view",new View());Set("config",config);Set("catalog",catalog);
             Set("layout",config.Layout);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());
             model.State=new SurvivorRunState(10,5);model.Active=true;model.Health=model.MaximumHealth=100;
+            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,Get<ISurvivorCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>());
+            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,Get<ISurvivorCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>(),model);
         }
         [TearDown] public void Cleanup(){system.Stop();input.Dispose();}
-        private void Prepare(){Assert.That(Call("PrepareEnemyRoster",new object[]{null}),Is.True);}
+        private void Prepare()
+        {
+            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,Get<ArcadeConfigCatalogDefinition>("catalog"),Get<ISurvivorCombatViewPort>("view"),Get<ArcadeObstacleDefinition[]>("obstacles"));
+            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,Get<ArcadeConfigCatalogDefinition>("catalog"),Get<ISurvivorCombatViewPort>("view"),Get<ArcadeObstacleDefinition[]>("obstacles"),model);
+        }
         [Test]
         public void SpawnSwitchPausesBothSpawnPathsAndExistingEnemiesKeepMoving()
         {
@@ -60,7 +58,7 @@ namespace Game.Tests
             Set("battlePrepared", true);
             var port = new View { Visible = false, HasBounds = true };
             Set("view", port);
-            model.Loadout = new SurvivorLoadout(config.WeaponSlots, "Rifle");
+            weaponSystem.BeginRun(config.WeaponSlots);
             const string enemyId = "enemy.arcade.zombie.shambler";
             var existing = new ArcadeEnemyRuntime { Id = 100, ConfigId = enemyId, Health = 100, Speed = 2f, Position = new Vector2(4f, 0f) };
             var enemies = Get<Dictionary<int, ArcadeEnemyRuntime>>("enemies");
@@ -186,7 +184,7 @@ namespace Game.Tests
             ((IBelongToArchitecture)system).GetArchitecture().RegisterModel(app);
             var catalog=Get<ArcadeConfigCatalogDefinition>("catalog");Set("weapon",catalog.Weapons.Single(x=>x.Id==config.WeaponId));
             Set("navigation",new SurvivorNavigation(40,40,catalog.Rule.EnemyContactRadius,Array.Empty<ArcadeObstacleDefinition>()));
-            model.Loadout=new SurvivorLoadout(config.WeaponSlots,"Rifle");model.State.Advance(240,false);Set("enemyRandom",new FixedRandom());
+            weaponSystem.BeginRun(config.WeaponSlots);model.State.Advance(240,false);Set("enemyRandom",new FixedRandom());
             var port=new View{Visible=false};Set("view",port);Call("TickFrame",.01f);
             Assert.That(port.Scale,Is.EqualTo(new Vector3(1.5f,1.2f,1.4f)),"正式帧必须投影采用体型");
             Assert.That(port.GroundStarted,Is.True,"正式帧必须提交爬出状态");

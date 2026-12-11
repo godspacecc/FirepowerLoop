@@ -15,10 +15,10 @@
 
 | 目标 | 生成 C# | 生成 bytes | 表数 |
 | --- | --- | --- | --- |
-| 客户端 | `Client/Assets/Game/Scripts/Model/Config/` | `Client/Assets/Game/Config/` | 36 |
-| 服务端 | `Server/GameServer/Runtime/Model/Generated/Config/` | `Server/GameServer/Config/Luban/` | 31 |
+| 客户端 | `Client/Assets/Game/Scripts/Model/Config/` | `Client/Assets/Game/Config/` | 40 |
+| 服务端 | `Server/GameServer/Runtime/Model/Generated/Config/` | `Server/GameServer/Config/Luban/` | 35 |
 
-共 42 张源表。`c` 组提供 11 张客户端配置，含物品、武器、表现、地图、出生点、玩家、掉落、诊断命令和幸存者头像目录；`e` 组提供 25 张双端幸存者及敌人与投射物配置；`s` 组保留 6 张服务器基础设施表。主干配置仅服务幸存者及其本局强化，并保留设置、账号、匹配、房间、聊天和通信所需的通用配置。单人闯关、经典挑战、任务、关间积分商店及专属奖励配置留在玩法分支；基地、远征、撤离、制造、文明、临时建筑和开放世界配置已移除，服务器启动表不再启动 OnlineWorld。
+共 46 张源表。`c` 组提供 11 张客户端配置，含物品、武器、表现、地图、出生点、玩家、掉落、诊断命令和幸存者头像目录；`e` 组提供 29 张双端幸存者及敌人与投射物配置；`s` 组保留 6 张服务器基础设施表。幸存者抽卡选项、玩家强化、武器定义、武器强化、武器等级及敌人能力分别维护，表间通过稳定编号和来源标识关联。主干配置仅服务幸存者及其本局强化，并保留设置、账号、匹配、房间、聊天和通信所需的通用配置。单人闯关、经典挑战、任务、关间积分商店及专属奖励配置留在玩法分支；基地、远征、撤离、制造、文明、临时建筑和开放世界配置已移除，服务器启动表不再启动 OnlineWorld。
 
 幸存者采用版农场由 `survivor_map_layout.csv` 独立保存布局，复用轮级布局数据类型但不加入普通闯关目录；`survivor_rule.LayoutId` 引用该表，`EnvironmentPrefabName` 解析为采用版环境地址。普通 `arcade_round_layout` 的四轮农场保持原样。制作入口 `Tools/Unity/SurvivorFarmBake.cs` 从已采用几何整理足迹写入该权威CSV；运行配置仍只经 `Config/gen.bat` 双端生成。
 

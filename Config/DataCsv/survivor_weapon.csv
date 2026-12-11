@@ -1,0 +1,8 @@
+##var,Id,IconName
+##type,string,string
+##,武器种类,图标短名称
+,Rifle,IconAmmoBullet
+,Drone,IconAmmoBullet
+,Molotov,IconAmmoBullet
+,SlimeBottle,IconAmmoBullet
+,RocketSupport,IconAmmoBullet

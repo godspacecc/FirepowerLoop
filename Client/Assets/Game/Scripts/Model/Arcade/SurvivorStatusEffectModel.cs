@@ -13,14 +13,12 @@ namespace Game
         protected override void OnInit() { }
     }
 
-    /// <summary>目标出生值、效果实例与状态光环时钟。</summary>
+    /// <summary>目标出生值与通用状态效果实例。</summary>
     internal sealed class SurvivorStatusTargetState
     {
         public readonly int BaseMaxHealth;
         public readonly float BaseSpeed;
         public readonly Dictionary<string, SurvivorStatusInstanceState> Effects = new(System.StringComparer.Ordinal);
-        public double AuraElapsed;
-
         public SurvivorStatusTargetState(int baseMaxHealth, float baseSpeed)
         {
             BaseMaxHealth = baseMaxHealth;

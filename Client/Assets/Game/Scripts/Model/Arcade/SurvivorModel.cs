@@ -33,37 +33,27 @@ namespace Game
         /// <summary>菜单已验证选择和本局外观；Stop保留以支持重开。</summary>
         public int SelectedCharacter {get;internal set;}
         public int RunCharacter {get;internal set;}
-        /// <summary>本局步枪弹夹与已开始的换弹事务，仅由幸存者系统推进。</summary>
-        internal int RifleRounds, RifleCapacity;
-        internal float RifleReloadRemaining, RifleReloadDuration;
-        /// <summary>供既有界面或检查读取的弹量快照，不暴露可写字段。</summary>
-        public int RifleAmmo => RifleRounds;
-        public int RifleMagazineSize => RifleCapacity;
-        public float RifleReloadTimeRemaining => RifleReloadRemaining;
-        /// <summary>只读换弹完成比例，供武器图标外圈显示；不推进换弹时间。</summary>
-        public float RifleReloadProgress => RifleReloadDuration>0?UnityEngine.Mathf.Clamp01(1-RifleReloadRemaining/RifleReloadDuration):0f;
-        /// <summary>当前局独立武器槽，仅由幸存者系统写入。</summary>
-        internal SurvivorLoadout Loadout;
-        /// <summary>本局已取得的无人机喷火改装快照，无额外武器槽。</summary>
-        internal FirepowerLoop.Arcade.SurvivorUpgradeDefinition DroneFlameUpgrade;
-        public bool DroneFlameUpgraded => DroneFlameUpgrade!=null;
-        /// <summary>导弹使用独立发射冷却，与步枪弹药和射速无关。</summary>
-        internal float RocketClock, RocketInterval;
-        public float SupportCooldownTimeRemaining(string kind) => kind=="RocketSupport" ? RocketClock : 0;
-        public float SupportCooldownProgress(string kind) => kind=="RocketSupport" && RocketInterval>0
-            ? UnityEngine.Mathf.Clamp01(1-RocketClock/RocketInterval) : 1;
+        /// <summary>给既有 HUD 暴露的弹匣只读投影；权威值归 SurvivorMagazineModel。</summary>
+        public int RifleAmmo {get;internal set;}
+        public int RifleMagazineSize {get;internal set;}
+        public float RifleReloadTimeRemaining {get;internal set;}
+        public float RifleReloadProgress {get;internal set;}
+        /// <summary>支援空袭的 HUD 冷却投影；权威状态由支援武器 Model 持有。</summary>
+        internal float RocketCooldownRemaining,RocketCooldownDuration;
+        public float SupportCooldownTimeRemaining(string kind) => kind=="RocketSupport" ? RocketCooldownRemaining : 0;
+        public float SupportCooldownProgress(string kind) => kind=="RocketSupport" && RocketCooldownDuration>0
+            ? UnityEngine.Mathf.Clamp01(1-RocketCooldownRemaining/RocketCooldownDuration) : 1;
         /// <summary>系统提交的燃烧弹冷却显示快照；HUD不自行推进时间。</summary>
         internal float MolotovCooldownRemaining, MolotovCooldownDuration;
         public float MolotovCooldownTimeRemaining => MolotovCooldownRemaining;
         /// <summary>冷却结束保持满圈，无目标等待时也可明确看到已就绪。</summary>
         public float MolotovCooldownProgress => MolotovCooldownRemaining<=0?1f:
             MolotovCooldownDuration>0?UnityEngine.Mathf.Clamp01(1-MolotovCooldownRemaining/MolotovCooldownDuration):0f;
-        /// <summary>界面只读查询武器等级。</summary>
-        public int WeaponLevel(string kind)=>Loadout?.LevelOf(kind)??0;
-        /// <summary>包含主武器的总槽数与当前占用。</summary>
-        public int WeaponSlotCapacity=>Loadout?.Capacity??0;
-        public int UsedWeaponSlots=>Loadout?.UsedSlots??0;
-        public string[] EquippedWeapons=>Loadout?.Weapons??Array.Empty<string>();
+        /// <summary>粘液瓶 HUD 投影；冷却权威状态由 SurvivorThrowableModel 持有。</summary>
+        internal float SlimeBottleCooldownRemaining,SlimeBottleCooldownDuration;
+        public float SlimeBottleCooldownTimeRemaining=>SlimeBottleCooldownRemaining;
+        public float SlimeBottleCooldownProgress=>SlimeBottleCooldownRemaining<=0?1f:
+            SlimeBottleCooldownDuration>0?UnityEngine.Mathf.Clamp01(1-SlimeBottleCooldownRemaining/SlimeBottleCooldownDuration):0f;
         /// <summary>界面展示值由系统事务提交。</summary>
         internal bool Active, Paused;
         internal int Health, MaximumHealth, Kills;

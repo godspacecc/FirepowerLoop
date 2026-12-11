@@ -25,6 +25,7 @@ public sealed partial class SurvivorWeaponLevelConfig : Luban.BeanBase
         ProjectileLifetimeSeconds = _buf.ReadFloat();
         AreaRadius = _buf.ReadFloat();
         AreaDurationSeconds = _buf.ReadFloat();
+        AreaSlowFraction = _buf.ReadFloat();
     }
 
     public static SurvivorWeaponLevelConfig DeserializeSurvivorWeaponLevelConfig(ByteBuf _buf)
@@ -42,6 +43,7 @@ public sealed partial class SurvivorWeaponLevelConfig : Luban.BeanBase
     public readonly float ProjectileLifetimeSeconds;
     public readonly float AreaRadius;
     public readonly float AreaDurationSeconds;
+    public readonly float AreaSlowFraction;
    
     public const int __ID__ = 1776513460;
     public override int GetTypeId() => __ID__;
@@ -63,6 +65,7 @@ public sealed partial class SurvivorWeaponLevelConfig : Luban.BeanBase
         + "ProjectileLifetimeSeconds:" + ProjectileLifetimeSeconds + ","
         + "AreaRadius:" + AreaRadius + ","
         + "AreaDurationSeconds:" + AreaDurationSeconds + ","
+        + "AreaSlowFraction:" + AreaSlowFraction + ","
         + "}";
     }
 }

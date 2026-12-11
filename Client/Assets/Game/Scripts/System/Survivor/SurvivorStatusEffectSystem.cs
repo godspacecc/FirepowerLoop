@@ -153,17 +153,6 @@ namespace Game
             return movementSeconds;
         }
 
-        /// <summary>累计状态光环间隔，返回已到期的脉冲数；无效时间不会推进。</summary>
-        public int AdvanceAuraPulse(int sourceId,float deltaTime,float intervalSeconds)
-        {
-            if(deltaTime<=0||intervalSeconds<=0||float.IsNaN(deltaTime)||float.IsInfinity(deltaTime)||float.IsNaN(intervalSeconds)||float.IsInfinity(intervalSeconds)||
-                !Model.Targets.TryGetValue(sourceId,out var source))return 0;
-            source.AuraElapsed+=deltaTime;
-            if(source.AuraElapsed<intervalSeconds)return 0;
-            double pulses=Math.Floor(source.AuraElapsed/intervalSeconds);source.AuraElapsed%=intervalSeconds;
-            return (int)Math.Min(int.MaxValue,pulses);
-        }
-
         /// <summary>复制语义化战斗快照；效果系统保留通用的定义 ID 与实例状态。</summary>
         public bool TryGetSnapshot(int targetId,out SurvivorStatusEffectSnapshot snapshot)
         {

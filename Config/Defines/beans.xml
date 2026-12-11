@@ -558,10 +558,20 @@
         <var name="MaxSplitProjectiles" type="int"/>
         <var name="MaxBlastEffects" type="int"/>
     </bean>
-    <!-- 独立幸存者规则，数值仅以本表为权威。 -->
-    <bean name="SurvivorUpgradeConfig" group="e">
+    <!-- 玩家本局强化效果；候选顺序、权重与互斥由独立抽卡表管理。 -->
+    <bean name="SurvivorPlayerUpgradeConfig" group="e">
         <var name="Id" type="string"/>
-        <var name="Weight" type="int"/>
+        <var name="Kind" type="string"/>
+        <var name="AmountPerLevel" type="float"/>
+        <var name="MaximumBonus" type="float"/>
+        <var name="MaxLevel" type="int"/>
+        <var name="ActivationDelaySeconds" type="float"/>
+        <var name="IconName" type="string"/>
+    </bean>
+    <!-- 武器强化效果显式声明目标武器，策划可配置已支持的效果归属。 -->
+    <bean name="SurvivorWeaponUpgradeConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="TargetWeapon" type="string"/>
         <var name="Kind" type="string"/>
         <var name="AmountPerLevel" type="float"/>
         <var name="MaximumBonus" type="float"/>
@@ -573,14 +583,23 @@
         <var name="EffectDamageBase" type="float"/>
         <var name="EffectDamageStep" type="float"/>
         <var name="EffectAngleDegrees" type="float"/>
-        <!-- 同组首次选择后锁定路线；恢复等待时间以有效战斗秒计。 -->
-        <var name="ExclusiveGroup" type="string"/>
+        <!-- 恢复等待时间以有效战斗秒计。 -->
         <var name="ActivationDelaySeconds" type="float"/>
-        <!-- 粘液瓶区域专用减速曲线；不属于弹丸状态效果。 -->
-        <var name="AreaSlowBase" type="float"/>
-        <var name="AreaSlowStep" type="float"/>
         <!-- UI 图标短名称，由运行时 ItemIcon 类型前缀解析。 -->
         <var name="IconName" type="string"/>
+    </bean>
+    <!-- 所有可装备到独占武器槽的武器定义；升级等级仍由逐级参数表提供。 -->
+    <bean name="SurvivorWeaponConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="IconName" type="string"/>
+    </bean>
+    <!-- 抽卡系统只读取顺序、来源、权重与互斥规则，不承载强化效果。 -->
+    <bean name="SurvivorDraftOptionConfig" group="e">
+        <var name="Id" type="int"/>
+        <var name="SourceKind" type="string"/>
+        <var name="SourceId" type="string"/>
+        <var name="Weight" type="int"/>
+        <var name="ExclusiveGroup" type="string"/>
     </bean>
     <!-- 幸存者独立武器逐级参数，不改变闯关限时支援。 -->
     <bean name="SurvivorWeaponLevelConfig" group="e">
@@ -594,6 +613,7 @@
         <var name="ProjectileLifetimeSeconds" type="float"/>
         <var name="AreaRadius" type="float"/>
         <var name="AreaDurationSeconds" type="float"/>
+        <var name="AreaSlowFraction" type="float"/>
     </bean>
     <!-- 正式骨骼胶囊采样：帧→胶囊→两端点与半径，双端共用，不以计时免伤替代空间命中。 -->
     <bean name="ArcadeDockHitPoseConfig" group="e">
@@ -619,21 +639,23 @@
         <var name="ScaleZ" type="float"/>
         <!-- 模式独立攻击冷却，不能改写闯关共用敌人原值。 -->
         <var name="AttackCooldownSeconds" type="float"/>
-        <!-- 幸存者特殊行为参数；普通敌人留零，不改变闯关规则。 -->
-        <var name="SpecialKind" type="string"/>
+    </bean>
+    <!-- 敌方独占能力参数；与敌池解锁、倍率和体型分开配置。 -->
+    <bean name="SurvivorEnemyAbilityConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="Kind" type="string"/>
         <var name="TriggerRange" type="float"/>
         <var name="WindupSeconds" type="float"/>
         <var name="BlastRadius" type="float"/>
-        <var name="SpecialDamage" type="int"/>
+        <var name="Damage" type="int"/>
         <var name="ProjectileSpeed" type="float"/>
         <var name="ProjectileLifetime" type="float"/>
         <!-- 盾耐久：全方向及持续伤害先扣盾，破盾当次不溢出。 -->
         <var name="ShieldDurability" type="int"/>
         <var name="TurnDegreesPerSecond" type="float"/>
-        <!-- 附魔专用脉冲与线性层数参数，普通敌人为零。 -->
-        <var name="EnchantIntervalSeconds" type="float"/>
-        <var name="EnchantRadius" type="float"/>
-
+        <!-- 状态光环的脉冲间隔和作用范围。 -->
+        <var name="PulseIntervalSeconds" type="float"/>
+        <var name="Radius" type="float"/>
     </bean>
     <!-- 幸存者可复用状态行为；实例按行为与策略处理，不依赖武器或敌人类型。 -->
     <bean name="SurvivorStatusEffectConfig" group="e">

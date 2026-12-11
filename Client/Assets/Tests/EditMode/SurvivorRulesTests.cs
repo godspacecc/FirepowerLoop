@@ -16,8 +16,8 @@ namespace Game.Tests
         }
         private object NewUpgrade()
         {
-            var type=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorUpgradeModel");
-            Assert.That(type,Is.Not.Null,"缺少独立强化状态模型");
+            var type=typeof(SurvivorSystem).Assembly.GetType("Game.SurvivorDraftModel");
+            Assert.That(type,Is.Not.Null,"缺少独立抽卡候选模型");
             return Activator.CreateInstance(type);
         }
         private static object Call(object state,string name,params object[] args)=>state.GetType().GetMethod(name,Flags).Invoke(state,args);
@@ -74,14 +74,14 @@ namespace Game.Tests
             var offer=(int[])Call(upgrades,"OfferWeighted",new int[]{1,2,3,4},new int[]{1,1,1,1},17,0);
             var revision=Read<int>(upgrades,"ChoiceRevision");
             Assert.That(offer.Length,Is.EqualTo(3)); Assert.That(offer,Is.Unique);
-            Assert.That(Call(upgrades,"Choose",revision,offer[0]),Is.True);Call(s,"ConsumePendingChoice");
-            Assert.That(Call(upgrades,"Choose",revision,offer[1]),Is.False);
+            Assert.That(Call(upgrades,"Commit",revision,offer[0]),Is.True);Call(s,"ConsumePendingChoice");
+            Assert.That(Call(upgrades,"Commit",revision,offer[1]),Is.False);
             Assert.That(Read<int>(s,"PendingChoices"),Is.EqualTo(1));
         }
         [Test] public void UnknownChoiceLeavesOfferAndExperienceIntact()
         {
             var s=NewRun();var upgrades=NewUpgrade();Call(s,"AddExperience",10L);Call(upgrades,"OfferWeighted",new int[]{1,2,3},new int[]{1,1,1},4,0);
-            Assert.That(Call(upgrades,"Choose",Read<int>(upgrades,"ChoiceRevision"),99),Is.False);
+            Assert.That(Call(upgrades,"Commit",Read<int>(upgrades,"ChoiceRevision"),99),Is.False);
             Assert.That(Read<int>(s,"PendingChoices"),Is.EqualTo(1));
         }
         [Test] public void OfferRequiresThreeDistinctValidIds()
