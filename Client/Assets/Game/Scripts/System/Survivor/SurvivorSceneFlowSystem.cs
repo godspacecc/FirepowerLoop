@@ -32,14 +32,17 @@ namespace Game
         private async UniTask<SurvivorSceneFlowResult> StartSurvivorAsync(CancellationToken cancellationToken)
         {
             if (cancellationToken.IsCancellationRequested || lifetime.IsCancellationRequested)
-                return SurvivorSceneFlowResult.Fail("幸存者开局已取消");
-            if (busy) return SurvivorSceneFlowResult.Fail("幸存者场景正在切换");
+                return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled, "幸存者开局已取消");
+            if (busy) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneBusy, "幸存者场景正在切换");
             if (!this.GetUtility<IRuntimeConfigProvider>().TryGetSurvivor(out _, out var error))
-                return SurvivorSceneFlowResult.Fail(error);
+                return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.ResourcePreparationFailed, error);
             if (this.GetSystem<SurvivorSystem>().Snapshot.Active)
-                return SurvivorSceneFlowResult.Fail("请先结束当前幸存者局");
+                return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.RunAlreadyActive, "请先结束当前幸存者局");
             var system = this.GetSystem<SurvivorSystem>();
-            if (!this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(this.GetModel<SurvivorModel>().SelectedCharacter,out error) || !system.TryPrepare(out error)) return SurvivorSceneFlowResult.Fail(error);
+            if (!this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(this.GetModel<SurvivorModel>().SelectedCharacter,out var errorCode,out var errorDetail))
+                return SurvivorSceneFlowResult.Fail(errorCode,errorDetail);
+            if (!system.TryPrepare(out errorCode,out errorDetail))
+                return SurvivorSceneFlowResult.Fail(errorCode,errorDetail);
             busy = true;
             shownBattleError = null;
             bool entered = false;
@@ -57,7 +60,7 @@ namespace Game
                 entered = true;
                 linked.Token.ThrowIfCancellationRequested();
                 loading.ReportEntryPreparation(loadingRequest, .82f, "ui.loading.stage.Players");
-                if (!system.TryStart(out error)) throw new InvalidOperationException(error);
+                if (!system.TryStart(out errorCode,out errorDetail)) throw new SurvivorErrorException(errorCode,errorDetail);
                 // 场景句柄就绪并不等于农场资源就绪；错误仍属于这次入场事务。
                 loading.ReportEntryPreparation(loadingRequest, .85f, "ui.arcade.island.loading");
                 var arenaView = this.GetUtility<ISurvivorArenaPresentationPort>();
@@ -66,9 +69,10 @@ namespace Game
                 while (!arenaView.IsRoundLayoutReady || !throwableView.IsSurvivorMolotovReady || !throwableView.IsSurvivorSlimeBottleReady)
                 {
                     if (!string.IsNullOrEmpty(arenaView.RoundLayoutLoadError ?? throwableView.SurvivorMolotovLoadError ?? throwableView.SurvivorSlimeBottleLoadError))
-                        throw new InvalidOperationException(arenaView.RoundLayoutLoadError ?? throwableView.SurvivorMolotovLoadError ?? throwableView.SurvivorSlimeBottleLoadError);
+                        throw new SurvivorErrorException(SurvivorErrorCode.ResourcePreparationFailed,
+                            arenaView.RoundLayoutLoadError ?? throwableView.SurvivorMolotovLoadError ?? throwableView.SurvivorSlimeBottleLoadError);
                     if (UnityEngine.Time.realtimeSinceStartup >= deadline)
-                        throw new TimeoutException("草地战场准备超时，请重试");
+                        throw new SurvivorErrorException(SurvivorErrorCode.ResourcePreparationFailed,"草地战场准备超时，请重试");
                     await UniTask.NextFrame(linked.Token);
                 }
                 loading.ReportEntryPreparation(loadingRequest, .95f, "ui.loading.stage.Activate");
@@ -76,14 +80,16 @@ namespace Game
                 while(true)
                 {
                     linked.Token.ThrowIfCancellationRequested();
-                    if(!system.TryPrepareHordePresentation(out bool warmed,out error))throw new InvalidOperationException(error);
+                    if(!system.TryPrepareHordePresentation(out bool warmed,out error))
+                        throw new SurvivorErrorException(SurvivorErrorCode.ResourcePreparationFailed,error);
                     if(warmed)break;
-                    if(UnityEngine.Time.realtimeSinceStartup>=warmDeadline)throw new TimeoutException("尸潮角色准备超时，请重试");
+                    if(UnityEngine.Time.realtimeSinceStartup>=warmDeadline)
+                        throw new SurvivorErrorException(SurvivorErrorCode.ResourcePreparationFailed,"尸潮角色准备超时，请重试");
                     await UniTask.NextFrame(linked.Token);
                 }
                 system.ConfirmBattlePrepared();
                 if (!this.GetSystem<AppStateSystem>().TryTransition(AppState.Playing))
-                    throw new InvalidOperationException("幸存者战场无法进入可操作状态");
+                    throw new SurvivorErrorException(SurvivorErrorCode.Unexpected,"幸存者战场无法进入可操作状态");
                 UIHelper.ShowUI<SurvivorHudUICtrl>();
                 ready = true;
                 return SurvivorSceneFlowResult.Ok();
@@ -93,7 +99,11 @@ namespace Game
                 system.Stop();
                 if (entered && !lifetime.IsCancellationRequested)
                     await UnloadBattlefieldAsync(default);
-                return SurvivorSceneFlowResult.Fail(exception is OperationCanceledException ? "幸存者开局已取消" : exception.Message);
+                if (exception is SurvivorErrorException survivorError)
+                    return SurvivorSceneFlowResult.Fail(survivorError.ErrorCode,survivorError.Detail);
+                if (exception is OperationCanceledException)
+                    return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled,"幸存者开局已取消");
+                return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.Unexpected,exception.Message);
             }
             finally { loading?.EndEntryPreparation(loadingRequest, ready);busy = false; }
         }
@@ -107,7 +117,7 @@ namespace Game
                 return SurvivorSceneFlowResult.Ok();
 
             var result = await this.GetSystem<MapSceneSystem>().LoadSurvivorMapAsync(cancellationToken);
-            if (!result.Success) return SurvivorSceneFlowResult.Fail(result.Error);
+            if (!result.Success) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneLoadFailed,result.Error);
             UIHelper.HideUI<StartUICtrl>();
             return SurvivorSceneFlowResult.Ok();
         }
@@ -117,7 +127,7 @@ namespace Game
         {
             bool hadMap = this.GetModel<MapSceneModel>().CurrentHandle != null;
             var result = await this.GetSystem<MapSceneSystem>().UnloadCurrentMapAsync(cancellationToken);
-            if (!result.Success) return SurvivorSceneFlowResult.Fail(result.Error);
+            if (!result.Success) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneLoadFailed,result.Error);
 
             this.GetSystem<AppStateSystem>().TryTransition(AppState.Paused);
             UIHelper.HideUI<PauseUICtrl>();
@@ -129,10 +139,10 @@ namespace Game
         /// <summary>保存结果成功后才释放现场；失败保留已结束结果供再次退出重试。</summary>
         public async UniTask<SurvivorSceneFlowResult> ReturnToMenuAsync(CancellationToken cancellationToken = default)
         {
-            if (busy) return SurvivorSceneFlowResult.Fail("幸存者场景正在切换");
+            if (busy) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneBusy,"幸存者场景正在切换");
             var system = this.GetSystem<SurvivorSystem>();
             if (system.Snapshot.Active && !system.TryFinish(out var error))
-                return SurvivorSceneFlowResult.Fail(error);
+                return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.Unexpected,error);
             busy = true;
             try
             {
@@ -201,7 +211,7 @@ namespace Game
             try
             {
                 var result = await UnloadBattlefieldAsync(default);
-                if (!result.Success) { shownBattleError = null; ShowBattleFailure(result.Error); return; }
+                if (!result.Success) { shownBattleError = null; ShowBattleFailure(SurvivorErrorText.Format(result.ErrorCode,result.ErrorDetail)); return; }
                 this.GetSystem<SurvivorSystem>().Stop();
                 UIHelper.HideUI<SurvivorUpgradeUICtrl>();
                 UIHelper.HideUI<SurvivorHudUICtrl>();

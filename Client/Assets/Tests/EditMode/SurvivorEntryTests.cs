@@ -30,7 +30,7 @@ namespace Game.Tests
             while (!task.IsCompleted) yield return null;
             var result = task.GetAwaiter().GetResult();
             Assert.That(result.Success, Is.False);
-            Assert.That(result.Error, Is.Not.Empty);
+            Assert.That(result.ErrorCode, Is.EqualTo(SurvivorErrorCode.EntryCancelled));
         }
 
         [UnityTest] public IEnumerator MissingConfigurationLeavesSurvivorInactive()
@@ -42,7 +42,8 @@ namespace Game.Tests
             while (!task.IsCompleted) yield return null;
             var result = task.GetAwaiter().GetResult();
             Assert.That(result.Success, Is.False);
-            Assert.That(result.Error, Is.Not.Empty);
+            Assert.That(result.ErrorCode, Is.EqualTo(SurvivorErrorCode.ResourcePreparationFailed));
+            Assert.That(result.ErrorDetail, Is.Not.Empty);
             Assert.That(architecture.GetModel<SurvivorModel>().Active, Is.False);
         }
     }

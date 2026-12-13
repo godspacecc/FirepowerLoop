@@ -40,9 +40,9 @@ namespace Game
             {
                 var flow=this.GetSystem<SurvivorSceneFlowSystem>();
                 var result=restart?await flow.RestartAsync():await flow.ReturnToMenuAsync();
-                if(!result.Success)Notify.ShowFloatTips(result.Error);
+                if(!result.Success)Notify.ShowFloatTips(SurvivorErrorText.Format(result.ErrorCode,result.ErrorDetail));
             }
-            catch(Exception e){Log.Error($"[SurvivorResultUICtrl] 离开失败：{e}");Notify.ShowFloatTips(Loc.T("ui.survivor.error.open"));}
+            catch(Exception e){Log.Error($"[SurvivorResultUICtrl] 离开失败：{e}");Notify.ShowFloatTips(Texts.SurvivorErrorOpen);}
             finally{busy=false;if(owner!=null && owner==UI && IsShow())Refresh();}
         }
         protected override void OnHide()

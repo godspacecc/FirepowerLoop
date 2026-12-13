@@ -7,12 +7,12 @@ namespace Game
     public interface IRuntimeConfigProvider : IUtility
     {
         /// <summary>正式永久角色目录；缺配置明确拒绝购买。</summary>
-        bool TryGetSurvivorCharacters(out SurvivorCharacterProduct[] products,out string error)
-        {products=null;error="character.config_failed";return false;}
+        bool TryGetSurvivorCharacters(out SurvivorCharacterProduct[] products,out SurvivorErrorCode errorCode,out string errorDetail)
+        {products=null;errorCode=SurvivorErrorCode.CharacterConfigFailed;errorDetail=null;return false;}
 
         /// <summary>正式幸存者头像目录；地址由配置短名和角色头像资源前缀组成。</summary>
-        bool TryGetSurvivorCharacterIcons(out IReadOnlyList<SurvivorCharacterIconDefinition> icons, out string error)
-        { icons = Array.Empty<SurvivorCharacterIconDefinition>(); error = "character.icon_config_failed"; return false; }
+        bool TryGetSurvivorCharacterIcons(out IReadOnlyList<SurvivorCharacterIconDefinition> icons, out SurvivorErrorCode errorCode, out string errorDetail)
+        { icons = Array.Empty<SurvivorCharacterIconDefinition>(); errorCode = SurvivorErrorCode.CharacterIconConfigFailed; errorDetail = null; return false; }
 
         /// <summary>读取正式入场动作的身体体积；缺失时明确拒绝几何命中，不能退回计时无敌。</summary>
         bool TryGetDockHitPose(string prefabAddress,out FirepowerLoop.Arcade.ArcadeHitPoseSequence value,out string error)

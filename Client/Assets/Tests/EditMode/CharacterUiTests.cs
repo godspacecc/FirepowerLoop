@@ -27,7 +27,7 @@ namespace Game.Tests
                 architecture.RegisterSystem(new SurvivorStatusEffectSystem());
                 var system=new SurvivorSystem();architecture.RegisterSystem(system);
                 var store=new SurvivorGoldFileStore(1,root);typeof(SurvivorEconomySystem).GetField("goldStore",flags).SetValue(economy,store);
-                Assert.That(store.TryBeginRun("test",out _,out var error),Is.True,error);Assert.That(store.TryCollect("test:1",out _,out error),Is.True,error);
+                Assert.That(store.TryBeginRun("test",out _,out _,out var errorDetail),Is.True,errorDetail);Assert.That(store.TryCollect("test:1",out _,out _,out errorDetail),Is.True,errorDetail);
                 ResourceLoader.Use(new LocalizationAssetResourceLoader());LocalizationLanguages.ResetForTests();
                 architecture.RegisterModel(new LocalizationModel());var loc=new LocalizationUtility(false);loc.LoadFromJson("zh-CN",File.ReadAllText("Assets/Game/Config/Localization/zh-CN.json"));architecture.RegisterUtility(loc);
                 instance=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/UI/Home/MainMenuShop.prefab"));
@@ -45,7 +45,7 @@ namespace Game.Tests
                 Assert.That(cards[0].BtnAction.interactable,Is.False);
                 string purchased=File.ReadAllText(path);
                 cards[0].BtnAction.onClick.Invoke();Assert.That(File.ReadAllText(path),Is.EqualTo(purchased));
-                Assert.That(economy.TryPurchaseCharacter("survivor.character.9",out error),Is.False);Assert.That(error,Is.EqualTo("wallet.insufficient"));
+                Assert.That(economy.TryPurchaseCharacter("survivor.character.9",out var errorCode,out errorDetail),Is.False);Assert.That(errorCode,Is.EqualTo(SurvivorErrorCode.WalletInsufficient));
                 controller.RefreshContent();Assert.That(File.ReadAllText(path),Is.EqualTo(purchased));Assert.That(controller.IsShow(),Is.True);Assert.That(ui.ErrorText.text,Is.Empty,"购买失败不遗留页内错误");
                 selectInstance=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/UI/Survivor/SurvivorEntry.prefab"));
                 var select=selectInstance.GetComponent<SurvivorEntryUI>();selectController=new SurvivorEntryUICtrl();typeof(BaseUICtrl).GetField("BaseUI",flags).SetValue(selectController,select);

@@ -27,7 +27,7 @@ namespace Game.Tests
                 architecture.RegisterSystem(new SurvivorStatusEffectSystem());
                 var system=new SurvivorSystem();architecture.RegisterSystem(system);
                 var store=new SurvivorGoldFileStore(1,root);typeof(SurvivorEconomySystem).GetField("goldStore",flags).SetValue(economy,store);
-                Assert.That(store.TryBeginRun("test",out _,out var error),Is.True,error);Assert.That(store.TryCollect("test:1",out _,out error),Is.True,error);
+                Assert.That(store.TryBeginRun("test",out _,out _,out var errorDetail),Is.True,errorDetail);Assert.That(store.TryCollect("test:1",out _,out _,out errorDetail),Is.True,errorDetail);
                 ResourceLoader.Use(new LocalizationAssetResourceLoader());LocalizationLanguages.ResetForTests();
                 architecture.RegisterModel(new LocalizationModel());var loc=new LocalizationUtility(false);loc.LoadFromJson("zh-CN",File.ReadAllText("Assets/Game/Config/Localization/zh-CN.json"));architecture.RegisterUtility(loc);
                 instance=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/UI/Survivor/SurvivorEntry.prefab"));

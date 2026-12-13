@@ -32,14 +32,14 @@ namespace Game.Tests
                 ((ICanSetArchitecture)economy).SetArchitecture(architecture);
                 economyType.GetField("goldStore",flags).SetValue(economy,new SurvivorGoldFileStore(1,root));
 
-                var readArgs=new object[]{null,null};
-                Assert.That((bool)economyType.GetMethod("TryReadCharacterShop").Invoke(economy,readArgs),Is.True,readArgs[1]?.ToString());
+                var readArgs=new object[]{null,SurvivorErrorCode.None,null};
+                Assert.That((bool)economyType.GetMethod("TryReadCharacterShop").Invoke(economy,readArgs),Is.True,readArgs[2]?.ToString());
                 var shop=(SurvivorCharacterShopSnapshot)readArgs[0];
                 var product=shop.Products.Single(p=>p.AppearanceId==1);
-                var purchaseArgs=new object[]{product.Id,null};
-                Assert.That((bool)economyType.GetMethod("TryPurchaseCharacter").Invoke(economy,purchaseArgs),Is.True,purchaseArgs[1]?.ToString());
-                var selectArgs=new object[]{1,null};
-                Assert.That((bool)economyType.GetMethod("TrySelectCharacter").Invoke(economy,selectArgs),Is.True,selectArgs[1]?.ToString());
+                var purchaseArgs=new object[]{product.Id,SurvivorErrorCode.None,null};
+                Assert.That((bool)economyType.GetMethod("TryPurchaseCharacter").Invoke(economy,purchaseArgs),Is.True,purchaseArgs[2]?.ToString());
+                var selectArgs=new object[]{1,SurvivorErrorCode.None,null};
+                Assert.That((bool)economyType.GetMethod("TrySelectCharacter").Invoke(economy,selectArgs),Is.True,selectArgs[2]?.ToString());
                 Assert.That(model.GoldBalance,Is.EqualTo(50));Assert.That(model.SelectedCharacter,Is.EqualTo(1));
             }
             finally{if(Directory.Exists(root))Directory.Delete(root,true);}
@@ -57,21 +57,21 @@ namespace Game.Tests
                 arch.RegisterSystem(new SurvivorStatusEffectSystem());
                 var system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(arch);
                 var economy=new SurvivorEconomySystem();((ICanSetArchitecture)economy).SetArchitecture(arch);typeof(SurvivorEconomySystem).GetField("goldStore",flags).SetValue(economy,new SurvivorGoldFileStore(1,root));
-                Assert.That(economy.TryReadCharacterShop(out var shop,out var error),Is.True,error);var chosen=shop.Products.First(p=>p.AppearanceId==1);
-                Assert.That(economy.TryRestoreSelectedCharacter(out error),Is.True,error);Assert.That(model.SelectedCharacter,Is.Zero,"旧账本缺少偏好时默认角色");
-                Assert.That(economy.TryPurchaseCharacter(chosen.Id,out error),Is.True,error);Assert.That(economy.TrySelectCharacter(1,out error),Is.True,error);
+                Assert.That(economy.TryReadCharacterShop(out var shop,out var errorCode,out var errorDetail),Is.True,errorDetail);var chosen=shop.Products.First(p=>p.AppearanceId==1);
+                Assert.That(economy.TryRestoreSelectedCharacter(out errorCode,out errorDetail),Is.True,errorDetail);Assert.That(model.SelectedCharacter,Is.Zero,"旧账本缺少偏好时默认角色");
+                Assert.That(economy.TryPurchaseCharacter(chosen.Id,out errorCode,out errorDetail),Is.True,errorDetail);Assert.That(economy.TrySelectCharacter(1,out errorCode,out errorDetail),Is.True,errorDetail);
                 var restore=typeof(SurvivorEconomySystem).GetMethod("TryRestoreSelectedCharacter");Assert.That(restore,Is.Not.Null,"尚未提供跨会话恢复");
                 var next=new SurvivorEconomySystem();((ICanSetArchitecture)next).SetArchitecture(arch);typeof(SurvivorEconomySystem).GetField("goldStore",flags).SetValue(next,new SurvivorGoldFileStore(1,root));model.SelectedCharacter=0;
-                Assert.That(restore.Invoke(next,new object[]{null}),Is.True);Assert.That(model.SelectedCharacter,Is.EqualTo(1));
-                var saved=File.ReadAllText(path);Assert.That(next.TrySelectCharacter(9,out error),Is.False);Assert.That(File.ReadAllText(path),Is.EqualTo(saved));
-                try{File.SetAttributes(path,FileAttributes.ReadOnly);Assert.That(next.TrySelectCharacter(0,out error),Is.False);Assert.That(model.SelectedCharacter,Is.EqualTo(1));Assert.That(File.ReadAllText(path),Is.EqualTo(saved));}
+                Assert.That(restore.Invoke(next,new object[]{SurvivorErrorCode.None,null}),Is.True);Assert.That(model.SelectedCharacter,Is.EqualTo(1));
+                var saved=File.ReadAllText(path);Assert.That(next.TrySelectCharacter(9,out errorCode,out errorDetail),Is.False);Assert.That(File.ReadAllText(path),Is.EqualTo(saved));
+                try{File.SetAttributes(path,FileAttributes.ReadOnly);Assert.That(next.TrySelectCharacter(0,out errorCode,out errorDetail),Is.False);Assert.That(model.SelectedCharacter,Is.EqualTo(1));Assert.That(File.ReadAllText(path),Is.EqualTo(saved));}
                 finally{File.SetAttributes(path,FileAttributes.Normal);}
                 var document=Newtonsoft.Json.Linq.JObject.Parse(saved);document["SelectedCharacterProductId"]=shop.Products.First(p=>p.AppearanceId==9).Id;File.WriteAllText(path,document.ToString());
-                Assert.That(restore.Invoke(next,new object[]{null}),Is.True);Assert.That(model.SelectedCharacter,Is.Zero,"未拥有商品不能恢复为选中项");
+                Assert.That(restore.Invoke(next,new object[]{SurvivorErrorCode.None,null}),Is.True);Assert.That(model.SelectedCharacter,Is.Zero,"未拥有商品不能恢复为选中项");
                 document["SelectedCharacterProductId"]="removed.product";File.WriteAllText(path,document.ToString());
-                Assert.That(restore.Invoke(next,new object[]{null}),Is.True);Assert.That(model.SelectedCharacter,Is.Zero);
-                Assert.That(next.TrySelectCharacter(0,out error),Is.True,error);model.SelectedCharacter=1;
-                Assert.That(restore.Invoke(next,new object[]{null}),Is.True);Assert.That(model.SelectedCharacter,Is.Zero,"默认角色也要记住");
+                Assert.That(restore.Invoke(next,new object[]{SurvivorErrorCode.None,null}),Is.True);Assert.That(model.SelectedCharacter,Is.Zero);
+                Assert.That(next.TrySelectCharacter(0,out errorCode,out errorDetail),Is.True,errorDetail);model.SelectedCharacter=1;
+                Assert.That(restore.Invoke(next,new object[]{SurvivorErrorCode.None,null}),Is.True);Assert.That(model.SelectedCharacter,Is.Zero,"默认角色也要记住");
             }finally{if(File.Exists(path))File.SetAttributes(path,FileAttributes.Normal);if(Directory.Exists(root))Directory.Delete(root,true);}
         }
         [Test] public void PurchaseSelectionAndStopUseAuthoritativeCatalog()
@@ -86,19 +86,19 @@ namespace Game.Tests
                 var system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(arch);
                 var economy=new SurvivorEconomySystem();((ICanSetArchitecture)economy).SetArchitecture(arch);
                 typeof(SurvivorEconomySystem).GetField("goldStore",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(economy,new SurvivorGoldFileStore(1,root));
-                Assert.That(economy.TryReadCharacterShop(out var shop,out var error),Is.True,error);
+                Assert.That(economy.TryReadCharacterShop(out var shop,out var errorCode,out var errorDetail),Is.True,errorDetail);
                 Assert.That(shop.Products.Select(p=>p.AppearanceId),Is.EqualTo(new[]{1,7,3,4,9}));
                 Assert.That(shop.Products.Select(p=>p.Price),Is.EqualTo(new long[]{50,100,150,200,300}));
-                Assert.That(economy.TrySelectCharacter(0,out error),Is.True);
-                Assert.That(economy.TrySelectCharacter(9,out error),Is.False);Assert.That(error,Is.EqualTo("character.not_owned"));
-                Assert.That(economy.TryPurchaseCharacter("invalid",out error),Is.False);Assert.That(error,Is.EqualTo("character.unknown"));
-                Assert.That(economy.TryPurchaseCharacter("survivor.character.9",out error),Is.False);Assert.That(error,Is.EqualTo("wallet.insufficient"));
-                Assert.That(economy.TryPurchaseCharacter("survivor.character.1",out error),Is.True,error);
-                Assert.That(economy.TryPurchaseCharacter("survivor.character.1",out error),Is.True,error);
-                Assert.That(economy.TrySelectCharacter(1,out error),Is.True,error);
+                Assert.That(economy.TrySelectCharacter(0,out errorCode,out errorDetail),Is.True,errorDetail);
+                Assert.That(economy.TrySelectCharacter(9,out errorCode,out errorDetail),Is.False);Assert.That(errorCode,Is.EqualTo(SurvivorErrorCode.CharacterNotOwned));
+                Assert.That(economy.TryPurchaseCharacter("invalid",out errorCode,out errorDetail),Is.False);Assert.That(errorCode,Is.EqualTo(SurvivorErrorCode.CharacterUnknown));
+                Assert.That(economy.TryPurchaseCharacter("survivor.character.9",out errorCode,out errorDetail),Is.False);Assert.That(errorCode,Is.EqualTo(SurvivorErrorCode.WalletInsufficient));
+                Assert.That(economy.TryPurchaseCharacter("survivor.character.1",out errorCode,out errorDetail),Is.True,errorDetail);
+                Assert.That(economy.TryPurchaseCharacter("survivor.character.1",out errorCode,out errorDetail),Is.True,errorDetail);
+                Assert.That(economy.TrySelectCharacter(1,out errorCode,out errorDetail),Is.True,errorDetail);
                 system.Stop();Assert.That(model.SelectedCharacter,Is.EqualTo(1));
-                Assert.That(economy.TrySelectCharacter(model.SelectedCharacter,out error),Is.True,error);
-                Assert.That(economy.TryReadCharacterShop(out shop,out error),Is.True);Assert.That(shop.Balance,Is.EqualTo(50));
+                Assert.That(economy.TrySelectCharacter(model.SelectedCharacter,out errorCode,out errorDetail),Is.True,errorDetail);
+                Assert.That(economy.TryReadCharacterShop(out shop,out errorCode,out errorDetail),Is.True,errorDetail);Assert.That(shop.Balance,Is.EqualTo(50));
             } finally {Directory.Delete(root,true);}
         }
         /// <summary>购买末尾角色后立即前置，多次购买仍保持组内配置顺序；重读保持一致。</summary>
@@ -114,16 +114,16 @@ namespace Game.Tests
                 var system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(arch);
                 var economy=new SurvivorEconomySystem();((ICanSetArchitecture)economy).SetArchitecture(arch);
                 typeof(SurvivorEconomySystem).GetField("goldStore",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(economy,new SurvivorGoldFileStore(1,root));
-                Assert.That(economy.TryReadCharacterShop(out var snapshot,out var error),Is.True,error);
+                Assert.That(economy.TryReadCharacterShop(out var snapshot,out var errorCode,out var errorDetail),Is.True,errorDetail);
                 Assert.That(snapshot.Products.Select(p=>p.AppearanceId),Is.EqualTo(new[]{1,7,3,4,9}));
-                Assert.That(economy.TryPurchaseCharacter("survivor.character.9",out error),Is.True,error);
-                Assert.That(economy.TryReadCharacterShop(out snapshot,out error),Is.True,error);
+                Assert.That(economy.TryPurchaseCharacter("survivor.character.9",out errorCode,out errorDetail),Is.True,errorDetail);
+                Assert.That(economy.TryReadCharacterShop(out snapshot,out errorCode,out errorDetail),Is.True,errorDetail);
                 Assert.That(snapshot.Products.Select(p=>p.AppearanceId),Is.EqualTo(new[]{9,1,7,3,4}));
-                Assert.That(economy.TryPurchaseCharacter("survivor.character.7",out error),Is.True,error);
-                Assert.That(economy.TryReadCharacterShop(out snapshot,out error),Is.True,error);
+                Assert.That(economy.TryPurchaseCharacter("survivor.character.7",out errorCode,out errorDetail),Is.True,errorDetail);
+                Assert.That(economy.TryReadCharacterShop(out snapshot,out errorCode,out errorDetail),Is.True,errorDetail);
                 Assert.That(snapshot.Products.Select(p=>p.AppearanceId),Is.EqualTo(new[]{7,9,1,3,4}));
                 Assert.That(snapshot.Products.Select(p=>p.Owned),Is.EqualTo(new[]{true,true,false,false,false}));
-                Assert.That(economy.TryReadCharacterShop(out var again,out error),Is.True,error);
+                Assert.That(economy.TryReadCharacterShop(out var again,out errorCode,out errorDetail),Is.True,errorDetail);
                 Assert.That(again.Products.Select(p=>p.Id),Is.EqualTo(snapshot.Products.Select(p=>p.Id)));
                 Assert.That(again.Balance,Is.EqualTo(600));
             }finally{Directory.Delete(root,true);}

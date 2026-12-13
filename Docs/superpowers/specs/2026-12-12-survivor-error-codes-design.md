@@ -2,7 +2,7 @@
 
 **设计日期：** 2026-12-12
 
-**状态：** 用户已确认“错误类型使用枚举”的方向；书面规格待审阅，代码尚未修改。
+**状态：** 用户已确认书面规格与实施计划；Native 执行中。
 
 ## 目标
 
@@ -46,11 +46,14 @@ public enum SurvivorErrorCode
 
 错误产生接口返回 `SurvivorErrorCode`；需要保留文件、地图或异常上下文时，另带 `errorDetail`。`SurvivorSceneFlowResult` 改为保存 `ErrorCode` 与 `ErrorDetail`，`Fail` 接收枚举及可选详情。已知失败（包括玩家表现入口的 `CharacterAppearanceFailed`）以枚举传递；未知异常和底层地图错误映射到明确的场景错误类别，原始详情保留用于日志和现有失败提示。
 
+`None` 只表示成功结果；失败工厂拒绝 `None`，避免失败结果携带空错误类别。
+
 在 `Client/Assets/Game/Scripts/Controller/Base/SurvivorErrorText.cs` 增加统一的 `SurvivorErrorText` 映射入口，所有角色、商店、开始界面和离场结果界面共用它：
 
 - `WalletInsufficient`、`WalletReadFailed`、`CharacterNotOwned` 分别返回现有的 `Texts.CharacterInsufficient`、`Texts.CharacterReadFailed`、`Texts.CharacterNotOwned`。
 - 其他钱包或角色错误返回 `Texts.CharacterError`。
 - 场景、取消和资源准备失败优先保留已有 `ErrorDetail` 展示；无详情时返回 `Texts.SurvivorErrorOpen`。
+- `None` 映射为空字符串；成功结果不进入失败提示流程。
 - 映射只接收枚举，不根据详情内容判断类型或拼接本地化键。
 
 ## 方案比较
@@ -76,4 +79,5 @@ public enum SurvivorErrorCode
 ## 审阅记录
 
 - 用户 2026-12-12 针对开局错误提示方案回复“确认”，并明确指出错误身份应由枚举而非硬编码字符串表示。本规格将该要求扩展到共用的钱包/角色错误产生点和重复界面映射；是否需要调整范围可在审阅时修正。
-- 当前状态：书面规格待用户审阅；尚未编写实施计划，也未修改产品代码。
+- 用户随后回复“就这样改吧”，确认本书面规格及范围。
+- 用户 2026-12-12 确认实施计划无误并选择 Native；Tasks 1–5 已实现并完成静态审查，按已确认计划未运行测试或构建。

@@ -105,12 +105,13 @@ namespace Game
         }
         protected override void OnDeinit(){LifeCycle.UnregisterUpdate(Tick);Stop();input?.Dispose();}
         /// <summary>准备配置和独立结果文件；错误发生时拒绝进入地图。</summary>
-        public bool TryPrepare(out string error)
+        public bool TryPrepare(out SurvivorErrorCode errorCode,out string errorDetail)
         {
-            error=null;
+            errorCode=SurvivorErrorCode.None;errorDetail=null;
             try {
                 var provider=this.GetUtility<IRuntimeConfigProvider>();
-                if(!provider.TryGetSurvivor(out config,out error)||!provider.TryGetArcadeCatalog(out catalog,out error)||!provider.TryGetEnemy(config.EnemyId,out enemyConfig,out error))return false;
+                if(!provider.TryGetSurvivor(out config,out var detail)||!provider.TryGetArcadeCatalog(out catalog,out detail)||!provider.TryGetEnemy(config.EnemyId,out enemyConfig,out detail))
+                {errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=detail;return false;}
                 layout=config.Layout;
                 var primaryWeapon=catalog.Weapons.Single(x=>x.Id==config.WeaponId);
                 var support=catalog.SupportVisuals.Single(x=>x.ProductId=="arcade.support.drone");
@@ -135,20 +136,23 @@ namespace Game
                 Horde.Configure(config);
                 if(!EnemySystem.Configure(config,catalog,layout,obstacles,enemyView,arenaView,
                     Throwable.MovementFraction,
-                    ReportEnemySystemFailure,out error))return false;
+                    ReportEnemySystemFailure,out detail))
+                {errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=detail;return false;}
                 EnemyAura.Configure(config);
                 // 幸存者场内爬出不再依赖场外入口；地图障碍仍以同一权威布局为准。
                 store = new SurvivorResultFileStore(1);
-                if (!store.TryRead(out _, out error)) return false;
-                if (!Economy.TryReadGold(out _, out error))
+                if (!store.TryRead(out _, out detail))
                 {
-                    // 默认角色同样校验钱包；表现层只接收稳定错误码，不暴露存档解析细节。
-                    Log.Error($"[SurvivorSystem] 开局金币读取失败：{error}");
-                    error = "wallet.read_failed";
+                    errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=detail;return false;
+                }
+                if (!Economy.TryReadGold(out _, out errorCode, out errorDetail))
+                {
+                    // 默认角色同样校验钱包；具体存档诊断保留给日志和失败详情。
+                    Log.Error($"[SurvivorSystem] 开局金币读取失败：{errorDetail}");
                     return false;
                 }
                 return true;
-            }catch(Exception ex){error=ex.Message;return false;}
+            }catch(Exception ex){errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=ex.Message;return false;}
         }
         /// <summary>敌人系统无法恢复表现对象时统一暂停输入并刷新幸存者界面。</summary>
         private void ReportEnemySystemFailure(string error)
@@ -159,12 +163,13 @@ namespace Game
             Publish();
         }
         /// <summary>地图已加载后创建本局；资源准备完成之前不推进时间。</summary>
-        public bool TryStart(out string error)
+        public bool TryStart(out SurvivorErrorCode errorCode,out string errorDetail)
         {
-            if(Model.Active){error="幸存者局已经开始";return false;}
-            if(this.GetModel<MapSceneModel>().Status.Value!=MapLoadStatus.Loaded){error="战场尚未加载完成";return false;}
-            if(!TryPrepare(out error)||!Economy.TrySelectCharacter(Model.SelectedCharacter,out error))return false;
-            Stop();StatusEffectOwner.BeginRun();if(!Economy.BeginRun(out error))return false;Pickup.BeginRun();var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);
+            errorCode=SurvivorErrorCode.None;errorDetail=null;
+            if(Model.Active){errorCode=SurvivorErrorCode.RunAlreadyActive;errorDetail="幸存者局已经开始";return false;}
+            if(this.GetModel<MapSceneModel>().Status.Value!=MapLoadStatus.Loaded){errorCode=SurvivorErrorCode.SceneLoadFailed;errorDetail="战场尚未加载完成";return false;}
+            if(!TryPrepare(out errorCode,out errorDetail)||!Economy.TrySelectCharacter(Model.SelectedCharacter,out errorCode,out errorDetail))return false;
+            Stop();StatusEffectOwner.BeginRun();if(!Economy.BeginRun(out errorCode,out errorDetail))return false;Pickup.BeginRun();var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);
             runId=DateTime.UtcNow.Ticks;UpgradeSystem.BeginRun();WeaponUpgradeSystem.BeginRun();DraftSystem.BeginRun(config.UpgradeRefreshes,unchecked((int)runId));
             WeaponSystem.BeginRun(config.WeaponSlots);Magazine.BeginRun();Throwable.BeginRun();Support.BeginRun();Modifier.BeginRun();
             Recovery.BeginRun();
@@ -175,7 +180,7 @@ namespace Game
             EnemyAbility.BeginRun();EnemySystem.BeginRun();Horde.BeginRun();
             Drone.BeginRun(playerPosition,Player.Facing);
             try{this.SendEvent<SurvivorCharacterApplyEvent>();ownsView=true;view.Begin(layout.ArenaConfigNumber,HalfWidth,HalfHeight,obstacles);playerView.SetSurvivorHitFeedbackActive(true);arenaView.BeginSurvivorDayNight();arenaView.SetSurvivorEnvironment(config.EnvironmentPrefabAddress);arenaView.SetRoundLayout(layout);playerView.SetPlayerWeapon(WeaponSystem.PrimaryWeapon);input.Enable();Publish();return true;}
-            catch(Exception ex){Stop();error=ex.Message;return false;}
+            catch(Exception ex){Stop();errorCode=SurvivorErrorCode.Unexpected;errorDetail=ex.Message;return false;}
         }
         /// <summary>释放现场，不修改闯关进度；正常退出必须先结算。</summary>
         public void Stop(){spawningEnabled=true;dayNightTimeOffset=0;battlePrepared=false;input?.Disable();Recovery.Stop();Player.Stop();Pickup.Stop();Horde.Stop();EnemySystem.Stop();EnemyAura.Stop();EnemyAbility.Stop();Throwable.Stop();Drone.Stop();Support.Stop();Modifier.Stop();WeaponSystem.Stop();Magazine.Stop();UpgradeSystem.Stop();WeaponUpgradeSystem.Stop();DraftSystem.Stop();StatusEffectOwner.EndRun();if(ownsView)view?.End();ownsView=false;Model.Active=false;Model.Paused=false;Model.RifleAmmo=Model.RifleMagazineSize=0;Model.RifleReloadTimeRemaining=Model.RifleReloadProgress=0;Model.MolotovCooldownRemaining=Model.MolotovCooldownDuration=0;Model.SlimeBottleCooldownRemaining=Model.SlimeBottleCooldownDuration=0;Model.RocketCooldownRemaining=Model.RocketCooldownDuration=0;}

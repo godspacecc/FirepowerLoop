@@ -305,31 +305,33 @@ namespace Game
         }
 
         /// <summary>从双端生成表映射不可变商品，拒绝不完整或重复身份。</summary>
-        public bool TryGetSurvivorCharacters(out SurvivorCharacterProduct[] products,out string error)
+        public bool TryGetSurvivorCharacters(out SurvivorCharacterProduct[] products,out SurvivorErrorCode errorCode,out string errorDetail)
         {
-            products=null;error="character.config_failed";
+            products=null;errorCode=SurvivorErrorCode.CharacterConfigFailed;errorDetail=null;
             try {
                 var rows=(cachedTables??tablesFactory()).TbSurvivorCharacter.DataList;
                 var ids=new System.Collections.Generic.HashSet<string>();
                 var appearances=new System.Collections.Generic.HashSet<int>();
                 var result=new System.Collections.Generic.List<SurvivorCharacterProduct>();
                 foreach(var row in rows) {
-                    if(string.IsNullOrWhiteSpace(row.Id)||!ids.Add(row.Id)||row.AppearanceId<1||row.AppearanceId>9||!appearances.Add(row.AppearanceId)||row.Price<=0||string.IsNullOrWhiteSpace(row.NameKey))return false;
+                    if(string.IsNullOrWhiteSpace(row.Id)||!ids.Add(row.Id)||row.AppearanceId<1||row.AppearanceId>9||!appearances.Add(row.AppearanceId)||row.Price<=0||string.IsNullOrWhiteSpace(row.NameKey))
+                    {errorDetail=$"TbSurvivorCharacter[{row.Id}] 商品配置无效";return false;}
                     result.Add(new SurvivorCharacterProduct(row.Id,row.AppearanceId,row.Price,row.NameKey,false));
                 }
-                if(result.Count==0)return false;
-                products=result.ToArray();error=null;return true;
-            } catch(Exception){return false;}
+                if(result.Count==0){errorDetail="TbSurvivorCharacter 为空";return false;}
+                products=result.ToArray();errorCode=SurvivorErrorCode.None;return true;
+            } catch(Exception exception){errorDetail="幸存者角色配置无效: "+exception.Message;return false;}
         }
 
         /// <summary>按外观编号读取角色头像短名，并确保商品与默认角色都有头像配置。</summary>
-        public bool TryGetSurvivorCharacterIcons(out System.Collections.Generic.IReadOnlyList<SurvivorCharacterIconDefinition> icons, out string error)
+        public bool TryGetSurvivorCharacterIcons(out System.Collections.Generic.IReadOnlyList<SurvivorCharacterIconDefinition> icons, out SurvivorErrorCode errorCode, out string errorDetail)
         {
             icons = System.Array.Empty<SurvivorCharacterIconDefinition>();
-            error = "character.icon_config_failed";
+            errorCode = SurvivorErrorCode.CharacterIconConfigFailed;
+            errorDetail = null;
             try
             {
-                if (!TryGetSurvivorCharacters(out var products, out error)) return false;
+                if (!TryGetSurvivorCharacters(out var products, out errorCode, out errorDetail)) return false;
 
                 var rows = (cachedTables ?? tablesFactory()).TbSurvivorCharacterIcon.DataList;
                 var ids = new System.Collections.Generic.HashSet<int>();
@@ -338,13 +340,13 @@ namespace Game
                 {
                     if (row.AppearanceId < 0 || !ids.Add(row.AppearanceId))
                     {
-                        error = $"TbSurvivorCharacterIcon[{row.AppearanceId}] 外观编号无效或重复";
+                        errorDetail = $"TbSurvivorCharacterIcon[{row.AppearanceId}] 外观编号无效或重复";
                         return false;
                     }
 
                     if (!ResourceAddress.TryFromFileName(ResourceAddressKind.CharacterPortrait, row.IconName, false, out var address, out var addressError))
                     {
-                        error = $"TbSurvivorCharacterIcon[{row.AppearanceId}].IconName 无效: {addressError}";
+                        errorDetail = $"TbSurvivorCharacterIcon[{row.AppearanceId}].IconName 无效: {addressError}";
                         return false;
                     }
 
@@ -353,7 +355,7 @@ namespace Game
 
                 if (!ids.Contains(0))
                 {
-                    error = "TbSurvivorCharacterIcon 缺少默认角色 AppearanceId=0";
+                    errorDetail = "TbSurvivorCharacterIcon 缺少默认角色 AppearanceId=0";
                     return false;
                 }
 
@@ -361,19 +363,20 @@ namespace Game
                 {
                     if (!ids.Contains(product.AppearanceId))
                     {
-                        error = $"TbSurvivorCharacterIcon 缺少商品 AppearanceId={product.AppearanceId}";
+                        errorDetail = $"TbSurvivorCharacterIcon 缺少商品 AppearanceId={product.AppearanceId}";
                         return false;
                     }
                 }
 
                 icons = result.ToArray();
-                error = null;
+                errorCode = SurvivorErrorCode.None;
                 return true;
             }
             catch (Exception exception)
             {
                 icons = System.Array.Empty<SurvivorCharacterIconDefinition>();
-                error = "幸存者头像配置无效: " + exception.Message;
+                errorCode = SurvivorErrorCode.CharacterIconConfigFailed;
+                errorDetail = "幸存者头像配置无效: " + exception.Message;
                 return false;
             }
         }

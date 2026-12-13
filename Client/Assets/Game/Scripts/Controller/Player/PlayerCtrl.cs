@@ -32,7 +32,7 @@ namespace Game
             this.architecture = architecture;
             survivorAppearanceUnregister=architecture.RegisterEvent<SurvivorCharacterApplyEvent>(_ => {
                 if(activePlayer==null||!activePlayer.ApplyTestAppearance(this.GetModel<SurvivorModel>().RunCharacter))
-                    throw new InvalidOperationException("character.appearance_failed");
+                    throw new SurvivorErrorException(SurvivorErrorCode.CharacterAppearanceFailed,"角色外观应用失败");
             });
             testAppearanceChangedUnregister = architecture.RegisterEvent<PlayerTestAppearanceChangedEvent>(_ => RefreshClothing());
         }

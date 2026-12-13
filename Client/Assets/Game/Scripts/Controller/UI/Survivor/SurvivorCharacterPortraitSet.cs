@@ -24,9 +24,9 @@ namespace Game
                 return;
             }
 
-            if (!config.TryGetSurvivorCharacterIcons(out var icons, out var error))
+            if (!config.TryGetSurvivorCharacterIcons(out var icons, out var errorCode, out var errorDetail))
             {
-                Log.Error("[SurvivorCharacterPortraitSet] 角色头像配置读取失败：" + error);
+                Log.Error($"[SurvivorCharacterPortraitSet] 角色头像配置读取失败：{errorCode} {errorDetail}");
                 return;
             }
 

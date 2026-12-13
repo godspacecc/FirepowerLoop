@@ -743,7 +743,7 @@ namespace Game.Tests
             Assert.That(experienceIdsField.GetValue(pickupRuntime),Is.SameAs(experienceIds));
 
             SetEconomy("goldStore",new SurvivorGoldFileStore(1,root));
-            Assert.That(economy.BeginRun(out var beginError),Is.True,beginError);
+            Assert.That(economy.BeginRun(out _,out var beginErrorDetail),Is.True,beginErrorDetail);
             var coins=Get<Dictionary<int,Vector2>>("goldDrops");coins.Add(700,Vector2.zero);
             Call("TickGold",.1f);Call("TickGold",.1f);
             Assert.That(coins,Is.Empty);Assert.That(model.CollectedGold,Is.EqualTo(1));
@@ -757,15 +757,15 @@ namespace Game.Tests
         [Test] public void GoldWriteFailureKeepsDropUntilCooldownRetrySucceeds()
         {
             var gold=new SurvivorGoldFileStore(1,root);SetEconomy("goldStore",gold);
-            Assert.That(economy.BeginRun(out var beginError),Is.True,beginError);
+            Assert.That(economy.BeginRun(out _,out var beginErrorDetail),Is.True,beginErrorDetail);
             var coins=Get<Dictionary<int,Vector2>>("goldDrops");coins.Add(701,Vector2.zero);Set("player",Vector2.zero);
             var path=Path.Combine(root,"Saves","survivor-gold-1.json");var previous=File.ReadAllText(path);
             try
             {
                 File.SetAttributes(path,FileAttributes.ReadOnly);
-                Assert.That(gold.TryCollect(GetEconomy<string>("goldRunToken")+":1",out _,out var error),Is.False,"必须制造实际落盘失败");
+                Assert.That(gold.TryCollect(GetEconomy<string>("goldRunToken")+":1",out _,out _,out var errorDetail),Is.False,"必须制造实际落盘失败");
                 // 同一错误已经提示过，避免本测试启动无关的浮动提示资源加载。
-                typeof(SurvivorSystem).GetProperty("LastError").SetValue(system,error);
+                typeof(SurvivorSystem).GetProperty("LastError").SetValue(system,errorDetail);
                 Call("TickGold",.1f);
                 Assert.That(coins.Count,Is.EqualTo(1));Assert.That(view.RemovedDrops,Is.Zero);
                 Assert.That(model.CollectedGold,Is.Zero);Assert.That(model.TotalGold,Is.Zero);Assert.That(view.GoldFeedbacks,Is.Zero,"失败不能播放成功反馈");
@@ -776,19 +776,19 @@ namespace Game.Tests
             Call("TickGold",1.1f);Call("TickGold",.1f);
             Assert.That(coins,Is.Empty);Assert.That(view.RemovedDrops,Is.EqualTo(1));Assert.That(view.GoldFeedbacks,Is.EqualTo(1),"重试成功仅反馈一次");
             Assert.That(model.CollectedGold,Is.EqualTo(1));Assert.That(model.TotalGold,Is.EqualTo(1));
-            Assert.That(gold.TryRead(out var balance,out var readError),Is.True,readError);Assert.That(balance,Is.EqualTo(1));
+            Assert.That(gold.TryRead(out var balance,out _,out var readErrorDetail),Is.True,readErrorDetail);Assert.That(balance,Is.EqualTo(1));
         }
         /// <summary>真实金币拾取落盘后才移除；重复Tick不能重复入账，重开保留余额。</summary>
         [Test] public void GoldPickupPersistsBeforeRemovalAndNewRunKeepsBalance()
         {
             SetEconomy("goldStore",new SurvivorGoldFileStore(1,root));
-            Assert.That(economy.BeginRun(out var beginError),Is.True,beginError);
+            Assert.That(economy.BeginRun(out _,out var beginErrorDetail),Is.True,beginErrorDetail);
             var coins=Get<Dictionary<int,Vector2>>("goldDrops");coins.Add(700,Vector2.zero);
             Set("player",Vector2.zero);Call("TickGold",.1f);Call("TickGold",.1f);
             Assert.That(view.GoldFeedbacks,Is.EqualTo(1),"成功领取必须反馈且不能重播");Assert.That(view.LastGoldPosition,Is.EqualTo(Vector2.zero));
             Assert.That(coins,Is.Empty);Assert.That(model.CollectedGold,Is.EqualTo(1));Assert.That(model.TotalGold,Is.EqualTo(1));
-            Assert.That(new SurvivorGoldFileStore(1,root).TryRead(out var balance,out var error),Is.True,error);Assert.That(balance,Is.EqualTo(1));
-            Assert.That(economy.BeginRun(out error),Is.True,error);Assert.That(model.CollectedGold,Is.Zero);Assert.That(model.TotalGold,Is.EqualTo(1));
+            Assert.That(new SurvivorGoldFileStore(1,root).TryRead(out var balance,out _,out var errorDetail),Is.True,errorDetail);Assert.That(balance,Is.EqualTo(1));
+            Assert.That(economy.BeginRun(out _,out errorDetail),Is.True,errorDetail);Assert.That(model.CollectedGold,Is.Zero);Assert.That(model.TotalGold,Is.EqualTo(1));
         }
         /// <summary>步枪打空30发后停火，换弹完成才重新发射，备弹不限制循环。</summary>
         [Test] public void RifleWaitsForAutomaticReloadAfterThirtyRounds()
@@ -979,7 +979,7 @@ namespace Game.Tests
             architecture.GetModel<AppStateModel>().CurrentState.Value=AppState.Playing;
             Set("spawnClock",100f);
             SetEconomy("goldStore",new SurvivorGoldFileStore(1,root));
-            Assert.That(economy.BeginRun(out var beginError),Is.True,beginError);
+            Assert.That(economy.BeginRun(out _,out var beginErrorDetail),Is.True,beginErrorDetail);
             int id=config.Upgrades.ToList().FindIndex(u=>u.Kind=="GlobalPickup")+1;
             model.State.AddExperience(config.InitialExperienceThreshold);
             draftModel.OfferWeighted(new[]{id},new[]{1},1,0);

@@ -97,7 +97,7 @@ namespace Game
                 if (!result.Success)
                 {
                     if (owner != null && owner == UI && this.GetSystem<SurvivorSystem>().Snapshot.Active) Show();
-                    Notify.ShowFloatTips(result.Error);
+                    Notify.ShowFloatTips(SurvivorErrorText.Format(result.ErrorCode,result.ErrorDetail));
                 }
             }
             finally

@@ -196,12 +196,12 @@ namespace Game
                 if (!IsCurrent()) return;
                 var flow = this.GetSystem<SurvivorSceneFlowSystem>();
                 var result = await flow.StartAsync();
-                if (!result.Success) Notify.ShowFloatTips(FormatSurvivorEntryError(result.Error));
+                if (!result.Success) Notify.ShowFloatTips(SurvivorErrorText.Format(result.ErrorCode,result.ErrorDetail));
             }
             catch (Exception exception)
             {
                 Log.Error($"[StartUICtrl] 幸存者开局失败：{exception}");
-                if (IsCurrent()) Notify.ShowFloatTips(Loc.T("ui.survivor.error.open"));
+                if (IsCurrent()) Notify.ShowFloatTips(Texts.SurvivorErrorOpen);
             }
             finally
             {
@@ -213,18 +213,6 @@ namespace Game
                 }
             }
         }
-        /// <summary>异步开局复验失败时翻译角色/钱包内部码，普通场景错误保留原说明。</summary>
-        internal static string FormatSurvivorEntryError(string error)
-        {
-            if (string.IsNullOrEmpty(error) ||
-                (!error.StartsWith("character.", StringComparison.Ordinal) && !error.StartsWith("wallet.", StringComparison.Ordinal)))
-                return error;
-            string key = error == "wallet.insufficient" ? "insufficient" :
-                error == "wallet.read_failed" ? "read_failed" :
-                error == "character.not_owned" ? "not_owned" : "error";
-            return Loc.T("ui.character." + key);
-        }
-
         /// <summary>取消等待或入口结束时恢复加载显示；失败地图仍保留错误和返回按钮。</summary>
         private void ReleaseStartLoading()
         {

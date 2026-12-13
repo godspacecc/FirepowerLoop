@@ -33,70 +33,75 @@ namespace Game
             path=Path.Combine(root??Application.persistentDataPath,"Saves","survivor-gold-"+playerId+".json");
         }
         /// <summary>缺文件返回零；坏文件拒绝覆盖。</summary>
-        public bool TryRead(out long balance,out string error)
+        public bool TryRead(out long balance,out SurvivorErrorCode errorCode,out string errorDetail)
         {
-            lock(Gate){balance=0;error=null;try{balance=Read().Balance;return true;}catch(Exception ex){error=ex.Message;return false;}}
+            lock(Gate){balance=0;errorCode=SurvivorErrorCode.None;errorDetail=null;try{balance=Read().Balance;return true;}catch(Exception ex){errorCode=SurvivorErrorCode.WalletReadFailed;errorDetail=ex.Message;return false;}}
         }
         /// <summary>新局显式切换活动令牌，保留余额并废弃旧局写权限；同令牌重试不重置序号。</summary>
-        public bool TryBeginRun(string run,out long balance,out string error)
+        public bool TryBeginRun(string run,out long balance,out SurvivorErrorCode errorCode,out string errorDetail)
         {
-            lock(Gate){balance=0;error=null;try{
-                if(string.IsNullOrWhiteSpace(run)||run.Length>96||run.Contains(":"))throw new ArgumentException("金币局编号无效");
-                var d=Read();balance=d.Balance;if(d.ActiveRun==run)return true;
-                d.ActiveRun=run;d.Sequence=0;Write(d);return true;
-            }catch(Exception ex){error=ex.Message;return false;}}
+            lock(Gate){balance=0;errorCode=SurvivorErrorCode.None;errorDetail=null;
+                if(string.IsNullOrWhiteSpace(run)||run.Length>96||run.Contains(":")){errorCode=SurvivorErrorCode.WalletTransactionFailed;errorDetail="金币局编号无效";return false;}
+                Document d;
+                try{d=Read();balance=d.Balance;}catch(Exception ex){errorCode=SurvivorErrorCode.WalletReadFailed;errorDetail=ex.Message;return false;}
+                if(d.ActiveRun==run)return true;
+                try{d.ActiveRun=run;d.Sequence=0;Write(d);return true;}
+                catch(Exception ex){errorCode=SurvivorErrorCode.WalletTransactionFailed;errorDetail=ex.Message;return false;}}
         }
         /// <summary>领取编号为活动令牌:递增领取序号；成功后调用者才移除金币并推进序号。</summary>
-        public bool TryCollect(string receipt,out long balance,out string error)
+        public bool TryCollect(string receipt,out long balance,out SurvivorErrorCode errorCode,out string errorDetail)
         {
-            lock(Gate){balance=0;error=null;try{
+            lock(Gate){balance=0;errorCode=SurvivorErrorCode.None;errorDetail=null;
                 var parts=(receipt??"").Split(':');
-                if(parts.Length!=2||!long.TryParse(parts[1],out var seq)||seq<=0)throw new ArgumentException("金币领取编号无效");
-                var d=Read();balance=d.Balance;
-                if(d.ActiveRun!=parts[0]||string.IsNullOrEmpty(d.ActiveRun))throw new InvalidOperationException("金币领取所属局已失效");
+                if(parts.Length!=2||!long.TryParse(parts[1],out var seq)||seq<=0){errorCode=SurvivorErrorCode.WalletTransactionFailed;errorDetail="金币领取编号无效";return false;}
+                Document d;
+                try{d=Read();balance=d.Balance;}catch(Exception ex){errorCode=SurvivorErrorCode.WalletReadFailed;errorDetail=ex.Message;return false;}
+                if(d.ActiveRun!=parts[0]||string.IsNullOrEmpty(d.ActiveRun)){errorCode=SurvivorErrorCode.WalletRunInactive;errorDetail="金币领取所属局已失效";return false;}
                 if(seq<=d.Sequence)return true;
-                if(seq!=checked(d.Sequence+1))throw new InvalidOperationException("金币领取序号不连续");
-                d.Balance=checked(d.Balance+1);d.Sequence=seq;Write(d);balance=d.Balance;return true;
-            }catch(Exception ex){error=ex.Message;return false;}}
+                if(d.Sequence==long.MaxValue||seq!=d.Sequence+1){errorCode=SurvivorErrorCode.WalletTransactionFailed;errorDetail="金币领取序号不连续";return false;}
+                try{d.Balance=checked(d.Balance+1);d.Sequence=seq;Write(d);balance=d.Balance;return true;}
+                catch(Exception ex){errorCode=SurvivorErrorCode.WalletTransactionFailed;errorDetail=ex.Message;return false;}}
         }
         /// <summary>同一次读取返回余额及所有权副本，避免展示跨事务状态。</summary>
-        public bool TryReadSnapshot(out long balance,out string[] productIds,out string error)
+        public bool TryReadSnapshot(out long balance,out string[] productIds,out SurvivorErrorCode errorCode,out string errorDetail)
         {
-            lock(Gate){balance=0;productIds=Array.Empty<string>();error=null;try{var d=Read();balance=d.Balance;productIds=d.OwnedProducts.ToArray();return true;}catch(Exception){error="wallet.read_failed";return false;}}
+            lock(Gate){balance=0;productIds=Array.Empty<string>();errorCode=SurvivorErrorCode.None;errorDetail=null;try{var d=Read();balance=d.Balance;productIds=d.OwnedProducts.ToArray();return true;}catch(Exception ex){errorCode=SurvivorErrorCode.WalletReadFailed;errorDetail=ex.Message;return false;}}
         }
         /// <summary>读取选择偏好，不覆盖坏档；具体目录和所有权仍由系统复核。</summary>
-        public bool TryReadSelectedCharacter(out string productId,out string error)
+        public bool TryReadSelectedCharacter(out string productId,out SurvivorErrorCode errorCode,out string errorDetail)
         {
-            lock(Gate){productId="";error=null;try{productId=Read().SelectedCharacterProductId;return true;}catch(Exception){error="wallet.read_failed";return false;}}
+            lock(Gate){productId="";errorCode=SurvivorErrorCode.None;errorDetail=null;try{productId=Read().SelectedCharacterProductId;return true;}catch(Exception ex){errorCode=SurvivorErrorCode.WalletReadFailed;errorDetail=ex.Message;return false;}}
         }
         /// <summary>选择与当前所有权在同一账本事务内验证，保存成功后才允许更新内存选择。</summary>
-        public bool TryRememberCharacter(string productId,out string error)
+        public bool TryRememberCharacter(string productId,out SurvivorErrorCode errorCode,out string errorDetail)
         {
-            lock(Gate){error=null;try{
-                if(productId==null||productId.Length>96){error="character.unknown";return false;}
-                var d=Read();
-                if(productId.Length>0&&!d.OwnedProducts.Contains(productId)){error="character.not_owned";return false;}
+            lock(Gate){errorCode=SurvivorErrorCode.None;errorDetail=null;
+                if(productId==null||productId.Length>96){errorCode=SurvivorErrorCode.CharacterUnknown;errorDetail="角色商品编号无效";return false;}
+                Document d;
+                try{d=Read();}catch(Exception ex){errorCode=SurvivorErrorCode.WalletReadFailed;errorDetail=ex.Message;return false;}
+                if(productId.Length>0&&!d.OwnedProducts.Contains(productId)){errorCode=SurvivorErrorCode.CharacterNotOwned;errorDetail="角色尚未拥有";return false;}
                 if(d.SelectedCharacterProductId==productId)return true;
-                d.SelectedCharacterProductId=productId;Write(d);return true;
-            }catch(Exception){error="wallet.transaction_failed";return false;}}
+                try{d.SelectedCharacterProductId=productId;Write(d);return true;}
+                catch(Exception ex){errorCode=SurvivorErrorCode.WalletTransactionFailed;errorDetail=ex.Message;return false;}}
         }
         /// <summary>返回所有权副本；坏档不伪造默认账本。</summary>
-        public bool TryReadOwned(out string[] productIds,out string error)
+        public bool TryReadOwned(out string[] productIds,out SurvivorErrorCode errorCode,out string errorDetail)
         {
-            lock(Gate){productIds=Array.Empty<string>();error=null;try{productIds=Read().OwnedProducts.ToArray();return true;}catch(Exception ex){error=ex.Message;return false;}}
+            lock(Gate){productIds=Array.Empty<string>();errorCode=SurvivorErrorCode.None;errorDetail=null;try{productIds=Read().OwnedProducts.ToArray();return true;}catch(Exception ex){errorCode=SurvivorErrorCode.WalletReadFailed;errorDetail=ex.Message;return false;}}
         }
         /// <summary>调用方必须从权威配置验证商品与价格；购买和扣款同文件原子提交。</summary>
-        public bool TryPurchase(string productId,long price,out long balance,out string error)
+        public bool TryPurchase(string productId,long price,out long balance,out SurvivorErrorCode errorCode,out string errorDetail)
         {
-            lock(Gate){balance=0;error=null;try{
-                if(string.IsNullOrWhiteSpace(productId)||productId.Length>96||price<=0){error="wallet.invalid_product";return false;}
-                var d=Read();balance=d.Balance;
+            lock(Gate){balance=0;errorCode=SurvivorErrorCode.None;errorDetail=null;
+                if(string.IsNullOrWhiteSpace(productId)||productId.Length>96||price<=0){errorCode=SurvivorErrorCode.WalletInvalidProduct;errorDetail="角色商品或价格无效";return false;}
+                Document d;
+                try{d=Read();balance=d.Balance;}catch(Exception ex){errorCode=SurvivorErrorCode.WalletReadFailed;errorDetail=ex.Message;return false;}
                 if(d.OwnedProducts.Contains(productId))return true;
-                if(d.Balance<price){error="wallet.insufficient";return false;}
-                d.Spent=checked(d.Spent+price);d.Balance-=price;
-                d.OwnedProducts.Add(productId);d.Version=2;
-                Write(d);balance=d.Balance;return true;
-            }catch(Exception){error="wallet.transaction_failed";return false;}}
+                if(d.Balance<price){errorCode=SurvivorErrorCode.WalletInsufficient;errorDetail="幸存者金币不足";return false;}
+                try{d.Spent=checked(d.Spent+price);d.Balance-=price;
+                    d.OwnedProducts.Add(productId);d.Version=2;
+                    Write(d);balance=d.Balance;return true;
+                }catch(Exception ex){errorCode=SurvivorErrorCode.WalletTransactionFailed;errorDetail=ex.Message;return false;}}
         }
         /// <summary>先刷新临时文件到磁盘，再原子替换旧账本。</summary>
         private void Write(Document document)
