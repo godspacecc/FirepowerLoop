@@ -78,13 +78,16 @@ namespace Game
             box.ActionText.text = !product.Owned ? Texts.CharacterLocked : selected ? Texts.CharacterSelected : Texts.CharacterSelect;
             box.BtnAction.image.color = selected ? new Color(.70f, .55f, .27f) : new Color(.22f, .30f, .35f);
             box.BtnAction.interactable = product.Owned;
-            box.BtnAction.onClick.RemoveAllListeners();
-            var owner = BaseUI;
-            box.BtnAction.onClick.AddListener(() => {
-                if (!IsShow() || owner == null || !ReferenceEquals(owner, BaseUI)) return;
-                this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(id, out errorCode,out errorDetail);
-                Refresh();
-            });
+            box.BtnAction.RemoveAllOnClickEvents();
+            box.BtnAction.OnClickEvent(OnCharacterSelected, id, BaseUI);
+        }
+        /// <summary>选择卡片上的角色；忽略已经隐藏或重新加载的界面发出的旧点击。</summary>
+        private void OnCharacterSelected(object[] args)
+        {
+            var owner = args.GetArg<BaseUI>(1);
+            if (!IsShow() || owner == null || !ReferenceEquals(owner, BaseUI)) return;
+            this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(args.GetArg<int>(0), out errorCode,out errorDetail);
+            Refresh();
         }
         protected override void OnHide()
         {
