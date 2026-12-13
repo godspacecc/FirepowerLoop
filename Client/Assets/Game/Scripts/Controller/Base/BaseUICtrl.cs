@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using QFramework;
 using UnityEngine;
@@ -37,7 +36,6 @@ namespace Game
     }
 
     /// <summary>描述窗口背景的颜色、透明度和点击后的操作。</summary>
-    [Serializable]
     public sealed class BackgroundConfig
     {
         /// <summary>选择背景颜色样式。</summary>
@@ -77,7 +75,9 @@ namespace Game
         protected BaseUI BaseUI;
         private bool _initialized;
         private bool _isActive;
+        /// <summary>应用关闭过程中设为 true，避免再清理临时背景。</summary>
         private bool _isApplicationQuitting;
+        /// <summary>记录退出清理是否已登记，避免重复登记。</summary>
         private bool _isQuitCallbackRegistered;
         private readonly Dictionary<BaseUI, BackgroundRuntime> _backgroundsByUi = new Dictionary<BaseUI, BackgroundRuntime>();
 
