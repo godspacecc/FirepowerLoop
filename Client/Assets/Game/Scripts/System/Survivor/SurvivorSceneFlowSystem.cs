@@ -25,12 +25,8 @@ namespace Game
             lifetime.Dispose();
         }
 
-        /// <summary>完整入口流程：资源预检、配置验证、地图加载及对局启动由场景流统一串行化。</summary>
-        public UniTask<SurvivorSceneFlowResult> StartAsync(CancellationToken cancellationToken = default) =>
-            StartSurvivorAsync(cancellationToken);
-
         /// <summary>系统持有完整开局互斥、加载界面及资源准备，不依赖菜单界面的存活状态。</summary>
-        private async UniTask<SurvivorSceneFlowResult> StartSurvivorAsync(CancellationToken cancellationToken)
+        public async UniTask<SurvivorSceneFlowResult> StartAsync(CancellationToken cancellationToken = default)
         {
             if (cancellationToken.IsCancellationRequested || lifetime.IsCancellationRequested)
             {
@@ -231,7 +227,7 @@ namespace Game
         public async UniTask<SurvivorSceneFlowResult> RestartAsync(CancellationToken cancellationToken = default)
         {
             var result = await ReturnToMenuAsync(cancellationToken);
-            return result.Success ? await StartSurvivorAsync(cancellationToken) : result;
+            return result.Success ? await StartAsync(cancellationToken) : result;
         }
 
         /// <summary>只打开已采用的升级窗口，领域状态决定候选与暂停。</summary>
