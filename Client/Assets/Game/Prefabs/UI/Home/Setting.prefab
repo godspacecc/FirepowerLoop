@@ -1618,7 +1618,8 @@ GameObject:
   - component: {fileID: 2703571855594170260}
   - component: {fileID: 5250141696973855580}
   - component: {fileID: 1861905961576106261}
-  - component: {fileID: 993464176923389855}
+  - component: {fileID: 2138529382691726216}
+  - component: {fileID: 5333498742713523152}
   m_Layer: 0
   m_Name: Setting
   m_TagString: Untagged
@@ -1721,13 +1722,32 @@ MonoBehaviour:
   - key: SettingGeneralRoot
     gameObject: {fileID: 1379582496605537938}
     TypeName: UnityEngine.GameObject
-  - key: SettingNetworkRoot
-    gameObject: {fileID: 1549203604255096590}
-    TypeName: UnityEngine.GameObject
   - key: SettingMobileRoot
     gameObject: {fileID: 475723148362408221}
     TypeName: UnityEngine.GameObject
---- !u!114 &993464176923389855
+  - key: SettingNetworkRoot
+    gameObject: {fileID: 1549203604255096590}
+    TypeName: UnityEngine.GameObject
+  - key: TabLabelColorsView
+    gameObject: {fileID: 2138529382691726216}
+    TypeName: Game.SettingTabLabelColorsView
+--- !u!114 &2138529382691726216
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8054568381319601971}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32cf5caa9940c8b4a9619ba96a71e034, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  GeneralTabLabel: {fileID: 3156093283527322569}
+  AudioTabLabel: {fileID: 4699340156943360673}
+  ControlsTabLabel: {fileID: 6619658701607460821}
+  NetworkTabLabel: {fileID: 7641572145090252183}
+--- !u!114 &5333498742713523152
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1747,8 +1767,9 @@ MonoBehaviour:
   SettingAudioRoot: {fileID: 4709912614258519392}
   SettingControlsRoot: {fileID: 3197118108462988714}
   SettingGeneralRoot: {fileID: 1379582496605537938}
-  SettingNetworkRoot: {fileID: 1549203604255096590}
   SettingMobileRoot: {fileID: 475723148362408221}
+  SettingNetworkRoot: {fileID: 1549203604255096590}
+  TabLabelColorsView: {fileID: 2138529382691726216}
 --- !u!1 &8343209474770888686
 GameObject:
   m_ObjectHideFlags: 0

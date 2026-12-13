@@ -13,7 +13,8 @@ namespace Game
         public GameObject SettingAudioRoot;
         public GameObject SettingControlsRoot;
         public GameObject SettingGeneralRoot;
-        public GameObject SettingNetworkRoot;
         public GameObject SettingMobileRoot;
+        public GameObject SettingNetworkRoot;
+        public SettingTabLabelColorsView TabLabelColorsView;
     }
 }

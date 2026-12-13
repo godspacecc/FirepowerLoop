@@ -208,7 +208,8 @@ namespace Game.Tests
             F("SettingControlsRoot", typeof(GameObject), typeof(GameObject), "Setting/Panel/Content/SettingControls", "SettingControls"),
             F("SettingGeneralRoot", typeof(GameObject), typeof(GameObject), "Setting/Panel/Content/SettingGeneral", "SettingGeneral"),
             F("SettingNetworkRoot", typeof(GameObject), typeof(GameObject), "Setting/Panel/Content/SettingNetwork", "SettingNetwork"),
-            F("SettingMobileRoot", typeof(GameObject), typeof(GameObject), "Setting/Panel/Content/SettingMobile", "SettingMobile")
+            F("SettingMobileRoot", typeof(GameObject), typeof(GameObject), "Setting/Panel/Content/SettingMobile", "SettingMobile"),
+            F("TabLabelColorsView", typeof(SettingTabLabelColorsView), typeof(SettingTabLabelColorsView), "Setting", "Setting")
         };
 
         private static readonly FieldExpectation[] SettingGeneralFields =
@@ -243,6 +244,7 @@ namespace Game.Tests
             F("DiagnosticNotice", typeof(TextMeshProUGUI), typeof(TextMeshProUGUI), "SettingNetwork/DiagnosticNotice", "DiagnosticNotice"),
             F("DiagnosticPending", typeof(TextMeshProUGUI), typeof(TextMeshProUGUI), "SettingNetwork/DiagnosticPending", "DiagnosticPending"),
             F("DiagnosticClearButton", typeof(Button), typeof(Button), "SettingNetwork/DiagnosticClearButton", "DiagnosticClearButton"),
+            F("DiagnosticClearButtonText", typeof(TextMeshProUGUI), typeof(TextMeshProUGUI), "SettingNetwork/DiagnosticClearButton/Text", "Text"),
             F("DiagnosticUploadButton", typeof(Button), typeof(Button), "SettingNetwork/DiagnosticUploadButton", "DiagnosticUploadButton"),
             F("DiagnosticStatus", typeof(TextMeshProUGUI), typeof(TextMeshProUGUI), "SettingNetwork/DiagnosticStatus", "DiagnosticStatus"),
             F("GameServerApplyButton", typeof(Button), typeof(Button), "SettingNetwork/GameServerApplyButton", "GameServerApplyButton"),

@@ -9,5 +9,6 @@ namespace Game
         public TextMeshProUGUI ActionNameText;
         public TextMeshProUGUI BindingText;
         public Button RebindButton;
+        public TextMeshProUGUI RebindButtonText;
     }
 }

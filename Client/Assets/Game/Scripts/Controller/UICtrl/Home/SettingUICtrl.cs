@@ -83,6 +83,11 @@ namespace Game
             SetTabState(UI.AudioTabButton, page == Page.Audio);
             SetTabState(UI.ControlsTabButton, page == Page.Controls);
             SetTabState(UI.NetworkTabButton, page == Page.Network);
+            UI.TabLabelColorsView.ApplySelection(
+                page == Page.General,
+                page == Page.Audio,
+                page == Page.Controls,
+                page == Page.Network);
         }
 
         /// <summary>离线首发不展示服务器和诊断页；旧的静态分页选择由 ShowPage 回到通用页。</summary>
@@ -98,9 +103,6 @@ namespace Game
         {
             button.interactable = true;
             button.image.color = selected ? button.colors.selectedColor : button.colors.normalColor;
-            button.GetComponentInChildren<TMPro.TMP_Text>().color = selected
-                ? new UnityEngine.Color32(18, 52, 60, 255)
-                : new UnityEngine.Color32(243, 235, 216, 255);
         }
 
         internal static bool ShouldShowDesktopDisplaySettings(UnityEngine.RuntimePlatform platform)

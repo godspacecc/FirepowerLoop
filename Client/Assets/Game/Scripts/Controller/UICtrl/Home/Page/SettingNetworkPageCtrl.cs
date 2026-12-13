@@ -124,8 +124,7 @@ namespace Game
             lastDiagnosticRevision = DiagnosticReportSender.StatusRevision;
             UI.DiagnosticUploadButton.interactable = !DiagnosticReportSender.IsUploading;
             UI.DiagnosticStatus.text = BuildDiagnosticStatus();
-            var label = UI.DiagnosticClearButton.GetComponentInChildren<TMPro.TMP_Text>(true);
-            if (label != null) label.text = Texts.SettingDiagnosticClear;
+            UI.DiagnosticClearButtonText.text = Texts.SettingDiagnosticClear;
         }
 
         private void RefreshPendingIfChanged()

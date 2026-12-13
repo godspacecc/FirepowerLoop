@@ -215,7 +215,8 @@ namespace Game.Tests
             var row = root.AddComponent<HotKeyItemBoxUI>();
             row.ActionNameText = CreateText(root.transform, "ActionNameText");
             row.BindingText = CreateText(root.transform, "BindingText");
-            row.RebindButton = CreateButton(root.transform, "RebindButton", out _);
+            row.RebindButton = CreateButton(root.transform, "RebindButton", out var rebindText);
+            row.RebindButtonText = (TextMeshProUGUI)rebindText;
             return row;
         }
 
@@ -470,7 +471,8 @@ namespace Game.Tests
         {
             F("ActionNameText", typeof(TextMeshProUGUI), typeof(TextMeshProUGUI), "HotKeyItemBox/ActionNameText", "ActionNameText", "GlobalObjectId_V1-1-33cac0bbdb1427947ac764abdfaca0dc-6472032488254085280-0"),
             F("BindingText", typeof(TextMeshProUGUI), typeof(TextMeshProUGUI), "HotKeyItemBox/BindingText", "BindingText", "GlobalObjectId_V1-1-33cac0bbdb1427947ac764abdfaca0dc-5700933094101811989-0"),
-            F("RebindButton", typeof(Button), typeof(Button), "HotKeyItemBox/RebindButton", "RebindButton", "GlobalObjectId_V1-1-33cac0bbdb1427947ac764abdfaca0dc-7226248874544816665-0")
+            F("RebindButton", typeof(Button), typeof(Button), "HotKeyItemBox/RebindButton", "RebindButton", "GlobalObjectId_V1-1-33cac0bbdb1427947ac764abdfaca0dc-7226248874544816665-0"),
+            F("RebindButtonText", typeof(TextMeshProUGUI), typeof(TextMeshProUGUI), "HotKeyItemBox/RebindButton/Text", "Text", "GlobalObjectId_V1-1-33cac0bbdb1427947ac764abdfaca0dc-6456210895213817569-0")
         };
 
     }

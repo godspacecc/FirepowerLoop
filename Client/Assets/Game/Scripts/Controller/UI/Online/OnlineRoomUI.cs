@@ -32,5 +32,9 @@ namespace Game
         public TMP_InputField RoomCodeInput;
         public RectTransform RootPanel;
         public Button WorldButton;
+        public TextMeshProUGUI RefreshRoomListButtonText;
+        public TextMeshProUGUI CreateButtonText;
+        public TextMeshProUGUI JoinButtonText;
+        public TextMeshProUGUI WorldButtonText;
     }
 }

@@ -1511,7 +1511,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1943186923855492787}
   - component: {fileID: 1995745078551085344}
-  - component: {fileID: -4443017357983710526}
+  - component: {fileID: 330246194228814027}
   m_Layer: 0
   m_Name: SettingNetwork
   m_TagString: Untagged
@@ -1608,7 +1608,10 @@ MonoBehaviour:
   - key: DiagnosticStatus
     gameObject: {fileID: 3167065034011465102}
     TypeName: TMPro.TextMeshProUGUI
---- !u!114 &-4443017357983710526
+  - key: DiagnosticClearButtonText
+    gameObject: {fileID: 3128783539322067169}
+    TypeName: TMPro.TextMeshProUGUI
+--- !u!114 &330246194228814027
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1633,6 +1636,7 @@ MonoBehaviour:
   DiagnosticClearButton: {fileID: 6099567001511405219}
   DiagnosticUploadButton: {fileID: 3156116840526914277}
   DiagnosticStatus: {fileID: 3167065034011465102}
+  DiagnosticClearButtonText: {fileID: 3128783539322067169}
 --- !u!1 &3055309899539389518
 GameObject:
   m_ObjectHideFlags: 0

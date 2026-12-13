@@ -19,5 +19,6 @@ namespace Game
         public Button DiagnosticClearButton;
         public Button DiagnosticUploadButton;
         public TextMeshProUGUI DiagnosticStatus;
+        public TextMeshProUGUI DiagnosticClearButtonText;
     }
 }

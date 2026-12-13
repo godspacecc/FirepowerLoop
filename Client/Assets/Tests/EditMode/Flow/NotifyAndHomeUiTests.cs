@@ -1136,10 +1136,15 @@ namespace Game.Tests
             var settingUi = root.AddComponent<SettingUI>();
 
             settingUi.BtnExit = CreateButton(root.transform, "BtnExit", out _);
-            settingUi.GeneralTabButton = CreateButton(root.transform, "GeneralTabButton", out _);
-            settingUi.AudioTabButton = CreateButton(root.transform, "AudioTabButton", out _);
-            settingUi.ControlsTabButton = CreateButton(root.transform, "ControlsTabButton", out _);
-            settingUi.NetworkTabButton = CreateButton(root.transform, "NetworkTabButton", out _);
+            settingUi.GeneralTabButton = CreateButton(root.transform, "GeneralTabButton", out var generalTabLabel);
+            settingUi.AudioTabButton = CreateButton(root.transform, "AudioTabButton", out var audioTabLabel);
+            settingUi.ControlsTabButton = CreateButton(root.transform, "ControlsTabButton", out var controlsTabLabel);
+            settingUi.NetworkTabButton = CreateButton(root.transform, "NetworkTabButton", out var networkTabLabel);
+            settingUi.TabLabelColorsView = root.AddComponent<SettingTabLabelColorsView>();
+            settingUi.TabLabelColorsView.GeneralTabLabel = (TextMeshProUGUI)generalTabLabel;
+            settingUi.TabLabelColorsView.AudioTabLabel = (TextMeshProUGUI)audioTabLabel;
+            settingUi.TabLabelColorsView.ControlsTabLabel = (TextMeshProUGUI)controlsTabLabel;
+            settingUi.TabLabelColorsView.NetworkTabLabel = (TextMeshProUGUI)networkTabLabel;
 
             var generalRoot = new GameObject("SettingGeneral", typeof(RectTransform));
             generalRoot.transform.SetParent(root.transform, false);
@@ -1179,7 +1184,8 @@ namespace Game.Tests
             var hotKeyItem = hotKeyTemplateGo.AddComponent<HotKeyItemBoxUI>();
             hotKeyItem.ActionNameText = CreateText(hotKeyTemplateGo.transform, "ActionName");
             hotKeyItem.BindingText = CreateText(hotKeyTemplateGo.transform, "Binding");
-            hotKeyItem.RebindButton = CreateButton(hotKeyTemplateGo.transform, "Rebind", out _);
+            hotKeyItem.RebindButton = CreateButton(hotKeyTemplateGo.transform, "Rebind", out var rebindText);
+            hotKeyItem.RebindButtonText = (TextMeshProUGUI)rebindText;
             hotKeyTemplateGo.SetActive(false);
             controlsUi.HotKeyList = CreateList(controlsRoot.transform, "HotKeyList", hotKeyTemplateGo);
             controlsUi.ResetButton = CreateButton(controlsRoot.transform, "ResetButton", out _);

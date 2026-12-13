@@ -234,10 +234,10 @@ namespace Game
             UI.PublicRoomList.gameObject.SetActive(!privateLobby);
             UI.PublicRoomListStateText.gameObject.SetActive(!privateLobby);
             UI.RefreshRoomListButton.gameObject.SetActive(true);
-            SetButtonText(UI.RefreshRoomListButton, privateLobby ? Texts.ArcadeOnlineMatch : Texts.OnlineRoomListRefresh);
-            SetButtonText(UI.CreateButton, privateLobby ? Texts.ArcadeOnlineCreate : Texts.OnlineRoomCreate);
-            SetButtonText(UI.JoinButton, privateLobby ? Texts.ArcadeOnlineJoin : Texts.OnlineRoomJoin);
-            SetButtonText(UI.WorldButton, privateLobby ? Texts.ArcadeOnlineOpen : Texts.OnlineWorldEnter);
+            UI.RefreshRoomListButtonText.text = privateLobby ? Texts.ArcadeOnlineMatch : Texts.OnlineRoomListRefresh;
+            UI.CreateButtonText.text = privateLobby ? Texts.ArcadeOnlineCreate : Texts.OnlineRoomCreate;
+            UI.JoinButtonText.text = privateLobby ? Texts.ArcadeOnlineJoin : Texts.OnlineRoomJoin;
+            UI.WorldButtonText.text = privateLobby ? Texts.ArcadeOnlineOpen : Texts.OnlineWorldEnter;
         }
 
         private void Render(OnlineRoomSnapshot snapshot)
@@ -735,12 +735,6 @@ namespace Game
             return latest.OperationState == OnlineRoomOperationState.Idle &&
                    latestPublicRooms.LastResultCode != OnlineRoomResultCode.Disconnected &&
                    room.MemberCount < room.Capacity;
-        }
-
-        private static void SetButtonText(UnityEngine.UI.Button button, string value)
-        {
-            TMP_Text text = button?.GetComponentInChildren<TMP_Text>(true);
-            if (text != null) text.text = value ?? string.Empty;
         }
     }
 

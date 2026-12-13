@@ -41,10 +41,7 @@ namespace Game.Tests
             {
                 { "LobbyContent/TitleText", Fixed("ui.online.room.title", "房间") },
                 { "LobbyContent/EmptyRoot/DirectJoinSection/RoomCodeLabel", Fixed("ui.online.room.code", "房间号") },
-                { "LobbyContent/EmptyRoot/CreateSection/CreateButton/Text", Fixed("ui.online.room.create", "创建") },
-                { "LobbyContent/EmptyRoot/DirectJoinSection/JoinButton/Text", Fixed("ui.online.room.join", "加入") },
                 { "LobbyContent/JoinedRoot/LeaveButton/Text", Fixed("ui.online.room.leave", "离开房间") },
-                { "LobbyContent/JoinedRoot/WorldButton/Text", Fixed("ui.online.world.enter", "进入世界") },
                 { "LobbyContent/JoinedRoot/DisconnectHintText", Fixed("ui.online.room.disconnected_hint", "连接已断开，服务端保留房间身份 60 秒") },
                 { "LobbyContent/JoinedRoot/ChatPanel/ChatTitleText", Fixed("ui.online.room.chat.title", "房间聊天") },
                 { "LobbyContent/JoinedRoot/ChatPanel/ChatSendButton/Text", Fixed("ui.online.room.chat.send", "发送") },
@@ -87,7 +84,11 @@ namespace Game.Tests
         {
             "CurrentRoomCodeText",
             "ChatStateText",
-            "DisconnectHintRoot"
+            "DisconnectHintRoot",
+            "RefreshRoomListButtonText",
+            "CreateButtonText",
+            "JoinButtonText",
+            "WorldButtonText"
         };
 
         private static readonly string[] LoginRemovedFields =
@@ -105,8 +106,6 @@ namespace Game.Tests
         {
             "TitleText",
             "RoomCodeLabel",
-            "CreateButtonText",
-            "JoinButtonText",
             "LeaveButtonText",
             "CloseButtonText",
             "DisconnectHintText",

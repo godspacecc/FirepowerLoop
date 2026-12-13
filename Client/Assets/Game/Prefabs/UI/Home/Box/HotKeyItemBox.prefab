@@ -148,7 +148,7 @@ GameObject:
   - component: {fileID: 3905065120829903857}
   - component: {fileID: 1867153186618823389}
   - component: {fileID: 543836853908625831}
-  - component: {fileID: 5394878002821224446}
+  - component: {fileID: 5157489568125460710}
   m_Layer: 0
   m_Name: HotKeyItemBox
   m_TagString: Untagged
@@ -200,6 +200,9 @@ MonoBehaviour:
   - key: RebindButton
     gameObject: {fileID: 7226248874544816665}
     TypeName: UnityEngine.UI.Button
+  - key: RebindButtonText
+    gameObject: {fileID: 6456210895213817569}
+    TypeName: TMPro.TextMeshProUGUI
 --- !u!222 &3905065120829903857
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -258,7 +261,7 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
---- !u!114 &5394878002821224446
+--- !u!114 &5157489568125460710
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -273,6 +276,7 @@ MonoBehaviour:
   ActionNameText: {fileID: 6472032488254085280}
   BindingText: {fileID: 5700933094101811989}
   RebindButton: {fileID: 7226248874544816665}
+  RebindButtonText: {fileID: 6456210895213817569}
 --- !u!1 &3850641604159611687
 GameObject:
   m_ObjectHideFlags: 0

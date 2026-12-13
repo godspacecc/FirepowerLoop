@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TMPro;
 using QFramework;
 using UnityEngine;
 using UnityEngine.UI;
@@ -38,8 +37,7 @@ namespace Game
             var binding = bindings[index];
             row.ActionNameText.text = FormatAction(binding.ActionId);
             row.BindingText.text = HotKeyDisplayFormatter.FormatPath(binding.BindingPath);
-            var label = row.RebindButton.GetComponentInChildren<TMP_Text>(true);
-            if (label != null) label.text = Texts.SettingsRebind;
+            row.RebindButtonText.text = Texts.SettingsRebind;
             row.RebindButton.RemoveAllEvents();
             row.RebindButton.OnClickEvent(_ =>
             {
