@@ -33,8 +33,15 @@ namespace Game
         private async UniTask<SurvivorSceneFlowResult> StartSurvivorAsync(CancellationToken cancellationToken)
         {
             if (cancellationToken.IsCancellationRequested || lifetime.IsCancellationRequested)
+            {
+                UIHelper.HideUI<SurvivorEntryUICtrl>();
                 return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled, "幸存者开局已取消");
-            if (busy) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneBusy, "幸存者场景正在切换");
+            }
+            if (busy)
+            {
+                UIHelper.HideUI<SurvivorEntryUICtrl>();
+                return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneBusy, "幸存者场景正在切换");
+            }
 
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lifetime.Token);
             var startUI = UIHelper.GetUICtrl<StartUICtrl>();
@@ -50,10 +57,18 @@ namespace Game
                     // 先由场景流接管入口遮罩，再退出菜单；资源准备和地图加载共用该入口事务。
                     loading = UIHelper.ShowUI<LoadingUICtrl>();
                     if (loading == null || !loading.IsShow())
+                    {
+                        UIHelper.HideUI<SurvivorEntryUICtrl>();
                         return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.ResourcePreparationFailed, "无法显示开局加载界面");
+                    }
                     loadingRequest = loading.BeginSurvivorEntryPreparation();
+                    UIHelper.HideUI<SurvivorEntryUICtrl>();
                     UIHelper.HideUI<StartUICtrl>();
                     await UniTask.NextFrame(linked.Token);
+                }
+                else
+                {
+                    UIHelper.HideUI<SurvivorEntryUICtrl>();
                 }
 
                 // 资源查询、下载确认与下载进度属于同一开局事务，不由开始界面编排。
@@ -77,6 +92,7 @@ namespace Game
             }
             finally
             {
+                UIHelper.HideUI<SurvivorEntryUICtrl>();
                 loading?.EndEntryPreparation(loadingRequest, ready);
                 busy = false;
                 // 资源准备取消或入场失败时回到开始页；成功则由对局接管界面。

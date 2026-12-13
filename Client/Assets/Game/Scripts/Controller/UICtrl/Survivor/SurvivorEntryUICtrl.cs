@@ -21,14 +21,14 @@ namespace Game
         private Action start;
         /// <summary>绑定当前菜单请求，重复打开刷新当前快照。</summary>
         public void Configure(Action action) { start = action; errorCode = SurvivorErrorCode.None; errorDetail = null; Refresh(); }
-        /// <summary>提交前重验所有权；先消费回调再关闭，阻止重复开局。</summary>
+        /// <summary>提交前重验所有权并消费一次性回调；窗口转场由场景流统一执行。</summary>
         private void Begin()
         {
             if (!IsShow() || start == null) return;
             if (!this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(this.GetModel<SurvivorModel>().SelectedCharacter, out errorCode,out errorDetail)) { Refresh(); return; }
             var callback = start;
             start = null;
-            Hide();
+            UI.BtnStart.interactable = false;
             callback();
         }
         public override UILayer Layer() => UILayer.Dialog;

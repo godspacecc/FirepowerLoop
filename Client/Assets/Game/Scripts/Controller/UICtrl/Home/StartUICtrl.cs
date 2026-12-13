@@ -94,7 +94,6 @@ namespace Game
 
         protected override void OnHide()
         {
-            UIHelper.HideUI<SurvivorEntryUICtrl>();
             startingRun = false;
             manualChecking = false;
             updatePresentationGeneration++;
@@ -102,7 +101,6 @@ namespace Game
 
         protected override void OnUnload()
         {
-            UIHelper.HideUI<SurvivorEntryUICtrl>();
             startingRun = false;
             manualChecking = false;
             updatePresentationGeneration++;
