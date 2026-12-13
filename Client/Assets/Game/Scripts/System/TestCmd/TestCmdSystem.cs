@@ -34,6 +34,16 @@ namespace Game
 
         protected override void OnDeinit() => RestoreTerrainProbe();
 
+        /// <summary>测试工具入口只允许从有效主菜单打开，并拒绝与互斥流程同时显示。</summary>
+        internal bool CanOpenDeveloperEntryFromMainMenu(StartUICtrl expectedMenu = null)
+        {
+            var menu = expectedMenu ?? UIHelper.GetUICtrl<StartUICtrl>();
+            return menu != null && menu.IsShow() &&
+                   UIHelper.GetUICtrl<SurvivorEntryUICtrl>()?.IsShow() != true &&
+                   UIHelper.GetUICtrl<OnlineLoginUICtrl>()?.IsShow() != true &&
+                   UIHelper.GetUICtrl<OnlineRoomUICtrl>()?.IsShow() != true;
+        }
+
         /// <summary>切图前恢复仍存活的地形，避免运行时对照开关泄漏到后续地图。</summary>
         private void RestoreTerrainProbe()
         {
@@ -148,8 +158,7 @@ namespace Game
             {
                 if (parts.Length != 2)
                     return Finish(trimmed, Warning(TestCmdResultCode.UsageError, "用法：#arcade online"), true);
-                var menu = UIHelper.GetUICtrl<StartUICtrl>();
-                if (menu == null || !menu.CanOpenTestMode)
+                if (!CanOpenDeveloperEntryFromMainMenu())
                     return Finish(trimmed, Warning(TestCmdResultCode.StateRejected, "请先返回主菜单，并等待当前开局准备结束"), true);
                 return Finish(trimmed, Result(true, true, TestCmdResultCode.OnlineEntryRequested, "正在打开联机大厅"), true);
             }

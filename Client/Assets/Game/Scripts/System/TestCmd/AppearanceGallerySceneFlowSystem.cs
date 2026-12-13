@@ -28,8 +28,9 @@ namespace Game
             if (busy || gallery != null || UIHelper.GetUICtrl<AppearanceGalleryUICtrl>()?.HasInstance == true)
                 return (false, "造型库正在打开或已经打开。");
 
+            var testCmdSystem = this.GetSystem<TestCmdSystem>();
             var menu = UIHelper.GetUICtrl<StartUICtrl>();
-            if (menu?.CanOpenTestMode != true)
+            if (!testCmdSystem.CanOpenDeveloperEntryFromMainMenu(menu))
                 return (false, "请先返回主菜单，并等待当前开局准备结束。");
 
             if (!ResourceAddress.TryFromRelativePath(ResourceAddressKind.UiPrefab, AppearanceGalleryUICtrl.RelativePath,
@@ -59,13 +60,15 @@ namespace Game
                         return (false, $"造型库资源下载失败：{download.Error}");
                 }
 
-                if (disposed || cancellationToken.IsCancellationRequested || !menu.CanOpenTestMode)
+                if (disposed || cancellationToken.IsCancellationRequested ||
+                    !testCmdSystem.CanOpenDeveloperEntryFromMainMenu(menu))
                     return (false, "打开造型库已取消。");
                 candidate = package.LoadAssetAsync<GameObject>(address);
                 while (!candidate.IsDone) await UniTask.Yield();
                 if (candidate.Status != EOperationStatus.Succeed || candidate.AssetObject is not GameObject prefab)
                     return (false, $"造型库界面加载失败：{candidate.LastError}");
-                if (disposed || cancellationToken.IsCancellationRequested || !menu.CanOpenTestMode)
+                if (disposed || cancellationToken.IsCancellationRequested ||
+                    !testCmdSystem.CanOpenDeveloperEntryFromMainMenu(menu))
                     return (false, "打开造型库已取消。");
 
                 gallery = UIHelper.GetOrCreateUI<AppearanceGalleryUICtrl>();

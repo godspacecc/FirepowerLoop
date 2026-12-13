@@ -112,15 +112,10 @@ namespace Game
             UI.BtnCheckUpdate.interactable = !manualChecking && snapshot.Status != ResourceUpdateStatus.Checking;
         }
 
-        /// <summary>联机诊断入口只在主菜单且没有其他入口窗口时开放。</summary>
-        internal bool CanOpenTestMode => IsShow() && BaseUI != null &&
-            UIHelper.GetUICtrl<SurvivorEntryUICtrl>()?.IsShow() != true &&
-            UIHelper.GetUICtrl<OnlineLoginUICtrl>()?.IsShow() != true &&
-            UIHelper.GetUICtrl<OnlineRoomUICtrl>()?.IsShow() != true;
-
+        /// <summary>打开测试指令请求的联机登录界面。</summary>
         internal void OpenOnlineForTests()
         {
-            if (CanOpenTestMode) OnlineLoginUICtrl.ShowForArcadeLobby();
+            OnlineLoginUICtrl.ShowForArcadeLobby();
         }
 
         /// <summary>每次从菜单进入都先选角；提交前确认开始界面仍在显示。</summary>
