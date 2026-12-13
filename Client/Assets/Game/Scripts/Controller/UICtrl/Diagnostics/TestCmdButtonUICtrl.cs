@@ -7,8 +7,7 @@ namespace Game
     /// <summary>管理可拖动的测试入口及位置设置；保持最高层可点击，不裁决指令业务或阻断玩法输入。</summary>
     public sealed class TestCmdButtonUICtrl : BaseUICtrl
     {
-        private TestCmdButtonUI UI => BaseUI as TestCmdButtonUI;
-        private TestCmdButtonPointerRelay Relay => BaseUI.GetComponent<TestCmdButtonPointerRelay>();
+        private TestCmdButtonLayoutRelay LayoutRelay => BaseUI.GetComponent<TestCmdButtonLayoutRelay>();
         private RectTransform RectTransform => BaseUI.transform as RectTransform;
 
         public override bool BlocksGame => false;
@@ -25,11 +24,15 @@ namespace Game
 
         protected override void OnInit()
         {
-            Relay.ClickRequested += OnClickRequested;
-            Relay.BeginDragRequested += OnBeginDragRequested;
-            Relay.DragRequested += OnDragRequested;
-            Relay.EndDragRequested += OnEndDragRequested;
-            Relay.ParentRectChanged += OnParentRectChanged;
+            BaseUI.OnPointerClickEvent(_ => OnClickRequested())
+                .UnRegisterWhenGameObjectDestroyed(BaseUI);
+            BaseUI.OnBeginDragEvent(OnBeginDragRequested)
+                .UnRegisterWhenGameObjectDestroyed(BaseUI);
+            BaseUI.OnDragEvent(OnDragRequested)
+                .UnRegisterWhenGameObjectDestroyed(BaseUI);
+            BaseUI.OnEndDragEvent(OnEndDragRequested)
+                .UnRegisterWhenGameObjectDestroyed(BaseUI);
+            LayoutRelay.DimensionsChanged += OnLayoutDimensionsChanged;
 
             this.GetModel<TestToolSettingsModel>()
                 .TestCmdButtonNormalizedPosition
@@ -70,7 +73,7 @@ namespace Game
             this.GetSystem<SettingsSystem>().MarkDirty();
         }
 
-        private void OnParentRectChanged()
+        private void OnLayoutDimensionsChanged()
         {
             ApplyNormalizedPosition(this.GetModel<TestToolSettingsModel>().TestCmdButtonNormalizedPosition.Value);
         }

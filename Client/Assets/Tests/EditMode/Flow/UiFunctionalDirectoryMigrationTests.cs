@@ -82,7 +82,7 @@ Assets/Game/Scripts/Controller/UICtrl/Diagnostics/TestCmdButtonUICtrl.cs|f0be32e
                 }
             }
             var button = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/UI/Diagnostics/TestCmdButton.prefab");
-            Assert.That(button.GetComponents<TestCmdButtonPointerRelay>(), Has.Length.EqualTo(1));
+            Assert.That(button.GetComponents<TestCmdButtonLayoutRelay>(), Has.Length.EqualTo(1));
             Assert.That(button.GetComponent<ReferenceCollector>().data.Select(item => item.key), Is.EquivalentTo(new[] { "Button", "TextTitle" }));
         }
 

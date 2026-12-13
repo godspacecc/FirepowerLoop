@@ -345,7 +345,7 @@ namespace Game.Tests
 
         private static GameObject CreateTestCmdButtonPrefab()
         {
-            var prefab = new GameObject("TestCmdButton", typeof(RectTransform), typeof(Image), typeof(TestCmdButtonUI), typeof(TestCmdButtonPointerRelay));
+            var prefab = new GameObject("TestCmdButton", typeof(RectTransform), typeof(Image), typeof(TestCmdButtonUI), typeof(TestCmdButtonLayoutRelay));
             var rect = (RectTransform)prefab.transform;
             rect.anchorMin = new Vector2(0.5f, 0.5f);
             rect.anchorMax = new Vector2(0.5f, 0.5f);
