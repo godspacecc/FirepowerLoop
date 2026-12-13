@@ -62,14 +62,6 @@ namespace Game
         protected override void OnShow()
         {
             EnsureUpdateCheckScope();
-            var appState = this.GetModel<AppStateModel>().CurrentState.Value;
-            if (appState != AppState.Paused)
-            {
-                Log.Error("[StartUICtrl] Start UI 只能在暂停状态显示。");
-                Hide();
-                return;
-            }
-
             RefreshUpdateText();
             // 每次回到开始界面时检查版本；检查尚未结束时沿用结果，不弹窗也不安装。
             CheckUpdate(false).Forget();

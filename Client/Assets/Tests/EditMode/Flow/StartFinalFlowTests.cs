@@ -497,14 +497,15 @@ namespace Game.Tests
         }
 
         [Test]
-        public void StartControllerOnlyShowsWhilePaused()
+        public void StartControllerDoesNotGateItsOwnDisplay()
         {
             var source = File.ReadAllText(Path.Combine(
                 Path.GetFullPath(Path.Combine(Application.dataPath, "..")),
                 "Assets/Game/Scripts/Controller/UICtrl/Home/StartUICtrl.cs"));
 
             Assert.That(source, Does.Not.Contain("EnsureMainMenuState"));
-            Assert.That(source, Does.Contain("appState != AppState.Paused"));
+            Assert.That(source, Does.Not.Contain("CurrentState.Value"));
+            Assert.That(source, Does.Not.Contain("AppState.Paused"));
             Assert.That(source, Does.Not.Contain("TryTransition(AppState.MainMenu)"));
             Assert.That(source, Does.Not.Contain("anchoredPosition"));
             Assert.That(source, Does.Not.Contain("SetSiblingIndex"));

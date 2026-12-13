@@ -9,14 +9,16 @@ namespace Game.Tests
         private static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
 
         [Test]
-        public void StartUiShowRejectsStatesOtherThanPausedWithoutTransitioningState()
+        public void StartUiDoesNotGateItsOwnDisplay()
         {
-            var source = ReadGameFile("Scripts/Controller/UICtrl/Home/StartUICtrl.cs");
+            var start = ReadGameFile("Scripts/Controller/UICtrl/Home/StartUICtrl.cs");
+            var flow = ReadGameFile("Scripts/System/Survivor/SurvivorSceneFlowSystem.cs");
 
-            Assert.That(source, Does.Not.Contain("EnsureMainMenuState"));
-            Assert.That(source, Does.Contain("appState != AppState.Paused"));
-            Assert.That(source, Does.Contain("Start UI 只能在暂停状态显示。"));
-            Assert.That(source, Does.Contain("Hide();"));
+            Assert.That(start, Does.Not.Contain("CurrentState.Value"));
+            Assert.That(start, Does.Not.Contain("Start UI 只能在暂停状态显示。"));
+            Assert.That(flow, Does.Contain("if (appState == AppState.Paused)"));
+            Assert.That(flow.IndexOf("if (appState == AppState.Paused)", System.StringComparison.Ordinal),
+                Is.LessThan(flow.IndexOf("UIHelper.ShowUI<StartUICtrl>();", System.StringComparison.Ordinal)));
         }
 
         [Test]

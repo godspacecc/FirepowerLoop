@@ -95,9 +95,15 @@ namespace Game
                 UIHelper.HideUI<SurvivorEntryUICtrl>();
                 loading?.EndEntryPreparation(loadingRequest, ready);
                 busy = false;
-                // 资源准备取消或入场失败时回到开始页；成功则由对局接管界面。
+                // 开局失败且状态已恢复暂停时回到开始页；成功则由对局接管界面。
                 if (!ready && restoreStartUI && !lifetime.IsCancellationRequested)
-                    UIHelper.ShowUI<StartUICtrl>();
+                {
+                    var appState = this.GetModel<AppStateModel>().CurrentState.Value;
+                    if (appState == AppState.Paused)
+                        UIHelper.ShowUI<StartUICtrl>();
+                    else
+                        Log.Warning($"[SurvivorSceneFlowSystem] 开局失败后未回到暂停状态（{appState}），不恢复开始界面。");
+                }
             }
         }
 
