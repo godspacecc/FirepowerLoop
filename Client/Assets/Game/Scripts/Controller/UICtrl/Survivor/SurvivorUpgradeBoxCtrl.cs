@@ -57,7 +57,7 @@ namespace Game
             view.RefreshCountText.text=remaining.ToString();view.RefreshCountText.color=canRefresh?new Color(.94f,.89f,.78f):new Color(.39f,.47f,.49f);
             foreach(var shape in view.BtnRefresh.GetComponentsInChildren<SurvivorUpgradeShape>())
                 if(shape.name=="IconStroke"||shape.name=="RefreshArrow")shape.color=canRefresh?new Color(.94f,.89f,.78f):new Color(.39f,.47f,.49f);
-            view.BtnRefresh.interactable=canRefresh;view.BtnRefresh.onClick.RemoveAllListeners();view.BtnRefresh.onClick.AddListener(()=>refresh(revision,slot));
+            view.BtnRefresh.interactable=canRefresh;view.BtnRefresh.RemoveAllOnClickEvents();view.BtnRefresh.OnClickEvent(OnCardAction,refresh,revision,slot);
         }
         /// <summary>以稳定强化编号读取本地化文本，捕获当轮版本防止旧回调重复选择。</summary>
         private static void BindDetails(SurvivorUpgradeBoxUI view, int id, int revision, SurvivorSystem system, Action<int, int> choose)
@@ -79,7 +79,7 @@ namespace Game
                     effect=="Explosion"?Texts.SurvivorModifierExplosionDetail(modifierLevel,nextLevel,F(modifier.EffectRadius(modifierLevel)),F(modifier.EffectRadius(nextLevel)),F(modifier.EffectDamage(modifierLevel)*100),F(modifier.EffectDamage(nextLevel)*100)):
                     Texts.SurvivorModifierSplitDetail(modifierLevel,nextLevel,modifier.EffectCount(modifierLevel),modifier.EffectCount(nextLevel),F(modifier.EffectDamage(modifierLevel)*100),F(modifier.EffectDamage(nextLevel)*100));
                 }
-                view.BtnSelect.interactable=true;view.BtnSelect.onClick.RemoveAllListeners();view.BtnSelect.onClick.AddListener(()=>choose(revision,id));return;
+                view.BtnSelect.interactable=true;view.BtnSelect.RemoveAllOnClickEvents();view.BtnSelect.OnClickEvent(OnCardAction,choose,revision,id);return;
             }
             if(system.TryGetWeaponUpgrade(id,out var kind,out int weaponLevel,out var before,out var after))
             {
@@ -105,7 +105,7 @@ namespace Game
                     view.DetailText.text=weaponLevel==0?Texts.SurvivorWeaponSlimebottleAcquireDetail(after.FireIntervalSeconds.ToString("0.#"),after.AreaDurationSeconds.ToString("0.#"),after.AreaRadius.ToString("0.##"),(nextSlow*100).ToString("0.#")):
                         Texts.SurvivorWeaponSlimebottleUpgradeDetail(before.AreaRadius.ToString("0.##"),after.AreaRadius.ToString("0.##"),(slow*100).ToString("0.#"),(nextSlow*100).ToString("0.#"));
                 }
-                view.BtnSelect.interactable=true;view.BtnSelect.onClick.RemoveAllListeners();view.BtnSelect.onClick.AddListener(()=>choose(revision,id));return;
+                view.BtnSelect.interactable=true;view.BtnSelect.RemoveAllOnClickEvents();view.BtnSelect.OnClickEvent(OnCardAction,choose,revision,id);return;
             }
             system.TryGetUpgradeKind(id,out var stableKind);
             view.TitleText.text = Loc.T("ui.survivor.upgrade." + stableKind + ".title");
@@ -125,8 +125,15 @@ namespace Game
             if(valid&&system.TryGetRecoveryUpgradeDetails(id,out var recoveryKind,out var delay,out var recoveryCurrent,out var recoveryNext))
                 view.DetailText.text=Loc.T("ui.survivor.upgrade."+recoveryKind+".detail",delay.ToString("0.#"),recoveryCurrent.ToString("0.#"),recoveryNext.ToString("0.#"));
             view.BtnSelect.interactable = valid;
-            view.BtnSelect.onClick.RemoveAllListeners();
-            view.BtnSelect.onClick.AddListener(() => choose(revision, id));
+            view.BtnSelect.RemoveAllOnClickEvents();
+            view.BtnSelect.OnClickEvent(OnCardAction,choose,revision,id);
+        }
+
+        /// <summary>调用卡片当前绑定的选择或刷新操作。</summary>
+        private static void OnCardAction(object[] args)
+        {
+            var action=args.GetArg<Action<int,int>>(0);
+            action?.Invoke(args.GetArg<int>(1),args.GetArg<int>(2));
         }
 
         /// <summary>百分比行为按百分数展示，其余效果显示配置中的实际数值。</summary>

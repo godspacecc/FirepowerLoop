@@ -44,7 +44,7 @@ namespace Game
         {
             var row = transform.GetComponent<SettingItemBoxUI>();
             if (row == null || index < 0 || index >= rows.Count) return;
-            row.BtnContext.onClick.RemoveAllListeners();
+            row.BtnContext.RemoveAllOnClickEvents();
             row.BtnContext.interactable = true;
             row.BtnContext.gameObject.SetActive(false);
             // 复用行先关闭原生列表并清除旧回调，避免语言或设备模式切换后选择到旧选项。
@@ -85,7 +85,7 @@ namespace Game
                     row.TextSetting.text = Texts.SettingsCategoryControls;
                     row.TextContext.text = Texts.MobileLayoutOpen;
                     row.BtnContext.gameObject.SetActive(true);
-                    row.BtnContext.onClick.AddListener(() => UIHelper.ShowUI<MobileControlLayoutUICtrl>());
+                    row.BtnContext.OnClickEvent(OnOpenControlLayout);
                     break;
                 default:
                     row.TextSetting.text = Texts.SettingsWindowMode;
@@ -95,6 +95,12 @@ namespace Game
                         index => ApplyDisplay(this.GetModel<DisplaySettingsModel>().CurrentResolutionCode.Value, modes[index]));
                     break;
             }
+        }
+
+        /// <summary>打开手机操作布局界面。</summary>
+        private void OnOpenControlLayout(object[] _)
+        {
+            UIHelper.ShowUI<MobileControlLayoutUICtrl>();
         }
 
         /// <summary>绑定时读取当前选项和值，不修改设置；只有用户选择后才保存更改。</summary>

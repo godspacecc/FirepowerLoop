@@ -362,10 +362,15 @@ namespace Game
             row.MemberCountText.text = Texts.OnlineRoomListMembers(room.MemberCount, room.Capacity);
             row.JoinButton.gameObject.SetActive(true);
             // LoopScrollRect 会复用同一个行实例；绑定当前房间前移除旧监听，避免点击后加入上一轮绑定的房间。
-            row.JoinButton.onClick.RemoveAllListeners();
-            string roomCode = room.RoomCode;
-            row.JoinButton.onClick.AddListener(() => SubmitJoin(roomCode).Forget());
+            row.JoinButton.RemoveAllOnClickEvents();
+            row.JoinButton.OnClickEvent(OnPublicRoomJoin, room.RoomCode);
             row.JoinButton.interactable = CanJoinPublicRoom(room);
+        }
+
+        /// <summary>加入列表当前显示的公开房间。</summary>
+        private void OnPublicRoomJoin(object[] args)
+        {
+            SubmitJoin(args.GetArg<string>(0)).Forget();
         }
 
         private async UniTask SubmitChat()

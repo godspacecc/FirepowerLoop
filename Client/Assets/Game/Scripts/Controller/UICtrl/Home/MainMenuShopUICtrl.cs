@@ -59,15 +59,19 @@ namespace Game
             box.ActionText.text = product.Owned ? Texts.CharacterOwned : Texts.CharacterBuy(product.Price.ToString("N0"));
             box.BtnAction.image.color = !product.Owned ? new Color(.70f, .55f, .27f) : new Color(.22f, .30f, .35f);
             box.BtnAction.interactable = !product.Owned;
-            box.BtnAction.onClick.RemoveAllListeners();
-            var owner = BaseUI;
-            box.BtnAction.onClick.AddListener(() => {
-                if (!IsShow() || owner == null || !ReferenceEquals(owner, BaseUI)) return;
-                // 购买失败使用现有自动消失提示，商店保持打开，不遗留页面错误。
-                if (!this.GetSystem<SurvivorEconomySystem>().TryPurchaseCharacter(product.Id, out var errorCode,out var errorDetail))
-                    Notify.ShowFloatTips(SurvivorErrorText.Format(errorCode,errorDetail));
-                Refresh();
-            });
+            box.BtnAction.RemoveAllOnClickEvents();
+            box.BtnAction.OnClickEvent(OnCharacterPurchase, product.Id, BaseUI);
+        }
+
+        /// <summary>购买卡片上的角色；忽略已隐藏或重新加载界面发出的旧点击。</summary>
+        private void OnCharacterPurchase(object[] args)
+        {
+            var owner = args.GetArg<BaseUI>(1);
+            if (!IsShow() || owner == null || !ReferenceEquals(owner, BaseUI)) return;
+            // 购买失败使用现有自动消失提示，商店保持打开，不遗留页面错误。
+            if (!this.GetSystem<SurvivorEconomySystem>().TryPurchaseCharacter(args.GetArg<int>(0), out var errorCode,out var errorDetail))
+                Notify.ShowFloatTips(SurvivorErrorText.Format(errorCode,errorDetail));
+            Refresh();
         }
         protected override void OnHide()
         {
