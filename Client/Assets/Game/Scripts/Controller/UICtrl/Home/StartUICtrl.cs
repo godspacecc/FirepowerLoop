@@ -36,7 +36,6 @@ namespace Game
         {
             BindMenuButton(UI.BtnNewGame, OpenCharacterSelection);
             BindMenuButton(UI.BtnShop, OnShopClick);
-            BindMenuButton(UI.BtnContinue, OpenCharacterSelection);
             BindMenuButton(UI.BtnCheckUpdate, OnCheckUpdateClick);
             BindMenuButton(UI.BtnSetting, OnSettingClick);
             BindMenuButton(UI.BtnExit, OnExitClick);
@@ -96,10 +95,7 @@ namespace Game
             UI.BtnContinue.gameObject.SetActive(false);
             UI.BtnShop.interactable = true;
             UI.BtnNewGame.interactable = true;
-            UI.BtnContinue.interactable = true;
             UI.BtnSetting.interactable = true;
-            // 开始页统一显示模式名，继续与结算操作留在进入后的详情界面。
-            UI.BtnContinueText.text = Texts.SurvivorArcade;
         }
 
         private void RefreshUpdateText()

@@ -975,7 +975,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1102637917222143682
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2898,7 +2898,6 @@ MonoBehaviour:
   BtnExit: {fileID: 8995663017162651315}
   BtnNewGame: {fileID: 914229898488726358}
   BtnSetting: {fileID: 1729551593742539105}
-  BtnContinueText: {fileID: 7510975608391768705}
   ButtonGroup: {fileID: 3187214540298045442}
   UpdateRedPoint: {fileID: 9103102701145097881}
   UpdateStatusText: {fileID: 564486856931664622}

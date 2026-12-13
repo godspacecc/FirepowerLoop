@@ -155,8 +155,8 @@ namespace Game.Tests
                 var ctrl = new StartUICtrl();
                 typeof(BaseUICtrl).GetField("BaseUI", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(ctrl, ui);
                 typeof(StartUICtrl).GetMethod("OnInit", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(ctrl, null);
-                var buttons = new[] { ui.BtnNewGame, ui.BtnContinue, ui.BtnCheckUpdate, ui.BtnSetting, ui.BtnExit };
-                var methods = new[] { "OpenCharacterSelection", "OpenCharacterSelection", "OnCheckUpdateClick", "OnSettingClick", "OnExitClick" };
+                var buttons = new[] { ui.BtnNewGame, ui.BtnCheckUpdate, ui.BtnSetting, ui.BtnExit };
+                var methods = new[] { "OpenCharacterSelection", "OnCheckUpdateClick", "OnSettingClick", "OnExitClick" };
                 int businessCalls = 0;
                 for (int i = 0; i < buttons.Length; i++)
                 {
@@ -169,7 +169,7 @@ namespace Game.Tests
                     Assert.That(loader.Requests.Count, Is.EqualTo(before + 1), buttons[i].name);
                     Assert.That(loader.Requests.Last(), Is.EqualTo("Audio/Sound/FoundationClick"));
                 }
-                Assert.That(businessCalls, Is.EqualTo(5));
+                Assert.That(businessCalls, Is.EqualTo(4));
             }
             finally
             {

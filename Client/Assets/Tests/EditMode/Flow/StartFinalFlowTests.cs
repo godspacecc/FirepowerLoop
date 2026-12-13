@@ -327,7 +327,7 @@ namespace Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator NoUpdateAndFailedChecksDoNotBlockContinue()
+        public IEnumerator NoUpdateAndFailedChecksDoNotBlockNewGame()
         {
             var start = UIHelper.ShowUI<StartUICtrl>();
             var ui = GetBaseUI<StartUI>(start);
@@ -344,7 +344,7 @@ namespace Game.Tests
             }
 
             AssertHasError(errors, "offline");
-            Assert.IsTrue(ui.BtnContinue.interactable);
+            Assert.IsTrue(ui.BtnNewGame.interactable);
             Assert.IsFalse(Game.Interface.GetSystem<RedPointSystem>().GetState(RedPointIds.StartResourceUpdate).Active);
         }
 
@@ -650,8 +650,7 @@ namespace Game.Tests
             ui.VersionText = (TextMeshProUGUI)CreateText(root.transform, "Version");
             ui.UpdateStatusText = (TextMeshProUGUI)CreateText(root.transform, "UpdateStatus");
             ui.BtnNewGame = CreateStartButton(ui.ButtonGroup, "BtnNewGame", out _);
-            ui.BtnContinue = CreateStartButton(ui.ButtonGroup, "BtnContinue", out var continueText);
-            ui.BtnContinueText = (TextMeshProUGUI)continueText;
+            ui.BtnContinue = CreateStartButton(ui.ButtonGroup, "BtnContinue", out _);
             ui.BtnCheckUpdate = CreateStartButton(ui.ButtonGroup, "BtnCheckUpdate", out _);
             ui.BtnSetting = CreateStartButton(ui.ButtonGroup, "BtnSetting", out _);
             ui.BtnExit = CreateStartButton(ui.ButtonGroup, "BtnExit", out _);
