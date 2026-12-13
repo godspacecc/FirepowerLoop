@@ -16,7 +16,7 @@ namespace Game
             UI.MusicVolumeSlider.onValueChanged.AddListener(v => Change(v, 1));
             UI.SoundVolumeSlider.onValueChanged.AddListener(v => Change(v, 2));
             UI.MuteToggle.onValueChanged.AddListener(ChangeMute);
-            UI.TestSoundButton.onClick.AddListener(() => this.GetSystem<AudioSystem>().PlayUiSound("FoundationClick"));
+            UI.TestSoundButton.onClick.AddListener(() => this.GetSystem<AudioSystem>().PlayUiSound(SoundNames.FoundationClick));
             UI.ResetButton.onClick.AddListener(ResetPage);
         }
         protected override void OnShow() => Refresh();

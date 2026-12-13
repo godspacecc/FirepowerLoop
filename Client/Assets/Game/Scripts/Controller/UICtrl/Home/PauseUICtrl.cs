@@ -42,7 +42,7 @@ namespace Game
             {
                 var audio = this.GetSystem<AudioSystem>();
                 // 只降低暂停菜单的这次提示声，保留用户音量设置和其他界面音量。
-                if (audio != null) audio.SetSoundGain(audio.PlayUiSound("FoundationClick"), .25f);
+                if (audio != null) audio.SetSoundGain(audio.PlayUiSound(SoundNames.FoundationClick), .25f);
             });
             button.onClick.AddListener(action);
         }

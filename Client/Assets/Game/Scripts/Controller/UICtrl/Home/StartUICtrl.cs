@@ -15,8 +15,6 @@ namespace Game
     /// </summary>
     public sealed class StartUICtrl : BaseUICtrl
     {
-        /// <summary>复用正式 UI 点击资源名；播放与释放均交给 AudioSystem。</summary>
-        private const string MenuClickSound = "FoundationClick";
         /// <summary>覆盖资源检查结束后的 APK 探测阶段，避免重复点击和按钮过早恢复。</summary>
         private bool manualChecking;
         /// <summary>每段开始页显示周期共享的检查令牌；隐藏或切服时取消。</summary>
@@ -59,7 +57,7 @@ namespace Game
         /// <summary>只在有效点击事件触发时播放二维 UI 音效，悬停与状态刷新保持安静。</summary>
         private void PlayMenuClick()
         {
-            this.GetSystem<AudioSystem>().PlayUiSound(MenuClickSound);
+            this.GetSystem<AudioSystem>().PlayUiSound(SoundNames.FoundationClick);
         }
 
         protected override void OnShow()
