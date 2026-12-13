@@ -210,16 +210,8 @@ namespace Boot
 
         private void DeterminePlayMode()
         {
-            if (ClientReleasePolicy.OfflineSinglePlayer)
-            {
-                _actualPlayMode = ResourcePlayMode.OfflinePlayMode;
-                return;
-            }
 #if UNITY_EDITOR
             _actualPlayMode = _editorPlayMode;
-#elif FIREPOWERLOOP_ANDROID_BUILTIN_RESOURCES
-            // Android 完整测试包只从内置资源启动；服务器地址供进入游戏后的主动更新检查使用。
-            _actualPlayMode = ResourcePlayMode.OfflinePlayMode;
 #else
             _actualPlayMode = ResourcePlayMode.HostPlayMode;
 #endif

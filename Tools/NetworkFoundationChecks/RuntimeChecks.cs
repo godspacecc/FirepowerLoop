@@ -31,14 +31,7 @@ internal static class RuntimeChecks
         try { await canceledConnect; throw new Exception("取消建连仍成功"); } catch (OperationCanceledException) { }
         check(canceledRuntime.ConnectionState == NetworkConnectionState.Disconnected && canceledTransport.Disconnected,
             "排队Connected不能复活取消建连，传输收到关闭");
-        Boot.ClientReleasePolicy.OfflineSinglePlayer = true;
-        try
-        {
-            try { await canceledRuntime.ConnectAsync(endpoint, 1000, default); throw new Exception("离线包意外联网"); }
-            catch (InvalidOperationException) { }
-            check(canceledRuntime.ConnectionState == NetworkConnectionState.Disconnected, "目标纯离线策略保留，连接未建立");
-        }
-        finally { Boot.ClientReleasePolicy.OfflineSinglePlayer = false; canceledRuntime.Dispose(); }
+        canceledRuntime.Dispose();
         var messageCodec = new MemoryPackMessageCodec();
         var bytes = Convert.FromBase64String("5S4JACUAAAAAAAAA/////3sAAAAAAAAAyAEAAAAAAAAHAAAAAAAAAAAB");
         var login = (G2C_Login)messageCodec.Decode(bytes).Message;

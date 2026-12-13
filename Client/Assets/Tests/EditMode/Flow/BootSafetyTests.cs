@@ -65,15 +65,16 @@ namespace Game.Tests
         }
 
         [Test]
-        public void AndroidOfflineCandidateCanSelectBuiltinResourcesWithoutChangingHostDefault()
+        public void AndroidPlayerUsesHostModeWithoutReleaseProfileDefines()
         {
             string androidBuild = File.ReadAllText("Assets/Editor/Build/AndroidBuildUtility.cs");
             string resourceBoot = File.ReadAllText("Assets/Boot/Res/ResourceBoot.cs");
 
-            Assert.That(androidBuild, Does.Contain("FIREPOWERLOOP_ANDROID_BUILTIN_RESOURCES"));
-            Assert.That(androidBuild, Does.Contain("extraScriptingDefines"));
-            Assert.That(resourceBoot, Does.Contain("#elif FIREPOWERLOOP_ANDROID_BUILTIN_RESOURCES"));
-            Assert.That(resourceBoot, Does.Contain("_actualPlayMode = ResourcePlayMode.OfflinePlayMode;"));
+            Assert.That(androidBuild, Does.Not.Contain("FIREPOWERLOOP_ANDROID_BUILTIN_RESOURCES"));
+            Assert.That(androidBuild, Does.Not.Contain("FIREPOWERLOOP_OFFLINE_SINGLE_PLAYER"));
+            Assert.That(androidBuild, Does.Not.Contain("extraScriptingDefines"));
+            Assert.That(resourceBoot, Does.Not.Contain("FIREPOWERLOOP_ANDROID_BUILTIN_RESOURCES"));
+            Assert.That(resourceBoot, Does.Not.Contain("ClientReleasePolicy"));
             Assert.That(resourceBoot, Does.Contain("_actualPlayMode = ResourcePlayMode.HostPlayMode;"));
         }
 

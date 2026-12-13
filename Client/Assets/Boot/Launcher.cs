@@ -38,7 +38,7 @@ namespace Boot
         private bool _resourceServerRestartRequested;
         private UniTaskCompletionSource _resourceServerEditGate;
 
-        public bool CanEditResourceServer => !ClientReleasePolicy.OfflineSinglePlayer && _resourceServerAvailable && !_resourceServerRestartRequested &&
+        public bool CanEditResourceServer => _resourceServerAvailable && !_resourceServerRestartRequested &&
             (!_resourceBoot || !_resourceBoot.IsApkUpdateActive);
         /// <summary>仅在资源阶段失败且允许编辑时显示恢复入口，正常启动不打扰玩家。</summary>
         public bool ShouldShowResourceServer => CanEditResourceServer && _currentFailure != null &&

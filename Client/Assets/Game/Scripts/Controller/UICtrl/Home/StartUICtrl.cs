@@ -34,7 +34,6 @@ namespace Game
 
         protected override void OnInit()
         {
-            ApplyReleaseVisibility(UI);
             BindMenuButton(UI.BtnNewGame, OpenCharacterSelection);
             BindMenuButton(UI.BtnShop, OnShopClick);
             BindMenuButton(UI.BtnContinue, OpenCharacterSelection);
@@ -48,15 +47,6 @@ namespace Game
             this.RegisterEvent<OnlineAccountAttentionEvent>(OnOnlineAccountAttention)
                 .UnRegisterWhenGameObjectDestroyed(BaseUI);
             RefreshMenuButtons();
-        }
-
-        /// <summary>只按发布策略切换已有入口，布局继续由正式 Prefab 的布局组处理。</summary>
-        internal static void ApplyReleaseVisibility(StartUI view)
-        {
-            bool online = !ClientReleasePolicy.OfflineSinglePlayer;
-            view.BtnCheckUpdate.gameObject.SetActive(online);
-            if (!online) view.UpdateStatusText.gameObject.SetActive(false);
-            if (view.ButtonGroup != null) LayoutRebuilder.ForceRebuildLayoutImmediate(view.ButtonGroup);
         }
 
         /// <summary>每个 View 初始化时绑定一次；先请求点击声，再执行业务，隐藏/重显不重复绑定。</summary>
@@ -74,7 +64,6 @@ namespace Game
 
         protected override void OnShow()
         {
-            ApplyReleaseVisibility(UI);
             var appState = this.GetModel<AppStateModel>().CurrentState.Value;
             if (appState != AppState.Paused)
             {
@@ -121,9 +110,9 @@ namespace Game
             }
 
             var snapshot = this.GetSystem<ResourceUpdateSystem>().Snapshot;
-            var showUpdateStatus = !ClientReleasePolicy.OfflineSinglePlayer && (manualChecking || snapshot.Status == ResourceUpdateStatus.Checking ||
+            var showUpdateStatus = manualChecking || snapshot.Status == ResourceUpdateStatus.Checking ||
                                    snapshot.Status == ResourceUpdateStatus.UpdateAvailable ||
-                                   snapshot.Status == ResourceUpdateStatus.CheckFailed);
+                                   snapshot.Status == ResourceUpdateStatus.CheckFailed;
             UI.UpdateStatusText.gameObject.SetActive(showUpdateStatus);
             UI.UpdateStatusText.text = manualChecking ? Texts.StartUpdateGameChecking :
                 showUpdateStatus ? FormatUpdateStatus(snapshot) : string.Empty;
@@ -230,7 +219,6 @@ namespace Game
         /// <summary>主动检查优先展示 APK 候选；隐藏后丢弃展示结果，检查期间拒绝重复点击。</summary>
         private async UniTask CheckUpdate(bool userInitiated)
         {
-            if (ClientReleasePolicy.OfflineSinglePlayer) return;
             if (userInitiated && manualChecking) return;
             var requestView = UI;
             int requestGeneration = updatePresentationGeneration;
