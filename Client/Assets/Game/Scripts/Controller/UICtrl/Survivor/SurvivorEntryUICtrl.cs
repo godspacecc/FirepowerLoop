@@ -40,13 +40,12 @@ namespace Game
             UI.BtnClose.onClick.AddListener(Hide);
             UI.Cards.AddItemRefreshListener(RenderCard);
             UI.BtnStart.onClick.AddListener(Begin);
-            portraits.Load(this.GetUtility<IRuntimeConfigProvider>(), () =>
-            {
-                if (IsShow()) UI.Cards.RefreshCells();
-            });
+            portraits.Load(this.GetUtility<IRuntimeConfigProvider>(), OnPortraitsLoaded);
             this.RegisterEvent<LanguageChangedEvent>(OnLanguageChanged).UnRegisterWhenGameObjectDestroyed(BaseUI);
             this.RegisterEvent<SurvivorChangedEvent>(OnSurvivorChanged).UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
+        /// <summary>头像加载完成时刷新正在显示的角色卡片。</summary>
+        private void OnPortraitsLoaded() { if (IsShow()) UI.Cards.RefreshCells(); }
         /// <summary>语言变化时刷新正在显示的角色选择窗口。</summary>
         private void OnLanguageChanged(LanguageChangedEvent _) { if (IsShow()) Refresh(); }
         /// <summary>角色数据变化时刷新正在显示的角色选择窗口。</summary>
