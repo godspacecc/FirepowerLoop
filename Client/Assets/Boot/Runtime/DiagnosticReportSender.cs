@@ -14,8 +14,28 @@ namespace Boot
     /// <summary>诊断发送结果；界面负责本地化，发送器只持有网络与队列状态。</summary>
     public enum DiagnosticUploadStatus
     {
-        Ready, Loading, Sending, Completed, Empty, ConfigurationInvalid,
-        ConnectionFailed, TimedOut, HttpFailed, StorageFailed, Cancelled
+        /// <summary>配置已读取，可以开始发送。</summary>
+        Ready,
+        /// <summary>正在读取配置或准备待发送记录。</summary>
+        Loading,
+        /// <summary>正在向服务器发送诊断记录。</summary>
+        Sending,
+        /// <summary>本次发送已成功结束。</summary>
+        Completed,
+        /// <summary>没有可发送的诊断记录。</summary>
+        Empty,
+        /// <summary>诊断发送地址或相关配置无效。</summary>
+        ConfigurationInvalid,
+        /// <summary>无法连接诊断服务器。</summary>
+        ConnectionFailed,
+        /// <summary>等待服务器响应超时。</summary>
+        TimedOut,
+        /// <summary>服务器返回失败状态。</summary>
+        HttpFailed,
+        /// <summary>读取或保存本地诊断记录失败。</summary>
+        StorageFailed,
+        /// <summary>发送任务已取消。</summary>
+        Cancelled
     }
 
     /// <summary>

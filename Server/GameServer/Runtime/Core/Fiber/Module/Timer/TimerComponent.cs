@@ -2,11 +2,16 @@
 
 namespace ET
 {
+    /// <summary>说明计时任务结束后是否会再次触发。</summary>
     public enum TimerClass
     {
+        /// <summary>没有计时任务。</summary>
         None,
+        /// <summary>时间到后触发一次回调。</summary>
         OnceTimer,
+        /// <summary>时间到后完成一次异步等待。</summary>
         OnceWaitTimer,
+        /// <summary>按固定间隔重复触发。</summary>
         RepeatedTimer,
     }
 

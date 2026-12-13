@@ -10,17 +10,27 @@ namespace Game
     [CreateAssetMenu(menuName = "Game/Character Animation Definition")]
     public sealed class CharacterAnimationDefinition : ScriptableObject
     {
+        /// <summary>角色动画片段适用的动作或武器类别，可组合多个类别。</summary>
         [Flags]
         public enum Categories
         {
+            /// <summary>没有指定兼容类别。</summary>
             None = 0,
+            /// <summary>空手动作。</summary>
             Unarmed = 1 << 0,
+            /// <summary>单手近战武器动作。</summary>
             OneHandMelee = 1 << 1,
+            /// <summary>双手近战武器动作。</summary>
             TwoHandMelee = 1 << 2,
+            /// <summary>弓类武器动作。</summary>
             Bow = 1 << 3,
+            /// <summary>手枪动作。</summary>
             Pistol = 1 << 4,
+            /// <summary>步枪动作。</summary>
             Rifle = 1 << 5,
+            /// <summary>发射器武器动作。</summary>
             Launcher = 1 << 6,
+            /// <summary>投掷武器动作。</summary>
             Throwing = 1 << 7
         }
 

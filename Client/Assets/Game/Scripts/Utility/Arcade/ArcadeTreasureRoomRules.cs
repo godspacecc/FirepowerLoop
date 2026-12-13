@@ -9,7 +9,20 @@ using RoomConfig = global::ArcadeTreasureRoomConfig;
 
 namespace FirepowerLoop.Arcade
 {
-    public enum ArcadeTreasureRewardKind { GoldBar = 1, Gem = 2, Bomb = 3, Dash = 4, Weapon = 5 }
+    /// <summary>宝箱房间中可领取的奖励类别。</summary>
+    public enum ArcadeTreasureRewardKind
+    {
+        /// <summary>增加分数的金条。</summary>
+        GoldBar = 1,
+        /// <summary>推进奖励进度的宝石。</summary>
+        Gem = 2,
+        /// <summary>对房间内敌人造成伤害的炸弹。</summary>
+        Bomb = 3,
+        /// <summary>提供一次冲刺效果。</summary>
+        Dash = 4,
+        /// <summary>生成一把临时武器。</summary>
+        Weapon = 5
+    }
 
     /// <summary>实例内稳定的不可变物品参数；坐标为房间米，不含 Unity 资源或领取者状态。</summary>
     public readonly struct ArcadeTreasureRewardParameters

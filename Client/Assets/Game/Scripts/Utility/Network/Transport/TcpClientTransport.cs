@@ -19,10 +19,14 @@ namespace Game.Network
         void Pump(long nowMilliseconds);
     }
 
+    /// <summary>TCP 传输层交给网络运行组件的事件类型。</summary>
     internal enum ClientTransportEventKind
     {
+        /// <summary>连接已经建立。</summary>
         Connected,
+        /// <summary>收到一帧完整数据。</summary>
         Frame,
+        /// <summary>连接已经断开。</summary>
         Disconnected
     }
 

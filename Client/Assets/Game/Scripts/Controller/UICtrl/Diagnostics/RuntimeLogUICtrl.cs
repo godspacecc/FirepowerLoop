@@ -14,11 +14,16 @@ namespace Game
         private const string CopySuccessText = "已复制当前筛选日志。";
         private const string ExportFailedText = "导出失败，请查看内部日志。";
 
+        /// <summary>运行日志列表当前采用的日志级别筛选条件。</summary>
         internal enum RuntimeLogFilter
         {
+            /// <summary>显示所有日志。</summary>
             All,
+            /// <summary>只显示普通日志。</summary>
             Normal,
+            /// <summary>只显示警告。</summary>
             Warning,
+            /// <summary>只显示错误。</summary>
             Error
         }
 

@@ -2,17 +2,28 @@ using System;
 
 namespace Game
 {
+    /// <summary>说明资源地址对应的资源类别。</summary>
     public enum ResourceAddressKind
     {
+        /// <summary>角色预制体。</summary>
         CharacterPrefab,
+        /// <summary>角色所使用的武器外观预制体。</summary>
         WeaponAppearancePrefab,
+        /// <summary>场景内摆放物的预制体。</summary>
         SceneObjectPrefab,
+        /// <summary>子弹或其他投射物预制体。</summary>
         ProjectilePrefab,
+        /// <summary>道具图标图片。</summary>
         ItemIcon = 5,
+        /// <summary>角色头像图片。</summary>
         CharacterPortrait = 6,
+        /// <summary>游戏地图场景。</summary>
         MapScene = 7,
+        /// <summary>界面预制体。</summary>
         UiPrefab,
+        /// <summary>背景音乐文件。</summary>
         Music,
+        /// <summary>音效文件。</summary>
         Sound
     }
 

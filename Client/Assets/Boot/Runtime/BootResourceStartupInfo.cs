@@ -5,9 +5,13 @@ namespace Boot
     /// </summary>
     public enum BootResourceSource
     {
+        /// <summary>编辑器模拟资源。</summary>
         EditorSimulate,
+        /// <summary>最新的在线资源。</summary>
         HostLatest,
+        /// <summary>本地缓存的在线资源。</summary>
         HostCached,
+        /// <summary>随应用内置的备用资源。</summary>
         BuiltinFallback
     }
 

@@ -9,7 +9,17 @@ using DroneConfig = global::ArcadeDroneConfig;
 namespace FirepowerLoop.Arcade
 {
     /// <summary>临时无人机阶段；爆炸只在进入爆炸阶段时结算一次。</summary>
-    public enum ArcadeDronePhase { Following=0, Ramming=1, Exploding=2, Expired=3 }
+    public enum ArcadeDronePhase
+    {
+        /// <summary>跟随目标移动，等待攻击时机。</summary>
+        Following = 0,
+        /// <summary>冲向目标，完成一次撞击。</summary>
+        Ramming = 1,
+        /// <summary>执行爆炸伤害和爆炸表现。</summary>
+        Exploding = 2,
+        /// <summary>寿命结束，不再参与更新。</summary>
+        Expired = 3
+    }
 
     /// <summary>从Config读取的无人机调参，双端不自行复制一组默认值。</summary>
 #if DOTNET

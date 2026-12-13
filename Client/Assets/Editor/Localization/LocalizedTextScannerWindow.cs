@@ -10,20 +10,31 @@ using UnityEngine;
 
 namespace Game
 {
+    /// <summary>待检查文案来自哪种资源或代码位置。</summary>
     public enum LocalizedTextScanSource
     {
+        /// <summary>来自场景中的界面对象。</summary>
         Scene,
+        /// <summary>来自界面预制体。</summary>
         Prefab,
+        /// <summary>来自 C# 源码。</summary>
         Code
     }
 
+    /// <summary>扫描器对一条界面文案的检查结果。</summary>
     public enum LocalizedTextScanStatus
     {
+        /// <summary>发现尚未接入本地化的中文文案。</summary>
         ChineseText,
+        /// <summary>界面默认文案直接显示了内部本地化键。</summary>
         InternalKeyLeak,
+        /// <summary>本地化键有效，默认语言预览也正确。</summary>
         ReadableKeyMode,
+        /// <summary>预制体中的预览文案与默认语言表不一致。</summary>
         PreviewTextMismatch,
+        /// <summary>本地化组件或文案表配置不正确。</summary>
         KeyModeInvalid,
+        /// <summary>扫描到源码中的字符串文案，不能直接添加界面组件。</summary>
         CodeText
     }
 

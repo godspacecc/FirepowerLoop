@@ -6,10 +6,14 @@ using System.Threading.Tasks;
 
 namespace ET
 {
+    /// <summary>选择纤程任务由哪个调度器执行。</summary>
     public enum SchedulerType
     {
+        /// <summary>在主线程执行。</summary>
         Main,
+        /// <summary>在线程调度器上执行。</summary>
         Thread,
+        /// <summary>在线程池中执行。</summary>
         ThreadPool,
     }
     

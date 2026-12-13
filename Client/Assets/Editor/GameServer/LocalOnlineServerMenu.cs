@@ -409,11 +409,16 @@ namespace Game.Editor
         }
     }
 
+    /// <summary>检查本地联机服务器能否启动后的结果。</summary>
     public enum LocalOnlineServerLaunchDecisionKind
     {
+        /// <summary>依赖和端口均可用，可以启动服务器。</summary>
         Ready,
+        /// <summary>已存在由工具启动并管理的服务器窗口。</summary>
         AlreadyStarted,
+        /// <summary>所需端口被占用，但无法确认占用者身份。</summary>
         UnknownPortOccupied,
+        /// <summary>缺少启动所需文件或运行环境。</summary>
         PrerequisiteFailed
     }
 

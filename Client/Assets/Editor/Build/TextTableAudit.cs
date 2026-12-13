@@ -16,7 +16,22 @@ namespace Shared.UnityTools
         private static readonly Regex Placeholders = new(@"(?<!\{)\{\s*([0-9]+)(?:[, :][^}]*)?\}(?!\})");
         private static readonly Regex UiKey = new(@"^ui\.[a-z0-9_.-]+$");
 
-        internal enum TextStatus { None, InternalKeyLeak, PreviewTextMismatch, KeyModeInvalid, ReadableKeyMode, ChineseText }
+        /// <summary>检查界面默认文案和本地化组件后的分类。</summary>
+        internal enum TextStatus
+        {
+            /// <summary>文案没有发现问题，也不是未本地化的中文。</summary>
+            None,
+            /// <summary>界面默认文案直接显示了内部本地化键。</summary>
+            InternalKeyLeak,
+            /// <summary>界面预览文案与默认语言表不一致。</summary>
+            PreviewTextMismatch,
+            /// <summary>本地化组件或文案表配置不正确。</summary>
+            KeyModeInvalid,
+            /// <summary>本地化键有效，默认语言预览也正确。</summary>
+            ReadableKeyMode,
+            /// <summary>发现未接入本地化组件的中文文案。</summary>
+            ChineseText
+        }
 
         internal static (TextStatus Status, string Diagnostic, string Expected) Classify(string text, int bindingCount,
             string key, bool hasOwnedTexts, string tableError, Func<string, bool> containsKey, Func<string, string> defaultText)

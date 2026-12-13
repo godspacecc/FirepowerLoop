@@ -27,9 +27,12 @@ namespace Game.Network
         bool TryResetEndpoint(out string diagnostic);
     }
 
+    /// <summary>读取网络连接配置时的错误类别。</summary>
     public enum NetworkConfigError
     {
+        /// <summary>没有错误。</summary>
         None,
+        /// <summary>网络地址或端口格式无效。</summary>
         Invalid
     }
 

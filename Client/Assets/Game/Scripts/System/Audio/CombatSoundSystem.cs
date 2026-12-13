@@ -7,8 +7,11 @@ namespace Game
     /// <summary>街机已经接受的挥动或命中所对应的声音表现，不提交伤害。</summary>
     public enum CombatSoundCueKind
     {
+        /// <summary>武器挥动但没有命中目标。</summary>
         Swing,
+        /// <summary>近战武器命中身体。</summary>
         MeleeBody,
+        /// <summary>子弹命中身体。</summary>
         BulletBody
     }
 

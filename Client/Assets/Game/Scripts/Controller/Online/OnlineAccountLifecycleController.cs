@@ -4,9 +4,12 @@ using UnityEngine;
 
 namespace Game
 {
+    /// <summary>应用生命周期事件报告的暂停状态。</summary>
     internal enum PauseState
     {
+        /// <summary>应用当前处于暂停状态。</summary>
         Paused,
+        /// <summary>应用当前没有暂停。</summary>
         Unpaused
     }
 

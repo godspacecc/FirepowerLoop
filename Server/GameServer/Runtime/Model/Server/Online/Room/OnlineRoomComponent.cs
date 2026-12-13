@@ -2,22 +2,30 @@ using System.Collections.Generic;
 
 namespace ET.Server
 {
+    /// <summary>房间成员当前的连接状态。</summary>
     public enum OnlineRoomMemberConnectionState
     {
+        /// <summary>成员当前在线。</summary>
         Online = 1,
+        /// <summary>成员暂时断线，仍可在宽限期内恢复。</summary>
         DisconnectedGrace = 2,
     }
 
     /// <summary>房间用途由服务端创建时锁定；普通联机与街机联机不能混用同一房间。</summary>
     public enum OnlineRoomPurpose
     {
+        /// <summary>普通联机房间。</summary>
         General = 0,
+        /// <summary>街机联机对局房间。</summary>
         Arcade = 1,
     }
 
+    /// <summary>说明其他玩家能否在公开列表中找到房间。</summary>
     public enum OnlineRoomVisibility
     {
+        /// <summary>可在公开房间列表中浏览。</summary>
         Public = 0,
+        /// <summary>不显示在公开房间列表中。</summary>
         Private = 1,
     }
 

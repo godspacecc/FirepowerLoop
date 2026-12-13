@@ -8,7 +8,14 @@ using com.IvanMurzak.Unity.MCP.Editor.Utils;
 // 独立进程中的 Unity 边界替身：构建期间异步包管理服务不可用，已加载包仍可读取。
 namespace UnityEditor.PackageManager
 {
-    public enum StatusCode { Success, Failure }
+    /// <summary>独立进程测试用包管理请求结果。</summary>
+    public enum StatusCode
+    {
+        /// <summary>模拟请求成功。</summary>
+        Success,
+        /// <summary>模拟请求失败。</summary>
+        Failure
+    }
     public class PackageCollection : List<PackageInfo> { }
     public class PackageInfo
     {

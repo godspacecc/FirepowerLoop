@@ -4,17 +4,27 @@ using System.Collections.Generic;
 
 namespace ET
 {
+    /// <summary>选择本进程启动时运行的程序类型。</summary>
     public enum AppType
     {
+        /// <summary>启动游戏服务器进程。</summary>
         Server,
-        Watcher, // 每台物理机一个守护进程，用来启动该物理机上的所有进程
+        /// <summary>启动进程监控器，负责拉起同一物理机上的服务。</summary>
+        Watcher,
+        /// <summary>启动游戏配置或管理工具。</summary>
         GameTool,
+        /// <summary>运行 Protocol Buffer 代码生成工具。</summary>
         Proto2CS,
+        /// <summary>运行性能测试客户端。</summary>
         BenchmarkClient,
+        /// <summary>运行性能测试服务端。</summary>
         BenchmarkServer,
+        /// <summary>运行在线功能测试。</summary>
         OnlineTest,
         
+        /// <summary>运行客户端演示程序。</summary>
         Demo,
+        /// <summary>运行锁步模式程序。</summary>
         LockStep,
     }
     

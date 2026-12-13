@@ -5,8 +5,11 @@ namespace Game
     /// <summary>玩家武器的副手表现类别；只描述姿态，不代表装备或战斗规则。</summary>
     internal enum PlayerWeaponGripPose
     {
+        /// <summary>不使用特定武器握持姿势。</summary>
         None,
+        /// <summary>按手枪姿势握持武器。</summary>
         Pistol,
+        /// <summary>按步枪姿势握持武器。</summary>
         Rifle
     }
 

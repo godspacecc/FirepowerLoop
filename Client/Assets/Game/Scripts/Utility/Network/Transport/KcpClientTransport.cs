@@ -24,11 +24,16 @@ namespace Game.Network
         int SendTo(byte[] buffer, int offset, int length, SocketFlags socketFlags, EndPoint remoteEndPoint);
     }
 
+    /// <summary>KCP 传输层当前的连接状态。</summary>
     internal enum KcpClientConnectionState
     {
+        /// <summary>尚未开始连接。</summary>
         NotConnected,
+        /// <summary>正在进行连接握手。</summary>
         Connecting,
+        /// <summary>连接握手已完成，可以收发数据。</summary>
         Connected,
+        /// <summary>连接已关闭。</summary>
         Closed
     }
 

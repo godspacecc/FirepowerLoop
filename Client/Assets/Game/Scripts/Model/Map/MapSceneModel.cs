@@ -7,10 +7,15 @@ namespace Game
     /// </summary>
     public enum MapLoadStatus
     {
+        /// <summary>没有正在执行的地图加载或卸载操作。</summary>
         Idle,
+        /// <summary>正在加载地图。</summary>
         Loading,
+        /// <summary>地图已加载并可供游戏使用。</summary>
         Loaded,
+        /// <summary>正在卸载地图。</summary>
         Unloading,
+        /// <summary>最近一次地图加载或卸载失败。</summary>
         Failed
     }
 

@@ -7,9 +7,13 @@ namespace Game
     /// <summary>Boss 技能瞬时阶段；只存在于当前竞技场，联机协议使用相同数值。</summary>
     public enum ArcadeBossPhase
     {
+        /// <summary>当前没有执行 Boss 技能。</summary>
         None = 0,
+        /// <summary>先显示预警，提醒玩家技能即将发动。</summary>
         Telegraph = 1,
+        /// <summary>Boss 正在向目标冲撞。</summary>
         Charging = 2,
+        /// <summary>射线攻击前显示预警。</summary>
         RayTelegraph = 3,
     }
 

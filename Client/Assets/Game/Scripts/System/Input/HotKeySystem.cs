@@ -312,11 +312,16 @@ namespace Game
         }
 
         private static bool IsEscapeClosable(BaseUICtrl ctrl) => ctrl is SettingUICtrl || ctrl is RuntimeLogUICtrl || ctrl is TestCmdUICtrl;
+        /// <summary>按下暂停快捷键后，本次输入要执行的操作。</summary>
         private enum TogglePauseRouteAction
         {
+            /// <summary>当前状态不允许执行操作。</summary>
             None,
+            /// <summary>关闭当前可由暂停键关闭的界面。</summary>
             CloseUI,
+            /// <summary>暂停当前游戏。</summary>
             Pause,
+            /// <summary>恢复当前游戏。</summary>
             Resume
         }
 

@@ -9,7 +9,9 @@ namespace Game
     /// </summary>
     public enum PoolInflationType
     {
+        /// <summary>每次只新增一个对象。</summary>
         Increment,
+        /// <summary>每次按当前正在使用的对象数量批量扩容；至少新增一个对象。</summary>
         Double
     }
 

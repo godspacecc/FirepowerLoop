@@ -8,10 +8,14 @@ using YooAsset;
 
 namespace Game
 {
+    /// <summary>当前玩法资源是否可用。</summary>
     public enum OptionalGameplayResourceState
     {
+        /// <summary>无法确认资源状态，或当前服务端不提供这组资源。</summary>
         Unavailable,
+        /// <summary>当前版本所需资源已经齐全。</summary>
         Ready,
+        /// <summary>服务器有更新资源，开始玩法前需要先下载。</summary>
         NeedsDownload
     }
 

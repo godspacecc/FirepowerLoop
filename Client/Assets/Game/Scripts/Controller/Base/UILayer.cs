@@ -3,10 +3,15 @@ namespace Game
     /// <summary>独立 UI 的固定绘制层级；玩法 HUD 位于窗口下方，既有窗口层数值保持不变。</summary>
     public enum UILayer
     {
+        /// <summary>游戏操作界面所在层。</summary>
         HUD = 0,
+        /// <summary>普通窗口所在层。</summary>
         Dialog = 1,
+        /// <summary>提示信息所在层。</summary>
         Tips = 2,
+        /// <summary>最上层窗口所在层。</summary>
         Top = 3,
+        /// <summary>临时弹窗所在层。</summary>
         Popup = 4
     }
 

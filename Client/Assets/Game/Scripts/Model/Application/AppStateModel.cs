@@ -7,8 +7,11 @@ namespace Game
     /// </summary>
     public enum AppState
     {
+        /// <summary>正在加载或切换场景。</summary>
         Loading,
+        /// <summary>游戏正在运行。</summary>
         Playing,
+        /// <summary>游戏已暂停，或当前没有进行中的游戏。</summary>
         Paused
     }
 

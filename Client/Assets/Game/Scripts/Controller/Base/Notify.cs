@@ -73,13 +73,18 @@ namespace Game
     public sealed class MessageButtonConfig
     {
         public string ButtonText;
+    /// <summary>消息窗口按钮的用途。</summary>
         public MessageButtonRole Role;
         public Action OnClick;
+        /// <summary>普通按钮。</summary>
         public bool Interactable = true;
+        /// <summary>确认操作的按钮。</summary>
     }
+        /// <summary>取消操作的按钮。</summary>
 
     public sealed class MessageConfig
     {
+    /// <summary>消息窗口中一个按钮的文案和操作。</summary>
         public string Title;
         public string Content;
         public List<MessageButtonConfig> Buttons;

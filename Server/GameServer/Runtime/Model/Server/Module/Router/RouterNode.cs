@@ -2,9 +2,12 @@
 
 namespace ET.Server
 {
+    /// <summary>说明路由节点当前传输的是同步数据还是普通消息。</summary>
     public enum RouterStatus
     {
+        /// <summary>正在同步节点状态或路由数据。</summary>
         Sync,
+        /// <summary>正在转发服务消息。</summary>
         Msg,
     }
 

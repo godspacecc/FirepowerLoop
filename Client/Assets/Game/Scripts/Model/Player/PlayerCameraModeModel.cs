@@ -2,8 +2,10 @@ using QFramework;
 
 namespace Game
 {
+    /// <summary>玩家当前使用的相机视角。</summary>
     public enum PlayerCameraMode
     {
+        /// <summary>从上方俯看战场。</summary>
         TopDown,
         /// <summary>越肩第三人称镜头；瞄准时采用更明显的肩侧构图。</summary>
         Shoulder,

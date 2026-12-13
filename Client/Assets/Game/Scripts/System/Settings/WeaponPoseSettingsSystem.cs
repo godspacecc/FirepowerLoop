@@ -5,7 +5,16 @@ using UnityEngine;
 
 namespace Game
 {
-    public enum WeaponPosePart { Position, Rotation, Scale }
+    /// <summary>当前正在调整的武器外观属性。</summary>
+    public enum WeaponPosePart
+    {
+        /// <summary>调整武器相对手部的位置。</summary>
+        Position,
+        /// <summary>调整武器旋转角度。</summary>
+        Rotation,
+        /// <summary>调整武器大小。</summary>
+        Scale
+    }
 
     /// <summary>本机姿态调整的唯一写入口。处理校验、覆盖优先级和保存；不修改目录资产或装备规则。</summary>
     public sealed class WeaponPoseSettingsSystem : AbstractSystem

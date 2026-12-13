@@ -9,7 +9,14 @@ namespace Game
     /// <summary>呈现地图加载或资源下载进度；下载终态前保持可见，不负责下载事务或玩法状态。</summary>
     public sealed class LoadingUICtrl : BaseUICtrl
     {
-        private enum DisplayMode { Map, ResourceDownload }
+        /// <summary>加载窗口当前显示的是地图进度还是资源下载进度。</summary>
+        private enum DisplayMode
+        {
+            /// <summary>显示地图加载进度。</summary>
+            Map,
+            /// <summary>显示可选资源下载进度。</summary>
+            ResourceDownload
+        }
 
         private DisplayMode displayMode;
         private int downloadRequestId;

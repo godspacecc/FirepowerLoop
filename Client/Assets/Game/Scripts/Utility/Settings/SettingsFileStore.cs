@@ -12,8 +12,11 @@ namespace Game
     /// </summary>
     public enum SettingsLoadResult
     {
+        /// <summary>从主设置文件读取成功。</summary>
         LoadedPrimary,
+        /// <summary>主文件不可用，改从备份文件读取成功。</summary>
         LoadedBackup,
+        /// <summary>主文件和备份都不可用，已创建默认设置。</summary>
         CreatedDefault
     }
 

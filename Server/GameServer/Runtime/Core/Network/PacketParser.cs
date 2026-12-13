@@ -3,9 +3,12 @@ using System.IO;
 
 namespace ET
 {
+	/// <summary>记录数据包解析器当前正在读取的部分。</summary>
 	public enum ParserState
 	{
+		/// <summary>读取数据包长度。</summary>
 		PacketSize,
+		/// <summary>读取数据包正文。</summary>
 		PacketBody
 	}
 

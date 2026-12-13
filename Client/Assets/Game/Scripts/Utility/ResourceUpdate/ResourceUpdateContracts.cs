@@ -10,10 +10,15 @@ namespace Game
     /// </summary>
     public enum ResourceUpdateStatus
     {
+        /// <summary>尚未检查。</summary>
         NotChecked,
+        /// <summary>正在检查。</summary>
         Checking,
+        /// <summary>没有可用更新。</summary>
         NoUpdate,
+        /// <summary>发现可用更新。</summary>
         UpdateAvailable,
+        /// <summary>检查失败。</summary>
         CheckFailed
     }
 

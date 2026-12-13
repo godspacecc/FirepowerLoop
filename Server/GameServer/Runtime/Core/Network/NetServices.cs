@@ -4,11 +4,16 @@ using System.Threading;
 
 namespace ET
 {
+    /// <summary>网络服务支持的传输协议。</summary>
     public enum NetworkProtocol
     {
+        /// <summary>TCP 传输。</summary>
         TCP,
+        /// <summary>KCP 可靠 UDP 传输。</summary>
         KCP,
+        /// <summary>WebSocket 传输。</summary>
         Websocket,
+        /// <summary>UDP 数据报传输。</summary>
         UDP,
     }
 

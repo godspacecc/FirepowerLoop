@@ -56,7 +56,15 @@ namespace FirepowerLoop.Arcade
         }
     }
     /// <summary>牛群单次冲撞的活动阶段；起势仅给身体动作，不产生接触伤害。</summary>
-    public enum ArcadeHerdPhase { Windup, Charging, Expired }
+    public enum ArcadeHerdPhase
+    {
+        /// <summary>开始冲撞前的准备动作，不造成接触伤害。</summary>
+        Windup,
+        /// <summary>沿确定方向向前冲撞。</summary>
+        Charging,
+        /// <summary>本次冲撞结束。</summary>
+        Expired
+    }
     /// <summary>由关卡配置提供的起势秒数、速度、最大行程和实体半径；不存美术尺寸。</summary>
     public readonly struct ArcadeHerdTuning
     {

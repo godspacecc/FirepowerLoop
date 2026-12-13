@@ -4,9 +4,12 @@ using System.Net;
 
 namespace ET
 {
+    /// <summary>说明网络通道是主动连接还是接收连接。</summary>
     public enum ChannelType
     {
+        /// <summary>本服务主动连接远端。</summary>
         Connect,
+        /// <summary>本服务接受远端连接。</summary>
         Accept,
     }
 

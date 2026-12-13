@@ -7,10 +7,14 @@ using YooAsset;
 
 namespace Boot
 {
+    /// <summary>启动主场景后，Game 上报的初始化进度。</summary>
     public enum BootMainStartupStage
     {
+        /// <summary>创建游戏系统并准备运行环境。</summary>
         InitializingGame,
+        /// <summary>读取游戏运行所需的配置。</summary>
         LoadingGameConfig,
+        /// <summary>准备玩家进入游戏后看到的开始界面。</summary>
         PreparingStartUI
     }
 
@@ -80,12 +84,18 @@ namespace Boot
         }
 #endif
 
+        /// <summary>记录启动流程是否仍在运行、已结束或已失败。</summary>
         private enum StartupTerminalState
         {
+            /// <summary>启动流程仍在执行。</summary>
             Running,
+            /// <summary>安装器已启动，游戏即将退出。</summary>
             InstallerExitPending,
+            /// <summary>主场景已就绪，正在收尾启动流程。</summary>
             ReadyPendingRelease,
+            /// <summary>启动流程已完成，启动资源已释放。</summary>
             Released,
+            /// <summary>启动流程因错误结束。</summary>
             Failed
         }
 

@@ -30,7 +30,11 @@ namespace Game
     }
 
     /// <summary>可在本机布局编辑器中调整的位置；不依赖显示文字。</summary>
-    public enum MobileLayoutButton { Pause }
+    public enum MobileLayoutButton
+    {
+        /// <summary>手机操作界面上的暂停按钮。</summary>
+        Pause
+    }
 
     /// <summary>按钮中心在安全区内的比例位置；不保存 Unity 对象，不提供大小或透明度设置。</summary>
     [Serializable]
@@ -47,7 +51,15 @@ namespace Game
     }
 
     /// <summary>三块玩家信息栏的稳定身份；顺序与默认从上到下的排列一致。</summary>
-    public enum MobileLayoutHud { Status, Health, Weapon }
+    public enum MobileLayoutHud
+    {
+        /// <summary>显示玩家状态效果的信息栏。</summary>
+        Status,
+        /// <summary>显示玩家生命值的信息栏。</summary>
+        Health,
+        /// <summary>显示当前武器的信息栏。</summary>
+        Weapon
+    }
 
     /// <summary>信息栏中心比例与相对 Prefab 的缩放；仅保存设备设置，不含玩家状态。</summary>
     [Serializable]

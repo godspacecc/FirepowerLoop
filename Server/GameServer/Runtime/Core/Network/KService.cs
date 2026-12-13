@@ -21,9 +21,12 @@ namespace ET
         public const byte RouterACK = 8;
     }
 
+    /// <summary>区分对外连接和服务内部连接。</summary>
     public enum ServiceType
     {
+        /// <summary>连接客户端或其他外部服务。</summary>
         Outer,
+        /// <summary>连接游戏服务器内部服务。</summary>
         Inner,
     }
 

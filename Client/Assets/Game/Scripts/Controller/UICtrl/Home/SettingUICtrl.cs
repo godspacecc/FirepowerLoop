@@ -8,7 +8,18 @@ namespace Game
     /// </summary>
     public sealed class SettingUICtrl : BaseUICtrl
     {
-        private enum Page { General, Audio, Controls, Network }
+        /// <summary>设置窗口当前显示的页面。</summary>
+        private enum Page
+        {
+            /// <summary>语言、画面和手机布局设置。</summary>
+            General,
+            /// <summary>音量设置。</summary>
+            Audio,
+            /// <summary>键盘和操作方式设置。</summary>
+            Controls,
+            /// <summary>网络连接设置。</summary>
+            Network
+        }
 
         private static Page lastPage;
         private readonly SettingGeneralPageCtrl general = new SettingGeneralPageCtrl();

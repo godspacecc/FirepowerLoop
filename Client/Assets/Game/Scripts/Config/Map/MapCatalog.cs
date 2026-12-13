@@ -2,8 +2,10 @@ using System.Collections.Generic;
 
 namespace Game
 {
+    /// <summary>游戏当前支持的地图类别。</summary>
     public enum MapKind
     {
+        /// <summary>普通街机闯关地图。</summary>
         Arcade
     }
 

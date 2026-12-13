@@ -10,18 +10,30 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>编辑器资源扫描发现的问题类别。</summary>
     public enum EditorDiagnosticIssueType
     {
+        /// <summary>对象引用的脚本无法加载。</summary>
         MissingScript,
+        /// <summary>ReferenceCollector 中存在空名称键。</summary>
         ReferenceCollectorEmptyKey,
+        /// <summary>ReferenceCollector 键没有关联对象。</summary>
         ReferenceCollectorNullObject,
+        /// <summary>TextMeshPro 组件没有字体资源。</summary>
         MissingTmpFont,
+        /// <summary>Animator 组件没有控制器。</summary>
         MissingAnimatorController,
+        /// <summary>Image 组件没有图片资源。</summary>
         MissingImageSprite,
+        /// <summary>SpriteRenderer 组件没有图片资源。</summary>
         MissingSpriteRendererSprite,
+        /// <summary>ReferenceCollector 中存在重复键。</summary>
         ReferenceCollectorDuplicateKey,
+        /// <summary>资源引用指向不存在的对象。</summary>
         BrokenReference,
+        /// <summary>预制体材质缺失或着色器与当前管线不兼容。</summary>
         Material,
+        /// <summary>资源包中的引用收集器配置异常。</summary>
         Collection,
     }
 

@@ -5,14 +5,21 @@ using MongoDB.Bson.Serialization.Attributes;
 
 namespace ET
 {
+    /// <summary>记录实体的创建和注册状态，可组合多个标记。</summary>
     [Flags]
     public enum EntityStatus: byte
     {
+        /// <summary>没有设置状态标记。</summary>
         None = 0,
+        /// <summary>实体来自对象池。</summary>
         IsFromPool = 1,
+        /// <summary>实体已注册到所属场景。</summary>
         IsRegister = 1 << 1,
+        /// <summary>实体是其他实体上的组件。</summary>
         IsComponent = 1 << 2,
+        /// <summary>实体已完成创建流程。</summary>
         IsCreated = 1 << 3,
+        /// <summary>实体是本次新建，而不是从数据恢复。</summary>
         IsNew = 1 << 4,
     }
 

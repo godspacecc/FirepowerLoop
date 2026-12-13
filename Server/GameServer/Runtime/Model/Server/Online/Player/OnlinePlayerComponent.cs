@@ -2,10 +2,14 @@ using System.Collections.Generic;
 
 namespace ET.Server
 {
+    /// <summary>服务端保存的玩家在线状态。</summary>
     public enum OnlinePlayerState
     {
+        /// <summary>玩家已连接并可正常操作。</summary>
         Online = 1,
+        /// <summary>玩家暂时断线，等待在宽限期内恢复。</summary>
         DisconnectedGrace = 2,
+        /// <summary>正在退出并清理玩家会话。</summary>
         Offlining = 3,
     }
 

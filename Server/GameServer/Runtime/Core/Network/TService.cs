@@ -8,10 +8,14 @@ using System.Net.Sockets;
 
 namespace ET
 {
+	/// <summary>说明 TCP 异步操作完成后需要处理的工作。</summary>
 	public enum TcpOp
 	{
+		/// <summary>继续发送尚未发完的数据。</summary>
 		StartSend,
+		/// <summary>继续接收远端数据。</summary>
 		StartRecv,
+		/// <summary>处理连接建立结果。</summary>
 		Connect,
 	}
 	

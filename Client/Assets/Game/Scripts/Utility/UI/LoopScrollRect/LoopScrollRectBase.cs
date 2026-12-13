@@ -59,12 +59,12 @@ namespace UnityEngine.UI
         protected abstract float GetDimension(Vector2 vector);
         protected abstract float GetAbsDimension(Vector2 vector);
         protected abstract Vector2 GetVector(float value);
-        /// <summary>
-        /// Direction for LoopScroll. This is a bit confusing with m_Horizontal/m_Vertical.
-        /// </summary>
+        /// <summary>循环列表内容的滚动方向。</summary>
         protected enum LoopScrollRectDirection
         {
+            /// <summary>沿竖直方向滚动。</summary>
             Vertical,
+            /// <summary>沿水平方向滚动。</summary>
             Horizontal,
         }
         protected LoopScrollRectDirection direction = LoopScrollRectDirection.Horizontal;

@@ -5,55 +5,94 @@ using SharedBoot;
 
 namespace Boot
 {
+    /// <summary>记录启动失败发生在哪个步骤。</summary>
     public enum BootFailureStage
     {
+        /// <summary>读取或校验启动配置。</summary>
         BootstrapConfig,
+        /// <summary>连接资源服务器并初始化资源包。</summary>
         ResourceInitialization,
+        /// <summary>获取资源版本信息。</summary>
         ResourceVersion,
+        /// <summary>更新资源清单。</summary>
         ResourceManifest,
+        /// <summary>下载启动所需资源。</summary>
         ResourceDownload,
+        /// <summary>校验已下载或内置资源。</summary>
         ResourceValidation,
+        /// <summary>读取 AOT 程序集清单。</summary>
         AotList,
+        /// <summary>加载 AOT 程序集元数据。</summary>
         AotMetadata,
+        /// <summary>加载 Game 程序集。</summary>
         GameAssembly,
+        /// <summary>加载游戏主场景。</summary>
         MainScene,
+        /// <summary>初始化主场景中的游戏系统。</summary>
         MainInitialization,
+        /// <summary>无法归入其他步骤的启动错误。</summary>
         Unexpected
     }
 
+    /// <summary>说明启动失败的具体原因，用于提示和决定可用操作。</summary>
     public enum BootFailureCode
     {
+        /// <summary>启动配置缺失或内容无效。</summary>
         BootstrapConfigInvalid,
+        /// <summary>资源服务器连接或初始化失败。</summary>
         HostInitializationFailed,
+        /// <summary>无法从服务器获取资源版本。</summary>
         PackageVersionRequestFailed,
+        /// <summary>服务器资源清单更新失败。</summary>
         PackageManifestUpdateFailed,
+        /// <summary>下载启动所需资源失败。</summary>
         ResourceDownloadFailed,
+        /// <summary>随应用安装的内置资源校验失败。</summary>
         BuiltinResourceInvalid,
+        /// <summary>启动流程需要的资源不存在。</summary>
         RequiredResourceMissing,
+        /// <summary>AOT 程序集清单缺失或格式无效。</summary>
         AotListInvalid,
+        /// <summary>清单要求的 AOT 程序集文件不存在。</summary>
         AotDllMissing,
+        /// <summary>AOT 元数据与当前程序集不兼容。</summary>
         AotMetadataRejected,
+        /// <summary>加载 AOT 元数据时发生异常。</summary>
         AotMetadataException,
+        /// <summary>Game 程序集文件不存在。</summary>
         GameDllMissing,
+        /// <summary>加载 Game 程序集失败。</summary>
         GameDllLoadFailed,
+        /// <summary>加载游戏主场景失败。</summary>
         MainSceneLoadFailed,
+        /// <summary>主场景中的游戏系统初始化失败。</summary>
         MainInitializationFailed,
+        /// <summary>启动过程中发生未分类异常。</summary>
         UnexpectedException
     }
 
+    /// <summary>玩家在启动错误界面上可以执行的操作，可同时包含多项。</summary>
     [Flags]
     public enum BootFailureAction
     {
+        /// <summary>没有可执行操作。</summary>
         None = 0,
+        /// <summary>重新尝试失败的启动步骤。</summary>
         Retry = 1,
+        /// <summary>复制错误详情以便提交给支持人员。</summary>
         CopyDetails = 2,
+        /// <summary>退出游戏。</summary>
         Quit = 4
     }
 
+    /// <summary>说明重试操作会重新执行启动的哪一段。</summary>
     public enum BootRetryScope
     {
+        /// <summary>当前错误不支持重试。</summary>
         None,
+        /// <summary>重新连接服务器并准备启动资源。</summary>
         ResourceInitialization,
+        /// <summary>重新加载游戏主场景。</summary>
         MainScene
     }
 

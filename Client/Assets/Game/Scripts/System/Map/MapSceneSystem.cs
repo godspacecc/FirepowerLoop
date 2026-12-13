@@ -21,18 +21,31 @@ namespace Game
     /// <summary>实际正在执行的地图准备步骤；阶段不由百分比反推，也不写入存档。</summary>
     public enum MapLoadingStage
     {
+        /// <summary>加载地图场景。</summary>
         Scene,
+        /// <summary>生成地图布局。</summary>
         Layout,
+        /// <summary>加载地图资源。</summary>
         Resources,
+        /// <summary>生成地形与河流。</summary>
         Terrain,
+        /// <summary>烘焙地图导航数据。</summary>
         Navigation,
+        /// <summary>检查路线与采集点。</summary>
         ValidateRoute,
+        /// <summary>验证捷径导航。</summary>
         Shortcut,
+        /// <summary>创建树木与采集点。</summary>
         Points,
+        /// <summary>生成草地与灌木。</summary>
         GroundCover,
+        /// <summary>恢复捷径状态。</summary>
         RestoreShortcut,
+        /// <summary>准备角色与地图内容。</summary>
         Players,
+        /// <summary>释放切换前的旧地图。</summary>
         ReleasePrevious,
+        /// <summary>启用新地图并完成切换。</summary>
         Activate
     }
 

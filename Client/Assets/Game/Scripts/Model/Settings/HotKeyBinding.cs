@@ -8,8 +8,11 @@ namespace Game
     /// </summary>
     public enum HotKeyContext
     {
+        /// <summary>无论当前打开哪个界面都生效的快捷键。</summary>
         Global,
+        /// <summary>界面操作期间生效的快捷键。</summary>
         UI,
+        /// <summary>游戏进行时生效的快捷键。</summary>
         Gameplay
     }
 

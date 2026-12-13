@@ -9,7 +9,20 @@ namespace Game
     /// <summary>呈现通用设置；手机提供语言、帧率与布局编辑入口，桌面提供语言与窗口参数，不持有权威设置。</summary>
     public sealed class SettingGeneralPageCtrl : BasePageCtrl
     {
-        private enum Row { Language, Resolution, WindowMode, FrameRate, ControlLayout }
+        /// <summary>通用设置列表中的选项类型。</summary>
+        private enum Row
+        {
+            /// <summary>选择界面语言。</summary>
+            Language,
+            /// <summary>设置屏幕分辨率。</summary>
+            Resolution,
+            /// <summary>选择窗口或全屏显示方式。</summary>
+            WindowMode,
+            /// <summary>设置目标帧率。</summary>
+            FrameRate,
+            /// <summary>调整手机操作按钮和信息栏位置。</summary>
+            ControlLayout
+        }
         private static readonly Row[] DesktopRows = { Row.Language, Row.Resolution, Row.WindowMode };
         private static readonly Row[] MobileRows = { Row.Language, Row.FrameRate, Row.ControlLayout };
         private IReadOnlyList<Row> rows = DesktopRows;

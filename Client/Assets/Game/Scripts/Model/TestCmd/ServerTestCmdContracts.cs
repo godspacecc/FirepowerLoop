@@ -4,11 +4,16 @@ using System.Collections.ObjectModel;
 
 namespace Game
 {
+    /// <summary>获取服务器测试指令目录后的状态。</summary>
     public enum ServerTestCmdCatalogStatus
     {
+        /// <summary>已成功获取并校验目录。</summary>
         Available,
+        /// <summary>请求目录时客户端未连接服务器。</summary>
         NotConnected,
+        /// <summary>目录获取失败或返回内容无效。</summary>
         Unavailable,
+        /// <summary>目录请求已取消。</summary>
         Canceled,
     }
 

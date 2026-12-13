@@ -4,9 +4,12 @@ using System.Threading;
 
 namespace ET
 {
+    /// <summary>协议日志记录的是发送方向还是接收方向。</summary>
     public enum ProtocolLogDirection
     {
+        /// <summary>本进程向外发送消息。</summary>
         Send,
+        /// <summary>本进程从外部接收消息。</summary>
         Receive,
     }
 

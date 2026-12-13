@@ -2,12 +2,18 @@ using System;
 
 namespace ET.Server
 {
+    /// <summary>服务端测试指令的执行结果。</summary>
     public enum ServerTestCmdResultCode
     {
+        /// <summary>尚未产生执行结果。</summary>
         None = 0,
+        /// <summary>指令已成功执行。</summary>
         Success = 1,
+        /// <summary>指令参数不符合要求。</summary>
         InvalidInput = 2,
+        /// <summary>服务端没有找到该指令。</summary>
         UnknownCommand = 3,
+        /// <summary>执行指令时发生错误。</summary>
         ExecutionFailed = 4,
     }
 

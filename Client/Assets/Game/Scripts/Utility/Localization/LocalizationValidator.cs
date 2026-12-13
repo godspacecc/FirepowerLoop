@@ -10,8 +10,11 @@ namespace Game
     /// </summary>
     public enum LocalizationValidationIssueType
     {
+        /// <summary>语言文件不是有效的 JSON。</summary>
         InvalidJson,
+        /// <summary>语言文件缺少基准语言中存在的键。</summary>
         MissingKey,
+        /// <summary>同一键在不同语言中的格式占位符不一致。</summary>
         PlaceholderMismatch
     }
 
