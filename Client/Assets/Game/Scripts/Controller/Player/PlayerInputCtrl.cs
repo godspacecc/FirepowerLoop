@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace Game
 {
-    /// <summary>读取设备原始意图并管理监听寿命；不裁决相机模式、装备资格或战斗数值。</summary>
+    /// <summary>玩家输入控制器，负责读取设备输入并管理输入监听。</summary>
     public sealed class PlayerInputCtrl : IDisposable
     {
         /// <summary>只采集原始双肩意图；是否可释放由街机System裁决。</summary>
@@ -174,7 +174,7 @@ namespace Game
         }
     }
 
-    /// <summary>以当前 EventSystem 做无分配 UI 射线检测，防止界面点击泄漏为场景攻击。</summary>
+    /// <summary>界面输入拦截器，负责避免点击界面时触发场景操作。</summary>
     internal sealed class PointerUiBlocker
     {
         private readonly List<RaycastResult> results = new List<RaycastResult>();

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 namespace Game
 {
+    /// <summary>界面提示工具，负责显示浮动提示和消息窗口。</summary>
     public static class Notify
     {
         /// <summary>提交已本地化提示；指定稳定身份时，同类等待或显示中的提示最多一条，普通提示保持原行为。</summary>
@@ -70,6 +71,7 @@ namespace Game
         Cancel
     }
 
+    /// <summary>消息按钮设置，负责保存按钮文案、用途和点击操作。</summary>
     public sealed class MessageButtonConfig
     {
         public string ButtonText;
@@ -82,6 +84,7 @@ namespace Game
     }
         /// <summary>取消操作的按钮。</summary>
 
+    /// <summary>消息窗口设置，负责保存标题、正文和按钮列表。</summary>
     public sealed class MessageConfig
     {
     /// <summary>消息窗口中一个按钮的文案和操作。</summary>

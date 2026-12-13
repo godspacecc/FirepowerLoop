@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>联机登录界面，负责承载账号输入和连接状态。</summary>
     public class OnlineLoginUI : BaseUI
     {
         public GameObject AnonymousRoot;

@@ -2,7 +2,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>保存恢复路线的连续计时、分数余量与本帧受伤状态。</summary>
+    /// <summary>幸存者恢复模型，负责保存恢复计时、分数余量和受伤状态。</summary>
     public sealed class SurvivorRecoveryModel : AbstractModel
     {
         /// <summary>当前恢复路线连续满足条件的时间。</summary>

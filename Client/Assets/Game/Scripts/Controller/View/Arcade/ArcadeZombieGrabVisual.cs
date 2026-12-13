@@ -2,9 +2,10 @@ using System.Linq;
 using UnityEngine;
 namespace Game
 {
-    /// <summary>已采用空手抓挠的纯骨骼投影；不写位置、骨长、生命或战斗时间。</summary>
+    /// <summary>街机僵尸抓挠效果，负责显示僵尸的抓挠动作。</summary>
     public sealed class ArcadeZombieGrabVisual
     {
+        /// <summary>僵尸抓挠骨架数据，负责关联抓挠动作使用的骨骼节点。</summary>
         private sealed class Rig
         {
             public GameObject Root;

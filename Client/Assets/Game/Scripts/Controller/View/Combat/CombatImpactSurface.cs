@@ -14,6 +14,7 @@ namespace Game
         /// <summary>命中冰面时使用的音色。</summary>
         Ice
     }
+    /// <summary>战斗命中表面，负责提供命中特效使用的表面信息。</summary>
     public sealed class CombatImpactSurface : MonoBehaviour
     {
         [SerializeField] private CombatImpactMaterial material;

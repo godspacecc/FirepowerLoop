@@ -1,7 +1,7 @@
 using UnityEngine;
 namespace Game
 {
-    /// <summary>已确认粘液外观按领域年龄采样；暂停不自行播放。</summary>
+    /// <summary>黏液区域表现，负责按本局状态显示黏液区域。</summary>
     public sealed class SurvivorSlimeZoneVisual : MonoBehaviour
     {
         /// <summary>液面与十二颗液滴来自正式模板。</summary>

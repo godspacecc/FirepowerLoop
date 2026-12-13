@@ -3,6 +3,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>主菜单商店界面，负责承载角色展示和商店操作控件。</summary>
     public class MainMenuShopUI : BaseUI
     {
         public TextMeshProUGUI BalanceText;

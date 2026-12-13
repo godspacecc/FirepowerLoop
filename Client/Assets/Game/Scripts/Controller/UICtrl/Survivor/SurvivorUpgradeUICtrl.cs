@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 namespace Game
 {
-    /// <summary>显示权威三选一快照；选择和暂停规则由幸存者系统裁决。</summary>
+    /// <summary>幸存者强化界面控制器，负责显示强化选项并提交玩家选择。</summary>
     public sealed class SurvivorUpgradeUICtrl : BaseUICtrl
     {
         private SurvivorUpgradeUI UI => (SurvivorUpgradeUI)BaseUI;

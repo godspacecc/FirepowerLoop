@@ -4,9 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 管理一个 Unity 表现对象的通用生命周期，并保证重复释放无副作用。
-    /// </summary>
+    /// <summary>表现控制器基类，负责管理表现对象的创建和释放。</summary>
     public abstract class BaseViewCtrl<TView> : IViewCtrl where TView : Component
     {
         private readonly ViewCtrlRegistry registry;

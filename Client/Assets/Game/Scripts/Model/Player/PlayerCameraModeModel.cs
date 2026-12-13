@@ -13,7 +13,7 @@ namespace Game
         FirstPerson
     }
 
-    /// <summary>仅保存当前进程内的玩家相机状态；普通玩法默认第三人称，模式由相机 System 裁决，不参与存档。</summary>
+    /// <summary>玩家相机模式模型，负责保存当前进程中的相机模式。</summary>
     public sealed class PlayerCameraModeModel : AbstractModel
     {
         /// <summary>当前镜头模式；新地图首次绑定时由 System 应用普通第三人称或街机俯视规则。</summary>

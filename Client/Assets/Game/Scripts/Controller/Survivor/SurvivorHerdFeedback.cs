@@ -6,7 +6,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 namespace Game
 {
-    /// <summary>地图独占的牛群短反馈：消费只读相位，持有有限尘团和临时网格，不计算移动、命中或伤害。</summary>
+    /// <summary>幸存者牛群反馈，负责显示牛群行动带来的短暂效果。</summary>
     public sealed class SurvivorHerdFeedback : IDisposable
     {
         private readonly Transform owner;

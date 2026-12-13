@@ -3,9 +3,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>
-    /// 分配 ViewCtrlId 并维护活动表现控制器注册表，提供重复注册保护和批量释放。
-    /// </summary>
+    /// <summary>表现控制器注册表，负责登记活动控制器并在需要时统一释放。</summary>
     public sealed class ViewCtrlRegistry : IUtility
     {
         private readonly Dictionary<int, IViewCtrl> controllers = new Dictionary<int, IViewCtrl>();

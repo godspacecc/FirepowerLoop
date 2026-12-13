@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>装配地图玩家镜头表现；模式与输入由 System 决定，不拥有共享主相机或玩家。</summary>
+    /// <summary>玩家相机控制器，负责装配地图中的玩家镜头表现。</summary>
     public sealed class PlayerCameraCtrl : IPlayerCameraPort, System.IDisposable
     {
         private const float ArcadePitchDegrees = 72f;

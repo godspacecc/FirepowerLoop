@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 
 namespace Game
 {
-    /// <summary>固定方向摇杆的触点和回弹表现；提交屏幕二维方向，不控制镜头、不触发攻击。</summary>
+    /// <summary>手机瞄准摇杆，负责显示触点和摇杆回弹。</summary>
     public sealed class MobileAimStickView : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         public RectTransform Handle;

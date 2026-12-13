@@ -3,7 +3,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>敌人光环的独立周期和稳定编号遍历缓冲。</summary>
+    /// <summary>幸存者敌人光环模型，负责保存光环周期和目标遍历数据。</summary>
     public sealed class SurvivorEnemyAuraModel : AbstractModel
     {
         /// <summary>每个光环来源自上次脉冲后的剩余活动秒数。</summary>

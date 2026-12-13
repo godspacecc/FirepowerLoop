@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>角色独占的受击闪点、落地灰尘和救援标记；由现有反馈生命周期推进。</summary>
+    /// <summary>街机玩家受击表现，负责显示受击闪光、落地灰尘和救援标记。</summary>
     internal sealed class ArcadePlayerDamagePresentation : IDisposable
     {
         /// <summary>随当前角色销毁的表现根；三个阶段始终复用同一组资源。</summary>

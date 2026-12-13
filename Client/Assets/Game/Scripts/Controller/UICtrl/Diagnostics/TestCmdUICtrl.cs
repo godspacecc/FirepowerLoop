@@ -11,10 +11,7 @@ using UnityEngine.EventSystems;
 
 namespace Game
 {
-    /// <summary>
-    /// 管理测试指令窗口的选择、提交和结果表现，指令规则由领域 System 决定；
-    /// 安卓键盘采样只补充诊断证据，不修正 TMP 状态或修改指令事务。
-    /// </summary>
+    /// <summary>测试指令界面控制器，负责更新指令列表并提交选择。</summary>
     public sealed class TestCmdUICtrl : BaseUICtrl
     {
         /// <summary>仅记录安卓软键盘提交的最近 16 个边界快照，不改变输入与指令执行状态。</summary>

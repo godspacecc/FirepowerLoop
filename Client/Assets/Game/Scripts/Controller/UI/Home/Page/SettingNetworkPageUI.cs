@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>网络设置页面，负责承载服务器地址和发送器设置项。</summary>
     public class SettingNetworkPageUI : BaseUI
     {
         public TMP_InputField GameServerInput;

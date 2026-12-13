@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>管理浮动提示队列、身份去重、真实时间寿命与回收；排列由 Prefab 负责，不判定战斗结果或改变暂停状态。</summary>
+    /// <summary>浮动提示控制器，负责显示提示队列并在到期后回收提示。</summary>
     public sealed class FloatUICtrl : BaseUICtrl
     {
         /// <summary>提示实际显示后的默认寿命，单位为真实秒。</summary>
@@ -334,6 +334,7 @@ namespace Game
             public string UniqueKey { get; }
         }
 
+        /// <summary>浮动提示数据，负责保存提示内容、标识和显示时长。</summary>
         private sealed class VisibleTip
         {
             public FloatTextBoxUI Box;
@@ -344,6 +345,7 @@ namespace Game
 
     }
 
+    /// <summary>浮动提示销毁监听器，负责在提示对象销毁时通知控制器。</summary>
     public sealed class FloatViewDestroyWatcher : MonoBehaviour
     {
         private FloatUICtrl owner;

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>管理音频设置；滑动与静音切换即时生效并自动保存。</summary>
+    /// <summary>音频设置页控制器，负责更新音量和静音设置。</summary>
     public sealed class SettingAudioPageCtrl : BasePageCtrl
     {
         /// <summary>从模型刷新控件时阻止滑条回调重复保存。</summary>

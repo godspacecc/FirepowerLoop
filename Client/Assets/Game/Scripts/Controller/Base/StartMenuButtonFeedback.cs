@@ -5,10 +5,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>
-    /// 开始页固定菜单的焦点表现组件，响应指针、键盘与显隐事件。
-    /// 同组只展示一条横杠；不处理点击、音效或游戏状态，布局和引用由 Prefab 保存。
-    /// </summary>
+    /// <summary>开始菜单按钮反馈，负责显示按钮按下时的视觉反馈。</summary>
     [ExecuteAlways]
     public sealed class StartMenuButtonFeedback : UIBehaviour,
         IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler

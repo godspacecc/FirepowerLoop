@@ -3,6 +3,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>设置界面，负责承载分页导航和设置内容。</summary>
     public class SettingUI : BaseUI
     {
         public Button AudioTabButton;

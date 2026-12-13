@@ -5,7 +5,7 @@ using FirepowerLoop.Arcade;
 
 namespace Game
 {
-    /// <summary>牛纯表现，位置与局部动作只读取地图快照，不计算伤害或计时。</summary>
+    /// <summary>街机牛群表现，负责按地图状态更新牛群位置和动作。</summary>
     public sealed class ArcadeHerdVisual:MonoBehaviour
     {
         [SerializeField] private Transform bodyPose,headPose,tailPose;

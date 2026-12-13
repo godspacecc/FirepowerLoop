@@ -160,6 +160,7 @@ namespace Game
         public OnlineAccountResultCode Code { get; }
     }
 
+    /// <summary>在线账号模型，负责保存当前账号状态并通知界面变化。</summary>
     public sealed class OnlineAccountModel : AbstractModel
     {
         public BindableProperty<OnlineAccountSnapshot> Snapshot { get; } =

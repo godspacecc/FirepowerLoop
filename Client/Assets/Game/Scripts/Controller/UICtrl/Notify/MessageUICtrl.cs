@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>消息界面控制器，负责显示消息并处理按钮操作。</summary>
     public sealed class MessageUICtrl : BaseUICtrl
     {
         private IReadOnlyList<MessageButtonConfig> buttons = System.Array.Empty<MessageButtonConfig>();

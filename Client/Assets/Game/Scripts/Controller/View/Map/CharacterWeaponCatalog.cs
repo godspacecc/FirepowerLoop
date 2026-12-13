@@ -4,17 +4,15 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 五人物共用的武器外观与 Humanoid 动作目录。只描述表现资源和握点，
-    /// 不保存伤害、弹药、冷却或装备权威状态。
-    /// </summary>
+    /// <summary>角色武器表现目录，负责查找武器外观配置。</summary>
     [CreateAssetMenu(menuName = "Game/Character Weapon Catalog")]
     public sealed class CharacterWeaponCatalog : ScriptableObject
     {
+        /// <summary>角色武器设置条目，负责保存一种武器的动画和外观配置。</summary>
         [Serializable]
         public sealed class Entry
         {
-            /// <summary>只覆盖本武器指定动作的挂点与副手握点；未列出的动作沿用默认值。</summary>
+            /// <summary>角色武器动作姿态覆盖，负责保存指定动作的武器位置和角度调整。</summary>
             [Serializable]
             public sealed class AnimationPoseOverride
             {

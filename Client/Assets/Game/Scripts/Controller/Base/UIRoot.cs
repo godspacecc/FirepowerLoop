@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>读取场景中固定的 UI 层与输入组件；负责层级入口，不裁决窗口业务或玩法输入。</summary>
+    /// <summary>界面根节点，负责提供场景中的界面层和输入组件。</summary>
     public class UIRoot : MonoBehaviour
     {
         private static readonly Dictionary<UILayer, string> LayerNameDict = new Dictionary<UILayer, string>

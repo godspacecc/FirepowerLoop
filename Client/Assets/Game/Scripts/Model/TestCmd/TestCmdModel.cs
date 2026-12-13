@@ -127,6 +127,7 @@ namespace Game
         public int AffectedItemId { get; }
     }
 
+    /// <summary>测试指令模型，负责保存测试指令列表和当前选择状态。</summary>
     public sealed class TestCmdModel : AbstractModel
     {
         public const string RecentCategoryId = "recent";

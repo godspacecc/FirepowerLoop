@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>幸存者敌人爬出状态与命中采样缓存；状态按敌人稳定编号保存。</summary>
+    /// <summary>幸存者敌人登场模型，负责保存敌人爬出进度和命中采样数据。</summary>
     public sealed class SurvivorEnemyEntryModel : AbstractModel
     {
         /// <summary>每名敌人的爬出时间轴，直到敌人离场才删除。</summary>

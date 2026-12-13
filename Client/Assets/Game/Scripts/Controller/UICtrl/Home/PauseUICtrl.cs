@@ -5,9 +5,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>
-    /// 呈现街机继续、返回主菜单、设置与退出意图；不裁决结算或存档。
-    /// </summary>
+    /// <summary>暂停界面控制器，负责处理继续、返回主菜单、设置和退出操作。</summary>
     public sealed class PauseUICtrl : BaseUICtrl
     {
         private PauseUI UI => BaseUI as PauseUI;

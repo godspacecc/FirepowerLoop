@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>地图武器空投的纯表现：权威进度决定下落、弹出和箱体消失，不拥有计时或拾取逻辑。</summary>
+    /// <summary>街机武器空投表现，负责显示空投下落、开箱和消失过程。</summary>
     public sealed class ArcadeWeaponDeliveryView:MonoBehaviour
     {
         [SerializeField] private Transform lid;

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>步枪改装独立保存发射快照、分裂弹队列和爆炸表现状态。</summary>
+    /// <summary>幸存者武器改装模型，负责保存射击快照、分裂弹和爆炸状态。</summary>
     public sealed class SurvivorWeaponModifierModel : AbstractModel
     {
         internal readonly Dictionary<int,Shot> Shots=new();
@@ -16,6 +16,7 @@ namespace Game
 
         internal void Clear(){Shots.Clear();PendingChildren.Clear();BlastCandidates.Clear();Blasts.Clear();SplitShotCount=0;}
 
+        /// <summary>武器射击状态，负责保存分裂数量、伤害和附加效果。</summary>
         internal sealed class Shot
         {
             public bool Child,Triggered;
@@ -24,6 +25,7 @@ namespace Game
             public readonly List<SurvivorStatusEffectPayload> StatusEffects=new();
         }
 
+        /// <summary>武器爆炸状态，负责保存爆炸位置、范围和经过时间。</summary>
         internal sealed class Blast
         {
             public int Id;

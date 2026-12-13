@@ -1,7 +1,7 @@
 using System;using UnityEngine;using UnityEngine.UI;
 namespace Game
 {
-    /// <summary>幸存者HUD短红边，只由可见期的活动时间推进，不阻挡输入。</summary>
+    /// <summary>幸存者受伤边缘提示，负责显示短暂的红色屏幕边缘效果。</summary>
     public sealed class SurvivorHurtEdgeView : MonoBehaviour
     {
         /// <summary>正式HUD四条边缘图像，只改颜色透明度，不接管输入。</summary>

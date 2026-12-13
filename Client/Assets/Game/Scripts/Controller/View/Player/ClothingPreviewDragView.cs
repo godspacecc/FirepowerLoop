@@ -6,7 +6,7 @@ using UnityEngine.InputSystem.UI;
 
 namespace Game
 {
-    /// <summary>将人物区域的拖动、滚轮和双指手势转换为观察意图；不持有装备状态或预览资源。</summary>
+    /// <summary>角色预览拖动组件，负责把拖动和触屏手势转换为观察输入。</summary>
     public sealed class ClothingPreviewDragView : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
         IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler
     {

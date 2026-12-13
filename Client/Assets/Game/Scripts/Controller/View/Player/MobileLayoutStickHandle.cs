@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 
 namespace Game
 {
-    /// <summary>布局编辑页的触摸适配器；编辑时上报坐标，试用时仅移动预览，不写虚拟 Gamepad。</summary>
+    /// <summary>手机布局摇杆手柄，负责在编辑时上报位置并移动预览。</summary>
     public sealed class MobileLayoutStickHandle : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         /// <summary>摇杆试用的必需引用；按钮位置预览明确留空，试用时不产生按钮动作。</summary>

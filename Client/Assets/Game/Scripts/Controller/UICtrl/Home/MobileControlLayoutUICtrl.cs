@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 
 namespace Game
 {
-    /// <summary>全屏实尺编辑移动摇杆与暂停键；使用共享几何，不发送玩法输入。</summary>
+    /// <summary>手机操作布局控制器，负责编辑摇杆和暂停键的位置。</summary>
     public sealed class MobileControlLayoutUICtrl : BaseUICtrl
     {
         private MobileControlLayoutUI UI => (MobileControlLayoutUI)BaseUI;

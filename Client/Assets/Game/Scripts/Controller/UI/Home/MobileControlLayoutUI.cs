@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>手机操作布局界面，负责承载布局预览和编辑控件。</summary>
     public class MobileControlLayoutUI : BaseUI
     {
         public Button CancelButton;

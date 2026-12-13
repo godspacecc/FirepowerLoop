@@ -3,13 +3,11 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 敌人可试装的外观来源；只描述网格、材质和挂点姿态，不决定敌人装备、攻击或伤害。
-    /// 玩家武器直接读取正式 PlayerView 的外观绑定，避免在造型库维护第二份模型清单。
-    /// </summary>
+    /// <summary>敌人武器表现目录，负责查找敌人武器的外观配置。</summary>
     [CreateAssetMenu(menuName = "Game/Enemy Weapon Visual Catalog")]
     public sealed class EnemyWeaponVisualCatalog : ScriptableObject
     {
+        /// <summary>敌人近战武器外观，负责描述近战动作使用的武器表现。</summary>
         [Serializable]
         public sealed class MeleeVisual
         {

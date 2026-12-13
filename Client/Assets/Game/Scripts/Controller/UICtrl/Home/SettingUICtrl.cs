@@ -3,9 +3,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>
-    /// 设置窗口只负责左侧分页导航与关闭，不持有各设置项的业务状态。
-    /// </summary>
+    /// <summary>设置界面控制器，负责处理分页切换和窗口关闭。</summary>
     public sealed class SettingUICtrl : BaseUICtrl
     {
         /// <summary>设置窗口当前显示的页面。</summary>

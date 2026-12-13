@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>在测试入口尺寸变化时通知控制器重新摆放按钮。</summary>
+    /// <summary>测试入口布局通知，负责在按钮尺寸变化时通知控制器重新排布。</summary>
     public sealed class TestCmdButtonLayoutRelay : MonoBehaviour
     {
         /// <summary>测试入口尺寸变化时触发。</summary>

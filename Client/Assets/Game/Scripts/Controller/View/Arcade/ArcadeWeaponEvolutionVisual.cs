@@ -1,7 +1,7 @@
 using UnityEngine;
 namespace Game
 {
-    /// <summary>已采用紫级特效的纯表现时钟，由街机现有表现帧推进，不裁决伤害或自行Update。</summary>
+    /// <summary>街机武器进化效果，负责显示武器强化后的特效。</summary>
     public sealed class ArcadeWeaponEvolutionVisual:MonoBehaviour
     {
         /// <summary>1残火、2宽束、3榴弹体、4主爆、5子爆，与正式模板一一对应。</summary>

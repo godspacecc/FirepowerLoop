@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace Game
 {
-    /// <summary>角色独占的金白色分段保护环；只呈现有效状态，不计时、不参与碰撞或伤害。</summary>
+    /// <summary>街机玩家保护表现，负责显示角色当前的保护状态。</summary>
     internal sealed class ArcadeProtectionPresentation : IDisposable
     {
         // 脚边留空，低于武器和准星；分段细线与拾取护盾的蓝色护罩区分。

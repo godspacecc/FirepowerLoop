@@ -15,9 +15,7 @@ namespace Game
         Paused
     }
 
-    /// <summary>
-    /// 保存当前稳定应用状态，供 AppStateSystem 写入并让 UI 或流程代码观察状态变化。
-    /// </summary>
+    /// <summary>应用状态模型，负责保存当前应用状态供界面和流程读取。</summary>
     public sealed class AppStateModel : AbstractModel
     {
         public BindableProperty<AppState> CurrentState { get; } = new BindableProperty<AppState>(AppState.Paused);

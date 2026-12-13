@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>在右上角显示当前资源下载的只读进度；点击只恢复详情，不启动、取消或判定下载成功。</summary>
+    /// <summary>资源下载提示控制器，负责更新下载进度并响应查看详情操作。</summary>
     public sealed class ResourceDownloadHudUICtrl : BaseUICtrl
     {
         private ResourceDownloadHudUI UI => BaseUI as ResourceDownloadHudUI;

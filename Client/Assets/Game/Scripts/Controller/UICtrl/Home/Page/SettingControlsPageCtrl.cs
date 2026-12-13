@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>管理热键列表、重绑定冲突确认与当前页默认值恢复。</summary>
+    /// <summary>按键设置页控制器，负责显示快捷键并处理重绑操作。</summary>
     public sealed class SettingControlsPageCtrl : BasePageCtrl
     {
         private IReadOnlyList<HotKeyBinding> bindings = Array.Empty<HotKeyBinding>();

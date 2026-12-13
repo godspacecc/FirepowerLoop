@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>地图视口的拖动和缩放输入；只提交缩放意图，不加载地图、不修改探索或玩家状态。</summary>
+    /// <summary>地图视口交互，负责接收拖动和缩放输入。</summary>
     public sealed class MapViewportScrollRect : ScrollRect
     {
         public event Action<float, Vector2> ZoomRequested;

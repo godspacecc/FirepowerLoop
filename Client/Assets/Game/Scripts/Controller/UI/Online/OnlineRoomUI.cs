@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>联机房间界面，负责承载房间信息、成员列表和操作控件。</summary>
     public class OnlineRoomUI : BaseUI
     {
         public Button ChatCloseButton;

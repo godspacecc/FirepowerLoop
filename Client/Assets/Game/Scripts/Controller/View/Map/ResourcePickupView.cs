@@ -5,11 +5,11 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>负责拾取物模型、名称及街机光柱的实例生命周期；不裁决拾取、掉落价值或强化规则。</summary>
+    /// <summary>地图掉落物表现，负责显示经验、金币和其他掉落物。</summary>
     [RequireComponent(typeof(Collider))]
     public sealed class ResourcePickupView : MonoBehaviour
     {
-        /// <summary>描述某个掉落模型在俯视场景中的局部展示姿态，不负责修改资源本体。</summary>
+        /// <summary>街机掉落物外观姿态，负责保存掉落物模型的显示位置和角度。</summary>
         [Serializable]
         private sealed class ArcadeDropVisualPose
         {
@@ -31,7 +31,7 @@ namespace Game
             public float MaxSize => maxSize;
         }
 
-        /// <summary>按资源地址选择光柱外观，未匹配的街机道具使用默认光柱。</summary>
+        /// <summary>掉落光柱外观设置，负责按掉落物资源选择光柱预制体。</summary>
         [Serializable]
         private sealed class ArcadeLootBeamBinding
         {
@@ -402,10 +402,10 @@ namespace Game
         }
     }
 
-    /// <summary>街机物资独占的渐隐材质生命周期；适用于普通掉落和宝藏物资，不持有规则或逐帧回调。</summary>
+    /// <summary>街机掉落物淡出效果，负责管理掉落物材质的渐隐和还原。</summary>
     internal sealed class ArcadeDropOpacity : IDisposable
     {
-        /// <summary>每个渲染器的原始引用与渐隐副本；由表现所有者独占并随展示回收。</summary>
+        /// <summary>掉落物淡出渲染数据，负责保存原材质和渐隐材质副本。</summary>
         private sealed class OpacityRenderer
         {
             public Renderer Renderer;

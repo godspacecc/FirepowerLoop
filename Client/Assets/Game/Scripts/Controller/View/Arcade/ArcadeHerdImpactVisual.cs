@@ -2,7 +2,7 @@ using FirepowerLoop.Arcade;
 using UnityEngine;
 namespace Game
 {
-    /// <summary>只叠加到模型子根的腾空和倒姿；不写碰撞体、生命、时间或移动权限。</summary>
+    /// <summary>街机牛群冲击效果，负责显示牛群受击后的腾空和倒地动作。</summary>
     public sealed class ArcadeHerdImpactVisual
     {
         private Transform model;private Vector3 position;private Quaternion rotation;private bool applied;

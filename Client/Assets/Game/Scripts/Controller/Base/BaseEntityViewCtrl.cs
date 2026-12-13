@@ -3,9 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 为具有 Unit 身份的表现控制器增加 UnitId 和 MapInstanceId。
-    /// </summary>
+    /// <summary>实体表现控制器，负责关联 Unit 身份和地图实例编号。</summary>
     public abstract class BaseEntityViewCtrl<TView> : BaseViewCtrl<TView> where TView : Component
     {
         protected BaseEntityViewCtrl(

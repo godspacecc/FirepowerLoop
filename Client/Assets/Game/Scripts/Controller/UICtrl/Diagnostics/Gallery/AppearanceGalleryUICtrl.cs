@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>显示造型库并将界面和 3D 预览实例一起回收。</summary>
+    /// <summary>造型库界面控制器，负责显示造型库并回收预览对象。</summary>
     public sealed class AppearanceGalleryUICtrl : BaseUICtrl
     {
         internal const string RelativePath = "Diagnostics/Gallery/AppearanceGallery";

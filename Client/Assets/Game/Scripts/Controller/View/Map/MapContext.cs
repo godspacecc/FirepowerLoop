@@ -2,9 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 保存单个地图场景的运行时上下文，包括地图内容根和动态对象根。
-    /// </summary>
+    /// <summary>地图场景上下文，负责保存地图内容和动态对象的根节点。</summary>
     public sealed class MapContext : MonoBehaviour
     {
         [SerializeField]

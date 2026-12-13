@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Game
 {
-    /// <summary>实例持有的尸体淡出材质缓存；只在淡出阶段切换透明材质，回池完整还原，销毁时释放。</summary>
+    /// <summary>敌人尸体淡出效果，负责在淡出结束后还原材质。</summary>
     internal sealed class EnemyCorpseFade : IDisposable
     {
         public const float LifetimeSeconds = 8f;
@@ -73,7 +73,7 @@ namespace Game
             bindings.Clear();
         }
 
-        /// <summary>单个网格的共享材质、独立淡出副本与每槽覆盖块；不写回任何项目资源。</summary>
+        /// <summary>尸体材质绑定，负责记录渲染器的原材质和淡出材质。</summary>
         private sealed class Binding
         {
             public readonly Renderer Renderer;

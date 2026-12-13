@@ -3,8 +3,10 @@ using UnityEngine;
 
 namespace Game
 {
+    /// <summary>伤害数字生成器，负责创建战斗中的伤害数字。</summary>
     public sealed class DamageNumberEmitter : MonoBehaviour
     {
+        /// <summary>伤害数字显示记录，负责保存数字对象、起始位置和显示时间。</summary>
         private sealed class Entry
         {
             public DamageNumberView View;

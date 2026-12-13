@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>持有一个场景循环声及可选点火声；只负责表现句柄，不判定建造、地图加载或燃料规则。</summary>
+    /// <summary>地图循环音效表现，负责播放场景循环声和可选的点火声。</summary>
     public sealed class MapLoopSoundPresenter : IDisposable
     {
         private readonly IArchitecture architecture;

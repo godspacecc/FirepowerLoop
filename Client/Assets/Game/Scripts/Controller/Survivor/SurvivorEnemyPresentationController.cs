@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>独立适配幸存者敌人快照，并把通用实例生命周期交给 EnemyCtrl。</summary>
+    /// <summary>幸存者敌人表现控制器，负责把敌人状态转换为敌人表现对象。</summary>
     public sealed class SurvivorEnemyPresentationController : ISurvivorEnemyPresentationPort
     {
         private Transform mapRoot;

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>只投影水面摆臂与身体姿态，不移动角色根、碰撞或决定游泳；句柄及恢复快照归当前PlayerView。</summary>
+    /// <summary>玩家游泳表现，负责显示水面摆臂和身体姿态。</summary>
     internal sealed class PlayerSwimmingPresenter : IDisposable
     {
         private readonly Animator animator;

@@ -8,10 +8,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>
-    /// 正式敌人的场景表现入口：负责动画、受击反馈和可见装备挂载；战斗装备身份与伤害规则不由此决定。
-    /// 造型库复用同一个外观入口，预览目录只在临时实例上配置。
-    /// </summary>
+    /// <summary>敌人表现，负责更新敌人模型、动画和战斗反馈。</summary>
     [RequireComponent(typeof(Collider))]
     [RequireComponent(typeof(NavMeshAgent))]
     public sealed partial class EnemyView : MonoBehaviour

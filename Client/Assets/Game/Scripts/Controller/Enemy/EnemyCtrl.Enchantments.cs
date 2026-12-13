@@ -9,7 +9,7 @@ namespace Game
   private const float EnchantPulseLifetime=1.3f;
   private readonly List<EnchantPulseEntry> enchantPulses=new();
   private int enchantPulseCursor;
-  /// <summary>纯表现年龄、半径与渲染器，生命周期由原控制器推进。</summary>
+  /// <summary>附魔脉冲表现数据，负责保存脉冲范围和渲染对象。</summary>
   private sealed class EnchantPulseEntry{public LineRenderer Ring;public float Age,Radius;}
   public void SetSurvivorEnchantment(int id,SurvivorEnchantSnapshot snapshot)
   {if(arcadeEnemies.TryGetValue(id,out var entry))entry.View?.SetSurvivorEnchantment(snapshot);}

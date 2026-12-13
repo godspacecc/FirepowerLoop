@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>幸存者强化卡片，负责显示一张强化选项。</summary>
     public class SurvivorUpgradeBoxUI : BaseBoxUI
     {
         public SurvivorUpgradeShape Accent;

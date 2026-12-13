@@ -3,10 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 单个 Humanoid 片段的表现身份与适用范围。只描述预览和握持条件，
-    /// 不决定攻击、移动或装备的玩法规则。
-    /// </summary>
+    /// <summary>角色动画定义，负责保存动画片段配置。</summary>
     [CreateAssetMenu(menuName = "Game/Character Animation Definition")]
     public sealed class CharacterAnimationDefinition : ScriptableObject
     {
@@ -50,7 +47,7 @@ namespace Game
         public float SingleAttackDurationSeconds => singleAttackDurationSeconds;
     }
 
-    /// <summary>一组基础动作与额外预览动作；集合本身不驱动 Animator 状态机。</summary>
+    /// <summary>角色动画集合，负责关联基础动作和预览动作。</summary>
     [Serializable]
     public sealed class CharacterAnimationSet
     {

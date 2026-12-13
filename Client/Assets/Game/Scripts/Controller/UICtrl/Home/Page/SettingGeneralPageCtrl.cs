@@ -6,7 +6,7 @@ using UnityEngine.Events;
 
 namespace Game
 {
-    /// <summary>呈现通用设置；手机提供语言、帧率与布局编辑入口，桌面提供语言与窗口参数，不持有权威设置。</summary>
+    /// <summary>通用设置页控制器，负责更新语言和显示设置。</summary>
     public sealed class SettingGeneralPageCtrl : BasePageCtrl
     {
         /// <summary>通用设置列表中的选项类型。</summary>

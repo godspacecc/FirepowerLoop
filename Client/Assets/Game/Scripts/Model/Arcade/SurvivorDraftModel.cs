@@ -16,7 +16,7 @@ namespace Game
         {choices=cardIds==null?Array.Empty<int>():(int[])cardIds.Clone();ChoiceRevision=revision;RemainingRefreshes=refreshes;}
     }
 
-    /// <summary>只保存候选卡、版本和刷新预算；不拥有任何强化等级。</summary>
+    /// <summary>幸存者抽取模型，负责保存候选强化卡、版本和刷新次数。</summary>
     public sealed class SurvivorDraftModel : AbstractModel
     {
         private int[] offer=Array.Empty<int>();

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>地图玩家相机拥有的俯视遮挡检测器；只刷新同 Scene 中带显式表现标记的物件，不拥有物件或主相机。</summary>
+    /// <summary>俯视遮挡控制器，负责检测并更新遮挡玩家视线的物件。</summary>
     public sealed class TopDownOcclusionCtrl : IDisposable
     {
         private readonly Camera camera;

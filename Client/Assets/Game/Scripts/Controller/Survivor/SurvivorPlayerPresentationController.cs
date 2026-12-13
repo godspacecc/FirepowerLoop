@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>独立管理幸存者玩家投影、动作反馈、冲刺与本机开火声音。</summary>
+    /// <summary>幸存者玩家表现控制器，负责显示玩家模型、动作、冲刺和开火反馈。</summary>
     public sealed class SurvivorPlayerPresentationController : ISurvivorPlayerPresentationPort, IDisposable
     {
         /// <summary>街机平面角色每帧向地面保持的小幅接触距离，由角色控制器阻挡。</summary>
@@ -41,6 +41,7 @@ namespace Game
         private float flameSoundRemaining;
         private float FlameSoundReleaseSeconds => Mathf.Max(0f, currentWeaponFireIntervalSeconds) + .06f;
 
+        /// <summary>冲刺表现资源加载状态，负责保存模板加载结果和等待操作。</summary>
         private sealed class DashTemplateLoad
         {
             public int Generation;

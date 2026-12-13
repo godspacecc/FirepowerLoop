@@ -7,9 +7,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 按地图配置准备和释放掉落物表现，管理资源句柄及候选提交；不负责库存与掉落规则的权威状态。
-    /// </summary>
+    /// <summary>掉落物表现控制器，负责创建和回收地图掉落物。</summary>
     public sealed class LootCtrl : IController, ILootPresentationPort
     {
         public const float DisplayRange = 6f;
@@ -543,6 +541,7 @@ namespace Game
             public LootConfigDefinition Config { get; }
         }
 
+        /// <summary>掉落物资源加载状态，负责保存加载句柄、完成信号和取消状态。</summary>
         private sealed class LoadingState
         {
             public readonly UniTaskCompletionSource<GameObject> Completion = new UniTaskCompletionSource<GameObject>();

@@ -3,9 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 保存当前显示设置，包括分辨率预设和窗口模式；实际应用由显示工具和设置系统完成。
-    /// </summary>
+    /// <summary>显示设置模型，负责保存当前分辨率和窗口模式。</summary>
     public sealed class DisplaySettingsModel : AbstractModel
     {
         public BindableProperty<string> CurrentResolutionCode { get; } =

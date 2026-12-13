@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>幸存者本局经验与金币掉落集合及其持久结算计时。</summary>
+    /// <summary>幸存者拾取模型，负责保存本局经验和金币掉落。</summary>
     public sealed class SurvivorPickupModel : AbstractModel
     {
         /// <summary>地面经验规则实体，表现对象由 SurvivorPickupSystem 投影。</summary>

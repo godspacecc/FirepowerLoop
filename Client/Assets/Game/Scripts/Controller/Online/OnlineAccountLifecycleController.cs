@@ -26,6 +26,7 @@ namespace Game
         event Action<PauseState> PauseStateChanged;
     }
 
+    /// <summary>联机账号生命周期控制器，负责在应用启停时维护账号连接。</summary>
     public sealed class OnlineAccountLifecycleController : IDisposable
     {
         private readonly IOnlineApplicationLifecycleSource applicationLifecycle;
@@ -141,6 +142,7 @@ namespace Game
             heartbeatLifecycle?.NotifyApplicationResumed();
         }
 
+        /// <summary>Unity 应用生命周期来源，负责向联机账号流程提供暂停和退出通知。</summary>
         private sealed class UnityOnlineApplicationLifecycleSource : IOnlineApplicationLifecycleSource
         {
             public event Action<bool> FocusChanged;

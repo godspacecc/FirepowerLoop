@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>给消息弹窗的面板、输入框和文字设置统一颜色。</summary>
+    /// <summary>消息弹窗样式，负责设置面板、输入框和文字的颜色。</summary>
     public static class MessagePopupTheme
     {
         /// <summary>消息面板颜色。</summary>

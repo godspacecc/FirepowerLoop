@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
+    /// <summary>红点显示组件，负责按红点状态显示标记和未读数量。</summary>
     public sealed class RedPointView : MonoBehaviour
     {
         [SerializeField] private string nodeId;

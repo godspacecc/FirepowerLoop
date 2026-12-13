@@ -12,7 +12,7 @@ namespace Game
         /// <summary>存档文件版本或格式不受当前程序支持。</summary>
         Unsupported
     }
-    /// <summary>街机文件读取快照与诊断信息，不持有任何场景对象。</summary>
+    /// <summary>存档读取结果，负责保存读取状态和诊断信息。</summary>
     public sealed class SaveReadResult<T>
     {
         public SaveFileStatus Status { get; set; }

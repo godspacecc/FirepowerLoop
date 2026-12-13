@@ -16,9 +16,7 @@ namespace Game
         Gameplay
     }
 
-    /// <summary>
-    /// 表示单个热键动作与绑定路径的持久化关系，克隆后可用于设置事务隔离。
-    /// </summary>
+    /// <summary>快捷键绑定，负责保存操作对应的按键和输入场景。</summary>
     [Serializable]
     public sealed class HotKeyBinding
     {

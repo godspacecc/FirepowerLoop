@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>拥有单个房间成员的外观舞台和渲染纹理；仅展示默认造型，不创建玩家实体或同步装备。</summary>
+    /// <summary>房间成员预览，负责显示房间成员的角色模型。</summary>
     [RequireComponent(typeof(RawImage))]
     public sealed class OnlineRoomMemberPreview : MonoBehaviour
     {

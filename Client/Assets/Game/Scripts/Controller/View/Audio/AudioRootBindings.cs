@@ -3,9 +3,7 @@ using UnityEngine.Audio;
 
 namespace Game
 {
-    /// <summary>
-    /// 保存音频系统需要的根节点绑定，明确音乐和音效 AudioSource 的所有权来自场景对象。
-    /// </summary>
+    /// <summary>音频根节点绑定，负责关联场景中的音乐和音效组件。</summary>
     public sealed class AudioRootBindings : MonoBehaviour
     {
         public AudioMixer Mixer;

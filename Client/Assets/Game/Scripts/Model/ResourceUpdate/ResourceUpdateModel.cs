@@ -2,9 +2,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>
-    /// 保存资源查询快照及各版本源的已知结果，供开始页展示和红点模块读取。
-    /// </summary>
+    /// <summary>资源更新模型，负责保存资源检查结果供开始界面读取。</summary>
     public sealed class ResourceUpdateModel : AbstractModel
     {
         public BindableProperty<ResourceUpdateSnapshot> Snapshot { get; } =

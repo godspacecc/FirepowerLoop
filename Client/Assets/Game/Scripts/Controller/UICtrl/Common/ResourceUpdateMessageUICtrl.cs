@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 namespace Game
 {
-    /// <summary>显示资源更新公告并提交重启意图；不下载资源、不决定版本，也不关闭进程。</summary>
+    /// <summary>资源更新提示控制器，负责显示公告并提交重启请求。</summary>
     public sealed class ResourceUpdateMessageUICtrl : BaseUICtrl
     {
         private ResourceUpdateMessageUI UI => BaseUI as ResourceUpdateMessageUI;

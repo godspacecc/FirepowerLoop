@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>持有加载页的正式背景引用，只按控制器给出的场地身份绘图，不裁决路线。</summary>
+    /// <summary>街机加载插画，负责显示当前玩法对应的加载背景。</summary>
     public sealed class ArcadeLoadingArtwork : MonoBehaviour
     {
         /// <summary>已采用图片与稳定场地配置编号的序列化绑定，独立于本局关卡序号。</summary>

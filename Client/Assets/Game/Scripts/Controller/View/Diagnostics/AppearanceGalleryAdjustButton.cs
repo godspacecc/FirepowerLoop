@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>微调按钮的单指按压端口；不持有姿态和计时规则，普通提交仍走 Button.onClick。</summary>
+    /// <summary>造型库微调按钮，负责把按压操作转换为调整输入。</summary>
     public sealed class AppearanceGalleryAdjustButton : Button
     {
         public event Action PressStarted;

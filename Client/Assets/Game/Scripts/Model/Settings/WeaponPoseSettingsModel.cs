@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>本机武器表现调整的稳定数据；不包含资源引用、装备状态或战斗属性。</summary>
+    /// <summary>武器姿态设置数据，负责保存本地武器姿态配置。</summary>
     [Serializable]
     public sealed class WeaponPoseSettingsData
     {
@@ -14,7 +14,7 @@ namespace Game
         public WeaponPoseSettingsData Clone() => JsonUtility.FromJson<WeaponPoseSettingsData>(JsonUtility.ToJson(this));
     }
 
-    /// <summary>一个武器和动作的局部姿态覆盖。空 animationId 表示武器默认姿态。</summary>
+    /// <summary>武器姿态设置，负责保存单个姿态的本地调整值。</summary>
     [Serializable]
     public sealed class WeaponPoseSetting
     {
@@ -36,7 +36,7 @@ namespace Game
         }
     }
 
-    /// <summary>保存本机会话的姿态状态和未保存标记；校验、修改和文件事务由 System 负责。</summary>
+    /// <summary>武器姿态设置模型，负责保存当前会话中的姿态调整。</summary>
     public sealed class WeaponPoseSettingsModel : AbstractModel
     {
         internal WeaponPoseSettingsData Data = new WeaponPoseSettingsData();

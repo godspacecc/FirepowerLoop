@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 指定一个正式控制器的三个可替换槽位及空手动作。
-    /// 只描述 Animator 接线，不拥有控制器资产或角色实例。
-    /// </summary>
+    /// <summary>角色动画配置，负责保存一组动画参数。</summary>
     [CreateAssetMenu(menuName = "Game/Character Animation Profile")]
     public sealed class CharacterAnimationProfile : ScriptableObject
     {

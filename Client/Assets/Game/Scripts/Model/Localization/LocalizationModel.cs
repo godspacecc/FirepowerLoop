@@ -2,9 +2,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>
-    /// 保存当前语言代码；翻译表加载、校验和格式化由本地化工具承担。
-    /// </summary>
+    /// <summary>语言设置模型，负责保存当前语言代码。</summary>
     public sealed class LocalizationModel : AbstractModel
     {
         private const string FallbackDefaultLanguageCode = "zh-CN";

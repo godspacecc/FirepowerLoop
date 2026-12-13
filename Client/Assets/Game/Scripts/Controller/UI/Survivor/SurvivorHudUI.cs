@@ -5,6 +5,7 @@ using UnityEngine.InputSystem.OnScreen;
 
 namespace Game
 {
+    /// <summary>幸存者战斗界面，负责承载本局状态和操作信息。</summary>
     public class SurvivorHudUI : BaseUI
     {
         public Button BtnPause;

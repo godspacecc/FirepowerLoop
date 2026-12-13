@@ -7,9 +7,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 管理街机投射物 Prefab、表现池与地图资源事务，命中由街机规则裁决。
-    /// </summary>
+    /// <summary>投射物表现控制器，负责创建、更新和回收地图中的投射物。</summary>
     public sealed partial class ProjectileCtrl : IController, IProjectilePresentationPort
     {
         private readonly IArchitecture architecture;

@@ -37,9 +37,7 @@ namespace Game
         public IReadOnlyList<RuntimeLogEntry> Entries { get; }
     }
 
-    /// <summary>
-    /// 保存有容量上限的运行时日志队列，超过上限时丢弃最旧条目以控制内存占用。
-    /// </summary>
+    /// <summary>运行日志模型，负责保存日志记录并限制队列长度。</summary>
     public sealed class RuntimeLogModel : AbstractModel
     {
         private const int Capacity = 500;

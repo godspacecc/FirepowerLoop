@@ -3,9 +3,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>
-    /// 保存当前活动世界中的 Unit 字典，并提供只读查询入口。
-    /// </summary>
+    /// <summary>Unit模型，负责保存当前活动世界中的 Unit 并提供查询。</summary>
     public sealed class UnitModel : AbstractModel
     {
         private readonly Dictionary<int, UnitSnapshot> units = new Dictionary<int, UnitSnapshot>();

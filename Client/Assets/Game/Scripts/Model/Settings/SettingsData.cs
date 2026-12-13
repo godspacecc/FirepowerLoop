@@ -6,9 +6,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 表示持久化用户设置根对象，读取后会清洗默认值并克隆用于预览、保存和回滚隔离。
-    /// </summary>
+    /// <summary>设置数据，负责保存语言、显示、音频、快捷键和手机布局。</summary>
     [Serializable]
     public sealed class SettingsData
     {
@@ -114,6 +112,7 @@ namespace Game
         }
     }
 
+    /// <summary>测试工具设置数据，负责保存测试入口位置和最近使用记录。</summary>
     [Serializable]
     public sealed class TestToolSettingsData
     {
@@ -194,9 +193,7 @@ namespace Game
         }
     }
 
-    /// <summary>
-    /// 保存持久化显示设置，缺失或异常分辨率会清洗为默认预设，窗口模式会按 Unity 支持范围归一化。
-    /// </summary>
+    /// <summary>显示设置数据，负责保存分辨率、窗口模式和手机帧率。</summary>
     [Serializable]
     public sealed class DisplaySettingsData
     {
@@ -234,9 +231,7 @@ namespace Game
         }
     }
 
-    /// <summary>
-    /// 保存持久化音频设置，音量字段在清洗时限制到 0 到 1，静音状态原样保留。
-    /// </summary>
+    /// <summary>音频设置数据，负责保存主音量、音乐、音效和静音设置。</summary>
     [Serializable]
     public sealed class AudioSettingsData
     {

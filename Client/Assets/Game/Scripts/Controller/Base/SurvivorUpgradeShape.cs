@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace Game
 {
-    /// <summary>强化界面的序列化切角面片及图标；仅绘图，不持有规则或创建资源。</summary>
+    /// <summary>强化卡片装饰，负责显示卡片上的形状效果。</summary>
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class SurvivorUpgradeShape : MaskableGraphic
     {

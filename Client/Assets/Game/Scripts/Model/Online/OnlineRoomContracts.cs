@@ -130,6 +130,7 @@ namespace Game
         public int Capacity { get; }
     }
 
+    /// <summary>公开房间列表快照，负责保存房间列表和加载状态。</summary>
     public sealed class OnlinePublicRoomListSnapshot
     {
         public OnlinePublicRoomListSnapshot(
@@ -220,6 +221,7 @@ namespace Game
         public long JoinSequence { get; }
     }
 
+    /// <summary>房间状态快照，负责保存房间信息、成员和操作状态。</summary>
     public sealed class OnlineRoomSnapshot
     {
         public OnlineRoomSnapshot(
@@ -334,6 +336,7 @@ namespace Game
         public OnlineRoomSnapshot Snapshot { get; }
     }
 
+    /// <summary>房间模型，负责保存当前房间和公开房间列表状态。</summary>
     public sealed class OnlineRoomModel : AbstractModel
     {
         public BindableProperty<OnlineRoomSnapshot> Snapshot { get; } =

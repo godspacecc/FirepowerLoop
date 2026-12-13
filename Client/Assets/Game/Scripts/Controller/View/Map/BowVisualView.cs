@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>仅表现弓弦与弓臂形变，由角色 Presenter 在动画求值后刷新；不读取输入、不裁决蓄力或发射。</summary>
+    /// <summary>弓外观表现，负责更新弓弦和弓臂形变。</summary>
     public sealed class BowVisualView : MonoBehaviour, System.IDisposable
     {
         [SerializeField] private MeshFilter bowMesh;

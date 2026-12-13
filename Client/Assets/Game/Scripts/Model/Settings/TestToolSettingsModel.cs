@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace Game
 {
+    /// <summary>测试工具设置模型，负责保存运行中的测试工具设置。</summary>
     public sealed class TestToolSettingsModel : AbstractModel
     {
         public const int MaxRecentCommandCount = 32;

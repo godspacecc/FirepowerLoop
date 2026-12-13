@@ -17,6 +17,7 @@ namespace Game
         RayTelegraph = 3,
     }
 
+    /// <summary>街机敌人运行数据，负责保存敌人的本局状态和表现信息。</summary>
     internal sealed class ArcadeEnemyRuntime
     {
         /// <summary>码头海路活动状态，回池清零。</summary>
@@ -127,6 +128,7 @@ namespace Game
         }
     }
 
+    /// <summary>街机投射物运行数据，负责保存投射物的位置、状态和命中信息。</summary>
     internal sealed class ArcadeProjectileRuntime
     {
         public int Id;
@@ -186,6 +188,7 @@ namespace Game
         }
     }
 
+    /// <summary>街机掉落物运行数据，负责保存掉落物状态和拾取结算信息。</summary>
     internal sealed class ArcadeDropRuntime
     {
         /// <summary>只标记地图定点刷枪；投送完成前禁止拾取，不占用地面存留寿命。</summary>

@@ -10,9 +10,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>
-    /// 处理开始界面的按钮、点击音效和更新提示。
-    /// </summary>
+    /// <summary>开始界面控制器，负责处理开始按钮、点击音效和更新提示。</summary>
     public sealed class StartUICtrl : BaseUICtrl
     {
         /// <summary>手动检查未结束时，保持检查按钮不可点。</summary>
@@ -278,7 +276,7 @@ namespace Game
             scope?.Cancel();
         }
 
-        /// <summary>页面关闭或切换服务器时，取消正在进行的检查。</summary>
+        /// <summary>更新检查取消范围，负责取消开始界面发起的检查任务。</summary>
         private sealed class UpdateCheckCancellationScope
         {
             private readonly CancellationTokenSource cancellation = new CancellationTokenSource();

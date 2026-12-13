@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 namespace Game
 {
-    /// <summary>幸存者短爆燃只采样权威进度；不自行计时，不参与伤害和碰撞。</summary>
+    /// <summary>幸存者爆炸表现，负责显示短时爆燃效果。</summary>
     public sealed class SurvivorBlastView : MonoBehaviour
     {
         /// <summary>采用版闪光、爆燃和短烟，由正式Prefab显式绑定。</summary>

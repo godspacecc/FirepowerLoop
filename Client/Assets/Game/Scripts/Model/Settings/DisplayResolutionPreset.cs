@@ -3,9 +3,7 @@ using System.Linq;
 
 namespace Game
 {
-    /// <summary>
-    /// 描述一个可选择的显示分辨率预设，Code 用于持久化，宽高用于实际调用 Unity 显示接口。
-    /// </summary>
+    /// <summary>显示分辨率预设，负责描述可选分辨率及对应宽高。</summary>
     public sealed class DisplayResolutionPreset
     {
         public DisplayResolutionPreset(string code, int width, int height)
@@ -21,9 +19,7 @@ namespace Game
         public string Label => Code;
     }
 
-    /// <summary>
-    /// 集中提供项目允许的显示分辨率候选，并在读取旧设置或异常值时返回稳定默认项。
-    /// </summary>
+    /// <summary>显示分辨率列表，负责提供项目可用的分辨率选项。</summary>
     public static class DisplayResolutionPresets
     {
         private static readonly List<DisplayResolutionPreset> Presets = new List<DisplayResolutionPreset>

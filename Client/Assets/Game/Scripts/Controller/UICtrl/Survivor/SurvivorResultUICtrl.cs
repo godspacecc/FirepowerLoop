@@ -4,7 +4,7 @@ using QFramework;
 using UnityEngine.EventSystems;
 namespace Game
 {
-    /// <summary>保留当前结果直到保存及地图事务成功，失败可点击原操作再次重试。</summary>
+    /// <summary>幸存者结算控制器，负责显示结算结果并处理再次尝试或返回操作。</summary>
     public sealed class SurvivorResultUICtrl : BaseUICtrl
     {
         private SurvivorResultUI UI => (SurvivorResultUI)BaseUI;

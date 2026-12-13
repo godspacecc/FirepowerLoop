@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>已采用码头电塔的只读相位投影；由机关拥有实例，无独立计时、伤害或 Update。</summary>
+    /// <summary>幸存者电塔表现，负责显示电塔当前的运行阶段。</summary>
     internal sealed class SurvivorElectricTowerPresentation
     {
         // 所有材质与网格借用正式模板，释放由外层机关根与内容资源句柄负责。

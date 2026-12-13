@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>无人机独立持有跟随位置、朝向和攻击冷却。</summary>
+    /// <summary>幸存者无人机模型，负责保存跟随位置、朝向和攻击冷却。</summary>
     public sealed class SurvivorDroneModel : AbstractModel
     {
         internal Vector2 Position,Facing=Vector2.up;

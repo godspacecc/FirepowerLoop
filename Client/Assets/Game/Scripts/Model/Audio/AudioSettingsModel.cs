@@ -2,9 +2,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>
-    /// 保存运行期音量设置，主音量、音乐、音效与静音值均按 0 到 1 的归一化语义使用。
-    /// </summary>
+    /// <summary>音频设置模型，负责保存运行中的音量和静音状态。</summary>
     public sealed class AudioSettingsModel : AbstractModel
     {
         public BindableProperty<float> MasterVolume { get; } = new BindableProperty<float>(1f);

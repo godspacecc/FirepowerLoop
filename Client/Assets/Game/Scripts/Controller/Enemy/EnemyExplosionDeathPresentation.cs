@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>地图独占的爆炸死亡粒子池；只消费死亡事实，不改变伤害、尸体物理或保存状态。</summary>
+    /// <summary>敌人爆炸表现，负责播放敌人爆炸死亡效果。</summary>
     internal sealed class EnemyExplosionDeathPresentation : IDisposable
     {
         /// <summary>最慢的地面尘雾在0.85秒内消散，留少量回收余量。</summary>
@@ -18,6 +18,7 @@ namespace Game
         /// <summary>满池时覆盖最旧槽位，限制一帧清场的透明粒子和实例数量。</summary>
         private int cursor;
 
+        /// <summary>爆炸死亡特效条目，负责保存粒子实例和回收状态。</summary>
         private sealed class Entry
         {
             public GameObject Root;

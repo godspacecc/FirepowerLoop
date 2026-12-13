@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>管理支援武器、局内强化挂件、无人机和导弹的纯表现资源。</summary>
+    /// <summary>幸存者支援武器表现控制器，负责显示支援武器、无人机和导弹。</summary>
     public sealed class SurvivorSupportWeaponPresentationController : ISurvivorSupportWeaponPresentationPort,
         IDisposable
     {
@@ -24,6 +24,7 @@ namespace Game
         private int missileTemplateGeneration;
         private MissileTemplateLoad missileTemplateLoad;
 
+        /// <summary>导弹表现资源加载状态，负责保存模板加载结果和等待操作。</summary>
         private sealed class MissileTemplateLoad
         {
             public int Generation;
@@ -31,7 +32,7 @@ namespace Game
             public ResourceLoadHandle Handle;
         }
 
-        /// <summary>复用同一临时表现租约；不同规则身份分别拥有各自异步句柄。</summary>
+        /// <summary>支援武器效果记录，负责关联效果身份和临时表现对象。</summary>
         private sealed class EffectVisualEntry
         {
             public bool NozzleEnabled;

@@ -2,7 +2,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>步枪弹匣权威状态；只有 SurvivorMagazineSystem 可以修改。</summary>
+    /// <summary>幸存者弹匣模型，负责保存步枪弹匣状态。</summary>
     public sealed class SurvivorMagazineModel : AbstractModel
     {
         internal int Rounds, Capacity;

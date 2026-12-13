@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 
 namespace Game
 {
-    /// <summary>独立按钮的原始按压适配；只捕获起始触点，不裁决武器、弹药或输入资格。</summary>
+    /// <summary>手机战斗按键，负责记录按钮按压输入。</summary>
     public sealed class MobileCombatPressView : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
         /// <summary>当前起始触点身份；null 表示必须等待新的按下。</summary>

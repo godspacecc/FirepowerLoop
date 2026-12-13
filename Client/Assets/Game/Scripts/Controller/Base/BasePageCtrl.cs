@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
+    /// <summary>页面控制器基类，负责管理页面的显示和关闭。</summary>
     public abstract class BasePageCtrl : IController
     {
         protected BaseUI BaseUI;
@@ -144,6 +145,7 @@ namespace Game
             return Game.Interface;
         }
 
+        /// <summary>页面表现销毁监听器，负责在对象销毁时通知页面控制器。</summary>
         [ExecuteAlways]
         private sealed class BoundViewDestroyWatcher : MonoBehaviour
         {

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>敌人附着火焰、火星和死亡余烟；只消费已裁决状态，沿用EnemyCtrl表现帧与对象池。</summary>
+    /// <summary>敌人火焰反馈，负责显示附着火焰、火星和死亡余烟。</summary>
     public sealed class EnemyFlameFeedback : MonoBehaviour
     {
         [SerializeField] private ParticleSystem bodyFlame;

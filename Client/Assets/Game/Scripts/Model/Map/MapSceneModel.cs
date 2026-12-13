@@ -19,9 +19,7 @@ namespace Game
         Failed
     }
 
-    /// <summary>
-    /// 保存当前地图 ID、加载状态、进度和错误快照；实际场景加载与卸载由 MapSceneSystem 串行执行。
-    /// </summary>
+    /// <summary>地图场景模型，负责保存当前地图、加载进度和错误信息。</summary>
     public sealed class MapSceneModel : AbstractModel
     {
         public BindableProperty<MapLoadStatus> Status { get; } = new BindableProperty<MapLoadStatus>(MapLoadStatus.Idle);

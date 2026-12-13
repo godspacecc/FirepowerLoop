@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace Game
 {
-    /// <summary>整卡按钮的边框与底板反馈；只读取Selectable状态，不参与选择事务。</summary>
+    /// <summary>强化卡片反馈，负责显示卡片按钮的选中和悬停状态。</summary>
     public sealed class SurvivorUpgradeCardFeedback : Button
     {
         /// <summary>稳定内底板由Prefab绑定，边框沿用Button的targetGraphic。</summary>

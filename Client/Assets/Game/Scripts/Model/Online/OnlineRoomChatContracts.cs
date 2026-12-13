@@ -83,6 +83,7 @@ namespace Game
         public string Content { get; }
     }
 
+    /// <summary>房间聊天快照，负责保存聊天记录和消息发送状态。</summary>
     public sealed class OnlineRoomChatSnapshot
     {
         public OnlineRoomChatSnapshot(
@@ -163,6 +164,7 @@ namespace Game
         public OnlineRoomChatSnapshot Snapshot { get; }
     }
 
+    /// <summary>房间聊天模型，负责保存聊天状态并通知界面变化。</summary>
     public sealed class OnlineRoomChatModel : AbstractModel
     {
         public BindableProperty<OnlineRoomChatSnapshot> Snapshot { get; } =

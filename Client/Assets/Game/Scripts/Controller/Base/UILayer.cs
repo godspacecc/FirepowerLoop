@@ -15,7 +15,7 @@ namespace Game
         Popup = 4
     }
 
-    /// <summary>固定绘制顺序；枚举身份兼容旧值，不直接用于比较层级高低。</summary>
+    /// <summary>界面层级顺序，负责定义界面的固定绘制顺序。</summary>
     public static class UILayerOrder
     {
         public static int Get(UILayer layer)

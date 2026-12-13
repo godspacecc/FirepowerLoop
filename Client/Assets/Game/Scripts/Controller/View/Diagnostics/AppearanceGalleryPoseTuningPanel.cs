@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>手机微调的展示与按压适配；只提交相对手的握持参数，不改变角色动画或装备状态。</summary>
+    /// <summary>造型库姿态调整面板，负责展示姿态微调控件并提交调整输入。</summary>
     public sealed class AppearanceGalleryPoseTuningPanel : MonoBehaviour
     {
         public event System.Action<bool> TuningModeChanged;
@@ -43,6 +43,7 @@ namespace Game
         private float repeatRemaining;
         private LineRenderer[] axisLines;
         // 剪贴板只含局部握持，不保存手骨骼世界坐标或动画采样状态。
+        /// <summary>手部姿态副本，负责保存用于预览的握持位置和角度。</summary>
         private sealed class GripCopy
         {
             public string WeaponId, Source;

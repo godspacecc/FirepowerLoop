@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>随场景对象启停的环境声绑定；通过共享生命周期更新河道最近点，不写地图或建筑权威状态。</summary>
+    /// <summary>地图环境音表现，负责更新场景中的环境音位置。</summary>
     public sealed class MapAmbientSoundView : MonoBehaviour
     {
         [SerializeField] private string soundName;

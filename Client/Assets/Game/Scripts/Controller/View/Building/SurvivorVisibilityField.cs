@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>同一份玩家周围视线用于建筑淡出、角色和道具显示以及自动瞄准。</summary>
+    /// <summary>幸存者视线范围，负责提供建筑淡出和目标可见性判断所需的范围。</summary>
     internal sealed class SurvivorVisibilityField : IDisposable
     {
         private const int RayCount = 2048;

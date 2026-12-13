@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>幸存者表现生命周期组合入口；业务投影由独立表现控制器拥有。</summary>
+    /// <summary>幸存者战斗表现入口，负责统一启动和释放各表现控制器。</summary>
     public sealed class SurvivorCombatViewController : ISurvivorCombatViewPort, IDisposable
     {
         private GameObject root;

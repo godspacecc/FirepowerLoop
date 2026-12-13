@@ -6,10 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace Game
 {
-    /// <summary>
-    /// 本机相机拥有的手臂与武器表现副本；读取已采样的 Humanoid 动作和当前外观。
-    /// 不创建碰撞、投射物或装备状态，也不改写原武器枪口与伤害结算。
-    /// </summary>
+    /// <summary>第一人称表现控制器，负责显示本机角色的手臂和武器。</summary>
     internal sealed class PlayerFirstPersonCtrl : IDisposable
     {
         private readonly Camera camera;

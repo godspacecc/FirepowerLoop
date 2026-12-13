@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
+    /// <summary>生成地形块，负责承载程序生成的地形显示。</summary>
     public sealed class GeneratedTerrainTile : MonoBehaviour
     {
         [SerializeField] private string mapName;

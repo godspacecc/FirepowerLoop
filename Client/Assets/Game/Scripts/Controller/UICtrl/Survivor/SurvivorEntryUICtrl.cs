@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 namespace Game
 {
-    /// <summary>呈现角色权威快照并提交购买或选择意图，不持有第二份钱包。</summary>
+    /// <summary>幸存者入口控制器，负责显示角色选择并提交开局操作。</summary>
     public sealed class SurvivorEntryUICtrl : BaseUICtrl
     {
         /// <summary>生成器绑定的当前界面。</summary>

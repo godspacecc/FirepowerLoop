@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>接收角色 Animator 自带的表现事件；不负责移动判定、战斗伤害或音效特效。</summary>
+    /// <summary>角色动画事件接收器，负责接收并转交动画事件。</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Animator))]
     public sealed class CharacterAnimationEventReceiver : MonoBehaviour

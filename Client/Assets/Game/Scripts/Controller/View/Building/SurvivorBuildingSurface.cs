@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>将地图共享的视线数据绑定到墙体或遮盖室内的建筑表面。</summary>
+    /// <summary>幸存者建筑表面，负责接收地图视线状态并更新建筑显示。</summary>
     public sealed class SurvivorBuildingSurface : MonoBehaviour
     {
         /// <summary>由场地预制件引用，随场地一起收集的透明表面材质。</summary>

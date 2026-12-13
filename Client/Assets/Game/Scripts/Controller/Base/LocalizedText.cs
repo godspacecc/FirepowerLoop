@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace Game
 {
+    /// <summary>本地化文本条目，负责关联文本内容和显示组件。</summary>
     [Serializable]
     public sealed class LocalizedTextEntry
     {
@@ -14,6 +15,7 @@ namespace Game
         public string Text;
     }
 
+    /// <summary>本地化文本组件，负责显示当前语言对应的文本。</summary>
     [ExecuteAlways]
     [RequireComponent(typeof(TextMeshProUGUI))]
     public sealed class LocalizedText : MonoBehaviour

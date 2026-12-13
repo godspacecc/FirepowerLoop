@@ -6,6 +6,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>运行日志界面控制器，负责读取日志并更新日志列表。</summary>
     public sealed class RuntimeLogUICtrl : BaseUICtrl
     {
         private const float BottomFollowTolerance = 0.01f;

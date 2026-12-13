@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>管理经验与金币掉落的世界投影，以及成功拾取后的幸存者反馈。</summary>
+    /// <summary>幸存者拾取反馈控制器，负责显示经验和金币掉落及拾取反馈。</summary>
     public sealed class SurvivorPickupFeedbackPresentationController : ISurvivorPickupFeedbackPresentationPort,
         IDisposable
     {

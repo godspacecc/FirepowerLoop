@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 
 namespace Game
 {
-    /// <summary>管理可拖动的测试入口及位置设置；保持最高层可点击，不裁决指令业务或阻断玩法输入。</summary>
+    /// <summary>测试指令入口控制器，负责保存入口位置并处理拖动操作。</summary>
     public sealed class TestCmdButtonUICtrl : BaseUICtrl
     {
         private TestCmdButtonLayoutRelay LayoutRelay => BaseUI.GetComponent<TestCmdButtonLayoutRelay>();

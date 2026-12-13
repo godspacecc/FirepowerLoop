@@ -4,10 +4,7 @@ using UnityEngine.Rendering;
 
 namespace Game
 {
-    /// <summary>
-    /// 将固定晴天光照应用到全局方向光和环境光。
-    /// 保留正午晴天光照，不推进玩法时间。
-    /// </summary>
+    /// <summary>昼夜表现，负责更新地图的昼夜显示。</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Light))]
     public sealed class DayNightView : MonoBehaviour

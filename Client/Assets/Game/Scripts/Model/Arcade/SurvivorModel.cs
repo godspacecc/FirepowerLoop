@@ -22,7 +22,7 @@ namespace Game
         }
     }
 
-    /// <summary>幸存者局权威数据，与闯关保存模型完全隔离。</summary>
+    /// <summary>幸存者对局模型，负责保存本局对局数据。</summary>
     public sealed class SurvivorModel : AbstractModel
     {
         /// <summary>规则状态仅由幸存者系统写入。</summary>

@@ -32,7 +32,7 @@ namespace Game
         }
     }
 
-    /// <summary>敌人与尸潮的本局权威状态，由 SurvivorEnemySystem 独占修改。</summary>
+    /// <summary>幸存者敌人模型，负责保存敌人和尸潮的本局状态。</summary>
     public sealed class SurvivorEnemyModel : AbstractModel
     {
         internal readonly Dictionary<int,ArcadeEnemyRuntime> enemies=new();

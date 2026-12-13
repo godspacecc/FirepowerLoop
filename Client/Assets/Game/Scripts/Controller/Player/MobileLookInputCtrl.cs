@@ -6,10 +6,7 @@ using UnityEngine.InputSystem.Controls;
 
 namespace Game
 {
-    /// <summary>
-    /// 捕获右半屏空白处起按的一根手指，输出滑屏增量供越肩镜头或基地人物转向使用；不拥有相机、移动或战斗状态。
-    /// 不铺设触摸遮罩，避免挡住其它非阻断 HUD 的按钮。
-    /// </summary>
+    /// <summary>手机视角输入控制器，负责把屏幕滑动转换为视角转动输入。</summary>
     internal sealed class MobileLookInputCtrl : IDisposable
     {
         private readonly Func<Vector2, bool> isUiBlocked;

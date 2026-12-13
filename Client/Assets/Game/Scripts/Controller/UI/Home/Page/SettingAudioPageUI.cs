@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>音频设置页面，负责承载音量和静音设置项。</summary>
     public class SettingAudioPageUI : BaseUI
     {
         public Slider MasterVolumeSlider;

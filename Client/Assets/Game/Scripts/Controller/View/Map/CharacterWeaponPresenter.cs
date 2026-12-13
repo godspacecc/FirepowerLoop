@@ -4,10 +4,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>
-    /// 将目录中的武器挂到当前 Humanoid 骨架，并在动画采样后约束副手。
-    /// 只处理可见物及骨骼，不决定角色是否拥有武器或攻击是否命中。
-    /// </summary>
+    /// <summary>角色武器表现控制器，负责更新角色手中的武器外观和动作。</summary>
     [DefaultExecutionOrder(100)]
     public sealed class CharacterWeaponPresenter : MonoBehaviour
     {

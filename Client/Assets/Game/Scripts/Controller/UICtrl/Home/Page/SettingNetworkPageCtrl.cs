@@ -7,9 +7,7 @@ using Boot;
 
 namespace Game
 {
-    /// <summary>
-    /// 管理本机服务器地址，呈现发送器状态并提交手动上传/清理意图；不负责网络确认与队列扣减。
-    /// </summary>
+    /// <summary>网络设置页控制器，负责更新服务器地址和发送器操作。</summary>
     public sealed class SettingNetworkPageCtrl : BasePageCtrl
     {
         private CancellationTokenSource loadCancellation;

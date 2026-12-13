@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>同一手柄双肩同时按住产生一次意图；松开后才可再次触发。</summary>
+    /// <summary>幸存者强化快捷操作，负责识别手柄双肩同时按下的操作。</summary>
     public sealed class SurvivorFieldUpgradeChord : IDisposable
     {
         private readonly HashSet<int> held = new HashSet<int>();

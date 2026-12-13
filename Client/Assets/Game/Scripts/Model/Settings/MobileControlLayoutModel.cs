@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>单个摇杆的共用设备设置；位置为安全区域内中心比例，大小和透明度相对 Prefab 默认值。</summary>
+    /// <summary>手机摇杆布局数据，负责保存摇杆的位置和尺寸。</summary>
     [Serializable]
     public sealed class MobileStickLayoutData
     {
@@ -36,7 +36,7 @@ namespace Game
         Pause
     }
 
-    /// <summary>按钮中心在安全区内的比例位置；不保存 Unity 对象，不提供大小或透明度设置。</summary>
+    /// <summary>手机按钮布局数据，负责保存按钮的位置和尺寸。</summary>
     [Serializable]
     public sealed class MobileButtonLayoutData
     {
@@ -61,7 +61,7 @@ namespace Game
         Weapon
     }
 
-    /// <summary>信息栏中心比例与相对 Prefab 的缩放；仅保存设备设置，不含玩家状态。</summary>
+    /// <summary>手机HUD布局数据，负责保存战斗信息栏的位置和尺寸。</summary>
     [Serializable]
     public sealed class MobileHudLayoutData
     {
@@ -77,7 +77,7 @@ namespace Game
         }
     }
 
-    /// <summary>本机移动摇杆、暂停键与信息栏布局；读取时忽略旧街机专用布局字段。</summary>
+    /// <summary>手机操作布局数据，负责保存手机操作界面的布局。</summary>
     [Serializable]
     public sealed class MobileControlLayoutData
     {
@@ -180,7 +180,7 @@ namespace Game
 
     public readonly struct MobileControlLayoutChangedEvent { }
 
-    /// <summary>持有已保存的本机布局；不持有 UI 对象和编辑草稿，不负责输入及战斗规则。</summary>
+    /// <summary>手机操作布局模型，负责保存本机已设置的操作布局。</summary>
     public sealed class MobileControlLayoutModel : AbstractModel
     {
         private MobileControlLayoutData current = new MobileControlLayoutData();

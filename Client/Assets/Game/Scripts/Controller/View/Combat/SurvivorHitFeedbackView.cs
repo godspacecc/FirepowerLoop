@@ -1,7 +1,7 @@
 using System;using System.Linq;using UnityEngine;
 namespace Game
 {
-    /// <summary>幸存者采用版受击：只叠加骨骼及有限子节点，由演员既有反馈帧推进。</summary>
+    /// <summary>幸存者受击反馈，负责显示受到攻击时的视觉效果。</summary>
     [DisallowMultipleComponent]
     public sealed class SurvivorHitFeedbackView : MonoBehaviour
     {

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>四种已采用演员的持久片段容器；只采样局部姿态，不推进时钟或战斗。</summary>
+    /// <summary>街机采用角色表现，负责采样角色局部动画姿态。</summary>
     public sealed class ArcadeAdoptedCreatureView : MonoBehaviour
     {
         /// <summary>与网格材质一起由既有Content聚合加载事务持有。</summary>

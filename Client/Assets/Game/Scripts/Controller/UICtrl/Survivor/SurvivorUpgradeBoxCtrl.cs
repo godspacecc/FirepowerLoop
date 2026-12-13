@@ -3,7 +3,7 @@ using FirepowerLoop.Arcade;
 using UnityEngine;
 namespace Game
 {
-    /// <summary>复用卡片完整覆盖展示和回调；不保存业务状态或创建列表项。</summary>
+    /// <summary>幸存者强化卡片控制器，负责刷新卡片内容并处理选择操作。</summary>
     public static class SurvivorUpgradeBoxCtrl
     {
         /// <summary>整卡选择与独立刷新分别绑定；复用时覆盖全部装饰、计数、可用状态与回调。</summary>

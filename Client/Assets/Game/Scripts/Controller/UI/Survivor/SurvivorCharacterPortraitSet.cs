@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>为幸存者角色界面按配置异步加载头像，并在界面卸载时释放资源句柄。</summary>
+    /// <summary>幸存者角色头像资源，负责按角色配置加载并释放头像。</summary>
     public sealed class SurvivorCharacterPortraitSet
     {
         private readonly Dictionary<int, Sprite> sprites = new Dictionary<int, Sprite>();

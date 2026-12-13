@@ -4,7 +4,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 namespace Game
 {
-    /// <summary>当前地图独占的翻土表现；敌人仅触发与同步年龄，回池不影响已发生的落土。</summary>
+    /// <summary>敌人登场表现，负责播放敌人从地面出现的效果。</summary>
     public sealed class EnemyGroundEntryPresentation : IDisposable
     {
         /// <summary>只借用本地图根，不保存玩家或敌人权威状态。</summary>
@@ -12,6 +12,7 @@ namespace Game
         private readonly Dictionary<int, Entry> entries = new(); // 本地图运行时身份，禁止跨图复用。
         private readonly Mesh shape; // 本地图共享只读土块网格。
         private readonly List<int> expired = new(); // 复用清理缓冲，不在枚举时修改字典。
+        /// <summary>翻土登场特效记录，负责保存土块、尘土和播放时间。</summary>
         private sealed class Entry
         {
             public GameObject Root; // 独立世界位置的效果根。

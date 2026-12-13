@@ -7,10 +7,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 为街机敌人准备与复用表现对象，不创建旧战斗或 AI 权威状态。
-    /// 负责候选提交与失败回滚，不决定地图出生配置或重新生成导航数据。
-    /// </summary>
+    /// <summary>敌人表现控制器，负责创建、更新和回收地图中的敌人。</summary>
     public sealed partial class EnemyCtrl : IController, IEnemyPresentationPort
     {
         internal const float ArcadeHealthBarRevealSeconds = 2.5f;
@@ -875,6 +872,7 @@ namespace Game
                 if (entry.View != null) entry.View.FaceWorldHuds(camera.transform.position, camera.transform.up);
         }
 
+        /// <summary>敌人表现条目，负责关联敌人类型与对应的外观资源。</summary>
         private sealed class ArcadeEnemyPresentationEntry
         {
             public ArcadeEnemyPresentationEntry(int runtimeId, string configId, EnemyView view, int health, Vector3 position, int attackSequence, bool persistentHealthBar)
@@ -921,6 +919,7 @@ namespace Game
             public ResourceLoadHandle Handle { get; }
         }
 
+        /// <summary>敌人资源加载状态，负责记录敌人表现资源的加载结果。</summary>
         private sealed class LoadingState
         {
             public readonly UniTaskCompletionSource<GameObject> Completion = new UniTaskCompletionSource<GameObject>();

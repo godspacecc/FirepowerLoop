@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Game
 {
-    /// <summary>只处理单个场景物件的相机遮挡表现；不改变碰撞、建筑状态或存档，没有独立 Update。</summary>
+    /// <summary>相机遮挡表现，负责隐藏遮挡玩家视线的场景物件。</summary>
     [ExecuteAlways]
     public sealed class CameraOccluderView : MonoBehaviour
     {
@@ -111,6 +111,7 @@ namespace Game
             return bounds;
         }
 
+        /// <summary>建筑淡出租约，负责保存单个遮挡物的淡出和还原状态。</summary>
         internal sealed class FadeLease : IDisposable
         {
             private readonly Renderer renderer;

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>支援空袭独立持有锁定、落点预警和冷却状态。</summary>
+    /// <summary>幸存者支援武器模型，负责保存空袭锁定、落点预警和冷却状态。</summary>
     public sealed class SurvivorSupportWeaponModel : AbstractModel
     {
         internal readonly List<int> Targets=new(),Neighbors=new();

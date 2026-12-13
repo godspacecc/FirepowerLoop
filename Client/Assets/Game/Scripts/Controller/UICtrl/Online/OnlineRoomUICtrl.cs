@@ -9,7 +9,7 @@ using TMPro;
 
 namespace Game
 {
-    /// <summary>展示房间与聊天快照、管理大厅交互及视图生命周期；不裁定成员、聊天或进入世界的业务权威。</summary>
+    /// <summary>联机房间控制器，负责显示房间和聊天状态并处理大厅操作。</summary>
     public sealed class OnlineRoomUICtrl : BaseUICtrl
     {
         /// <summary>匹配只校验大厅协议版本，不读取关卡或战斗配置。</summary>
@@ -738,6 +738,7 @@ namespace Game
         }
     }
 
+    /// <summary>公开房间列表文案，负责把列表状态转换为界面提示。</summary>
     public static class OnlinePublicRoomListText
     {
         public static string State(OnlinePublicRoomListSnapshot snapshot)
@@ -774,6 +775,7 @@ namespace Game
         }
     }
 
+    /// <summary>房间聊天文案，负责把聊天状态转换为界面提示。</summary>
     public static class OnlineRoomChatText
     {
         public static string State(OnlineRoomChatSnapshot snapshot)
@@ -814,6 +816,7 @@ namespace Game
         }
     }
 
+    /// <summary>联机房间文案，负责把房间状态转换为界面提示。</summary>
     public static class OnlineRoomText
     {
         public static string Result(OnlineRoomResultCode code)

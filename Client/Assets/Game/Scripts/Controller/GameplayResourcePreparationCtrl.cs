@@ -12,10 +12,7 @@ namespace Game
         UniTask<bool> PrepareAsync(string mapId, Func<bool> isCurrent = null, CancellationToken cancellationToken = default);
     }
 
-    /// <summary>
-    /// 编排玩法资源确认与进度，只展示资源 System 的结果；不更新清单、不解锁地图、不创建游戏局。
-    /// 从查询到确认、下载终态持有单一请求；等待后复核调用者，防止过期请求进入玩法。
-    /// </summary>
+    /// <summary>玩法资源准备控制器，负责检查并准备进入玩法所需的资源。</summary>
     public sealed class GameplayResourcePreparationCtrl : IGameplayResourcePreparation, IController
     {
         private readonly IArchitecture architecture;

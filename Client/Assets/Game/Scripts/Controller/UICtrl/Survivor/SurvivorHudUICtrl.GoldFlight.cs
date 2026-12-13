@@ -14,7 +14,7 @@ namespace Game
         /// <summary>恢复Prefab的文字尺寸，并检测新局数值回退。</summary>
         private Vector3 goldTextScale=Vector3.one;
         private long lastAuthoritativeGold;
-        /// <summary>每份飞行的起点、增量与表现进度。</summary>
+        /// <summary>金币飞行数据，负责保存一次奖励飞行的位置和显示进度。</summary>
         private sealed class GoldFlight
         {
             public Vector2 Start;

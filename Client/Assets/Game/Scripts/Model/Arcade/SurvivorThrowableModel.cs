@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>按武器类型隔离投掷物冷却、飞行与区域状态。</summary>
+    /// <summary>幸存者投掷物模型，负责保存投掷物冷却、飞行和区域状态。</summary>
     public sealed class SurvivorThrowableModel : AbstractModel
     {
         internal readonly Dictionary<string,WeaponState> Weapons=new();
@@ -18,6 +18,7 @@ namespace Game
         internal float CooldownDuration(string kind)=>Weapons.TryGetValue(kind,out var state)?state.CooldownDuration:0;
         internal void Clear(){foreach(var state in Weapons.Values)state.Clear();Weapons.Clear();}
 
+        /// <summary>投掷武器状态，负责保存冷却、飞行物和区域效果。</summary>
         internal sealed class WeaponState
         {
             public readonly List<Flight> Flights=new();
@@ -27,6 +28,7 @@ namespace Game
             public void Clear(){Flights.Clear();Zones.Clear();Candidates.Clear();CooldownRemaining=CooldownDuration=0;}
         }
 
+        /// <summary>投掷物飞行状态，负责保存起点、目标位置和飞行进度。</summary>
         internal sealed class Flight
         {
             public int Id;
@@ -35,6 +37,7 @@ namespace Game
             public SurvivorWeaponLevelDefinition Level;
         }
 
+        /// <summary>投掷物区域状态，负责保存区域位置、持续时间和效果数据。</summary>
         internal sealed class Zone
         {
             public int Id;

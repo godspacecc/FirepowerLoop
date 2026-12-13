@@ -4,7 +4,7 @@ using System;
 
 namespace Game
 {
-    /// <summary>执行玩家 Animator、挂点、骨骼和世界交互表现；生命由屏幕 HUD 展示，不持有战斗权威。</summary>
+    /// <summary>玩家表现，负责更新玩家模型、动作和装备外观。</summary>
     [RequireComponent(typeof(CharacterController))]
     public sealed partial class PlayerView : MonoBehaviour
     {

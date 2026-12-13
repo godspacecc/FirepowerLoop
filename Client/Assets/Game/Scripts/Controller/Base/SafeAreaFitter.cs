@@ -4,10 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>
-    /// 将独立 UI 的可交互内容映射到 Screen.safeArea。
-    /// 全屏 UI 根与其全屏 Graphic 覆盖物始终铺满物理屏幕，避免安全区外露出游戏世界。
-    /// </summary>
+    /// <summary>安全区适配组件，负责调整界面内容以避开设备遮挡区域。</summary>
     [DisallowMultipleComponent]
     public sealed class SafeAreaFitter : MonoBehaviour
     {

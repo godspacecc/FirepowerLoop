@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>Unit动作进度显示，负责展示当前动作的执行进度。</summary>
     [Serializable]
     public sealed class UnitActionProgressView
     {

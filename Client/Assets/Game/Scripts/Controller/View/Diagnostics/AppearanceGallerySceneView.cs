@@ -11,10 +11,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>
-    /// 造型库场景专用的预览 View：只实例化正式 Prefab、采样动画和显示 UI，
-    /// 不调用战斗、装备事务或存档入口。场景卸载时一并释放预览实例与 PlayableGraph。
-    /// </summary>
+    /// <summary>造型库场景表现，负责显示角色预览并在场景退出时清理预览对象。</summary>
     public sealed class AppearanceGallerySceneView : MonoBehaviour
     {
         private static readonly int PlayerRunState = Animator.StringToHash("Base Layer.Run");

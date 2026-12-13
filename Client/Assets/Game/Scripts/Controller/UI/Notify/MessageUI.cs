@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>消息界面，负责承载消息正文和操作按钮。</summary>
     public sealed class MessageUI : BaseUI
     {
         public TMP_Text TitleText;

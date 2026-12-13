@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 由地图系统持有的地形渲染兼容状态：Android 当前地图沿用非实例化兼容路径。
-    /// 只管理当前地图的运行时开关及恢复，不修改地形数据、资源材质、配置或存档。
-    /// </summary>
+    /// <summary>地形渲染兼容设置，负责切换当前地图使用的渲染方式。</summary>
     public sealed class TerrainRenderingCompatibility
     {
         /// <summary>首次显示前捕获的开关；重复激活不覆盖原值，停用或销毁时释放引用。</summary>

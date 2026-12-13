@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>加载界面组件，负责显示加载提示和进度。</summary>
     public class LoadingUI : BaseUI
     {
         public Button BtnBack;

@@ -2,7 +2,7 @@ using QFramework;
 using UnityEngine;
 namespace Game
 {
-    /// <summary>幸存者只读HUD，不阻断战斗输入。</summary>
+    /// <summary>幸存者战斗界面控制器，负责刷新本局状态和战斗操作提示。</summary>
     public sealed partial class SurvivorHudUICtrl : BaseUICtrl
     {
         private SurvivorHudUI UI => (SurvivorHudUI)BaseUI;

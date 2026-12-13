@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>运行日志界面组件，负责承载日志列表和筛选控件。</summary>
     public class RuntimeLogUI : BaseUI
     {
         public Button BtnAll;

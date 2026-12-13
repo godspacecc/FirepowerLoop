@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>武器计时、弹丸和区域效果集合，由 SurvivorWeaponSystem 独占修改。</summary>
+    /// <summary>幸存者武器模型，负责保存武器计时、投射物和区域效果。</summary>
     public sealed class SurvivorWeaponModel : AbstractModel
     {
         internal readonly Dictionary<int,ArcadeProjectileRuntime> bullets=new();

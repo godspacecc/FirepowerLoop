@@ -12,7 +12,7 @@ namespace Game
         Survivor
     }
 
-    /// <summary>隐藏街机候选地图及其出生点契约，不承载存档或业务权威状态。</summary>
+    /// <summary>地图准备信息，负责保存候选地图和出生点数据。</summary>
     public sealed class MapPreparationContext
     {
         private MapPreparationContext(string mapId, long mapInstanceId, MapContext scene, IReadOnlyList<MapSpawnDefinition> spawns)

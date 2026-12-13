@@ -4,9 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 投射物灰盒表现组件，只转发碰撞，不保存阵营、伤害或命中结论。
-    /// </summary>
+    /// <summary>投射物表现，负责显示地图中的投射物。</summary>
     [RequireComponent(typeof(Collider))]
     [RequireComponent(typeof(Rigidbody))]
     [RequireComponent(typeof(BoxCollider))]

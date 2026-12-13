@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>幸存者本地冲刺的纯视觉表现；规则层只提供当前位置、方向和剩余时间。</summary>
+    /// <summary>幸存者冲刺表现，负责显示冲刺位置、方向和持续时间。</summary>
     internal sealed class SurvivorDashPresentation : IDisposable
     {
         // 仅控制视觉分段和丢包后的自动收尾，实际冲刺时长由规则层决定。
@@ -12,7 +12,7 @@ namespace Game
         private Entry entry;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
-        /// <summary>唯一槽位只归本机角色所有，不维护远端玩家表现。</summary>
+        /// <summary>冲刺视觉状态，负责保存粒子对象和本次冲刺的表现进度。</summary>
         private sealed class Entry
         {
             public GameObject Root;

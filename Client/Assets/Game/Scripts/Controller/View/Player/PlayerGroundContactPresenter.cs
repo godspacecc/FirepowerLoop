@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 动画求值后校准玩家可见脚底，只移动 Humanoid 子根；不改变碰撞、Unit 位置、重力或移动规则。
-    /// 死亡、离地或表现停用时恢复 Prefab 姿态，不承担坡地逐脚 IK。
-    /// </summary>
+    /// <summary>玩家脚底贴地表现，负责调整可见模型的位置以贴合地面。</summary>
     internal sealed class PlayerGroundContactPresenter : IDisposable
     {
         /// <summary>脚底与支撑面的表现间隙，单位米，避免平面精度误差造成闪烁。</summary>

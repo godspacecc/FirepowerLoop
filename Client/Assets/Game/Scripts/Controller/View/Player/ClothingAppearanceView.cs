@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>七部位与整套同骨架外观、第一人称手臂绑定；只消费快照，不拥有装备或测试选择权威。</summary>
+    /// <summary>角色服装表现，负责显示角色服装和第一人称手臂外观。</summary>
     public sealed class ClothingAppearanceView : MonoBehaviour
     {
         [System.Serializable] public struct Part

@@ -6,7 +6,7 @@ namespace Game
     /// <summary>玩家实际失去生命后的通知，不覆盖零伤害与无敌拦截。</summary>
     public readonly struct SurvivorPlayerHurtEvent { }
 
-    /// <summary>保存本局玩家战斗生命、位置、朝向和受击保护时钟。</summary>
+    /// <summary>幸存者玩家模型，负责保存本局生命、位置、朝向和受击保护时间。</summary>
     public sealed class SurvivorPlayerModel : AbstractModel
     {
         /// <summary>玩家当前生命，由 SurvivorPlayerSystem 提交。</summary>

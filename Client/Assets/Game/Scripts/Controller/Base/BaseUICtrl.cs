@@ -35,7 +35,7 @@ namespace Game
         Custom
     }
 
-    /// <summary>描述窗口背景的颜色、透明度和点击后的操作。</summary>
+    /// <summary>窗口背景设置，负责描述背景颜色、透明度和点击操作。</summary>
     public sealed class BackgroundConfig
     {
         /// <summary>选择背景颜色样式。</summary>
@@ -69,7 +69,7 @@ namespace Game
         }
     }
 
-    /// <summary>负责加载、显示和关闭界面，也处理背景点击；不处理游戏规则。</summary>
+    /// <summary>界面控制器基类，负责加载、显示和关闭界面。</summary>
     public abstract class BaseUICtrl : IController
     {
         protected BaseUI BaseUI;
@@ -499,7 +499,7 @@ namespace Game
             return BaseUI != null && target.transform.IsChildOf(BaseUI.transform);
         }
 
-        /// <summary>保存窗口对应的背景对象、点击处理组件和背景设置。</summary>
+        /// <summary>窗口背景运行数据，负责保存背景对象、点击处理组件和显示设置。</summary>
         private sealed class BackgroundRuntime
         {
             /// <summary>记录窗口、背景对象、点击处理组件和设置。</summary>
@@ -522,7 +522,7 @@ namespace Game
             public BackgroundConfig Config { get; }
         }
 
-        /// <summary>接收背景点击，并交给所属窗口处理。</summary>
+        /// <summary>窗口背景点击转发器，负责把背景点击交给所属窗口处理。</summary>
         private sealed class BackgroundClickRelay : MonoBehaviour, IPointerClickHandler
         {
             /// <summary>收到点击后负责处理的界面控制器。</summary>

@@ -4,9 +4,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>
-    /// 保存当前热键绑定集合，系统会以动作 ID 合并默认绑定并覆盖运行时输入动作。
-    /// </summary>
+    /// <summary>快捷键模型，负责保存当前快捷键绑定。</summary>
     public sealed class HotKeyModel : AbstractModel
     {
         private readonly List<HotKeyBinding> bindings = new List<HotKeyBinding>();

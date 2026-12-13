@@ -3,7 +3,7 @@ using FirepowerLoop.Arcade;
 
 namespace Game
 {
-    /// <summary>只控制可见骨骼：存活时叠加胸部回弹，死亡后短时启用预制物理；由EnemyCtrl统一推进。</summary>
+    /// <summary>敌人受击反馈，负责显示受到攻击后的身体反应。</summary>
     [DisallowMultipleComponent]
     public sealed class EnemyPhysicalReaction : MonoBehaviour
     {

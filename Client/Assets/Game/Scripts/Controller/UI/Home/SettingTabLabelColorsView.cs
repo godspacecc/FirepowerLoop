@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>持有设置页固定本地化分页标签，并按当前分页更新文字颜色。</summary>
+    /// <summary>设置分页标签，负责按当前分页更新标签颜色。</summary>
     public sealed class SettingTabLabelColorsView : MonoBehaviour
     {
         /// <summary>通用分页的固定标签。</summary>

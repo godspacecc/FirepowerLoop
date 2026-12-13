@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>管理幸存者地图边界、镜头范围、建筑视线及本局昼夜表现。</summary>
+    /// <summary>幸存者场地表现控制器，负责管理地图边界、镜头范围、建筑视线和昼夜表现。</summary>
     public sealed class SurvivorArenaPresentationController : ISurvivorArenaPresentationPort, IDisposable
     {
         private const string ObstacleVisualAddress = "Prefabs/SceneObjects/Arcade/ArcadeObstacleVisualSet";
@@ -194,6 +194,7 @@ namespace Game
             state.Handle = ResourceLoadHandle.Empty;
         }
 
+        /// <summary>地图环境加载状态，负责记录环境资源是否就绪。</summary>
         private sealed class EnvironmentLoadState
         { public GameObject Owner, Round; public bool Released; public ResourceLoadHandle Handle; }
 
@@ -498,6 +499,7 @@ namespace Game
         { if (state==null||state.Released)return; state.Released=true; if(state.Handle.IsValid)ResourceLoader.Release(state.Handle); state.Handle=ResourceLoadHandle.Empty; }
         private static void DestroyObject(UnityEngine.Object value)
         { if(value==null)return; if(Application.isPlaying)UnityEngine.Object.Destroy(value); else UnityEngine.Object.DestroyImmediate(value); }
+        /// <summary>地图障碍资源加载状态，负责记录障碍物实例和加载状态。</summary>
         private sealed class ObstacleLoad { public bool Released; public ResourceLoadHandle Handle; }
         private readonly struct ObstaclePlacement
         {

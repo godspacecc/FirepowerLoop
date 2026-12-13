@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 namespace Game
 {
-    /// <summary>采用版元素粒子与冷色覆盖；只消费权威状态，由既有敌人表现帧推进。</summary>
+    /// <summary>敌人元素反馈，负责显示敌人身上的元素特效。</summary>
     public sealed class EnemyElementFeedback : MonoBehaviour
     {
         [SerializeField] private ParticleSystem fireParticles;
@@ -64,7 +64,7 @@ namespace Game
         private void ApplyCold(){if(bindings!=null)foreach(var binding in bindings)binding?.Apply();coldApplied=true;}
         private void RestoreColors(){if(coldApplied&&bindings!=null)foreach(var binding in bindings)binding?.Restore();coldApplied=false;}
         private void OnDisable()=>ResetForReuse();
-        /// <summary>槽位独立覆盖，归还全部原属性；不为反复命中创建材质实例。</summary>
+        /// <summary>敌人颜色绑定，负责缓存元素反馈使用的原始颜色。</summary>
         private sealed class ColorBinding
         {
             private readonly Renderer renderer;

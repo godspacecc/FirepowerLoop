@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>场地机关的功能模型和预警表现；只读取权威时间，无碰撞伤害、无 Update，由战斗 Controller 唯一释放。</summary>
+    /// <summary>幸存者机关表现，负责显示地图机关和预警效果。</summary>
     internal sealed class SurvivorHazardPresentation : IDisposable
     {
         private readonly Transform owner;
@@ -132,6 +132,7 @@ namespace Game
             if (Application.isPlaying) UnityEngine.Object.Destroy(value);
             else UnityEngine.Object.DestroyImmediate(value);
         }
+        /// <summary>幸存者机关表现记录，负责保存机关模型、预警环和表现对象。</summary>
         private sealed class Entry
         {
             public GameObject Root;

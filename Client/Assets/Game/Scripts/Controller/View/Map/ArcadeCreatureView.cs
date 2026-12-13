@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>采用版四足演员只负责正式动画采样；没有Update、位移积分或战斗判定。</summary>
+    /// <summary>街机生物表现，负责更新四足角色的动画。</summary>
     public sealed class ArcadeCreatureView : MonoBehaviour
     {
         /// <summary>由采用版烘焙器绑定的持久动画，和网格材质一起由既有模板加载事务拥有。</summary>

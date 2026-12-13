@@ -3,7 +3,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>尸潮运行账本、分帧请求与波次时钟由 Horde System 独占。</summary>
+    /// <summary>幸存者尸潮模型，负责保存尸潮进度、生成请求和波次计时。</summary>
     public sealed class SurvivorHordeModel : AbstractModel
     {
         internal readonly SurvivorHordeState Horde=new();

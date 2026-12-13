@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 namespace Game
 {
-    /// <summary>呈现角色权威快照并提交购买或选择意图，不持有第二份钱包。</summary>
+    /// <summary>主菜单商店控制器，负责显示角色信息并提交购买和选择操作。</summary>
     public sealed class MainMenuShopUICtrl : BaseUICtrl
     {
         /// <summary>生成器绑定的当前界面。</summary>

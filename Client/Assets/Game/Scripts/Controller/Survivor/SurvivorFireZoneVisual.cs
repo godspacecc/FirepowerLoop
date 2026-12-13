@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>燃烧弹火区只采样权威年龄；没有 Update，不自行计时或裁决伤害。</summary>
+    /// <summary>燃烧弹火区表现，负责按本局状态显示火区变化。</summary>
     public sealed class SurvivorFireZoneVisual : MonoBehaviour
     {
         public ParticleSystem Flames;

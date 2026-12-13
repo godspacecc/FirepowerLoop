@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 
 namespace Game
 {
-    /// <summary>呈现联机账号快照并提交登录和街机房间操作；账号权威及连接状态由现有系统持有，不负责静态布局。</summary>
+    /// <summary>联机登录控制器，负责显示账号状态并提交登录和房间操作。</summary>
     public sealed class OnlineLoginUICtrl : BaseUICtrl
     {
         private OnlineLoginUI UI => BaseUI as OnlineLoginUI;
@@ -282,6 +282,7 @@ namespace Game
     }
 
 
+    /// <summary>联机账号文案，负责把账号操作结果转换为玩家可读提示。</summary>
     public static class OnlineAccountText
     {
         public static string Result(OnlineAccountResultCode code)

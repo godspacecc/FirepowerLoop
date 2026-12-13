@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
+    /// <summary>测试指令界面组件，负责显示指令列表和执行结果。</summary>
     public class TestCmdUI : BaseUI
     {
         public Button BtnClose;

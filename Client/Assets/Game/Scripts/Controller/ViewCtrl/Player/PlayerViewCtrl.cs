@@ -13,9 +13,7 @@ namespace Game
         Rifle
     }
 
-    /// <summary>
-    /// 管理玩家表现对象生命周期，选择武器姿态并转发移动和战斗反馈；不持有战斗权威。
-    /// </summary>
+    /// <summary>玩家表现控制器，负责创建玩家表现对象并转发移动和战斗反馈。</summary>
     public sealed class PlayerViewCtrl : BaseEntityViewCtrl<PlayerView>, ICharacterMotorPort, IPlayerFlashlightPort
     {
         /// <summary>记录存活表现基线，只在状态变化时清空移动姿态。</summary>

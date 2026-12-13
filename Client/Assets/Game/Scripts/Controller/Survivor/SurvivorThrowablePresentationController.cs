@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>独立管理燃烧瓶与粘液瓶的模型、区域池、资源就绪和错误状态。</summary>
+    /// <summary>幸存者投掷物表现控制器，负责显示燃烧瓶、黏液瓶和它们产生的区域。</summary>
     public sealed class SurvivorThrowablePresentationController : ISurvivorThrowablePresentationPort, IDisposable
     {
         private const string SharedVisualAddress = "Prefabs/SceneObjects/Arcade/ArcadeObstacleVisualSet";
@@ -30,6 +30,7 @@ namespace Game
         private readonly Stack<GameObject> idleSlimeBottles = new();
         private readonly Stack<SurvivorSlimeZoneVisual> idleSlimeZones = new();
 
+        /// <summary>投掷物表现资源加载状态，负责保存模板加载结果和等待操作。</summary>
         private sealed class ThrowableTemplateLoad
         {
             public int Generation;

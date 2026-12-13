@@ -5,7 +5,7 @@ using Object = UnityEngine.Object;
 
 namespace Game
 {
-    /// <summary>保存独立 UI 实例、显示顺序和玩法阻断快照；协调 Top 与临时浮层，不修改领域状态。</summary>
+    /// <summary>界面管理工具，负责创建界面、维护显示顺序和关闭界面。</summary>
     public static class UIHelper
     {
         private static readonly Dictionary<string, BaseUICtrl> UICtrlDict = new Dictionary<string, BaseUICtrl>();

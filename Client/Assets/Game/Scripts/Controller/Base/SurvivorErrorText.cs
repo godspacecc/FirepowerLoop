@@ -1,6 +1,6 @@
 namespace Game
 {
-    /// <summary>把幸存者机器错误类别统一映射为玩家可读文案。</summary>
+    /// <summary>幸存者错误文案，负责把错误类别转换为玩家可读的提示。</summary>
     public static class SurvivorErrorText
     {
         /// <summary>按错误类别选择现有生成文案，场景详情只作文本回退而不参与分类。</summary>

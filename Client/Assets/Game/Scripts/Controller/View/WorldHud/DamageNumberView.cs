@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
+    /// <summary>伤害数字表现，负责显示单个伤害数字。</summary>
     public sealed class DamageNumberView : MonoBehaviour
     {
         [SerializeField] private TMP_Text label;

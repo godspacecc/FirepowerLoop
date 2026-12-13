@@ -3,7 +3,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>幸存者状态效果目标集合；只有 SurvivorStatusEffectSystem 执行规则变更。</summary>
+    /// <summary>幸存者状态效果模型，负责保存受状态效果影响的目标和效果实例。</summary>
     public sealed class SurvivorStatusEffectModel : AbstractModel
     {
         internal readonly Dictionary<int, SurvivorStatusTargetState> Targets = new();
@@ -13,7 +13,7 @@ namespace Game
         protected override void OnInit() { }
     }
 
-    /// <summary>目标出生值与通用状态效果实例。</summary>
+    /// <summary>状态效果目标数据，负责保存目标的基础状态和效果列表。</summary>
     internal sealed class SurvivorStatusTargetState
     {
         public readonly int BaseMaxHealth;
@@ -26,7 +26,7 @@ namespace Game
         }
     }
 
-    /// <summary>单个配置效果实例的计时、强度、层数和护盾池。</summary>
+    /// <summary>状态效果实例数据，负责保存单个效果的时间、强度、层数和护盾。</summary>
     internal sealed class SurvivorStatusInstanceState
     {
         public double Remaining, Fraction;

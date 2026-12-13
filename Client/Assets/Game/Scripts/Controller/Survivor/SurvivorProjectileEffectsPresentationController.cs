@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>独立适配幸存者弹丸坐标、命中特效和权威爆炸表现。</summary>
+    /// <summary>幸存者投射物表现控制器，负责显示投射物轨迹、命中和爆炸效果。</summary>
     public sealed class SurvivorProjectileEffectsPresentationController : ISurvivorProjectilePresentationPort,
         IDisposable
     {
@@ -28,6 +28,7 @@ namespace Game
         private float lastSciFiExplosionSoundTime = float.NegativeInfinity;
         private Transform projectileBlastTemplate;
 
+        /// <summary>投射物效果资源加载状态，负责保存模板加载结果和等待操作。</summary>
         private sealed class ProjectileTemplateLoad
         {
             public int Generation;
@@ -44,7 +45,7 @@ namespace Game
             public Vector3 AuthoritativeStart { get; }
         }
 
-        /// <summary>实例与局部反馈都归本模块；通用 ProjectileCtrl 继续持有弹丸实例。</summary>
+        /// <summary>投射物爆炸表现条目，负责关联爆炸实例和局部反馈资源。</summary>
         private sealed class ProjectileBlastEntry
         {
             public GameObject Root;
