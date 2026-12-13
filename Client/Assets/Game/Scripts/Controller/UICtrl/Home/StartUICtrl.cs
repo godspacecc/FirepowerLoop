@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Boot;
 using Cysharp.Threading.Tasks;
 using QFramework;
@@ -18,8 +19,8 @@ namespace Game
         private const string MenuClickSound = "FoundationClick";
         /// <summary>覆盖资源检查结束后的 APK 探测阶段，避免重复点击和按钮过早恢复。</summary>
         private bool manualChecking;
-        /// <summary>界面隐藏或卸载时递增；旧请求不得向已离开的界面弹出更新提示。</summary>
-        private int updatePresentationGeneration;
+        /// <summary>每段开始页显示周期共享的检查令牌；隐藏或切服时取消。</summary>
+        private UpdateCheckCancellationScope updateCheckScope;
         private StartUI UI => BaseUI as StartUI;
 
         public override UILayer Layer()
@@ -63,6 +64,7 @@ namespace Game
 
         protected override void OnShow()
         {
+            EnsureUpdateCheckScope();
             var appState = this.GetModel<AppStateModel>().CurrentState.Value;
             if (appState != AppState.Paused)
             {
@@ -80,13 +82,13 @@ namespace Game
         protected override void OnHide()
         {
             manualChecking = false;
-            updatePresentationGeneration++;
+            CancelUpdateCheckScope();
         }
 
         protected override void OnUnload()
         {
             manualChecking = false;
-            updatePresentationGeneration++;
+            CancelUpdateCheckScope();
         }
 
         private void RefreshMenuButtons()
@@ -199,7 +201,8 @@ namespace Game
             if (evt.Snapshot.Status == ResourceUpdateStatus.NotChecked)
             {
                 // 设置切服会重置检查上下文；旧服晚到的公告或安装包结果不得在首页弹出。
-                updatePresentationGeneration++;
+                CancelUpdateCheckScope();
+                if (IsShow()) EnsureUpdateCheckScope();
                 manualChecking = false;
             }
             RefreshUpdateText();
@@ -217,12 +220,16 @@ namespace Game
         {
             if (userInitiated && manualChecking) return;
             var requestView = UI;
-            int requestGeneration = updatePresentationGeneration;
+            EnsureUpdateCheckScope();
+            var requestScope = updateCheckScope;
+            requestScope.BeginRequest();
+            var cancellationToken = requestScope.Token;
             if (userInitiated) { manualChecking = true; RefreshUpdateText(); }
             try
             {
-                var result = await this.GetSystem<ResourceUpdateSystem>().CheckWithNoticeAsync(userInitiated);
-                if (requestView != UI || !IsShow() || requestGeneration != updatePresentationGeneration) return;
+                var result = await this.GetSystem<ResourceUpdateSystem>()
+                    .CheckWithNoticeAsync(userInitiated, cancellationToken);
+                if (requestView != UI || !IsShow() || cancellationToken.IsCancellationRequested) return;
                 var snapshot = result.Snapshot;
                 RefreshUpdateText();
                 if (!userInitiated)
@@ -269,13 +276,65 @@ namespace Game
                         break;
                 }
             }
+            catch (OperationCanceledException)
+            {
+                // 隐藏界面、切换资源服务器或系统销毁会结束本次展示请求。
+            }
             finally
             {
-                if (userInitiated && requestView == UI && requestGeneration == updatePresentationGeneration)
+                if (userInitiated && requestView == UI && !cancellationToken.IsCancellationRequested)
                 {
                     manualChecking = false;
                     RefreshUpdateText();
                 }
+                requestScope.EndRequest();
+            }
+        }
+
+        private void EnsureUpdateCheckScope()
+        {
+            if (updateCheckScope == null || updateCheckScope.IsCancellationRequested)
+                updateCheckScope = new UpdateCheckCancellationScope();
+        }
+
+        private void CancelUpdateCheckScope()
+        {
+            var scope = updateCheckScope;
+            updateCheckScope = null;
+            scope?.Cancel();
+        }
+
+        /// <summary>取消界面已离开的检查；等本界面的等待者退出后再释放取消源。</summary>
+        private sealed class UpdateCheckCancellationScope
+        {
+            private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
+            private int activeRequests;
+            private int retired;
+            private int disposed;
+
+            public CancellationToken Token => cancellation.Token;
+            public bool IsCancellationRequested => cancellation.IsCancellationRequested;
+
+            public void BeginRequest() => Interlocked.Increment(ref activeRequests);
+
+            public void EndRequest()
+            {
+                Interlocked.Decrement(ref activeRequests);
+                DisposeIfRetiredAndIdle();
+            }
+
+            public void Cancel()
+            {
+                if (Interlocked.Exchange(ref retired, 1) == 0)
+                    cancellation.Cancel();
+                DisposeIfRetiredAndIdle();
+            }
+
+            private void DisposeIfRetiredAndIdle()
+            {
+                if (Volatile.Read(ref retired) != 0 && Volatile.Read(ref activeRequests) == 0 &&
+                    Interlocked.Exchange(ref disposed, 1) == 0)
+                    cancellation.Dispose();
             }
         }
 

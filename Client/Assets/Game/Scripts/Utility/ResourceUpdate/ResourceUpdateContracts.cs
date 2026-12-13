@@ -100,6 +100,15 @@ namespace Game
         UniTask<ResourceUpdateCheckResult> CheckAsync(int timeoutSeconds, bool versionOnly = false);
     }
 
+    /// <summary>支持随调用方取消的运行时资源版本检查器。</summary>
+    public interface ICancellableResourceUpdateRuntimeChecker : IResourceUpdateRuntimeChecker
+    {
+        UniTask<ResourceUpdateCheckResult> CheckAsync(
+            int timeoutSeconds,
+            bool versionOnly,
+            System.Threading.CancellationToken cancellationToken);
+    }
+
     /// <summary>
     /// 资源检查快照变化通知，供启动界面刷新状态展示。
     /// </summary>

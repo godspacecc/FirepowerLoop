@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using YooAsset;
 
@@ -7,7 +8,9 @@ namespace Game
     /// <summary>
     /// 使用 YooAsset 查询远端包版本、清单和下载规模，失败时返回带上下文的检查结果。
     /// </summary>
-    public sealed class YooAssetResourceUpdateRuntimeChecker : IResourceUpdateRuntimeChecker
+    public sealed class YooAssetResourceUpdateRuntimeChecker :
+        IResourceUpdateRuntimeChecker,
+        ICancellableResourceUpdateRuntimeChecker
     {
         private const string PackageName = "DefaultPackage";
         private const int DownloadingMaxNumber = 10;
@@ -22,12 +25,24 @@ namespace Game
 
         public UniTask<ResourceUpdateCheckResult> CheckAsync(int timeoutSeconds, bool versionOnly = false)
         {
-            return CheckInternal(Math.Max(1, timeoutSeconds), versionOnly);
+            return CheckInternal(Math.Max(1, timeoutSeconds), versionOnly, CancellationToken.None);
+        }
+
+        public UniTask<ResourceUpdateCheckResult> CheckAsync(
+            int timeoutSeconds,
+            bool versionOnly,
+            CancellationToken cancellationToken)
+        {
+            return CheckInternal(Math.Max(1, timeoutSeconds), versionOnly, cancellationToken);
         }
 
         /// <summary>静默入口只查询版本；主动入口继续预取清单并计算下载规模。</summary>
-        private static async UniTask<ResourceUpdateCheckResult> CheckInternal(int timeoutSeconds, bool versionOnly)
+        private static async UniTask<ResourceUpdateCheckResult> CheckInternal(
+            int timeoutSeconds,
+            bool versionOnly,
+            CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var package = YooAssets.TryGetPackage(PackageName);
             if (package == null)
             {
@@ -38,8 +53,10 @@ namespace Game
             var versionOperation = package.RequestPackageVersionAsync(true, timeoutSeconds);
             while (!versionOperation.IsDone)
             {
-                await UniTask.Yield();
+                // YooAsset 2.3.x 不公开单项 Abort；取消会停止本检查等待并阻止后续阶段，已启动操作由包调度器运行至结束/超时。
+                await UniTask.Yield(cancellationToken);
             }
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (versionOperation.Status != EOperationStatus.Succeed)
             {
@@ -68,8 +85,9 @@ namespace Game
             var preDownloadOperation = package.PreDownloadContentAsync(targetVersion, timeoutSeconds);
             while (!preDownloadOperation.IsDone)
             {
-                await UniTask.Yield();
+                await UniTask.Yield(cancellationToken);
             }
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (preDownloadOperation.Status != EOperationStatus.Succeed)
             {

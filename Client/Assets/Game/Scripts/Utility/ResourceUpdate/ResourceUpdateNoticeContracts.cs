@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Boot;
 using Cysharp.Threading.Tasks;
 using QFramework;
@@ -123,5 +124,13 @@ namespace Game
     public interface IResourceUpdateNoticeClient : IUtility
     {
         UniTask<ResourceUpdateNoticeResult> FetchAsync(ResourceUpdateNoticeRequest request);
+    }
+
+    /// <summary>支持中止底层网络请求的资源更新公告客户端。</summary>
+    public interface ICancellableResourceUpdateNoticeClient : IResourceUpdateNoticeClient
+    {
+        UniTask<ResourceUpdateNoticeResult> FetchAsync(
+            ResourceUpdateNoticeRequest request,
+            CancellationToken cancellationToken);
     }
 }

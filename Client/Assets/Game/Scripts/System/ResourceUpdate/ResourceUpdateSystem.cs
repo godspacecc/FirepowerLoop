@@ -13,14 +13,15 @@ namespace Game
     public sealed class ResourceUpdateSystem : AbstractSystem
     {
         private const int DefaultTimeoutSeconds = 5;
-        /// <summary>资源查询的在途请求，自动和手动入口共享。</summary>
-        private Task<ResourceUpdateSnapshot> currentCheck;
+        /// <summary>资源查询的在途请求；多个调用方共享，最后一个调用方退出时取消。</summary>
+        private SharedOperation<ResourceUpdateSnapshot> currentCheck;
         /// <summary>资源与安装包查询的共同事务，不包含公告与 UI 提示。</summary>
-        private Task<ResourceUpdateCheckWithNoticeResult> currentVersionCheck;
+        private SharedOperation<ResourceUpdateCheckWithNoticeResult> currentVersionCheck;
         /// <summary>主动综合检查的在途事务；重复点击复用请求，完成后允许再次提示同一 APK。</summary>
-        private Task<ResourceUpdateCheckWithNoticeResult> currentManualCheck;
+        private SharedOperation<ResourceUpdateCheckWithNoticeResult> currentManualCheck;
         private CancellationTokenSource cancellation;
         private int generation;
+        private ResourceUpdateSnapshot lastStableSnapshot;
         /// <summary>当前已加载资源包初始化时绑定的服务器；检查地址变化不重建或切换运行中的资源包。</summary>
         private string startupResourceServer = string.Empty;
         /// <summary>服务器选择顺序，独立于检查代次；同地址再次应用也会废弃更早的默认地址读取。</summary>
@@ -31,11 +32,15 @@ namespace Game
         protected override void OnInit()
         {
             cancellation = new CancellationTokenSource();
+            lastStableSnapshot = Snapshot;
         }
 
         protected override void OnDeinit()
         {
             generation++;
+            currentCheck?.Cancel();
+            currentVersionCheck?.Cancel();
+            currentManualCheck?.Cancel();
             cancellation?.Cancel();
             cancellation?.Dispose();
             cancellation = null;
@@ -83,6 +88,9 @@ namespace Game
         {
             // 启动上下文变化后旧请求失效，候选和已知结果不得串到另一个资源服务器。
             generation++;
+            currentCheck?.Cancel();
+            currentVersionCheck?.Cancel();
+            currentManualCheck?.Cancel();
             cancellation?.Cancel();
             cancellation?.Dispose();
             cancellation = new CancellationTokenSource();
@@ -110,103 +118,129 @@ namespace Game
         /// <summary>
         /// 检查远端资源更新并发布快照；并发或过期请求只保留最新一次结果。
         /// </summary>
-        public UniTask<ResourceUpdateSnapshot> CheckAsync(bool userInitiated)
+        public UniTask<ResourceUpdateSnapshot> CheckAsync(
+            bool userInitiated,
+            CancellationToken cancellationToken = default)
         {
-            if (currentCheck != null && !currentCheck.IsCompleted)
+            cancellationToken.ThrowIfCancellationRequested();
+            if (currentCheck == null || currentCheck.IsCompleted || currentCheck.IsCancellationRequested)
             {
-                return currentCheck.AsUniTask();
+                int requestGeneration = ++generation;
+                currentCheck = new SharedOperation<ResourceUpdateSnapshot>(
+                    token => CheckInternal(userInitiated, requestGeneration, token), cancellation.Token);
             }
-
-            currentCheck = CheckInternal(userInitiated, ++generation);
-            return currentCheck.AsUniTask();
+            return currentCheck.WaitAsync(cancellationToken);
         }
 
         /// <summary>自动与手动共用版本查询；只有手动入口读取公告，下载与安装仍由 Boot 负责。</summary>
-        public UniTask<ResourceUpdateCheckWithNoticeResult> CheckWithNoticeAsync(bool userInitiated)
+        public UniTask<ResourceUpdateCheckWithNoticeResult> CheckWithNoticeAsync(
+            bool userInitiated,
+            CancellationToken cancellationToken = default)
         {
-            if (!userInitiated) return CheckVersionsAsync(false).AsUniTask();
-            if (currentManualCheck == null || currentManualCheck.IsCompleted)
-                currentManualCheck = CheckWithNoticeInternal(true);
-            return currentManualCheck.AsUniTask();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!userInitiated) return CheckVersionsAsync(false, cancellationToken);
+            if (currentManualCheck == null || currentManualCheck.IsCompleted || currentManualCheck.IsCancellationRequested)
+            {
+                currentManualCheck = new SharedOperation<ResourceUpdateCheckWithNoticeResult>(
+                    token => CheckWithNoticeInternal(true, token), cancellation.Token);
+            }
+            return currentManualCheck.WaitAsync(cancellationToken);
         }
 
         /// <summary>手动展示事务在版本查询完成后单独读取公告，不让自动入口触发公告查询。</summary>
-        private async Task<ResourceUpdateCheckWithNoticeResult> CheckWithNoticeInternal(bool userInitiated)
+        private async Task<ResourceUpdateCheckWithNoticeResult> CheckWithNoticeInternal(
+            bool userInitiated,
+            CancellationToken cancellationToken)
         {
-            var token = cancellation.Token;
-            var versions = await CheckVersionsAsync(userInitiated);
-            if (token.IsCancellationRequested) return new ResourceUpdateCheckWithNoticeResult(Snapshot, ResourceUpdateNoticeResult.NoNotice);
-            var notice = await FetchNoticeAfterSuccessfulManualCheck(userInitiated, versions.Snapshot);
-            if (token.IsCancellationRequested) return new ResourceUpdateCheckWithNoticeResult(Snapshot, ResourceUpdateNoticeResult.NoNotice);
+            cancellationToken.ThrowIfCancellationRequested();
+            var versions = await CheckVersionsAsync(userInitiated, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            var notice = await FetchNoticeAfterSuccessfulManualCheck(userInitiated, versions.Snapshot, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
             return new ResourceUpdateCheckWithNoticeResult(versions.Snapshot, notice, versions.ApplicationUpdate, versions.WindowsUpdate);
         }
 
         /// <summary>综合查询完成前复用同一 Task；查询结束后下次返回可重新检查。</summary>
-        private Task<ResourceUpdateCheckWithNoticeResult> CheckVersionsAsync(bool userInitiated)
+        private UniTask<ResourceUpdateCheckWithNoticeResult> CheckVersionsAsync(
+            bool userInitiated,
+            CancellationToken cancellationToken)
         {
-            if (currentVersionCheck == null || currentVersionCheck.IsCompleted)
-                currentVersionCheck = CheckVersionsInternal(userInitiated);
-            return currentVersionCheck;
+            cancellationToken.ThrowIfCancellationRequested();
+            if (currentVersionCheck == null || currentVersionCheck.IsCompleted || currentVersionCheck.IsCancellationRequested)
+            {
+                currentVersionCheck = new SharedOperation<ResourceUpdateCheckWithNoticeResult>(
+                    token => CheckVersionsInternal(userInitiated, token), cancellation.Token);
+            }
+            return currentVersionCheck.WaitAsync(cancellationToken);
         }
 
         /// <summary>保存每个版本源的成功结果；失败保留已知值，检查期间保留原有更新提示。</summary>
-        private async Task<ResourceUpdateCheckWithNoticeResult> CheckVersionsInternal(bool userInitiated)
+        private async Task<ResourceUpdateCheckWithNoticeResult> CheckVersionsInternal(
+            bool userInitiated,
+            CancellationToken cancellationToken)
         {
-            var token = cancellation.Token;
+            cancellationToken.ThrowIfCancellationRequested();
             var model = this.GetModel<ResourceUpdateModel>();
             model.PendingKnownUpdate = model.HasKnownUpdate;
-            var snapshot = await CheckAsync(userInitiated);
+            var snapshot = await CheckAsync(userInitiated, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
             bool allSucceeded = snapshot.Status == ResourceUpdateStatus.NoUpdate || snapshot.Status == ResourceUpdateStatus.UpdateAvailable;
             ApkUpdateManifest applicationUpdate = null;
             var checker = this.GetUtility<IApplicationUpdateChecker>();
-            if (checker != null && !token.IsCancellationRequested &&
+            if (checker != null && !cancellationToken.IsCancellationRequested &&
                 !string.IsNullOrWhiteSpace(snapshot.ResourceServer))
             {
                 try
                 {
-                    applicationUpdate = await checker.CheckAsync(snapshot.ResourceServer, token);
-                    if (!token.IsCancellationRequested) model.ApkUpdateAvailable = applicationUpdate != null;
+                    applicationUpdate = await checker.CheckAsync(snapshot.ResourceServer, cancellationToken);
+                    if (!cancellationToken.IsCancellationRequested) model.ApkUpdateAvailable = applicationUpdate != null;
                 }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
                 catch (OperationCanceledException) { allSucceeded = false; }
                 catch (Exception exception) { allSucceeded = false; Log.Warning($"[ResourceUpdateSystem] 安装包检查不可用：{exception.GetType().Name}"); }
                 // 架构已释放或服务器已切换时，晚到的候选不能进入新界面。
-                if (token.IsCancellationRequested || snapshot.ResourceServer != Snapshot.ResourceServer)
+                if (cancellationToken.IsCancellationRequested || snapshot.ResourceServer != Snapshot.ResourceServer)
                     applicationUpdate = null;
             }
             else allSucceeded = false;
             WindowsUpdateManifest windowsUpdate = null;
             var windowsChecker = this.GetUtility<IWindowsApplicationUpdateChecker>();
-            if (windowsChecker != null && !token.IsCancellationRequested &&
+            if (windowsChecker != null && !cancellationToken.IsCancellationRequested &&
                 !string.IsNullOrWhiteSpace(snapshot.ResourceServer))
             {
                 try
                 {
-                    windowsUpdate = await windowsChecker.CheckAsync(snapshot.ResourceServer, token);
-                    if (!token.IsCancellationRequested) model.WindowsUpdateAvailable = windowsUpdate != null;
+                    windowsUpdate = await windowsChecker.CheckAsync(snapshot.ResourceServer, cancellationToken);
+                    if (!cancellationToken.IsCancellationRequested) model.WindowsUpdateAvailable = windowsUpdate != null;
                 }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
                 catch (OperationCanceledException) { allSucceeded = false; }
                 catch (Exception e) { allSucceeded = false; Log.Warning($"[ResourceUpdateSystem] PC 安装包检查不可用：{e.GetType().Name}"); }
-                if (token.IsCancellationRequested || snapshot.ResourceServer != Snapshot.ResourceServer)
+                if (cancellationToken.IsCancellationRequested || snapshot.ResourceServer != Snapshot.ResourceServer)
                     windowsUpdate = null;
             }
             else allSucceeded = false;
-            if (!token.IsCancellationRequested)
+            if (!cancellationToken.IsCancellationRequested)
             {
                 if (allSucceeded) model.PendingKnownUpdate = false;
                 this.SendEvent(new ResourceUpdateChangedEvent(Snapshot));
             }
+            cancellationToken.ThrowIfCancellationRequested();
             return new ResourceUpdateCheckWithNoticeResult(snapshot, ResourceUpdateNoticeResult.NoNotice, applicationUpdate, windowsUpdate);
         }
 
         /// <summary>发布资源查询状态；晚到结果不覆盖已切换的启动上下文。</summary>
-        private async Task<ResourceUpdateSnapshot> CheckInternal(bool userInitiated, int requestGeneration)
+        private async Task<ResourceUpdateSnapshot> CheckInternal(
+            bool userInitiated,
+            int requestGeneration,
+            CancellationToken cancellationToken)
         {
-            var token = cancellation.Token;
+            cancellationToken.ThrowIfCancellationRequested();
             if (Snapshot.ResourceSource == BootResourceSource.BuiltinFallback ||
                 !string.Equals(Snapshot.ResourceServer.TrimEnd('/'), startupResourceServer, StringComparison.Ordinal))
             {
                 // 已初始化的 YooAsset 包仍指向原服务器；新服仅探测版本，真正切换仍交给重启流程。
-                return await CheckRemoteVersion(requestGeneration);
+                return await CheckRemoteVersion(requestGeneration, cancellationToken);
             }
 
             var checker = this.GetUtility<IResourceUpdateRuntimeChecker>();
@@ -235,17 +269,11 @@ namespace Game
 
             try
             {
-                var result = await checker.CheckAsync(DefaultTimeoutSeconds, versionOnly: !userInitiated);
-                if (token.IsCancellationRequested || requestGeneration != generation)
+                var result = await CheckRuntimeAsync(checker, !userInitiated, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (requestGeneration != generation)
                 {
-                    return new ResourceUpdateSnapshot(ResourceUpdateStatus.CheckFailed,
-                        Snapshot.CurrentVersion,
-                        Snapshot.TargetVersion,
-                        Snapshot.TotalDownloadCount,
-                        Snapshot.TotalDownloadBytes,
-                        "资源更新检查已取消或请求已过期",
-                        Snapshot.ResourceSource,
-                        Snapshot.ResourceServer);
+                    throw new OperationCanceledException(cancellationToken);
                 }
 
                 var snapshot = result.Success
@@ -264,9 +292,14 @@ namespace Game
                 Publish(snapshot);
                 return snapshot;
             }
+            catch (OperationCanceledException)
+            {
+                if (requestGeneration == generation) Publish(lastStableSnapshot);
+                throw;
+            }
             catch (Exception e)
             {
-                if (token.IsCancellationRequested || requestGeneration != generation) return Snapshot;
+                if (cancellationToken.IsCancellationRequested || requestGeneration != generation) throw;
                 var failed = new ResourceUpdateSnapshot(ResourceUpdateStatus.CheckFailed,
                     Snapshot.CurrentVersion,
                     string.Empty,
@@ -281,9 +314,11 @@ namespace Game
         }
 
         /// <summary>内置兜底或更换地址后只探测选定服务器版本，不激活清单或下载资源。</summary>
-        private async Task<ResourceUpdateSnapshot> CheckRemoteVersion(int requestGeneration)
+        private async Task<ResourceUpdateSnapshot> CheckRemoteVersion(
+            int requestGeneration,
+            CancellationToken cancellationToken)
         {
-            var token = cancellation.Token;
+            cancellationToken.ThrowIfCancellationRequested();
             Publish(new ResourceUpdateSnapshot(
                 ResourceUpdateStatus.Checking,
                 Snapshot.CurrentVersion,
@@ -306,10 +341,11 @@ namespace Game
 
             try
             {
-                var result = await probe.ProbeAsync(Snapshot.ResourceServer, DefaultTimeoutSeconds);
-                if (token.IsCancellationRequested || requestGeneration != generation)
+                var result = await ProbeRemoteVersionAsync(probe, Snapshot.ResourceServer, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (requestGeneration != generation)
                 {
-                    return RemoteVersionSnapshot(ResourceUpdateStatus.CheckFailed, Snapshot.TargetVersion, "资源服务器版本探测已取消或请求已过期", false);
+                    throw new OperationCanceledException(cancellationToken);
                 }
 
                 ResourceUpdateSnapshot snapshot;
@@ -329,9 +365,14 @@ namespace Game
                 Publish(snapshot);
                 return snapshot;
             }
+            catch (OperationCanceledException)
+            {
+                if (requestGeneration == generation) Publish(lastStableSnapshot);
+                throw;
+            }
             catch (Exception e)
             {
-                if (token.IsCancellationRequested || requestGeneration != generation) return Snapshot;
+                if (cancellationToken.IsCancellationRequested || requestGeneration != generation) throw;
                 var failed = RemoteVersionSnapshot(ResourceUpdateStatus.CheckFailed, string.Empty, $"资源服务器版本探测异常：{e.Message}", false);
                 Publish(failed);
                 return failed;
@@ -382,10 +423,36 @@ namespace Game
                 snapshot.HasKnownDownloadSize);
         }
 
+        private UniTask<ResourceUpdateCheckResult> CheckRuntimeAsync(
+            IResourceUpdateRuntimeChecker checker,
+            bool versionOnly,
+            CancellationToken cancellationToken)
+        {
+            if (checker is ICancellableResourceUpdateRuntimeChecker cancellable)
+                return cancellable.CheckAsync(DefaultTimeoutSeconds, versionOnly, cancellationToken);
+
+            return checker.CheckAsync(DefaultTimeoutSeconds, versionOnly)
+                .AttachExternalCancellation(cancellationToken);
+        }
+
+        private UniTask<RemoteResourceVersionProbeResult> ProbeRemoteVersionAsync(
+            IRemoteResourceVersionProbe probe,
+            string resourceServer,
+            CancellationToken cancellationToken)
+        {
+            if (probe is ICancellableRemoteResourceVersionProbe cancellable)
+                return cancellable.ProbeAsync(resourceServer, DefaultTimeoutSeconds, cancellationToken);
+
+            return probe.ProbeAsync(resourceServer, DefaultTimeoutSeconds)
+                .AttachExternalCancellation(cancellationToken);
+        }
+
         private async UniTask<ResourceUpdateNoticeResult> FetchNoticeAfterSuccessfulManualCheck(
             bool userInitiated,
-            ResourceUpdateSnapshot snapshot)
+            ResourceUpdateSnapshot snapshot,
+            CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (!userInitiated ||
                 (snapshot.Status != ResourceUpdateStatus.NoUpdate &&
                  snapshot.Status != ResourceUpdateStatus.UpdateAvailable) ||
@@ -402,11 +469,14 @@ namespace Game
             }
 
             var languageCode = this.GetModel<LocalizationModel>().CurrentLanguageCode.Value;
-            var result = await client.FetchAsync(new ResourceUpdateNoticeRequest(
+            var request = new ResourceUpdateNoticeRequest(
                 snapshot.ResourceServer,
                 snapshot.TargetVersion,
                 languageCode,
-                DefaultTimeoutSeconds));
+                DefaultTimeoutSeconds);
+            var result = client is ICancellableResourceUpdateNoticeClient cancellable
+                ? await cancellable.FetchAsync(request, cancellationToken)
+                : await client.FetchAsync(request).AttachExternalCancellation(cancellationToken);
             if (!result.Success)
             {
                 Log.Warning($"[ResourceUpdateSystem] 资源更新公告不可用：{result.Error}");
@@ -418,11 +488,68 @@ namespace Game
 
         private void Publish(ResourceUpdateSnapshot snapshot)
         {
+            if (snapshot.Status != ResourceUpdateStatus.Checking)
+                lastStableSnapshot = snapshot;
             var model = this.GetModel<ResourceUpdateModel>();
             if (snapshot.Status == ResourceUpdateStatus.UpdateAvailable || snapshot.Status == ResourceUpdateStatus.NoUpdate)
                 model.ResourceUpdateAvailable = snapshot.Status == ResourceUpdateStatus.UpdateAvailable;
             model.Snapshot.Value = snapshot;
             this.SendEvent(new ResourceUpdateChangedEvent(snapshot));
+        }
+
+        /// <summary>共享一次底层检查；调用方取消只退出自己的等待，最后一个调用方退出才取消共享流程。</summary>
+        private sealed class SharedOperation<T>
+        {
+            private readonly CancellationTokenSource cancellation;
+            private readonly CancellationTokenRegistration cancellationRegistration;
+            private readonly Task<T> task;
+            private int waiterCount;
+            private int cancellationRequested;
+
+            public SharedOperation(Func<CancellationToken, Task<T>> operation, CancellationToken contextToken)
+            {
+                cancellation = CancellationTokenSource.CreateLinkedTokenSource(contextToken);
+                cancellationRegistration = cancellation.Token.Register(() =>
+                    Interlocked.Exchange(ref cancellationRequested, 1));
+                task = RunAsync(operation);
+            }
+
+            public bool IsCompleted => task.IsCompleted;
+            public bool IsCancellationRequested => Volatile.Read(ref cancellationRequested) != 0;
+
+            public void Cancel()
+            {
+                if (task.IsCompleted) return;
+                try { cancellation.Cancel(); }
+                catch (ObjectDisposedException) { }
+            }
+
+            public async UniTask<T> WaitAsync(CancellationToken callerToken)
+            {
+                Interlocked.Increment(ref waiterCount);
+                try
+                {
+                    return await task.AsUniTask().AttachExternalCancellation(callerToken);
+                }
+                finally
+                {
+                    if (Interlocked.Decrement(ref waiterCount) == 0 && !task.IsCompleted)
+                        Cancel();
+                }
+            }
+
+            private async Task<T> RunAsync(Func<CancellationToken, Task<T>> operation)
+            {
+                try
+                {
+                    return await operation(cancellation.Token);
+                }
+                finally
+                {
+                    cancellationRegistration.Dispose();
+                    cancellation.Dispose();
+                }
+            }
         }
     }
 }

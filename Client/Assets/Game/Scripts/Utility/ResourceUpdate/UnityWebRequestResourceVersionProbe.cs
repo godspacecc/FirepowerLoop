@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine.Networking;
 
@@ -8,12 +9,22 @@ namespace Game
     /// 使用 UnityWebRequest 只读取资源服务器 DefaultPackage.version 的版本探测器。
     /// </summary>
     public sealed class UnityWebRequestResourceVersionProbe :
-        IRemoteResourceVersionProbe
+        IRemoteResourceVersionProbe,
+        ICancellableRemoteResourceVersionProbe
     {
         public async UniTask<RemoteResourceVersionProbeResult> ProbeAsync(
             string resourceServer,
             int timeoutSeconds)
         {
+            return await ProbeAsync(resourceServer, timeoutSeconds, CancellationToken.None);
+        }
+
+        public async UniTask<RemoteResourceVersionProbeResult> ProbeAsync(
+            string resourceServer,
+            int timeoutSeconds,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
             if (!Uri.TryCreate(resourceServer, UriKind.Absolute, out var uri) ||
                 (uri.Scheme != Uri.UriSchemeHttp &&
                  uri.Scheme != Uri.UriSchemeHttps))
@@ -28,10 +39,7 @@ namespace Game
             {
                 request.timeout = Math.Max(1, timeoutSeconds);
                 var operation = request.SendWebRequest();
-                while (!operation.isDone)
-                {
-                    await UniTask.Yield();
-                }
+                await operation.WithCancellation(cancellationToken);
 
                 if (request.result != UnityWebRequest.Result.Success)
                 {

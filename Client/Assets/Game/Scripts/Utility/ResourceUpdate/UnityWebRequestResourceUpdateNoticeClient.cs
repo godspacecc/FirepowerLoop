@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine.Networking;
 
@@ -7,10 +8,20 @@ namespace Game
     /// <summary>
     /// 使用 UnityWebRequest 从独立资源服务器固定路由读取并选择资源更新公告。
     /// </summary>
-    public sealed class UnityWebRequestResourceUpdateNoticeClient : IResourceUpdateNoticeClient
+    public sealed class UnityWebRequestResourceUpdateNoticeClient :
+        IResourceUpdateNoticeClient,
+        ICancellableResourceUpdateNoticeClient
     {
         public async UniTask<ResourceUpdateNoticeResult> FetchAsync(ResourceUpdateNoticeRequest request)
         {
+            return await FetchAsync(request, CancellationToken.None);
+        }
+
+        public async UniTask<ResourceUpdateNoticeResult> FetchAsync(
+            ResourceUpdateNoticeRequest request,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(request.ResourceServer) ||
                 string.IsNullOrWhiteSpace(request.Version))
             {
@@ -28,10 +39,7 @@ namespace Game
             {
                 webRequest.timeout = Math.Max(1, request.TimeoutSeconds);
                 var operation = webRequest.SendWebRequest();
-                while (!operation.isDone)
-                {
-                    await UniTask.Yield();
-                }
+                await operation.WithCancellation(cancellationToken);
 
                 if (webRequest.result != UnityWebRequest.Result.Success)
                 {

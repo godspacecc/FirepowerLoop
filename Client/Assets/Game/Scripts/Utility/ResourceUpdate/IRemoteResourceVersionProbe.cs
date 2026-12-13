@@ -1,3 +1,4 @@
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using QFramework;
 
@@ -41,5 +42,14 @@ namespace Game
         UniTask<RemoteResourceVersionProbeResult> ProbeAsync(
             string resourceServer,
             int timeoutSeconds);
+    }
+
+    /// <summary>支持中止底层网络请求的远端版本探测器。</summary>
+    public interface ICancellableRemoteResourceVersionProbe : IRemoteResourceVersionProbe
+    {
+        UniTask<RemoteResourceVersionProbeResult> ProbeAsync(
+            string resourceServer,
+            int timeoutSeconds,
+            CancellationToken cancellationToken);
     }
 }
