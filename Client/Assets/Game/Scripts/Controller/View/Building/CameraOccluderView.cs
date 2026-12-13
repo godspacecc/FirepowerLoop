@@ -11,13 +11,13 @@ namespace Game
     {
         /// <summary>遮挡或进入棚内时保留 18% 不透明度，使玩家可见且建筑外形不会完全消失。</summary>
         private const float OccludedAlpha = .18f;
-        /// <summary>遮挡时淡化的主体渲染器；显隐仍由物件生命周期或 LOD 管理。</summary>
+        /// <summary>需要淡化的模型；物件显隐仍由场景或 LOD 控制。</summary>
         public Renderer[] BodyRenderers = Array.Empty<Renderer>();
         /// <summary>独立顶面渲染器；玩家进入室内时也只半透明，不关闭渲染。</summary>
         public Renderer[] RoofRenderers = Array.Empty<Renderer>();
         /// <summary>棚子/房间的室内范围，复用选取碰撞器；空值表示只有镜头遮挡淡化。</summary>
         public BoxCollider InteriorCollider;
-        /// <summary>正式 Prefab 引用的透明 URP 变体，确保 Android 资源构建保留透明着色器路径。</summary>
+        /// <summary>透明材质变体，确保 Android 资源中包含所需的透明着色器。</summary>
         public Material TransparentMaterial;
         private readonly Dictionary<Renderer, FadeLease> leases = new();
         // 仅登记活动表现对象；相机按玩家所属 Scene 过滤，卸载/回收时自动移除。
@@ -46,7 +46,7 @@ namespace Game
             return false;
         }
 
-        /// <summary>由当前玩家相机帧末调用；遮挡或进入室内时保留半透明外形，离开范围 0.3 米后恢复，使用未缩放时间淡化。</summary>
+        /// <summary>每帧根据遮挡情况淡化场景外观；离开遮挡范围后恢复显示。</summary>
         public void Refresh(bool obstructed, Vector3 playerPosition, float deltaTime)
         {
             if (!isActiveAndEnabled || TransparentMaterial == null) { Restore(); return; }
@@ -88,7 +88,7 @@ namespace Game
             }
         }
 
-        /// <summary>切视角、停用、回收或卸载时立即恢复原材质与阴影；不接管显隐，幂等释放实例材质。</summary>
+        /// <summary>切换视角、停用或卸载时恢复原材质和阴影，不改变物件显隐。</summary>
         public void Restore()
         {
             foreach (var lease in leases.Values) lease.Dispose();
@@ -134,7 +134,7 @@ namespace Game
                     // 保留原纹理与光照参数，仅采用预先收录的透明表面状态。
                     foreach (var property in new[] { "_Surface", "_Blend", "_SrcBlend", "_DstBlend", "_SrcBlendAlpha", "_DstBlendAlpha", "_ZWrite" })
                         if (material.HasProperty(property) && template.HasProperty(property)) material.SetFloat(property, template.GetFloat(property));
-                    // 半透明叶片使用原纹理 Alpha 混合；裁剪会裁掉整片叶子，AlphaToMask 会过滤低透明度或将 Alpha 锐化回不透明。
+                    // 树叶需要保留半透明纹理；裁剪会让整片叶子消失，AlphaToMask 会让半透明边缘变硬。
                     if (material.HasProperty("_AlphaClip")) material.SetFloat("_AlphaClip", 0f);
                     if (material.HasProperty("_AlphaToMask")) material.SetFloat("_AlphaToMask", 0f);
                     material.DisableKeyword("_ALPHATEST_ON");

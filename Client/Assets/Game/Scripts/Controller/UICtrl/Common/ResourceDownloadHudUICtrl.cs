@@ -22,7 +22,7 @@ namespace Game
         protected override void OnHide() { }
         protected override void OnUnload() { }
 
-        /// <summary>每次更新覆盖完整快照；回调由当前请求所有者提供，隐藏详情不影响进度圈。</summary>
+        /// <summary>每次刷新都用最新下载数据更新界面；隐藏详情时进度圈仍会显示。</summary>
         public void SetProgress(int id, OptionalGameplayDownloadProgress value, Action showDetails)
         {
             requestId = id;

@@ -8,7 +8,7 @@ namespace Game
     /// <summary>幸存者电塔表现，负责显示电塔当前的运行阶段。</summary>
     internal sealed class SurvivorElectricTowerPresentation
     {
-        // 所有材质与网格借用正式模板，释放由外层机关根与内容资源句柄负责。
+        // 材质和网格沿用游戏资源模板；关闭机关时由外层对象负责释放实例和加载资源。
         private readonly Transform charge;
         private readonly Renderer status;
         private readonly LineRenderer boundary;
@@ -29,7 +29,7 @@ namespace Game
             green=status.sharedMaterial;red=root.Find("状态红灯材质").GetComponent<Renderer>().sharedMaterial;cyan=charging[0].sharedMaterial;
         }
 
-        /// <summary>相同权威时间产生相同画面；安全熄弧、预警向上聚电、通电塔顶分叉。</summary>
+        /// <summary>按游戏时间显示电塔效果：安全时熄弧，预警时聚电，攻击时从塔顶放电。</summary>
         public void Sync(ArcadeHazardParameters p,double elapsed)
         {
             double time=Math.Max(0,elapsed);

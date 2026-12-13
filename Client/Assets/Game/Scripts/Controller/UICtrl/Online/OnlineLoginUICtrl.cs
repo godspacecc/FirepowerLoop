@@ -95,7 +95,7 @@ namespace Game
             this.GetSystem<OnlineAccountSystem>().CloseAnonymousSession();
         }
 
-        /// <summary>登录入口只提交导航意图；房间 Controller 决定普通或街机房间的实际呈现。</summary>
+        /// <summary>登录成功后打开房间界面；房间界面会按当前玩法显示对应内容。</summary>
         private void OpenRoom()
         {
             if (arcadeRoomMode)
@@ -285,6 +285,8 @@ namespace Game
     /// <summary>联机账号文案，负责把账号操作结果转换为玩家可读提示。</summary>
     public static class OnlineAccountText
     {
+        /// <summary>返回账号结果对应的提示文案。</summary>
+        /// <param name="code">要转换为文案的账号结果。</param>
         public static string Result(OnlineAccountResultCode code)
         {
             switch (code)

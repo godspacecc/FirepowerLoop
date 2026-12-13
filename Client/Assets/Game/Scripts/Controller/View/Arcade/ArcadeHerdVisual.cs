@@ -13,7 +13,7 @@ namespace Game
         /// <summary>已采用土尘的持久化材质，随正式牛模板加载，运行时不另发异步素材申请。</summary>
         [SerializeField] private Material dustMaterial;
         public Material DustMaterial => dustMaterial;
-        /// <summary>仅缓存当前租用身份；不会从View反写地图或牛的权威状态。</summary>
+        /// <summary>只记录当前显示对象，不把画面状态写回地图或牛的游戏状态。</summary>
         private long boundMap,boundId;
         public void Bind(long map,long id)
         {
@@ -34,7 +34,7 @@ namespace Game
             Pose(snapshot.Phase==ArcadeHerdPhase.Charging,(float)(snapshot.PhaseSeconds%1000)+
                 (snapshot.Phase==ArcadeHerdPhase.Charging?(boundId-1)%5*.07f:0));return true;
         }
-        /// <summary>与已确认候选同源的局部采样；同一快照重复投影保持完全相同姿态。</summary>
+        /// <summary>同一动作进度始终显示相同姿势，重复刷新不会改变姿态。</summary>
         private void Pose(bool charging,float seconds)
         {
             bodyPose.localPosition=new Vector3(0,charging?Mathf.Sin(seconds*18)*.025f:0,0);

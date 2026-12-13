@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>附魔投影给界面与表现的完整只读快照。</summary>
+    /// <summary>供界面和画面读取的敌人附魔状态。</summary>
     public readonly struct SurvivorEnchantSnapshot
     {
         public readonly int HealthStacks,SpeedStacks,ShieldRemaining,BaseMaxHealth;
@@ -84,7 +84,7 @@ namespace Game
         }
         internal void ReportHordeFailure(string error)=>ReportBattleFailure(error);
 
-        /// <summary>兼容独立测试入口；正式开局会在编排层先完成同一配置。</summary>
+        /// <summary>供单独测试使用；正常开局前会由场景流程完成同样的配置。</summary>
         private void EnsureStatusEffectConfiguration()
         {
             if(config!=null&&!StatusEffectOwner.IsConfigured)StatusEffectOwner.Configure(config);
@@ -93,7 +93,7 @@ namespace Game
         /// <summary>弹丸结算后使敌人空间索引在下一次查询前重建。</summary>
         internal void InvalidateSpatialFrame()=>spatialFrameReady=false;
 
-        /// <summary>绑定开局校验通过的配置与表现端口；敌人池在地图进入前完整校验。</summary>
+        /// <summary>接收已检查的对局配置和敌人显示接口，并在进入地图前确认敌人资源可用。</summary>
         public bool Configure(SurvivorConfiguration survivor,ArcadeConfigCatalogDefinition arcade,
             ArcadeRoundLayoutParameters round,ArcadeObstacleDefinition[] arenaObstacles,
             ISurvivorEnemyPresentationPort enemyPresentation,ISurvivorArenaPresentationPort arenaPresentation,
@@ -115,7 +115,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>新局建立基础导航与拾取可达场；目标位置由玩家 System 提供。</summary>
+        /// <summary>新局开始时准备敌人移动和掉落物可达范围；以玩家位置为目标。</summary>
         public void BeginRun()
         {
             State.Stop();
@@ -135,7 +135,7 @@ namespace Game
             foreach(var field in sizedNavigation.Values)field.SetTarget(player);
         }
 
-        /// <summary>选择并创建普通敌人；安全地面尚不可用时保留当前无生成结果。</summary>
+        /// <summary>创建普通敌人；找不到可用地面时本次不生成。</summary>
         public bool TrySpawnEnemy(out string error)
         {
             error=null;
@@ -160,7 +160,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>状态系统保留出生值；敌人系统负责登记新实体。</summary>
+        /// <summary>敌人创建后，将出生属性交给状态效果系统记录。</summary>
         internal void TrackStatusTarget(ArcadeEnemyRuntime enemy)
         {
             if(!StatusEffectOwner.IsConfigured&&config!=null)StatusEffectOwner.Configure(config);
@@ -175,7 +175,7 @@ namespace Game
             return StatusEffectOwner.MovementSeconds(enemy.Id,dt,areaSlow);
         }
 
-        /// <summary>集中所有武器与周期效果的伤害、护盾吸收和死亡奖励事务。</summary>
+        /// <summary>处理武器和持续效果造成的伤害、护盾抵挡和死亡奖励。</summary>
         internal bool ApplyDamage(int targetId,int damage,Vector2? source=null)
         {
             if(damage<=0||!enemies.TryGetValue(targetId,out var enemy))return false;
@@ -223,7 +223,7 @@ namespace Game
             enemyView.RemoveEnemy(targetId,false);return true;
         }
 
-        /// <summary>返回敌人状态的只读副本，武器不能持有或直接修改权威实体对象。</summary>
+        /// <summary>返回敌人当前状态的副本，调用方不能直接修改敌人数据。</summary>
         internal bool TryGetTarget(int targetId,out SurvivorEnemySnapshot snapshot)
         {
             snapshot=default;
@@ -250,7 +250,7 @@ namespace Game
             Entry.AppendActiveIds(targetIds);
         }
 
-        /// <summary>把当前稳定编号复制到调用方复用缓冲，不让领域系统接触实体字典。</summary>
+        /// <summary>复制当前敌人编号到调用方的列表，避免直接访问敌人数据。</summary>
         internal void CopyEnemyIds(List<int> targetIds)
         {
             targetIds.Clear();
@@ -285,7 +285,7 @@ namespace Game
         internal void PlayEnchantPulse(int sourceId,string displayKind,Vector2 position,float radius)
             =>enemyView?.PlaySurvivorEnchantPulse(sourceId,displayKind,position,radius);
 
-        /// <summary>清理敌人本局状态；配置与随机流保留以支持再次开局。</summary>
+        /// <summary>清除本局敌人；保留配置和随机序列，方便重新开始。</summary>
         public void Stop(){State.Stop();Entry.Stop();}
 
         private static readonly Unity.Profiling.ProfilerMarker HordeWakeMarker=
@@ -333,7 +333,7 @@ namespace Game
             }
         }
 
-        /// <summary>同一占地复用距离场；体型仍按敌池中配置的半径求解。</summary>
+        /// <summary>相同体型的敌人共用移动路径，但仍按各自半径避开障碍。</summary>
         private SurvivorNavigation NavigationFor(ArcadeEnemyRuntime enemy)
             =>NavigationForRadius(EnemyRadius(enemy));
 
@@ -345,7 +345,7 @@ namespace Game
             return field;
         }
 
-        /// <summary>向爬出领域提供独立的导航可达性查询，不暴露导航场对象。</summary>
+        /// <summary>检查敌人爬出路线是否可通行，不暴露内部寻路数据。</summary>
         private bool IsGroundEntryPathValid(float radius,Vector2 origin,Vector2 end)
         {
             if(navigation==null)navigation=new SurvivorNavigation(HalfWidth,HalfHeight,catalog.Rule.EnemyContactRadius,obstacles);
@@ -373,7 +373,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>爬出阶段锁定路径；站稳后追到抓挠距离，前摇与收招时停步。</summary>
+        /// <summary>敌人爬出时沿指定路线移动；站稳后追向玩家，攻击前后停下。</summary>
         internal void TickEnemies(float dt)
         {
             foreach(var field in sizedNavigation.Values)field.SetTarget(player);
@@ -403,7 +403,7 @@ namespace Game
             Ability.FlushDeaths();
         }
 
-        /// <summary>新增近战敌人按共用配置起手，离开范围取消；命中后采用既有收招停步。</summary>
+        /// <summary>近战敌人按配置准备攻击；玩家离开范围会取消，命中后进入收招。</summary>
         private void TickMeleeEnemy(ArcadeEnemyRuntime enemy,float dt)
         {
             var definition=enemyConfigs[enemy.ConfigId];
@@ -422,7 +422,7 @@ namespace Game
             Player.TryApplyDamage(enemy.Damage,enemy.Position);
         }
 
-        /// <summary>对外仅投影状态系统的只读战斗结果。</summary>
+        /// <summary>返回状态效果对敌人造成的只读战斗结果。</summary>
         public bool TryGetEnchantSnapshot(int id,out SurvivorEnchantSnapshot snapshot)
         {
             snapshot=default;
@@ -430,7 +430,7 @@ namespace Game
             snapshot=new SurvivorEnchantSnapshot(state.HealthStacks,state.SpeedStacks,state.ShieldRemaining,state.BaseMaxHealth,state.BaseSpeed);return true;
         }
 
-        /// <summary>读取投影后快照，保持原生盾与状态盾各自独立。</summary>
+        /// <summary>读取计算后的敌人护盾状态，分别保留普通护盾和状态护盾。</summary>
         private bool AbsorbEnchantShield(ArcadeEnemyRuntime enemy,int damage)
         {
             EnsureStatusEffectConfiguration();
@@ -438,11 +438,11 @@ namespace Game
             ProjectStatusEffects(enemy);return true;
         }
 
-        /// <summary>金币仍使用出生强度；状态从实体出生时保留此值。</summary>
+        /// <summary>金币奖励按敌人出生时的强度计算。</summary>
         internal int EnchantBirthHealth(ArcadeEnemyRuntime enemy)
         {EnsureStatusEffectConfiguration();return StatusEffectOwner.BirthHealth(enemy.Id,enemy.MaxHealth);}
 
-        /// <summary>同步生命上限、移速及现有状态表现；不把增益规则放进表现层。</summary>
+        /// <summary>更新敌人的生命、速度和状态显示；增益规则仍由系统处理。</summary>
         internal void ProjectStatusEffects(ArcadeEnemyRuntime enemy)
         {
             if(!StatusEffectOwner.TryGetSnapshot(enemy.Id,out var state))return;
@@ -466,7 +466,7 @@ namespace Game
             pickupNavigation.SetTarget(player);return pickupNavigation.IsReachable(point);
         }
 
-        /// <summary>表现失败不扣人数、不丢失原个体；暂停并给出真实错误。</summary>
+        /// <summary>显示敌人失败时保留该敌人，暂停流程并报告错误。</summary>
         private bool WakeHordeEnemy(ArcadeEnemyRuntime enemy)
         {
             using var sample=HordeWakeMarker.Auto();
@@ -477,7 +477,7 @@ namespace Game
             enemies.Add(enemy.Id,enemy);TrackStatusTarget(enemy);presentedEnemies.Add(enemy.Id);enemyView.SetEnemyScale(enemy.Id,Shape(enemy.ConfigId)?.VisualScale??Vector3.one);return true;
         }
 
-        /// <summary>相机不可用时保守显示；退出范围增加回收余量，避免边缘反复借还。</summary>
+        /// <summary>相机不可用时继续显示敌人；离开更远范围后才收回，避免边缘反复显示。</summary>
         private bool WantsEnemyPresentation(ArcadeEnemyRuntime enemy,bool hasBounds,Rect bounds)
         {
             if(!arenaView.IsSurvivorPointVisible(enemy.Position))return false;
@@ -487,7 +487,7 @@ namespace Game
                 enemy.Position.y>=bounds.yMin-margin&&enemy.Position.y<=bounds.yMax+margin;
         }
 
-        /// <summary>只同步近场表现；远处保持完整战斗规则，恢复失败保留权威状态并暂停。</summary>
+        /// <summary>只更新附近敌人的画面；远处敌人仍按规则运行，恢复显示失败时暂停流程。</summary>
         internal bool SyncEnemyPresentations()
         {
             bool hasBounds=arenaView.TryGetSurvivorViewBounds(out var bounds);
@@ -521,7 +521,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>按共用敌人配置创建尸潮实体，不改变 SurvivorEnemySystem 的出生权威。</summary>
+        /// <summary>按共用敌人配置创建尸潮敌人，不改变普通敌人的生成规则。</summary>
         private ArcadeEnemyRuntime CreateHordeEnemy(SurvivorActivationRequest request,Vector2 position)
         {
             var shape=Shape(request.EnemyId);var definition=enemyConfigs[request.EnemyId];double minutes=Model.State.ElapsedSeconds/60;
@@ -543,7 +543,7 @@ namespace Game
             spatialFrameReady=true;spatialPopulationCount=enemies.Count;
         }
 
-        /// <summary>同帧复用移动后的快照；独立入口或实体数量变化时补建索引。</summary>
+        /// <summary>优先复用本帧更新后的敌人位置；单独调用或敌人数变化时重新整理数据。</summary>
         internal void EnsureHordeSpatial()
         {if(!spatialFrameReady||spatialPopulationCount!=enemies.Count)RebuildHordeSpatial();}
     }

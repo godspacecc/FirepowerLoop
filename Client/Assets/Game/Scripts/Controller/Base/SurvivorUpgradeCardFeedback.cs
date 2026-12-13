@@ -5,7 +5,7 @@ namespace Game
     /// <summary>强化卡片反馈，负责显示卡片按钮的选中和悬停状态。</summary>
     public sealed class SurvivorUpgradeCardFeedback : Button
     {
-        /// <summary>稳定内底板由Prefab绑定，边框沿用Button的targetGraphic。</summary>
+    /// <summary>卡片底板和边框的显示组件。</summary>
         public Graphic Face;
         /// <summary>采用版默认、悬停与按下底色。</summary>
         public Color NormalFace=new Color(.105f,.16f,.19f), HighlightFace=new Color(.13f,.195f,.215f), PressedFace=new Color(.16f,.22f,.23f);

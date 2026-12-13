@@ -67,6 +67,7 @@ namespace Game
                    TryTransition(AppState.Paused);
         }
 
+        /// <summary>仅在应用已暂停时尝试恢复游戏。</summary>
         public bool TryResume()
         {
             return this.GetModel<AppStateModel>().CurrentState.Value == AppState.Paused &&

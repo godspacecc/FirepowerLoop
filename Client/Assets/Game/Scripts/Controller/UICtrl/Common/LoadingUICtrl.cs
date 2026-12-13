@@ -20,7 +20,7 @@ namespace Game
 
         private DisplayMode displayMode;
         private int downloadRequestId;
-        /// <summary>下载事务仍在执行；隐藏或销毁 View 不改变该表现请求的有效期。</summary>
+        /// <summary>下载仍在进行；隐藏或关闭加载界面不会取消下载。</summary>
         private bool downloadActive;
         /// <summary>玩家已收起弹窗或转入地图加载；完成后不能强制打开原 NPC 界面。</summary>
         private bool downloadDismissed;
@@ -43,7 +43,7 @@ namespace Game
         private string loadingMapId;
         private MapLoadingStage? mapStage;
         private string mapError;
-        /// <summary>地图事务返回的原始失败原因；语言切换只重绘标题，不丢弃诊断内容。</summary>
+        /// <summary>地图加载失败的原因；切换语言时只更新标题，不清除错误说明。</summary>
         private string mapFailureReason;
         /// <summary>本次地图加载开始的本机时间；复制时仅选取此后已收集的日志。</summary>
         private DateTime mapLoadingStartedAt;
@@ -98,7 +98,7 @@ namespace Game
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
         }
 
-        /// <summary>销毁后的 View 不再接收旧返回结果；新实例依据最新准备快照重新显示。</summary>
+        /// <summary>关闭的加载界面忽略迟到结果；重新打开时读取最新准备状态。</summary>
         protected override void OnUnload()
         {
             survivorEntryArtwork=false;
@@ -226,7 +226,7 @@ namespace Game
             UI.BtnBack.interactable = CanHide();
         }
 
-        /// <summary>空原因保留通用提示，实际原因作为动态文本展示并保留在下载切换后的失败快照中。</summary>
+        /// <summary>没有错误原因时显示通用提示；有原因时显示具体内容，并在切换下载来源后保留。</summary>
         private string FormatMapFailure() => string.IsNullOrWhiteSpace(mapFailureReason)
             ? Texts.LoadingErrorMapFailed
             : Texts.LoadingErrorMapFailedDetail(Texts.LoadingErrorMapFailed,mapFailureReason);
@@ -246,7 +246,7 @@ namespace Game
             RenderMapStage();
         }
 
-        /// <summary>按当前显示所有者恢复背景、固定标题和动态进度，支持重复 Show 与语言切换。</summary>
+        /// <summary>按当前加载内容刷新背景、标题和进度；重复打开或切换语言时也会更新。</summary>
         private void RefreshPresentation()
         {
             if(!string.IsNullOrEmpty(mapError))
@@ -269,7 +269,7 @@ namespace Game
             else RenderDownloadProgress();
         }
 
-        /// <summary>读取权威场地身份而非关卡序号；下载、非街机及缺失身份使用默认图。</summary>
+        /// <summary>根据地图编号选择背景，不按关卡序号；下载界面等其他情况使用默认图。</summary>
         private void RefreshArtwork()
         {
             // 资源下载覆盖及地图进度事件不能把幸存者插画换成旧存档的关卡图。
@@ -317,7 +317,7 @@ namespace Game
             hud.SetProgress(requestId, progress, ReopenResourceDownload);
         }
 
-        /// <summary>从进度圈恢复当前下载快照；地图正在加载时保留全屏加载显示。</summary>
+        /// <summary>恢复当前下载进度；地图仍在加载时继续显示全屏加载界面。</summary>
         private void ReopenResourceDownload()
         {
             if (!downloadActive || mapLoadingActive) return;
@@ -356,7 +356,7 @@ namespace Game
             if (!success) Notify.ShowFloatTips(Texts.OptionalContentFailed);
         }
 
-        /// <summary>仅复制当前失败现场；原始错误独立附加，避免 Unity 日志批处理延迟造成漏报。</summary>
+        /// <summary>复制本次失败相关的日志，并附上原始错误，避免混入无关日志。</summary>
         private void OnCopyLogClicked()
         {
             if (displayMode != DisplayMode.Map || string.IsNullOrEmpty(mapError)) return;

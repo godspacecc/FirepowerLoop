@@ -16,12 +16,12 @@ namespace Game
     /// <summary>玩家相机模式模型，负责保存当前进程中的相机模式。</summary>
     public sealed class PlayerCameraModeModel : AbstractModel
     {
-        /// <summary>当前镜头模式；新地图首次绑定时由 System 应用普通第三人称或街机俯视规则。</summary>
+        /// <summary>当前镜头模式；进入新地图时会按普通或街机玩法设置默认视角。</summary>
         public PlayerCameraMode Mode { get; internal set; } = PlayerCameraMode.Shoulder;
-        /// <summary>越肩与第一人称共用的水平视线角，单位度；仅当前进程有效。</summary>
+        /// <summary>越肩和第一人称共用的水平视角，单位为度，只在本次运行中保留。</summary>
         public float ShoulderYawDegrees { get; internal set; }
         public float ShoulderPitchDegrees { get; internal set; } = 15f;
-        /// <summary>本次有效右键按压的越肩瞄准状态；由相机 System 裁决，切图和失去输入资格即清除。</summary>
+        /// <summary>玩家是否正按住右键瞄准；切换地图或无法操作时会清除。</summary>
         public bool IsShoulderAiming { get; internal set; }
 
         protected override void OnInit()

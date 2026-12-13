@@ -5,7 +5,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>供强化界面读取的不可变候选快照。</summary>
+    /// <summary>供强化界面读取的候选卡和剩余刷新次数。</summary>
     public readonly struct SurvivorUpgradeSnapshot
     {
         private readonly int[] choices;
@@ -20,8 +20,11 @@ namespace Game
     public sealed class SurvivorDraftModel : AbstractModel
     {
         private int[] offer=Array.Empty<int>();
+        /// <summary>候选卡每次变化都会递增，用来识别过期的选择。</summary>
         public int ChoiceRevision { get; private set; }
+        /// <summary>本局还可以刷新候选卡的次数。</summary>
         public int RemainingRefreshes { get; private set; }
+        /// <summary>当前提供给玩家选择的强化卡编号。</summary>
         public int[] Choices=>(int[])offer.Clone();
         public bool HasOffer=>offer.Length>0;
         public SurvivorUpgradeSnapshot Snapshot=>new SurvivorUpgradeSnapshot(offer,ChoiceRevision,RemainingRefreshes);
@@ -34,10 +37,10 @@ namespace Game
         }
         /// <summary>离场时清空候选与刷新预算。</summary>
         internal void Stop(){offer=Array.Empty<int>();ChoiceRevision=0;RemainingRefreshes=0;}
-        /// <summary>结算后隐藏候选，保留刷新快照供结果界面读取。</summary>
+        /// <summary>结算后清除当前候选；结果界面仍可读取剩余刷新次数。</summary>
         internal void Finish()=>offer=Array.Empty<int>();
 
-        /// <summary>按权重无放回抽取三张候选，已有候选保持不变。</summary>
+        /// <summary>按权重随机抽取最多三张不同的候选卡；已有候选不会被替换。</summary>
         internal int[] OfferWeighted(int[] eligibleIds,int[] weights,int seed,int preferredId)
         {
             if(offer.Length>0)return Choices;
@@ -75,7 +78,7 @@ namespace Game
             offer[slot]=eligibleIds[selected];RemainingRefreshes--;ChoiceRevision++;return true;
         }
 
-        /// <summary>领域强化成功提交后关闭候选；pending choice 在 DraftSystem 同步消费。</summary>
+        /// <summary>强化成功后清除当前候选，等待强化系统完成本次选择。</summary>
         internal bool Commit(int revision,int cardId)
         {
             if(revision!=ChoiceRevision||!offer.Contains(cardId))return false;

@@ -6,7 +6,7 @@ namespace Game
     /// <summary>街机生物表现，负责更新四足角色的动画。</summary>
     public sealed class ArcadeCreatureView : MonoBehaviour
     {
-        /// <summary>由采用版烘焙器绑定的持久动画，和网格材质一起由既有模板加载事务拥有。</summary>
+        /// <summary>动画由角色资源提供，与模型材质一起加载。</summary>
         [SerializeField] private AnimationClip[] poses = Array.Empty<AnimationClip>();
         public bool IsReady => poses != null && poses.Length >= 9 && Array.TrueForAll(poses,p=>p!=null);
 

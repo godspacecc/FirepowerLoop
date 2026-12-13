@@ -6,7 +6,7 @@ namespace Game
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class SurvivorUpgradeShape : MaskableGraphic
     {
-        /// <summary>Prefab保存的归一化轮廓，按环绕顺序连接，不在运行时重建布局。</summary>
+    /// <summary>卡片预制体中配置的轮廓点，程序按顺序连接这些点。</summary>
         public Vector2[] Points;
         /// <summary>根据当前矩形绘制已序列化的凸多边形。</summary>
         protected override void OnPopulateMesh(VertexHelper mesh)

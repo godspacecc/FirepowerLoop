@@ -7,7 +7,7 @@ namespace Game
     /// <summary>敌人登场表现，负责播放敌人从地面出现的效果。</summary>
     public sealed class EnemyGroundEntryPresentation : IDisposable
     {
-        /// <summary>只借用本地图根，不保存玩家或敌人权威状态。</summary>
+        /// <summary>使用当前地图作为特效父对象，不保存玩家或敌人的游戏状态。</summary>
         private readonly Transform parent; // 当前地图表现根，不挂在敌人子树。
         private readonly Dictionary<int, Entry> entries = new(); // 本地图运行时身份，禁止跨图复用。
         private readonly Mesh shape; // 本地图共享只读土块网格。
@@ -31,7 +31,7 @@ namespace Game
             var indices=new int[vertices.Length];for(int i=0;i<indices.Length;i++)indices[i]=i;
             shape.triangles=indices;shape.RecalculateNormals();shape.RecalculateBounds();
         }
-        /// <summary>只接受本地图的真实演员；迟到的结束快照不补播已完成的出土。</summary>
+        /// <summary>只处理当前地图中仍在出土的敌人；已经结束的出土不会补播。</summary>
         public void Sync(int id, EnemyView view, SurvivorGroundEntryState state, Vector3 forward, Vector3 up)
         {
             if(parent==null||view==null||!view.transform.IsChildOf(parent)||!SurvivorGroundEntryRules.Valid(state)||view.GroundEntrySoilMaterial==null)return;
@@ -49,7 +49,7 @@ namespace Game
         /// <summary>死亡、直接删除均停止后续喷发；已扬起的土仍在原地落完。</summary>
         public void Interrupt(int id)
         {if(entries.TryGetValue(id,out var e)){e.StopAge=Mathf.Min(e.StopAge,e.Age);e.Tail=true;}}
-        /// <summary>由既有控制器生命周期调用；暂停不消耗独立效果寿命。</summary>
+        /// <summary>由敌人控制器定期更新；暂停时效果时间不会减少。</summary>
         public void Tick(float seconds, bool paused)
         {
             if(paused||seconds<=0||float.IsNaN(seconds)||float.IsInfinity(seconds))return;

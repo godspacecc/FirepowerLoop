@@ -121,7 +121,7 @@ namespace Game
             if (renderingCamera == camera) Refresh();
         }
 
-        /// <summary>相机定位及原 Animator 求值后刷新；复用原动作的挥砍/射击，不另起战斗计时。</summary>
+        /// <summary>每帧在相机和角色动作更新后调整第一人称手臂，沿用原有挥砍和射击动作。</summary>
         public void Refresh()
         {
             if (disposed || rig == null || sourceAnimator == null || view == null) return;
@@ -206,7 +206,7 @@ namespace Game
             SolveArm(right, target, false);
         }
 
-        /// <summary>在覆盖为空手待机前读取源动作；进出 Attack 的混合帧也保留挥拳，结束即清零。</summary>
+        /// <summary>切换到空手待机前读取当前攻击动作，避免切换时打断挥拳；攻击结束后清除。</summary>
         private void CaptureUnarmedAttackMotion()
         {
             var attacking = sourceAnimator.layerCount > 0 &&
@@ -317,7 +317,7 @@ namespace Game
             }
         }
 
-        /// <summary>从 Avatar 导入时的绑定姿态计算手骨基底，不临时改写正在播放的角色骨骼。</summary>
+        /// <summary>根据角色初始姿势计算手骨位置，不修改正在播放的角色动作。</summary>
         private static Quaternion GetBindRotation(Animator animator, HumanBodyBones hand)
         {
             var rotations = new Dictionary<string, Quaternion>();
@@ -339,7 +339,7 @@ namespace Game
             ownedMeshes.Clear();
         }
 
-        /// <summary>退出视角、解绑或地图释放时调用；幂等释放 PoseHandler、网格和镜头子节点。</summary>
+        /// <summary>退出第一人称、解绑玩家或卸载地图时释放手臂模型和相机子对象。</summary>
         public void Dispose()
         {
             if (disposed) return;

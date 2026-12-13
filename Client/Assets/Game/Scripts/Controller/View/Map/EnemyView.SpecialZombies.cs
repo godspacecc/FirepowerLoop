@@ -3,7 +3,7 @@ namespace Game
 {
     public sealed partial class EnemyView
     {
-        /// <summary>预载于独立特殊敌人Prefab的地面红圈，只有权威前摇才显示。</summary>
+        /// <summary>特殊敌人预制体中的地面预警圈；只在攻击准备时显示。</summary>
         [SerializeField] private LineRenderer survivorWarning;
         /// <summary>仅记住上一帧抬手显示，以便取消时撤手；不是业务施法状态。</summary>
         private bool survivorCasting;
@@ -16,7 +16,7 @@ namespace Game
                 survivorShieldRenderers=System.Array.FindAll(GetComponentsInChildren<Renderer>(true),r=>r.name=="ShieldSteel"||r.name=="ShieldCross");
             foreach(var renderer in survivorShieldRenderers)if(renderer!=null)renderer.enabled=intact;
         }
-        /// <summary>消费完整权威快照；红圈不计时、不判定伤害，朝向覆盖追踪。</summary>
+        /// <summary>根据攻击进度显示预警圈和朝向；画面不计时或计算伤害。</summary>
         public void SetSurvivorSpecial(string kind,Vector3 direction,bool warning,float progress,float radius)
         {
             if(direction.sqrMagnitude>.0001f)transform.rotation=Quaternion.LookRotation(direction.normalized,transform.up);
@@ -27,7 +27,7 @@ namespace Game
                 var c=new Color(1,.15f,.03f,Mathf.Lerp(.45f,1,Mathf.Clamp01(progress)));
                 survivorWarning.startColor=survivorWarning.endColor=c;
             }
-            // 复用现有按权威阶段采样的抬手动作，不从Animator反向裁决攻击。
+            // 沿用按战斗阶段播放的抬手动作，不根据 Animator 结果重新判断攻击。
             if(kind=="Caster")
             {
                 if(warning)SetMeleeAttack(1,1-Mathf.Clamp01(progress),0,direction);

@@ -8,14 +8,14 @@ namespace Game
         public BindableProperty<ResourceUpdateSnapshot> Snapshot { get; } =
             new BindableProperty<ResourceUpdateSnapshot>(ResourceUpdateSnapshot.NotChecked);
 
-        /// <summary>各版本源最近一次成功查询的结果；检查中或失败不覆盖已知结果。</summary>
+        /// <summary>最近一次成功检查发现的资源更新。</summary>
         public bool ResourceUpdateAvailable { get; internal set; }
         public bool ApkUpdateAvailable { get; internal set; }
         public bool WindowsUpdateAvailable { get; internal set; }
-        /// <summary>综合查询期间或有版本源失败时保留原有红点，直到全部确认无更新。</summary>
+        /// <summary>检查还没完成或部分检查失败时，暂时保留之前的更新提示。</summary>
         public bool PendingKnownUpdate { get; internal set; }
 
-        /// <summary>由已有版本结果汇总红点；首次未知且没有更新证据时保持熄灭。</summary>
+        /// <summary>只要仍有可能更新，就显示开始界面的红点。</summary>
         public bool HasKnownUpdate => ResourceUpdateAvailable || ApkUpdateAvailable || WindowsUpdateAvailable || PendingKnownUpdate;
 
         protected override void OnInit()

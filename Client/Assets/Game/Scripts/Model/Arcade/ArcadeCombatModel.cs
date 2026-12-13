@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>Boss 技能瞬时阶段；只存在于当前竞技场，联机协议使用相同数值。</summary>
+    /// <summary>Boss 当前执行到的技能阶段。</summary>
     public enum ArcadeBossPhase
     {
         /// <summary>当前没有执行 Boss 技能。</summary>
@@ -24,11 +24,11 @@ namespace Game
         public FirepowerLoop.Arcade.ArcadeDockSeaEntryState DockSeaEntry;
         /// <summary>普通敌人的场外接近状态，回池清零，不改变受伤资格。</summary>
         public FirepowerLoop.Arcade.ArcadeOutsideEntryState OutsideEntry;
-        /// <summary>存活目标资格；身体是否与攻击相交由各空间命中入口裁决。</summary>
+        /// <summary>敌人生命值大于零时可以成为攻击目标。</summary>
         public bool CanBeAttacked => Health > 0;
         /// <summary>当前地图特色敌人的现身及一次重生状态，不写入轮前存档。</summary>
         public FirepowerLoop.Arcade.ArcadeStageEnemyState StageEnemy;
-        /// <summary>当前地图牛撞的权威飞行与落地僵直；对象回池必须归零。</summary>
+        /// <summary>敌人被撞飞和落地后僵直的状态；回收敌人时清空。</summary>
         public FirepowerLoop.Arcade.ArcadeHerdImpactState HerdImpact;
         /// <summary>真实火焰命中后的短暂表现计时，不造成持续伤害。</summary>
         public float FlameHitRemainingSeconds;
@@ -36,26 +36,37 @@ namespace Game
         public bool LastDamageWasFlame;
         /// <summary>当前敌人在同来源残火内的接触时间；离开覆盖后重新计时。</summary>
         public float EvolutionBurnContactSeconds;
+        /// <summary>敌人在本局中的编号。</summary>
         public int Id;
+        /// <summary>敌人的配置编号，用于读取基础属性和表现资源。</summary>
         public string ConfigId;
-        /// <summary>出生时从权威配置固定的禁紫资格，强化生命不会变为高级掉落。</summary>
+        /// <summary>敌人出生时确定是否会掉落紫色骷髅；强化生命不会改变掉落类型。</summary>
         public bool BlocksPurpleSkullDrop;
+        /// <summary>敌人的攻击方式。</summary>
         public global::EnemyAttackKind AttackKind;
+        /// <summary>敌人在地图上的当前位置。</summary>
         public Vector2 Position;
+        /// <summary>敌人当前生命值。</summary>
         public int Health;
+        /// <summary>敌人最大生命值。</summary>
         public int MaxHealth;
         /// <summary>当前轮独立护甲耐久，归还对象池时清零，不计入生命或存档。</summary>
         public int ArmorHealth;
         /// <summary>背桶独立耐久；零表示尚未命中，卸桶转交地面桶并在回池清零。</summary>
         public int CarriedBarrelHealth;
+        /// <summary>敌人造成的伤害值。</summary>
         public int Damage;
+        /// <summary>敌人的移动速度。</summary>
         public float Speed;
+        /// <summary>敌人的攻击距离。</summary>
         public float AttackRange;
+        /// <summary>敌人两次攻击之间的间隔。</summary>
         public float AttackInterval;
+        /// <summary>敌人当前还需等待的攻击冷却时间。</summary>
         public float AttackCooldown;
         /// <summary>普通近战的配置前摇及当前剩余秒数，仅进入攻击距离后推进。</summary>
         public float MeleeWindupSeconds, MeleeWindupRemaining;
-        /// <summary>命中后的权威收招剩余量，表现直接采样，回池清零。</summary>
+        /// <summary>敌人攻击命中后的收招剩余时间。</summary>
         public float MeleeRecoveryRemaining;
         /// <summary>本次近战已经开始等待，离开范围、受控或回池立即取消。</summary>
         public bool MeleeWindupActive;
@@ -67,7 +78,7 @@ namespace Game
         public int ContentSpecialKind, ContentBossKind;
         /// <summary>固定出生序已赋值，重复绑定Boss不重复缩放生命。</summary>
         public bool ContentAssigned, ContentWarning, ContentEvolved;
-        /// <summary>出生、最后受击与眩晕的活动时刻。</summary>
+        /// <summary>敌人的出生时间、最近受击时间和眩晕结束时间。</summary>
         public double ContentBornAt, ContentLastHitAt = -1, ContentStunUntil;
         /// <summary>技能预警锁定的方向及人偶已破坏阶段。</summary>
         public Vector2 ContentLockedDirection, ContentLockedTarget;
@@ -81,7 +92,7 @@ namespace Game
         public float BossSkillCooldown;
         public Vector2 BossChargeDirection;
         public bool BossImpactConsumed;
-        /// <summary>射线独立冷却（秒）；预警方向在进入 RayTelegraph 时锁定。</summary>
+        /// <summary>Boss 射线攻击的剩余冷却时间；开始预警时锁定攻击方向。</summary>
         public float BossRayCooldown;
 
         /// <summary>归还规则对象池前清除身份与战斗状态，避免下一个实体继承旧值。</summary>
@@ -131,10 +142,11 @@ namespace Game
     /// <summary>街机投射物运行数据，负责保存投射物的位置、状态和命中信息。</summary>
     internal sealed class ArcadeProjectileRuntime
     {
+        /// <summary>弹丸在本局中的编号。</summary>
         public int Id;
-        /// <summary>玩家弹生成时的强化层级与追踪身份，换枪不改变；回池清零。</summary>
+        /// <summary>弹丸生成时的武器等级和追踪目标；换枪后仍保持不变。</summary>
         public int WeaponPowerLevel,TrackingEnemyId;
-        /// <summary>本弹齐射身份、额外宽度与子榴弹标记，全部随回池清理。</summary>
+        /// <summary>这轮齐射的编号、额外宽度和子榴弹标记；回收弹丸时清空。</summary>
         public int EvolutionVolleyId;
         public HashSet<int> EvolutionPushedEnemyIds;
         public float EvolutionHitRadius;
@@ -143,23 +155,29 @@ namespace Game
         public int RemainingReflections;
         /// <summary>追踪弹转速和寄生弹剩余减速秒数，由本弹的生成方固定。</summary>
         public float ContentTurnRate, ContentSlowSeconds;
+        /// <summary>弹丸是否会伤害玩家。</summary>
         public bool Hostile;
+        /// <summary>弹丸当前位置。</summary>
         public Vector2 Position;
+        /// <summary>弹丸的飞行方向和速度。</summary>
         public Vector2 Velocity;
+        /// <summary>弹丸命中时造成的伤害。</summary>
         public int Damage;
+        /// <summary>弹丸还能存在的秒数。</summary>
         public float RemainingSeconds;
+        /// <summary>弹丸的飞行方式。</summary>
         public global::ArcadeWeaponBehavior Behavior;
-        /// <summary>仅供表现层选择模型的配置资源名；不参与伤害、命中或寿命规则。</summary>
+        /// <summary>用于选择弹丸外观的资源名称，不影响伤害、命中或飞行时间。</summary>
         public string ProjectileVisualResourceName;
-        /// <summary>仅标记玩家武器弹丸，用于客户端枪口衔接；支援和敌方弹丸不使用该表现。</summary>
+        /// <summary>标记玩家武器发出的弹丸，用于显示对应的枪口效果。</summary>
         public bool FromPlayerWeapon;
-        /// <summary>生成时固定的武器配置身份，仅用于命中音色；换武器后在途弹丸仍保留原身份。</summary>
+        /// <summary>发射弹丸的武器编号，用于选择命中音效；弹丸飞行中保持不变。</summary>
         public string SourceWeaponId;
         /// <summary>生成时固定的开枪位置，只用于死亡表现距离，回池清零。</summary>
         public Vector2 SourcePosition;
         /// <summary>购买支援的稳定来源，普通武器和普通掉落为空。</summary>
         public string SupportInstanceId;
-        /// <summary>本弹丸尚可命中的不同敌人数；只存在于当前竞技场。</summary>
+        /// <summary>这枚弹丸还能命中不同敌人的次数。</summary>
         public int RemainingHits;
         /// <summary>命中敌人或障碍时的爆炸半径，单位为竞技场米。</summary>
         public float ExplosionRadius;
@@ -191,13 +209,15 @@ namespace Game
     /// <summary>街机掉落物运行数据，负责保存掉落物状态和拾取结算信息。</summary>
     internal sealed class ArcadeDropRuntime
     {
-        /// <summary>只标记地图定点刷枪；投送完成前禁止拾取，不占用地面存留寿命。</summary>
+        /// <summary>标记地图空投的枪；送达前不能拾取，也不计算地面存留时间。</summary>
         public bool WeaponAirdrop;
         public float DeliveryRemainingSeconds;
+        /// <summary>掉落物在本局中的编号。</summary>
         public int Id;
         public ArcadeDropDefinition Definition;
+        /// <summary>掉落物在地图上的位置。</summary>
         public Vector2 Position;
-        /// <summary>地面存留秒数；所有来源统一30秒，暂停冻结，归零即回收。</summary>
+        /// <summary>掉落物还能在地面停留的秒数；暂停时不减少，归零后移除。</summary>
         public float RemainingSeconds = 30f;
 
         public void Reset()

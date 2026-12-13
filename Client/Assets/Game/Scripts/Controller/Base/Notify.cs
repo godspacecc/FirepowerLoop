@@ -6,7 +6,11 @@ namespace Game
     /// <summary>界面提示工具，负责显示浮动提示和消息窗口。</summary>
     public static class Notify
     {
-        /// <summary>提交已本地化提示；指定稳定身份时，同类等待或显示中的提示最多一条，普通提示保持原行为。</summary>
+    /// <summary>显示已翻译的提示；指定去重标识后，同类提示在等待或显示期间只出现一次。</summary>
+        /// <param name="tips">要显示的提示内容。</param>
+        /// <param name="lifetimeSeconds">提示显示时长，单位为秒。</param>
+        /// <param name="uniqueKey">可选的提示唯一标识。</param>
+        /// <param name="replaceExisting">同一标识已有提示时是否替换。</param>
         public static void ShowFloatTips(string tips, float lifetimeSeconds = FloatUICtrl.DefaultTipLifetimeSeconds, string uniqueKey = null,
             bool replaceExisting = false)
         {
@@ -18,6 +22,11 @@ namespace Game
             UIHelper.ShowUI<FloatUICtrl>().SetTips(tips, lifetimeSeconds, uniqueKey, replaceExisting);
         }
 
+        /// <summary>显示带标题、正文和按钮的消息窗口。</summary>
+        /// <param name="title">窗口标题。</param>
+        /// <param name="content">窗口正文。</param>
+        /// <param name="buttons">窗口按钮，可以为空。</param>
+        /// <param name="closeOnBackground">点击窗口外区域时是否关闭窗口。</param>
         public static void ShowMessage(
             string title,
             string content,
@@ -64,30 +73,33 @@ namespace Game
         }
     }
 
+    /// <summary>消息窗口按钮的用途。</summary>
     public enum MessageButtonRole
     {
+        /// <summary>普通按钮。</summary>
         Default,
+        /// <summary>确认操作的按钮。</summary>
         Confirm,
+        /// <summary>取消操作的按钮。</summary>
         Cancel
     }
 
     /// <summary>消息按钮设置，负责保存按钮文案、用途和点击操作。</summary>
     public sealed class MessageButtonConfig
     {
+        /// <summary>按钮上显示的文案。</summary>
         public string ButtonText;
-    /// <summary>消息窗口按钮的用途。</summary>
+        /// <summary>按钮的用途。</summary>
         public MessageButtonRole Role;
+        /// <summary>点击按钮时执行的操作。</summary>
         public Action OnClick;
-        /// <summary>普通按钮。</summary>
+        /// <summary>按钮当前是否可点击。</summary>
         public bool Interactable = true;
-        /// <summary>确认操作的按钮。</summary>
     }
-        /// <summary>取消操作的按钮。</summary>
 
     /// <summary>消息窗口设置，负责保存标题、正文和按钮列表。</summary>
     public sealed class MessageConfig
     {
-    /// <summary>消息窗口中一个按钮的文案和操作。</summary>
         public string Title;
         public string Content;
         public List<MessageButtonConfig> Buttons;

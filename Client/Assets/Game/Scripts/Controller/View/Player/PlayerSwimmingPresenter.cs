@@ -26,7 +26,7 @@ namespace Game
             active=true;
             if(animator!=null){originalCulling=animator.cullingMode;animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;}
         }
-        /// <summary>在Animator求值后的LateUpdate调用；暂停保持姿态，换Avatar重建句柄，退出恢复最近的动画基础姿态。</summary>
+        /// <summary>在动画更新后同步游泳姿势；暂停时保持姿势，换角色模型后重新绑定，退出时恢复原姿势。</summary>
         internal void Apply(float deltaSeconds)
         {
             if(!active||deltaSeconds<=0||animator==null||!animator.isHuman)return;

@@ -81,7 +81,7 @@ namespace Game
             dirtyAt = clock.Now;
         }
 
-        /// <summary>用户选择时提交帧率偏好；非法值不修改，同值不重复标脏，成功后进入延迟保存队列。</summary>
+        /// <summary>保存用户选择的手机帧率；只接受支持的数值，并在稍后写入设置文件。</summary>
         public bool SetMobileFrameRate(int framesPerSecond)
         {
             if (framesPerSecond != 30 && framesPerSecond != 60) return false;
@@ -93,7 +93,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>加载、重置和用户选择后立即应用安卓目标帧率；桌面沿用既有帧率策略。</summary>
+        /// <summary>读取、重置或修改帧率后立即应用到安卓设备；桌面设备保持原有设置。</summary>
         private void ApplyMobileFrameRate()
         {
             if (Application.platform == RuntimePlatform.Android)
@@ -165,7 +165,7 @@ namespace Game
             return Flush();
         }
 
-        /// <summary>保存编辑草稿；写盘失败回滚权威布局，界面保留草稿供重试，不发送已保存事件。</summary>
+        /// <summary>保存手机布局；保存失败时恢复旧布局，并保留界面中的草稿供重试。</summary>
         public bool SaveMobileControlLayout(MobileControlLayoutData draft)
         {
             var model = this.GetModel<MobileControlLayoutModel>();
@@ -185,7 +185,7 @@ namespace Game
         }
 
         /// <summary>
-        /// 将当前模型中的设置快照写入本地文件；保存失败只返回 false 并记录诊断，不改变脏标记的后续重试语义。
+        /// 将当前设置写入本地文件；保存失败时返回 false 并记录原因，未保存的状态会保留以便下次重试。
         /// </summary>
         public bool SaveCurrent()
         {

@@ -9,11 +9,11 @@ namespace Game
     /// <summary>幸存者玩家模型，负责保存本局生命、位置、朝向和受击保护时间。</summary>
     public sealed class SurvivorPlayerModel : AbstractModel
     {
-        /// <summary>玩家当前生命，由 SurvivorPlayerSystem 提交。</summary>
+        /// <summary>玩家当前生命值。</summary>
         public int Health { get; internal set; }
         /// <summary>玩家最大生命，由配置和生命强化共同决定。</summary>
         public int MaximumHealth { get; internal set; }
-        /// <summary>玩家在本局战场中的权威位置。</summary>
+        /// <summary>玩家在本局战场中的位置。</summary>
         public Vector2 Position { get; internal set; }
         /// <summary>玩家当前朝向，供角色与武器表现共用。</summary>
         public Vector2 Facing { get; internal set; } = Vector2.up;
@@ -30,10 +30,10 @@ namespace Game
             HurtClock = 0;
         }
 
-        /// <summary>只由玩家系统提交位置变化。</summary>
+        /// <summary>通过玩家系统更新位置。</summary>
         internal void SetPosition(Vector2 position) => Position = position;
 
-        /// <summary>只由玩家系统提交武器选择后的角色朝向。</summary>
+        /// <summary>由玩家系统根据武器目标更新角色朝向。</summary>
         internal void SetFacing(Vector2 facing) => Facing = facing;
 
         /// <summary>应用实际伤害并保持生命值下限为零。</summary>

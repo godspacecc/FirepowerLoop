@@ -8,9 +8,9 @@ namespace Game
     /// <summary>幸存者场景流程，负责进入、退出和重开战斗，并处理战斗失败。</summary>
     public sealed class SurvivorSceneFlowSystem : AbstractSystem
     {
-        /// <summary>串行化开局和退出，生命周期结束取消所有未完成入口。</summary>
+        /// <summary>一次只处理一个开局或退出请求；系统关闭时取消未完成的请求。</summary>
         private bool busy;
-        /// <summary>同一场地故障只展示一次；返回失败时可重新提供退出操作。</summary>
+        /// <summary>同一场地故障只提示一次；退出失败时仍保留退出入口。</summary>
         private string shownBattleError;
         private readonly CancellationTokenSource lifetime = new CancellationTokenSource();
 
@@ -26,6 +26,7 @@ namespace Game
         }
 
         /// <summary>系统持有完整开局互斥、加载界面及资源准备，不依赖菜单界面的存活状态。</summary>
+        /// <param name="cancellationToken">请求取消本次开局时使用的信号。</param>
         public async UniTask<SurvivorSceneFlowResult> StartAsync(CancellationToken cancellationToken = default)
         {
             if (cancellationToken.IsCancellationRequested || lifetime.IsCancellationRequested)
@@ -50,7 +51,7 @@ namespace Game
             {
                 if (restoreStartUI)
                 {
-                    // 先由场景流接管入口遮罩，再退出菜单；资源准备和地图加载共用该入口事务。
+                    // 先显示加载界面再退出菜单；资源准备和地图加载使用同一条开局流程。
                     loading = UIHelper.ShowUI<LoadingUICtrl>();
                     if (loading == null || !loading.IsShow())
                     {
@@ -67,7 +68,7 @@ namespace Game
                     UIHelper.HideUI<SurvivorEntryUICtrl>();
                 }
 
-                // 资源查询、下载确认与下载进度属于同一开局事务，不由开始界面编排。
+                // 开局所需资源的检查、下载确认和进度都由这里处理；开始界面只负责启动开局流程。
                 var preparation = this.GetUtility<IGameplayResourcePreparation>();
                 if (preparation != null && !await preparation.PrepareAsync(
                         OptionalGameplayResourceSystem.SurvivorScope, cancellationToken: linked.Token))
@@ -103,7 +104,7 @@ namespace Game
             }
         }
 
-        /// <summary>资源准备通过后才验证运行配置并进入地图事务；失败清理本次现场。</summary>
+        /// <summary>先准备所需资源，再检查开局配置并进入地图；任一步失败都会清理本次开局。</summary>
         private async UniTask<SurvivorSceneFlowResult> StartSurvivorSceneAsync(
             CancellationToken cancellationToken, LoadingUICtrl loading, int loadingRequest)
         {
@@ -128,7 +129,7 @@ namespace Game
                 cancellationToken.ThrowIfCancellationRequested();
                 loading?.ReportEntryPreparation(loadingRequest, .82f, "ui.loading.stage.Players");
                 if (!system.TryStart(out errorCode,out errorDetail)) throw new SurvivorErrorException(errorCode,errorDetail);
-                // 场景句柄就绪并不等于农场资源就绪；错误仍属于这次入场事务。
+                // 地图加载完成不代表农场资源已就绪；资源出错时仍按本次进入失败处理。
                 loading?.ReportEntryPreparation(loadingRequest, .85f, "ui.arcade.island.loading");
                 var arenaView = this.GetUtility<ISurvivorArenaPresentationPort>();
                 var throwableView = this.GetUtility<ISurvivorThrowablePresentationPort>();
@@ -200,7 +201,7 @@ namespace Game
             return SurvivorSceneFlowResult.Ok();
         }
 
-        /// <summary>保存结果成功后才释放现场；失败保留已结束结果供再次退出重试。</summary>
+        /// <summary>结算存档成功后才清理对局；保存失败时保留结果，允许重试。</summary>
         public async UniTask<SurvivorSceneFlowResult> ReturnToMenuAsync(CancellationToken cancellationToken = default)
         {
             if (busy) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneBusy,"幸存者场景正在切换");
@@ -223,7 +224,7 @@ namespace Game
             finally { busy = false; }
         }
 
-        /// <summary>先完成原局保存和释放，再走同一开局事务，防止复用旧敌人及强化。</summary>
+        /// <summary>重开前先保存并清理当前对局，再按新局流程开始，避免沿用旧敌人和强化。</summary>
         public async UniTask<SurvivorSceneFlowResult> RestartAsync(CancellationToken cancellationToken = default)
         {
             var result = await ReturnToMenuAsync(cancellationToken);
@@ -254,7 +255,7 @@ namespace Game
                 UIHelper.ShowUI<SurvivorUpgradeUICtrl>();
         }
 
-        /// <summary>复用现有错误弹窗；损坏现场提供返回入口，不允许继续静默暂停。</summary>
+        /// <summary>场地损坏时显示错误弹窗和返回按钮，避免玩家停在无法继续的暂停界面。</summary>
         private void ShowBattleFailure(string error)
         {
             if (shownBattleError == error) return;
@@ -267,7 +268,7 @@ namespace Game
                 });
         }
 
-        /// <summary>故障退出只卸载无效现场；不伪造死亡、放弃结果或触碰闯关存档。</summary>
+        /// <summary>损坏场地只会被卸载，不会记作死亡或放弃，也不会修改闯关存档。</summary>
         private async UniTask ReturnFromFailedBattleAsync()
         {
             if (busy) return;

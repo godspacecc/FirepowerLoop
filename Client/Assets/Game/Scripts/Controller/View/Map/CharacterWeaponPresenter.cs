@@ -23,7 +23,7 @@ namespace Game
         private ParticleSystem flamethrowerMuzzle;
         /// <summary>最近一次有效的水平世界位移，单位为米；切换武器后用于立即选对方向。</summary>
         private Vector3 lastHorizontalMotion;
-        /// <summary>由移动领域结算传入的实际加速状态；不判断输入或消耗体力。</summary>
+        /// <summary>按移动系统提供的加速状态播放跑步动作，不判断输入或扣除体力。</summary>
         private bool isSprinting;
         private bool manualPoseSampling;
         private WeaponPoseSettingsSystem poseSettings;
@@ -41,7 +41,7 @@ namespace Game
                                  CharacterAnimationDefinition.Categories.Rifle |
                                  CharacterAnimationDefinition.Categories.Launcher)) != 0;
 
-        /// <summary>每次权威开火只重启上身片段，不触发基础层 Attack，也不改变玩法冷却。</summary>
+        /// <summary>每次确认开火时重播上身射击动作，不改变攻击冷却。</summary>
         public void PlayUpperBodyGunFire()
         {
             if (!UsesUpperBodyGunFire || current.KeepAimPoseOnFire || animator == null || reloadDefinition != null) return;
@@ -75,7 +75,7 @@ namespace Game
             if (animator.isActiveAndEnabled) animator.Play(GunFireLayer + ".Empty", layer, 0f);
         }
 
-        /// <summary>按照权威换弹进度采样上半身，两段片段按原始时长比例分配现有计时。</summary>
+        /// <summary>按换弹进度播放上半身动作，让装填和拉栓动作衔接。</summary>
         public void ShowReload(float progress01)
         {
             if (current == null ||
@@ -303,7 +303,7 @@ namespace Game
             else DestroyImmediate(owned);
         }
 
-        /// <summary>权威开火反馈触发喷嘴近端火焰；远端角色复用同一表现入口。</summary>
+        /// <summary>开火时播放枪口火焰效果，远程角色也使用同一效果。</summary>
         public void PlayWeaponMuzzleEffect()
         {
             if (flamethrowerMuzzle == null || !isActiveAndEnabled) return;
@@ -456,7 +456,7 @@ namespace Game
             SetMovementDirection(lastHorizontalMotion);
         }
 
-        /// <summary>位移和角色朝向均确定后调用；徒手向前加速使用跑步，停止时由 MoveSpeed 控制待机。</summary>
+        /// <summary>根据角色位移更新武器动作；徒手加速时跑步，停下后播放待机。</summary>
         public void SetMovementDirection(Vector3 worldDisplacement)
         {
             lastHorizontalMotion = new Vector3(worldDisplacement.x, 0f, worldDisplacement.z);
@@ -699,7 +699,7 @@ namespace Game
             }
         }
 
-        /// <summary>喷火器按实际Animator姿态校正主手水平朝向，避免手动采样挂点在运行时向左偏；俯仰和翻滚沿用动画。</summary>
+        /// <summary>修正喷火器握持方向，让正式游戏和预览中的枪口朝向一致。</summary>
         private void AlignFlamethrowerMainHand()
         {
             if (current.Id != "arcade.weapon.flamethrower" || manualPoseSampling || !CanGripCurrentAnimation()) return;

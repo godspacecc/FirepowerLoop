@@ -84,7 +84,7 @@ namespace Game
             });
         }
 
-        /// <summary>显式创建新账号后在同连接登录；新注册永不接受旧短密码规则。</summary>
+        /// <summary>创建账号后自动登录；新账号必须符合当前密码要求。</summary>
         public Task<OnlineAccountOperationResult> RegisterAsync(string userName, string password)
         {
             return RunExclusive(OnlineOperationState.Registering, userName, password, async (generation, trimmed, rawPassword, token) =>
@@ -104,7 +104,7 @@ namespace Game
             });
         }
 
-        /// <summary>结束当前账号连接；登出失败时保留错误结果并允许重登，不推定旧服务端会话仍有效。</summary>
+        /// <summary>退出账号并断开连接；失败时保留错误提示，玩家可以再次尝试登录。</summary>
         public async Task<OnlineAccountOperationResult> LogoutAsync()
         {
             if (Snapshot.OperationState != OnlineOperationState.Idle)

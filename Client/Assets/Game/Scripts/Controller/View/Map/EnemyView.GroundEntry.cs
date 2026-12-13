@@ -13,7 +13,7 @@ namespace Game
         private bool groundSampling,groundAnimatorWasEnabled,groundColliderWasEnabled;
         /// <summary>由地图表现持有材质借用期，敌人只提供已预载依赖。</summary>
         public Material GroundEntrySoilMaterial => groundEntrySoilMaterial;
-        /// <summary>地图准备事务检查正式依赖，缺失时拒绝交接，避免可见后才发现动作无效。</summary>
+        /// <summary>显示敌人前检查出土动作所需资源；缺少资源时不启用该效果。</summary>
         public bool ValidateGroundEntry(out string error)
         {error=dockSeaEntryClip==null||groundEntrySoilMaterial==null?"丧尸爬出动作或翻土材质未准备完成":null;return error==null;}
 

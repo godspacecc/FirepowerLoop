@@ -197,7 +197,7 @@ namespace Game
     [Serializable]
     public sealed class DisplaySettingsData
     {
-        /// <summary>安卓目标帧率，单位 FPS；旧文件缺失或非法值回退到 60，只支持 30/60。</summary>
+        /// <summary>安卓目标帧率，只支持 30 或 60 帧；旧设置缺失或无效时使用 60。</summary>
         [JsonProperty("mobileFrameRate")]
         public int MobileFrameRate { get; set; } = 60;
 

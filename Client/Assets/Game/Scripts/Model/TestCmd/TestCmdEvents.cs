@@ -1,6 +1,6 @@
 namespace Game
 {
-    /// <summary>测试外观的会话编号发生变化；消费者重新读模型，事件不携带 Unity 对象。</summary>
+    /// <summary>测试角色外观发生变化的通知；接收者从模型读取当前外观编号。</summary>
     public readonly struct PlayerTestAppearanceChangedEvent { }
     public readonly struct UnitHealthBarVisibilityChangedEvent
     {

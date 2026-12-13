@@ -21,7 +21,7 @@ namespace Game
     {
         private WeaponPoseSettingsModel model;
         private IWeaponPoseFileStore store;
-        // 撤销仅保存本机会话数据，最多 32 步；长按期间的重复写入共用一次快照。
+        // 撤销记录只在当前运行期间保留，最多 32 步；按住连续调整只记为一步。
         private readonly List<WeaponPoseSettingsData> undo = new List<WeaponPoseSettingsData>();
         private bool editGroup;
         private bool groupCaptured;
@@ -70,7 +70,7 @@ namespace Game
             Find(weapon.Id, animation.name)?.Apply(ref position, ref rotation, ref scale);
         }
 
-        /// <summary>只修改一个分量组，实时生效但不自动落盘；失败保持旧状态。</summary>
+        /// <summary>调整武器在当前动作下的位置、角度或大小；修改立即生效，但不会自动保存。</summary>
         public bool Set(CharacterWeaponCatalog.Entry weapon, CharacterAnimationDefinition animation,
             WeaponPosePart part, Vector3 value, out string error)
         {
@@ -96,7 +96,7 @@ namespace Game
             Changed(); return true;
         }
 
-        /// <summary>按武器当前局部轴叠加角度，不增减欧拉角分量；剑身滚转不会改变长轴方向。</summary>
+        /// <summary>绕武器本地坐标轴旋转；例如绕剑身长轴转动时，不会偏转剑尖方向。</summary>
         public bool RotateLocal(CharacterWeaponCatalog.Entry weapon, CharacterAnimationDefinition animation,
             int axis, float degrees, out string error)
         {
@@ -110,7 +110,7 @@ namespace Game
                 (rotation * Quaternion.AngleAxis(degrees, direction)).eulerAngles, out error);
         }
 
-        /// <summary>一次提交完整的相对手握持参数；先校验所有分量，失败不留下部分覆盖。</summary>
+        /// <summary>一次设置手握位置、角度和大小；全部有效后才会生效。</summary>
         public bool SetPose(CharacterWeaponCatalog.Entry weapon, CharacterAnimationDefinition animation,
             Vector3 position, Quaternion rotation, Vector3 scale, out string error)
         {
@@ -134,11 +134,11 @@ namespace Game
             Changed(); return true;
         }
 
-        /// <summary>输入按下时开启；没有实际写入时不产生空撤销步骤。</summary>
+        /// <summary>开始调整时记录撤销位置；没有改动时不添加撤销记录。</summary>
         public void BeginEditGroup() { EndEditGroup(); editGroup = true; }
         /// <summary>松开、切换目标或失去焦点时关闭，后续操作不归入旧长按。</summary>
         public void EndEditGroup() { editGroup = false; groupCaptured = false; }
-        /// <summary>恢复上一完整快照，包括未启用的覆盖标志；不把继承姿态冻结为显式覆盖。</summary>
+        /// <summary>撤销上次调整，并保留原来沿用默认姿态的设置。</summary>
         public bool Undo()
         {
             EndEditGroup();

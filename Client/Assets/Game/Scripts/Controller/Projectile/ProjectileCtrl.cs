@@ -15,7 +15,7 @@ namespace Game
         private readonly Dictionary<string, ProjectilePrefabCacheEntry> committedPrefabs = new Dictionary<string, ProjectilePrefabCacheEntry>(StringComparer.Ordinal);
         private readonly Dictionary<string, ProjectilePrefabCacheEntry> temporaryPrefabs = new Dictionary<string, ProjectilePrefabCacheEntry>(StringComparer.Ordinal);
         private readonly HashSet<int> arcadeProjectileIds = new HashSet<int>();
-        /// <summary>按实际 Prefab 地址隔离复用，防止短枪弹与原箭形/特殊弹体串用根缩放。</summary>
+        /// <summary>不同弹丸资源分别复用，避免共用大小设置。</summary>
         private readonly Dictionary<string, Stack<ProjectileView>> arcadeProjectilePools = new(StringComparer.Ordinal);
         private readonly Dictionary<int, string> arcadeProjectileAddresses = new();
         private MapContext currentScene;
@@ -27,7 +27,7 @@ namespace Game
         private bool released;
         private string candidateArcadeProjectileAddress;
         private string arcadeProjectileAddress;
-        /// <summary>原箭 Prefab 保留弓箭、敌方辨识度及已有特殊模型尺寸；随地图事务提交/释放。</summary>
+        /// <summary>保留弓箭、敌方和特殊弹丸的原有外观与尺寸；随地图加载和释放。</summary>
         private string candidateArcadeArrowAddress;
         private string arcadeArrowAddress;
         public ProjectileCtrl(IArchitecture architecture)
@@ -208,13 +208,13 @@ namespace Game
             }
         }
 
-        /// <summary>复用已预载 ProjectileView，仅同步姿态；街机命中仍由二维规则计算。</summary>
+        /// <summary>复用已加载的弹丸外观并更新位置和朝向；命中由街机规则计算。</summary>
         public bool TrySetProjectile(int runtimeId, Vector3 position, Vector3 direction, out string error)
         {
             return TrySetProjectile(runtimeId, position, direction, null, false, out error);
         }
 
-        /// <summary>普通枪使用短子弹；显式弓箭、特殊模型和敌方沿用原箭载体，仅切换表现，不参与二维命中。</summary>
+        /// <summary>普通枪使用短子弹；弓箭、特殊弹丸和敌方弹丸保留原外观，不参与街机命中计算。</summary>
         public bool TrySetProjectile(int runtimeId, Vector3 position, Vector3 direction, string visualResourceName, bool hostile, out string error)
             => TrySetProjectile(runtimeId, position, direction, visualResourceName, hostile, 1f, out error);
 

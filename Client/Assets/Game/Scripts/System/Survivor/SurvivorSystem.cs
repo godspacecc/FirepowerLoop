@@ -26,22 +26,22 @@ namespace Game
         private ISurvivorPickupFeedbackPresentationPort pickupView;
         private PlayerInputCtrl input;
         private SurvivorResultFileStore store;
-        /// <summary>玩家战斗状态委托给独立的玩家领域 System。</summary>
+        /// <summary>玩家移动、生命和受击状态由玩家系统维护。</summary>
         private float spawnClock;
         private long runId;
         private bool ownsView,saved;
-        /// <summary>入口确认完整战场后才提交；用于区分正常等待和开局后的场地丢失。</summary>
+        /// <summary>玩家可以进入完整战场后才设为已准备；用于发现开局后的场地故障。</summary>
         private bool battlePrepared;
-        /// <summary>本局测试刷怪开关；关闭时冻结近场与远场出生调度。</summary>
+        /// <summary>测试用刷怪开关；关闭后暂停近处和远处的敌人生成。</summary>
         private bool spawningEnabled = true;
         /// <summary>仅供测试指令偏移昼夜表现时钟，不改幸存计时和玩法规则。</summary>
         private double dayNightTimeOffset;
         // 菜单暂停独立于升级暂停，选择强化不能解除菜单暂停。
         private bool menuPaused;
         public string LastError {get;private set;}
-        /// <summary>当前强化系统提供的不可变候选快照。</summary>
+        /// <summary>当前可选强化卡和剩余刷新次数。</summary>
         public SurvivorUpgradeSnapshot UpgradeSnapshot=>DraftSystem.Snapshot;
-        /// <summary>组合本局与玩家领域数据，供界面和场景流读取统一快照。</summary>
+        /// <summary>组合本局和玩家状态，供界面显示和场景流程检查。</summary>
         public SurvivorHudSnapshot Snapshot
         {
             get
@@ -71,7 +71,7 @@ namespace Game
         private SurvivorUpgradeSystem UpgradeSystem=>this.GetSystem<SurvivorUpgradeSystem>();
         private SurvivorWeaponUpgradeSystem WeaponUpgradeSystem=>this.GetSystem<SurvivorWeaponUpgradeSystem>();
         private SurvivorDraftSystem DraftSystem=>this.GetSystem<SurvivorDraftSystem>();
-        /// <summary>武器模块读取强化等级与跨领域实体编号。</summary>
+        /// <summary>武器系统读取强化等级和本局实体编号。</summary>
         internal int WeaponLevel(string kind)=>WeaponSystem.WeaponLevel(kind);
         internal int NextEntityId()=>Model.NextEntityId();
         internal bool IsRunActive=>Model.Active&&Model.State!=null&&!Model.State.Finished;
@@ -80,7 +80,7 @@ namespace Game
             =>Recovery.TryGetRecoveryUpgradeDetails(id,out kind,out delay,out current,out next);
         public const float MissileWarningSeconds=SurvivorSupportWeaponSystem.MissileWarningSeconds;
         public const float MissileDescentSeconds=SurvivorSupportWeaponSystem.MissileDescentSeconds;
-        /// <summary>复用农场权威尺寸，不能退回旧竞技场的小边界。</summary>
+        /// <summary>沿用农场地图尺寸，避免回退到旧的小地图范围。</summary>
         private ArcadeEarlyStageParameters Stage => catalog.EarlyStages.FirstOrDefault(x => x.ArenaConfigNumber == layout.ArenaConfigNumber);
         private float HalfWidth => Stage?.HalfWidth ?? catalog.Rule.ArenaHalfWidth;
         private float HalfHeight => Stage?.HalfHeight ?? catalog.Rule.ArenaHalfHeight;
@@ -104,7 +104,7 @@ namespace Game
             LifeCycle.RegisterUpdate(Tick);
         }
         protected override void OnDeinit(){LifeCycle.UnregisterUpdate(Tick);Stop();input?.Dispose();}
-        /// <summary>准备配置和独立结果文件；错误发生时拒绝进入地图。</summary>
+        /// <summary>检查本局配置和结算存档；有错误时不进入地图。</summary>
         public bool TryPrepare(out SurvivorErrorCode errorCode,out string errorDetail)
         {
             errorCode=SurvivorErrorCode.None;errorDetail=null;
@@ -139,7 +139,7 @@ namespace Game
                     ReportEnemySystemFailure,out detail))
                 {errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=detail;return false;}
                 EnemyAura.Configure(config);
-                // 幸存者场内爬出不再依赖场外入口；地图障碍仍以同一权威布局为准。
+                // 幸存者从场内爬出不再依赖场外入口；地图障碍位置仍由同一地图数据决定。
                 store = new SurvivorResultFileStore(1);
                 if (!store.TryRead(out _, out detail))
                 {
@@ -162,7 +162,7 @@ namespace Game
             input.Disable();
             Publish();
         }
-        /// <summary>地图已加载后创建本局；资源准备完成之前不推进时间。</summary>
+        /// <summary>地图和所需资源准备好后才开始对局计时。</summary>
         public bool TryStart(out SurvivorErrorCode errorCode,out string errorDetail)
         {
             errorCode=SurvivorErrorCode.None;errorDetail=null;
@@ -182,7 +182,7 @@ namespace Game
             try{this.SendEvent<SurvivorCharacterApplyEvent>();ownsView=true;view.Begin(layout.ArenaConfigNumber,HalfWidth,HalfHeight,obstacles);playerView.SetSurvivorHitFeedbackActive(true);arenaView.BeginSurvivorDayNight();arenaView.SetSurvivorEnvironment(config.EnvironmentPrefabAddress);arenaView.SetRoundLayout(layout);playerView.SetPlayerWeapon(WeaponSystem.PrimaryWeapon);input.Enable();Publish();return true;}
             catch(Exception ex){Stop();errorCode=SurvivorErrorCode.Unexpected;errorDetail=ex.Message;return false;}
         }
-        /// <summary>释放现场，不修改闯关进度；正常退出必须先结算。</summary>
+        /// <summary>清理本局，不改闯关进度；正常退出前必须先保存结算结果。</summary>
         public void Stop(){spawningEnabled=true;dayNightTimeOffset=0;battlePrepared=false;input?.Disable();Recovery.Stop();Player.Stop();Pickup.Stop();Horde.Stop();EnemySystem.Stop();EnemyAura.Stop();EnemyAbility.Stop();Throwable.Stop();Drone.Stop();Support.Stop();Modifier.Stop();WeaponSystem.Stop();Magazine.Stop();UpgradeSystem.Stop();WeaponUpgradeSystem.Stop();DraftSystem.Stop();StatusEffectOwner.EndRun();if(ownsView)view?.End();ownsView=false;Model.Active=false;Model.Paused=false;Model.RifleAmmo=Model.RifleMagazineSize=0;Model.RifleReloadTimeRemaining=Model.RifleReloadProgress=0;Model.MolotovCooldownRemaining=Model.MolotovCooldownDuration=0;Model.SlimeBottleCooldownRemaining=Model.SlimeBottleCooldownDuration=0;Model.RocketCooldownRemaining=Model.RocketCooldownDuration=0;}
 
         /// <summary>允许在幸存者生存局暂停期间切换刷怪，离场后恢复默认。</summary>
@@ -198,7 +198,7 @@ namespace Game
             message = enabled ? "本局已恢复刷怪。" : "本局已暂停刷怪，场上的敌人会继续行动。";
             return true;
         }
-        /// <summary>仅偏移昼夜画面时钟；幸存计时、攻击范围与刷怪进度仍使用权威局内时间。</summary>
+        /// <summary>测试时只改变昼夜显示时间，不改存活时间、攻击范围或刷怪进度。</summary>
         internal bool TrySetDayNightTimeForTests(int seconds, out string message)
         {
             if (!battlePrepared || !Model.Active || Model.State == null || Model.State.Finished)
@@ -223,7 +223,7 @@ namespace Game
             message = $"昼夜画面时间已调整到 {seconds} 秒；生存计时与玩法规则未改变。";
             return true;
         }
-        /// <summary>加载页释放之前复核完整战场；未准备好的现场不得交给玩家。</summary>
+        /// <summary>关闭加载界面前再次确认战场可用；确认失败时不让玩家进入。</summary>
         public void ConfirmBattlePrepared()
         {
             if(!Model.Active||view==null||!view.IsActive||!arenaView.IsRoundLayoutReady||!throwableView.IsSurvivorMolotovReady||!throwableView.IsSurvivorSlimeBottleReady||!string.IsNullOrEmpty(arenaView.RoundLayoutLoadError??throwableView.SurvivorMolotovLoadError??throwableView.SurvivorSlimeBottleLoadError))
@@ -256,10 +256,10 @@ namespace Game
         {
             return UpgradeSystem.TryGetPickupUpgradeDetails(id,out currentRadius,out nextRadius);
         }
-        /// <summary>标题只以当前快照的稳定类型寻址，不依赖表行顺序。</summary>
+        /// <summary>根据卡牌类型显示标题，不依赖配置表的行顺序。</summary>
         public bool TryGetUpgradeKind(int id,out string kind)
         {kind=null;if(config==null||id<1||id>config.Upgrades.Count)return false;kind=config.Upgrades[id-1].Kind;return true;}
-        /// <summary>读取卡牌所属领域当前等级，用于只读展示与调试。</summary>
+        /// <summary>读取卡牌所属系统中的当前等级，供界面显示和调试使用。</summary>
         public int CardLevel(int id)
         {
             if(config==null||id<1||id>config.Upgrades.Count)return 0;
@@ -310,25 +310,25 @@ namespace Game
             Magazine.RefreshCapacity();Player.ApplyHealthUpgrade();Offer();Publish();return true;
         }
         private double Bonus(string kind)=>UpgradeSystem.Bonus(kind);
-        /// <summary>已有武器只提供升级，满槽/满级过滤；首次选择保底无人机。</summary>
+        /// <summary>已有武器只提供升级；武器栏已满或武器满级时不再提供，并保证第一轮有无人机。</summary>
         private void Offer()
         {
             var m=Model;DraftSystem.Offer();
             m.Paused=menuPaused||m.State.PendingChoices>0;
         }
-        /// <summary>界面查询单卡是否存在合法替代项；不改变候选与次数。</summary>
+        /// <summary>检查指定卡能否替换，不会改变当前候选或剩余刷新次数。</summary>
         public bool CanRefreshUpgrade(int revision,int slot)
         {
             if(!Model.Active||Model.State==null||config==null)return false;
             return DraftSystem.CanRefresh(revision,slot);
         }
-        /// <summary>仅替换指定槽位，失败不扣次数；成功同步快照，仍保持升级及菜单暂停。</summary>
+        /// <summary>只替换指定位置的卡；没有可替换的卡时不扣次数，成功后仍保持暂停等待选择。</summary>
         public bool RefreshUpgrade(int revision,int slot)
         {
             var m=Model;if(!DraftSystem.Refresh(revision,slot))return false;
             Offer();Publish();return true;
         }
-        /// <summary>将权威换弹计时投影到既有角色进度圈与动作；暂停只重绘，不推进计时。</summary>
+        /// <summary>把换弹进度显示到角色进度圈和动作上；暂停时只刷新画面，不减少计时。</summary>
         private void Publish()
         {
             var m=Model;
@@ -348,7 +348,7 @@ namespace Game
         private void Tick()
             => TickFrame(Time.deltaTime);
 
-        /// <summary>按本帧实际时间推进；单独接收时间以便在非运行态准确验证移动及暂停规则。</summary>
+        /// <summary>按本帧实际经过的时间更新对局；暂停时不推进。</summary>
         private void TickFrame(float frameSeconds)
         {
             using var sample=SurvivorFrameMarker.Auto();
@@ -409,7 +409,7 @@ namespace Game
             if(Player.Health<=0)TryFinish(out _);else Publish();
         }
 
-        /// <summary>在直接调用测试入口时同步注入配置；正常开局由TryPrepare绑定一次。</summary>
+        /// <summary>测试入口需要时补充配置；正常开局时只配置一次。</summary>
         private void EnsurePickupSystemConfigured(){if(config!=null&&catalog!=null)Pickup.Configure(config,catalog);}
 
         /// <summary>直接规则入口与异步开局共用经验证的状态效果配置。</summary>
@@ -422,7 +422,7 @@ namespace Game
             Pickup.TickExperienceDrops(collectAll,Player.Position,config.PickupRadius+Bonus("Pickup"),Model.State,pickupView);
         }
 
-        /// <summary>保持金币结算在经验拾取之后；失败提示仍由战斗系统限频。</summary>
+        /// <summary>先处理经验拾取，再结算金币；失败提示由战斗系统统一控制频率。</summary>
         private void TickGold(float dt)
         {
             EnsurePickupSystemConfigured();
@@ -436,13 +436,13 @@ namespace Game
             else if(collected)LastError=null;
         }
 
-        /// <summary>从玩家所在可达地面爬出，不限制存活数量；没有安全落点时等待下一次刷新。</summary>
+        /// <summary>从玩家附近可行走的地面生成敌人，不限制同时存活数量；找不到安全位置时等待下一次生成。</summary>
         private void Spawn()
         {
             if(EnemySystem.TrySpawnEnemy(out var spawnError))return;
             LastError=spawnError;Model.Paused=true;input.Disable();Publish();
         }
-        /// <summary>使用投影后的实际玩家位置同步照明中心。</summary>
+        /// <summary>根据玩家当前实际位置移动照明中心。</summary>
         private void ProjectVisibility()
         {
             arenaView?.SetSurvivorVisibility(SurvivorDayNightRules.NightWeight(Model.State.ElapsedSeconds+dayNightTimeOffset),Player.CurrentAimRange,Player.Position);

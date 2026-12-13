@@ -6,7 +6,7 @@ namespace Game
     /// <summary>街机采用角色表现，负责采样角色局部动画姿态。</summary>
     public sealed class ArcadeAdoptedCreatureView : MonoBehaviour
     {
-        /// <summary>与网格材质一起由既有Content聚合加载事务持有。</summary>
+        /// <summary>与角色模型材质一起加载和释放。</summary>
         [SerializeField] private AnimationClip[] poses=Array.Empty<AnimationClip>();
         private static readonly string[] Required={"Idle","Move","Windup","Action","Recovery","Rush"};
         /// <summary>从正式待机Prefab读取连接基准；只缓存本演员节点，不持有额外资源。</summary>
@@ -18,7 +18,7 @@ namespace Game
         /// <summary>绝对时间采样；片段不能包含演员根曲线。</summary>
         public void SamplePose(string pose,float seconds)
         {if(float.IsNaN(seconds)||float.IsInfinity(seconds))return;var clip=Find(pose);Sample(clip,Mathf.Clamp(seconds,0,clip.length));}
-        /// <summary>把原权威窗口进度映射到采用版片段，保留原规则时长。</summary>
+        /// <summary>按当前攻击进度播放对应动作，保持原有攻击时长。</summary>
         public void SampleProgress(string pose,float progress)
         {if(float.IsNaN(progress)||float.IsInfinity(progress))return;var clip=Find(pose);Sample(clip,Mathf.Clamp01(progress)*clip.length);}
         /// <summary>只平移每侧完整手臂到正式肩锚，消除步态髋起伏及片段插值间隙；不改骨角或骨长。</summary>

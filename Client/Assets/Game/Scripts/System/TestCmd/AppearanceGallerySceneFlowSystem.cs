@@ -10,7 +10,7 @@ namespace Game
     /// <summary>造型库场景流程，负责打开和关闭开发版造型库。</summary>
     public sealed class AppearanceGallerySceneFlowSystem : AbstractSystem
     {
-        // 打开期间持有独立句柄，避免每次进入都通过全局加载器留下引用。
+        // 打开期间单独保留界面资源，关闭时释放，避免反复进入后资源占用增加。
         private bool busy;
         private bool disposed;
         private AssetHandle galleryAsset;

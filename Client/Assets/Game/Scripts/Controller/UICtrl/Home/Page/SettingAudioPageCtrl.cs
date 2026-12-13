@@ -46,7 +46,7 @@ namespace Game
             RefreshValues();
         }
 
-        /// <summary>百分比和开关位置始终读取权威音频模型；这里只更新动态表现。</summary>
+        /// <summary>从当前音频设置读取音量和静音状态；这里仅刷新界面显示。</summary>
         private void RefreshValues()
         {
             var model = this.GetModel<AudioSettingsModel>();

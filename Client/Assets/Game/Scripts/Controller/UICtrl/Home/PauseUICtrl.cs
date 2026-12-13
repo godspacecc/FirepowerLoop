@@ -9,7 +9,7 @@ namespace Game
     public sealed class PauseUICtrl : BaseUICtrl
     {
         private PauseUI UI => BaseUI as PauseUI;
-        /// <summary>当前 View 的离开请求尚未完成时拒绝重复点击，隐藏菜单不会取消地图事务。</summary>
+        /// <summary>离开请求处理期间不重复响应点击；关闭菜单不会取消地图切换。</summary>
         private bool leavingMap;
         protected override string Path() => "Home/Pause";
         public override UILayer Layer() => UILayer.Dialog;
@@ -61,7 +61,7 @@ namespace Game
 
         private bool HasRecoverableWorld => this.GetSystem<MapSceneSystem>().HasRecoverableCurrentWorld();
 
-        /// <summary>暂停菜单只呈现街机继续与离开意图；离开事务完成前拒绝重复请求。</summary>
+        /// <summary>街机暂停菜单提供继续和离开选项；离开完成前不重复响应点击。</summary>
         private void RefreshMenuActions()
         {
             UI.OnlineActionText.text = Texts.PauseMainMenu;
@@ -82,7 +82,7 @@ namespace Game
             Hide();
             UIHelper.ShowUI<StartUICtrl>();
         }
-        /// <summary>幸存者退出走独立地图事务，绝不回滚或保存闯关安全节点。</summary>
+        /// <summary>退出幸存者对局时只结束当前对局，不保存或回退闯关进度。</summary>
         private async UniTask LeaveSurvivorAsync()
         {
             if (leavingMap) return;

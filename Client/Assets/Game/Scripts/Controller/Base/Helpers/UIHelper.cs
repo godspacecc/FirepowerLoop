@@ -61,7 +61,7 @@ namespace Game
             return ctrl;
         }
 
-        /// <summary>复用窗口所属控制器，提前创建隐藏实例；显示仍须经过正式 Show 流程。</summary>
+        /// <summary>提前创建界面但不显示；打开时仍会走正常显示流程。</summary>
         internal static T PreloadUI<T>() where T : BaseUICtrl, new()
         {
             var ctrl = GetOrCreateUI<T>();
@@ -143,7 +143,7 @@ namespace Game
             NotifyBlockingStateChanged();
         }
 
-        /// <summary>Top 阻断窗口可见期间拒绝普通浮层重新显示；不会改变窗口或玩法状态。</summary>
+        /// <summary>有阻断窗口打开时，不重新显示普通提示框。</summary>
         internal static bool CanShowPopup()
         {
             foreach (var ctrl in UICtrlDict.Values)

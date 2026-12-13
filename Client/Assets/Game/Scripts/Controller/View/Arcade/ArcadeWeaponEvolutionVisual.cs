@@ -18,7 +18,7 @@ namespace Game
             particles=GetComponentsInChildren<ParticleSystem>(true);lines=GetComponentsInChildren<LineRenderer>(true);rates=new float[particles.Length];
             for(int i=0;i<particles.Length;i++){rates[i]=particles[i].emission.rateOverTime.constant;particles[i].Stop(false,ParticleSystemStopBehavior.StopEmittingAndClear);particles[i].Play(false);particles[i].Pause(false);}
         }
-        /// <summary>只消费当前权威剩余量和抛射进度，重发快照不重启粒子或蓄能。</summary>
+        /// <summary>根据当前剩余数量和飞行进度更新效果；重复刷新不会重新开始播放。</summary>
         public void Apply(float radius,float seconds,bool isChild,float travelPhase)
         {
             Ensure();remaining=Mathf.Max(0,seconds);child=isChild;phase=Mathf.Clamp01(travelPhase);
@@ -30,7 +30,7 @@ namespace Game
                 {mesh.transform.localScale=child?new Vector3(.3f,.23f,.3f):new Vector3(.42f,.3f,.42f);mesh.transform.localRotation=Quaternion.Euler(phase*540,0,35);}
             }
         }
-        /// <summary>零步长保持完整粒子状态；暂停、卸载及异步过期均由外层生命周期决定。</summary>
+        /// <summary>暂停时保持当前粒子效果；何时停止由调用方决定。</summary>
         public void Tick(float seconds)
         {
             if(seconds<=0||float.IsNaN(seconds)||float.IsInfinity(seconds))return;

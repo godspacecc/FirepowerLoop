@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>应用生命周期事件报告的暂停状态。</summary>
+    /// <summary>应用当前是否暂停。</summary>
     internal enum PauseState
     {
         /// <summary>应用当前处于暂停状态。</summary>
@@ -26,7 +26,7 @@ namespace Game
         event Action<PauseState> PauseStateChanged;
     }
 
-    /// <summary>联机账号生命周期控制器，负责在应用启停时维护账号连接。</summary>
+    /// <summary>联机账号连接管理，负责应用暂停或恢复时维护连接。</summary>
     public sealed class OnlineAccountLifecycleController : IDisposable
     {
         private readonly IOnlineApplicationLifecycleSource applicationLifecycle;
@@ -34,9 +34,9 @@ namespace Game
         private IOnlineHeartbeatLifecycle heartbeatLifecycle;
         private bool registered;
         private bool backgrounded;
-        /// <summary>分别记忆焦点和暂停信号，二者都恢复后才开始恢复心跳期限。</summary>
+        /// <summary>记录应用窗口是否有焦点；只有窗口和应用都恢复后才继续发送心跳。</summary>
         private bool hasFocus = true;
-        /// <summary>平台暂停通知独立于窗口焦点。</summary>
+        /// <summary>记录系统报告的应用暂停状态，即使窗口仍有焦点也会单独处理。</summary>
         private bool isPaused;
         private bool disposed;
 
@@ -142,7 +142,7 @@ namespace Game
             heartbeatLifecycle?.NotifyApplicationResumed();
         }
 
-        /// <summary>Unity 应用生命周期来源，负责向联机账号流程提供暂停和退出通知。</summary>
+        /// <summary>向联机账号流程转发 Unity 的窗口焦点和应用暂停状态。</summary>
         private sealed class UnityOnlineApplicationLifecycleSource : IOnlineApplicationLifecycleSource
         {
             public event Action<bool> FocusChanged;

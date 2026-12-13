@@ -34,7 +34,7 @@ namespace Game
 
         public void BeginRun(Vector2 player,Vector2 facing){Model.Clear();ResetPosition(player,facing);}
 
-        /// <summary>首次取得无人机时从玩家旁重新部署；普通升级不调用。</summary>
+        /// <summary>首次获得无人机时让它从玩家身边出现；升级时不重新部署。</summary>
         public void ResetPosition(Vector2 player,Vector2 facing)
         {
             Model.Position=player+new Vector2(catalog.Rule.Drone.OffsetX,catalog.Rule.Drone.OffsetZ);

@@ -213,7 +213,7 @@ namespace Game
             return null;
         }
 
-        /// <summary>普通地图装备仍以 Luban 物品 ID 为权威，只有显式映射的武器参与表现。</summary>
+        /// <summary>按物品配置编号查找对应武器；只有明确配置的武器会显示外观。</summary>
         public Entry FindByWorldItemId(int itemId)
         {
             if (itemId <= 0) return null;

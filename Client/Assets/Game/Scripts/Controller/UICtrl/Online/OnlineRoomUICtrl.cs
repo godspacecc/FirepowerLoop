@@ -34,7 +34,7 @@ namespace Game
         private OnlineRoomResultCode lastNoticeResultCode;
         /// <summary>仅属于当前界面的聊天展开状态；隐藏、离房或换房时重置。</summary>
         private bool chatExpanded;
-        /// <summary>当前房间已观察的最大消息序号，用于过滤重复快照；0 表示尚未建立历史基线。</summary>
+        /// <summary>记录本房间已显示的最大消息编号；0 表示还没有读取过聊天记录。</summary>
         private long observedChatSequence;
         private bool chatHistoryObserved;
         /// <summary>历史基线后、面板收起时收到的消息数；打开面板即清零，不写入业务 Model。</summary>
@@ -78,7 +78,7 @@ namespace Game
             UI.ChatCloseButton.onClick.AddListener(() => SetChatExpanded(false));
             this.RegisterEvent<OnlineRoomChangedEvent>(evt => Render(evt.Snapshot))
                 .UnRegisterWhenGameObjectDestroyed(BaseUI);
-            // 订阅随当前 BaseUI 实例销毁而注销；隐藏期间事件不触碰 View，OnShow 从 System 最新快照恢复。
+            // 界面销毁时自动取消订阅；隐藏期间不更新界面，重新显示时读取最新状态。
             this.RegisterEvent<OnlinePublicRoomListChangedEvent>(evt =>
                 {
                     if (isVisible && UI != null && !latest.HasRoom)
@@ -243,7 +243,7 @@ namespace Game
         private void Render(OnlineRoomSnapshot snapshot)
         {
             bool wasInRoom = latest.HasRoom;
-            // 隐藏期间只记住权威快照，不能刷新已隐藏或待重载的 Unity 对象。
+            // 界面隐藏时只保存最新房间数据，不更新已隐藏或即将重建的界面对象。
             if (!isVisible)
             {
                 latest = snapshot;
@@ -466,7 +466,7 @@ namespace Game
             RefreshChatPresentation();
             if (!chatExpanded)
             {
-                // 循环列表只在展开时填充；收起时预览直接读取同一快照，避免隐藏 Viewport 的布局计算。
+                // 展开列表时才创建所有房间项；收起时预览直接读取同一份数据，避免计算隐藏列表的布局。
                 return;
             }
             if (followBottom)
@@ -572,7 +572,7 @@ namespace Game
             SetChatExpanded(false);
         }
 
-        /// <summary>建立历史基线后只计算新序号；推送与 RPC 的重复快照不能重复累计未读。</summary>
+        /// <summary>首次读取后只统计新消息，避免推送和请求重复计算未读数量。</summary>
         private void ObserveChat(OnlineRoomChatSnapshot snapshot, bool roomChanged)
         {
             if (roomChanged)
@@ -620,7 +620,7 @@ namespace Game
             }
         }
 
-        /// <summary>用同一聊天快照渲染两条预览及未读提示，不创建额外消息对象或保存聊天业务状态。</summary>
+        /// <summary>用当前聊天记录更新两条消息预览和未读提示，不额外保存一份聊天记录。</summary>
         private void RefreshChatPresentation()
         {
             if (UI == null) return;
@@ -652,7 +652,7 @@ namespace Game
             Notify.ShowFloatTips(message);
         }
 
-        /// <summary>绑定可复用成员行；每次刷新完整覆盖姓名、身份、连接状态和模型色调，不创建玩家实体。</summary>
+        /// <summary>刷新房间成员一行中的姓名、身份、连接状态和外观颜色。</summary>
         private void RenderMember(UnityEngine.Transform item, int index)
         {
             if (index < 0 || index >= latest.Members.Count)

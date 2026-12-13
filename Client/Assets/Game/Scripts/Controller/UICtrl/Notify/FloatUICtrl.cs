@@ -81,7 +81,7 @@ namespace Game
             ClearForUnload();
         }
 
-        /// <summary>请求时检查队列和可见项；重复身份直接忽略，不刷新寿命，回收后自然允许再次请求。</summary>
+        /// <summary>相同标识的提示已经等待或显示时，不会重复添加；提示消失后可以再次显示。</summary>
         public void SetTips(string tips, float lifetimeSeconds = DefaultTipLifetimeSeconds, string uniqueKey = null,
             bool replaceExisting = false)
         {

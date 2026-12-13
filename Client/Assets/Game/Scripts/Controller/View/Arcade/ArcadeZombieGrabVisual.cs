@@ -42,14 +42,14 @@ namespace Game
         }
         public void Clear(){Restore();bound=null;inspected=false;rig=null;changed=null;original=null;}
 
-        /// <summary>进度由权威前摇/收招给出，cancel仅在视觉上平滑撤手。</summary>
+        /// <summary>攻击准备和收招进度由战斗系统提供；取消时只平滑收回手臂。</summary>
         public void Apply(float seconds,float cancel=0)
         {
             Restore();if(!Ready)return;
             for(int i=0;i<changed.Length;i++)original[i]=changed[i].localRotation;
             ApplyWideGrab(rig,Mathf.Max(0,seconds),Mathf.Clamp01(cancel));applied=true;
         }
-    /// <summary>已采用大幅抓挠：0.3秒后拉，随后0.1秒前抓，0.4秒处达到接触姿态，再向内下方撕扯。</summary>
+    /// <summary>僵尸用大幅度抓挠攻击：先抬手向前抓，碰到目标后再向下撕扯。</summary>
     private static void ApplyWideGrab(Rig actor, float time, float cancel)
     {
         var idleL = new Vector3(-.32f, 1.0f, .13f); var idleR = new Vector3(.32f, 1.0f, .13f);

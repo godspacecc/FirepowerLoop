@@ -13,7 +13,7 @@ namespace Game
         [SerializeField] private CharacterAnimationSet unarmedAnimations = new CharacterAnimationSet();
         /// <summary>徒手向前加速时使用的循环片段；未配置时沿用前进走路。</summary>
         [SerializeField] private AnimationClip unarmedRunForward;
-        /// <summary>步枪换弹与收尾拉栓片段；只决定表现顺序，不改变领域计时。</summary>
+        /// <summary>步枪换弹和拉栓动作的播放顺序，不影响换弹计时。</summary>
         [SerializeField] private CharacterAnimationDefinition rifleReload;
         [SerializeField] private CharacterAnimationDefinition riflePullBolt;
 

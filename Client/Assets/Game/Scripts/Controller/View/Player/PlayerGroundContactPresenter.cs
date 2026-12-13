@@ -25,7 +25,7 @@ namespace Game
             renderers = animator.GetComponentsInChildren<SkinnedMeshRenderer>(true);
         }
 
-        /// <summary>在 LateUpdate 动画求值后调用；仅修正已落地、存活且启用的玩家模型，重复调用不累积偏移。</summary>
+        /// <summary>动画更新后调整玩家脚底位置；只处理落地且启用的角色，多次调用不会累加偏移。</summary>
         public void Apply(bool alive)
         {
             if (animator == null || controller == null || animator.transform == controller.transform) return;

@@ -24,7 +24,7 @@ namespace Game
             ZoomRequested?.Invoke(Mathf.Pow(1.2f, Mathf.Clamp(data.scrollDelta.y, -12f, 12f)), data.position);
         }
 
-        /// <summary>由地图分页的共享生命周期轮询；必须两指都从当前可交互视口开始。</summary>
+        /// <summary>由地图分页统一更新；双指都必须从当前可交互区域开始触摸。</summary>
         public void PollPinch()
         {
             var screen = Touchscreen.current;

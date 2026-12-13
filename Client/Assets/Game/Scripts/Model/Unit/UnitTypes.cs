@@ -37,7 +37,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 标识单位当前由哪一侧拥有权威，本批次只实现本地权威。
+    /// 说明单位状态由哪一端负责维护；当前只有本地客户端负责维护这一种模式。
     /// </summary>
     public enum UnitAuthorityMode
     {

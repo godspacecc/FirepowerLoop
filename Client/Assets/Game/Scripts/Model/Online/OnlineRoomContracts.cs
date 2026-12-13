@@ -130,7 +130,7 @@ namespace Game
         public int Capacity { get; }
     }
 
-    /// <summary>公开房间列表快照，负责保存房间列表和加载状态。</summary>
+    /// <summary>公开房间列表数据，包含房间列表和加载状态。</summary>
     public sealed class OnlinePublicRoomListSnapshot
     {
         public OnlinePublicRoomListSnapshot(
@@ -221,7 +221,7 @@ namespace Game
         public long JoinSequence { get; }
     }
 
-    /// <summary>房间状态快照，负责保存房间信息、成员和操作状态。</summary>
+    /// <summary>房间状态数据，包含房间信息、成员和操作状态。</summary>
     public sealed class OnlineRoomSnapshot
     {
         public OnlineRoomSnapshot(
@@ -354,7 +354,7 @@ namespace Game
             this.SendEvent(new OnlineRoomChangedEvent(snapshot));
         }
 
-        // 同一不可变快照先进入 Model 再发事件，订阅者在事件处理中读取到的状态始终一致。
+        // 先更新房间列表再发出通知，事件处理时读到的也是这份最新列表。
         public void PublishPublicRooms(OnlinePublicRoomListSnapshot snapshot)
         {
             PublicRooms.Value = snapshot;

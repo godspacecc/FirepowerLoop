@@ -40,7 +40,7 @@ namespace Game
         protected override void OnInit() { }
         protected override void OnDeinit()=>Stop();
 
-        /// <summary>绑定本局已校验武器配置、障碍与表现端口；武器系统不自行注册帧回调。</summary>
+        /// <summary>设置本局武器、障碍物和显示接口；由幸存者系统逐帧更新武器。</summary>
         public void Configure(SurvivorConfiguration survivor,ArcadeConfigCatalogDefinition arcade,
             ArcadeWeaponDefinition primaryWeapon,ArcadePowerupDefinition dronePresentation,
             ArcadeObstacleDefinition[] arenaObstacles,ISurvivorProjectilePresentationPort projectilePresentation,
@@ -69,7 +69,7 @@ namespace Game
         internal bool CanUpgradeWeapon(string kind)
             =>config!=null&&State.Loadout!=null&&State.Loadout.CanUpgrade(kind,config.MaximumWeaponLevel(kind));
 
-        /// <summary>由抽卡提交事务增加武器等级；同种武器升级不会占新槽。</summary>
+        /// <summary>选择强化卡后提升对应武器等级；已有武器不会占用新的武器栏。</summary>
         internal bool TryUpgradeWeapon(string kind)
             =>CanUpgradeWeapon(kind)&&State.Loadout.TryUpgrade(kind,config.MaximumWeaponLevel(kind));
 
@@ -84,7 +84,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>读取武器当前与下一等级快照；未拥有时 current 为空。</summary>
+        /// <summary>读取武器当前和下一级的效果；未拥有该武器时当前效果为空。</summary>
         public bool TryGetWeaponUpgrade(int id,out string kind,out int level,out SurvivorWeaponLevelDefinition current,out SurvivorWeaponLevelDefinition next)
         {
             kind=null;level=0;current=next=null;
@@ -113,7 +113,7 @@ namespace Game
         /// <summary>由幸存者帧编排者推进共享弹丸集合。</summary>
         internal void AdvanceProjectileFrame(float deltaTime)=>AdvanceBullets(deltaTime);
 
-        /// <summary>无人机通过核心武器系统复用弹丸预算、伤害快照与改装快照。</summary>
+        /// <summary>无人机复用核心武器的弹丸数量、伤害和改装规则。</summary>
         internal bool TryShootDrone(Vector2 origin,Vector2 direction,SurvivorWeaponLevelDefinition level,out float cooldown)
         {
             cooldown=0;if(!TryFirePrimary())return false;
@@ -122,7 +122,7 @@ namespace Game
             cooldown=level.FireIntervalSeconds/(float)(1+Bonus("FireRate"));return true;
         }
 
-        /// <summary>将本帧武器实体投影给表现端口，规则状态继续留在 Weapon Model。</summary>
+        /// <summary>把本帧弹丸状态发送给画面接口；规则数据保留在武器模型中。</summary>
         internal void PresentProjectiles()
         {
             foreach(var bullet in bullets.Values)
@@ -199,7 +199,7 @@ namespace Game
             ShootWeaponVolley(player,facing,level,"Rifle",Math.Min(Magazine.Rounds,config.MaxProjectiles-bullets.Count));
         }
 
-        /// <summary>各武器只消费目标武器配置的齐射强化，弹丸后续效果按同一目标快照应用。</summary>
+        /// <summary>齐射强化只作用于选中的武器；后续弹丸效果沿用发射时的武器设置。</summary>
         private int ShootWeaponVolley(Vector2 origin,Vector2 baseDirection,SurvivorWeaponLevelDefinition level,string owner,int budget)
         {
             int count=1;float spacing=0;
@@ -256,7 +256,7 @@ namespace Game
         private bool CanSeeTarget(Vector2 position)=>arenaView.IsArenaTargetVisible(position)&&arenaView.IsSurvivorPointVisible(position);
         /// <summary>敌人和在途弹丸需留在玩家当前亮区。</summary>
         private bool InsidePlayerVisibility(Vector2 position)=>Player.IsInsideVisibility(position);
-        /// <summary>弹丸推进延续改装命中事务。</summary>
+        /// <summary>更新飞行中的弹丸并处理武器改装效果。</summary>
         private void AdvanceBullets(float dt)
         {
             EnemyOwner.EnsureHordeSpatial();expiredBullets.Clear();Modifiers.ClearPendingChildren();

@@ -27,7 +27,7 @@ namespace Game
             this.lootPresentation = lootPresentation;
         }
 
-        /// <summary>将金币掉落投影交给共用 LootCtrl；可见性由规则层先行裁决。</summary>
+        /// <summary>把金币掉落交给共用掉落物控制器显示；是否显示由游戏规则先行判断。</summary>
         public void SetDrop(int id, ArcadeDropDefinition definition, Vector2 position)
         {
             if (lootPresentation == null || mapRoot == null) return;

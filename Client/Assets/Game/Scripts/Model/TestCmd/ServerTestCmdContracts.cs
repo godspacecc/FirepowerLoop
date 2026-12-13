@@ -17,7 +17,7 @@ namespace Game
         Canceled,
     }
 
-    /// <summary>服务端测试指令分类快照，负责保存一个分类的信息。</summary>
+    /// <summary>服务器测试指令分类信息。</summary>
     public sealed class ServerTestCmdCategorySnapshot
     {
         public ServerTestCmdCategorySnapshot(string id, int order, string labelText)
@@ -27,7 +27,7 @@ namespace Game
         public string LabelText { get; }
     }
 
-    /// <summary>服务端测试指令条目快照，负责保存一条指令的信息。</summary>
+    /// <summary>一条服务器测试指令的信息。</summary>
     public sealed class ServerTestCmdEntrySnapshot
     {
         public ServerTestCmdEntrySnapshot(string id, string categoryId, int order, string labelText, string commandTemplate,
@@ -47,7 +47,7 @@ namespace Game
         public string ExampleText { get; }
     }
 
-    /// <summary>服务端测试指令目录快照，负责保存分类和指令列表。</summary>
+    /// <summary>服务器提供的测试指令分类和指令列表。</summary>
     public sealed class ServerTestCmdCatalogSnapshot
     {
         public ServerTestCmdCatalogSnapshot(ServerTestCmdCatalogStatus status, string statusText,

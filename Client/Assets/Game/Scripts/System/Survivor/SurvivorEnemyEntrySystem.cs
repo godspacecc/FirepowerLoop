@@ -22,7 +22,7 @@ namespace Game
         protected override void OnInit() { }
         protected override void OnDeinit() => Stop();
 
-        /// <summary>绑定刷点环境和动作身体数据；导航可达性由敌人系统通过窄查询提供。</summary>
+        /// <summary>设置敌人出现位置和身体动作数据；能否到达由敌人系统检查。</summary>
         internal void Configure(SurvivorConfiguration survivor, SurvivorEnemyRoster roster,
             Dictionary<string, EnemyConfigDefinition> enemyConfigs, float arenaHalfWidth, float arenaHalfHeight,
             float baseEnemyRadius, ArcadeObstacleDefinition[] arenaObstacles,
@@ -132,7 +132,7 @@ namespace Game
             foreach (var pair in Model.Crawls)if(pair.Value.Active)Model.ActiveIds.Add(pair.Key);
         }
 
-        /// <summary>站稳敌人沿用平面命中；爬出敌人按动作采样身体逐帧扫掠。</summary>
+        /// <summary>敌人站稳后按位置判定命中；爬出时也会检查动作中的身体位置。</summary>
         internal bool TryBodySweep(int enemyId, string configId, Vector2 position, Vector2 from, Vector2 to,
             float height, out float fraction)
         {

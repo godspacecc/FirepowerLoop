@@ -3,9 +3,9 @@ using QFramework;
 using UnityEngine;
 namespace Game
 {
-    /// <summary>独立幸存者状态通知；界面从模型读取当前快照。</summary>
+    /// <summary>幸存者对局状态发生变化时发出的通知。</summary>
     public readonly struct SurvivorChangedEvent { }
-    /// <summary>幸存者展示快照，不向界面暴露可变规则状态。</summary>
+    /// <summary>供界面显示的幸存者对局数据。</summary>
     public readonly struct SurvivorHudSnapshot
     {
         public readonly bool Active, Paused, Finished;
@@ -25,33 +25,34 @@ namespace Game
     /// <summary>幸存者对局模型，负责保存本局对局数据。</summary>
     public sealed class SurvivorModel : AbstractModel
     {
-        /// <summary>规则状态仅由幸存者系统写入。</summary>
+        /// <summary>本局规则状态由幸存者系统维护。</summary>
         internal SurvivorRunState State;
-        /// <summary>菜单已验证选择和本局外观；Stop保留以支持重开。</summary>
+        /// <summary>玩家在开始界面选择的角色编号。</summary>
         public int SelectedCharacter {get;internal set;}
+        /// <summary>当前对局使用的角色编号；对局结束后保留，方便重新开始。</summary>
         public int RunCharacter {get;internal set;}
-        /// <summary>给既有 HUD 暴露的弹匣只读投影；权威值归 SurvivorMagazineModel。</summary>
+        /// <summary>供现有界面显示的弹匣状态；弹药数据由弹匣模型维护。</summary>
         public int RifleAmmo {get;internal set;}
         public int RifleMagazineSize {get;internal set;}
         public float RifleReloadTimeRemaining {get;internal set;}
         public float RifleReloadProgress {get;internal set;}
-        /// <summary>支援空袭的 HUD 冷却投影；权威状态由支援武器 Model 持有。</summary>
+        /// <summary>供界面显示的空袭冷却时间；冷却状态由支援武器模型维护。</summary>
         internal float RocketCooldownRemaining,RocketCooldownDuration;
         public float SupportCooldownTimeRemaining(string kind) => kind=="RocketSupport" ? RocketCooldownRemaining : 0;
         public float SupportCooldownProgress(string kind) => kind=="RocketSupport" && RocketCooldownDuration>0
             ? UnityEngine.Mathf.Clamp01(1-RocketCooldownRemaining/RocketCooldownDuration) : 1;
-        /// <summary>系统提交的燃烧弹冷却显示快照；HUD不自行推进时间。</summary>
+        /// <summary>供界面显示的燃烧瓶冷却时间；界面不会自行减少冷却。</summary>
         internal float MolotovCooldownRemaining, MolotovCooldownDuration;
         public float MolotovCooldownTimeRemaining => MolotovCooldownRemaining;
-        /// <summary>冷却结束保持满圈，无目标等待时也可明确看到已就绪。</summary>
+        /// <summary>冷却结束后进度显示为完成，让玩家能看出技能已就绪。</summary>
         public float MolotovCooldownProgress => MolotovCooldownRemaining<=0?1f:
             MolotovCooldownDuration>0?UnityEngine.Mathf.Clamp01(1-MolotovCooldownRemaining/MolotovCooldownDuration):0f;
-        /// <summary>粘液瓶 HUD 投影；冷却权威状态由 SurvivorThrowableModel 持有。</summary>
+        /// <summary>供界面显示的粘液瓶冷却时间；冷却状态由投掷物模型维护。</summary>
         internal float SlimeBottleCooldownRemaining,SlimeBottleCooldownDuration;
         public float SlimeBottleCooldownTimeRemaining=>SlimeBottleCooldownRemaining;
         public float SlimeBottleCooldownProgress=>SlimeBottleCooldownRemaining<=0?1f:
             SlimeBottleCooldownDuration>0?UnityEngine.Mathf.Clamp01(1-SlimeBottleCooldownRemaining/SlimeBottleCooldownDuration):0f;
-        /// <summary>界面展示值由系统事务提交。</summary>
+        /// <summary>当前对局是否开始或暂停，供界面显示。</summary>
         internal bool Active, Paused;
         internal int Kills;
         internal long Score;
@@ -59,9 +60,9 @@ namespace Game
         internal long RunGold, GoldBalance;
         public long CollectedGold => RunGold;
         public long TotalGold => GoldBalance;
-        /// <summary>结束结果内部保留，外部读取副本。</summary>
+        /// <summary>保存本局结束结果；外部读取时会得到副本。</summary>
         internal SurvivorResultData Result;
-        /// <summary>跨敌人、武器和掉落实体共用的本局编号序列。</summary>
+        /// <summary>本局敌人、武器和掉落物共用的编号序列。</summary>
         internal int EntitySequence { get; private set; }
         internal int CurrentEntityId=>EntitySequence;
         internal int NextEntityId()=>++EntitySequence;

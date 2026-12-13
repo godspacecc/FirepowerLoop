@@ -25,7 +25,7 @@ namespace Game
                 foreach(var material in renderer.sharedMaterials)if(material==null||material.shader==null){error="受击模板材质缺失";return false;}
             return true;
         }
-        /// <summary>只在模式装配时缓存正式骨骼，不在每发命中时遍历。</summary>
+        /// <summary>进入幸存者模式时查找并保存角色骨骼，受击时直接使用。</summary>
         public void Bind(Animator animator,bool isPlayer)
         {
             Clear();player=isPlayer;
@@ -38,7 +38,7 @@ namespace Game
             if(chest==null||contactFlash==null||droplets.Length!=5||Array.Exists(droplets,t=>t==null))
                 throw new InvalidOperationException("幸存者受击模板或躯干绑定不完整");
         }
-        /// <summary>推力来自本次权威命中；忽略无法确定方向的零向量，不以角色朝向猜测。</summary>
+        /// <summary>按本次命中方向播放击退；方向未知时不根据角色朝向猜测。</summary>
         public void Play(Vector3 worldPush)
         {
             worldPush.y=0;

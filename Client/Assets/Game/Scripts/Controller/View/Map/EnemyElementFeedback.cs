@@ -27,7 +27,7 @@ namespace Game
             }
             return true;
         }
-        /// <summary>持续同步不重播；权威状态关闭时立即清除，避免到期残留。</summary>
+        /// <summary>持续更新不会重复播放；效果结束时立即清除，避免残留。</summary>
         public void SetState(bool fire,bool frost)
         {
             if(burning!=fire){burning=fire;SetParticles(fireParticles,fire);}
@@ -43,7 +43,7 @@ namespace Game
             if(frosted&&!hitFlash){if(!coldApplied)ApplyCold();}
             else if(coldApplied)RestoreColors();
         }
-        /// <summary>死亡、回池、禁用和切图共用幂等归还路径。</summary>
+        /// <summary>敌人死亡、回收、停用或切图时统一清理效果。</summary>
         public void ResetForReuse()
         {burning=frosted=false;SetParticles(fireParticles,false);SetParticles(frostParticles,false);RestoreColors();}
         private static void SetParticles(ParticleSystem particles,bool active)

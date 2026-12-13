@@ -45,7 +45,7 @@ namespace Game
         public bool IsEnabled => moveAction.enabled;
         public bool AttackPressedThisFrame => attackAction.enabled && attackAction.WasPressedThisFrame() &&
                                               TryGetUnblockedMousePosition(out _);
-        /// <summary>鼠标左键持续按下且未落在 UI 上；屏幕右摇杆通过 AimInput 独立表达街机射击。</summary>
+        /// <summary>鼠标按住左键且指针不在界面上时开火；手机右摇杆控制瞄准方向。</summary>
         public bool AttackHeld => attackAction.enabled && attackAction.IsPressed() &&
                                   TryGetUnblockedMousePosition(out _);
         public Vector2 LookDelta => Mouse.current != null ? lookDeltaAction.ReadValue<Vector2>() : Vector2.zero;

@@ -49,7 +49,7 @@ namespace Game
             application=config.FindEffectApplication("Upgrade",upgrade.Id,"DirectHit");return application!=null;
         }
 
-        /// <summary>在弹丸进入共享集合前冻结当时有效的改装；无人机弹不继承步枪改装。</summary>
+        /// <summary>弹丸生成时记录当前武器改装；无人机弹不会使用步枪改装。</summary>
         internal void SnapshotProjectile(ArcadeProjectileRuntime bullet,string owner)
         {
             var shot=new SurvivorWeaponModifierModel.Shot();bullet.RemainingHits=1;

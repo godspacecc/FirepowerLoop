@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>幸存者武器改装模型，负责保存射击快照、分裂弹和爆炸状态。</summary>
+    /// <summary>幸存者武器改装模型，负责保存本局改装、分裂弹和爆炸状态。</summary>
     public sealed class SurvivorWeaponModifierModel : AbstractModel
     {
         internal readonly Dictionary<int,Shot> Shots=new();

@@ -28,7 +28,7 @@ namespace Game
         private void OnDisable() => ReleasePreview();
         private void OnDestroy() => ReleasePreview();
 
-        /// <summary>可见时创建一次独立外观舞台；重复调用复用资源，创建失败则回滚全部已分配资源。</summary>
+        /// <summary>显示时创建独立角色预览；已创建的资源会复用，失败时清理已创建内容。</summary>
         public void BeginPreview()
         {
             if (stageInstance != null || !isActiveAndEnabled) return;
@@ -65,7 +65,7 @@ namespace Game
             }
         }
 
-        /// <summary>隐藏、回收和销毁时幂等释放；先停止摄像机，再解除纹理引用，最后归还隔离槽位。</summary>
+        /// <summary>隐藏或销毁时释放预览资源：先停相机，再释放画面纹理和预览位置。</summary>
         public void ReleasePreview()
         {
             if (stageCamera != null)

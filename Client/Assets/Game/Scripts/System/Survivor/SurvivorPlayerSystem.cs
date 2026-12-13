@@ -14,9 +14,9 @@ namespace Game
         private ArcadeConfigCatalogDefinition catalog;
         /// <summary>本局出生点及场地配置。</summary>
         private ArcadeRoundLayoutParameters layout;
-        /// <summary>位置解析使用的障碍快照。</summary>
+        /// <summary>本局用于检查玩家移动的障碍物。</summary>
         private ArcadeObstacleDefinition[] obstacles = Array.Empty<ArcadeObstacleDefinition>();
-        /// <summary>玩家移动与战斗状态的表现端口。</summary>
+        /// <summary>负责显示玩家移动和战斗状态的接口。</summary>
         private ISurvivorPlayerPresentationPort view;
         /// <summary>昼夜视距查询使用的本局经过时间。</summary>
         private double elapsedSeconds;
@@ -49,7 +49,7 @@ namespace Game
         protected override void OnInit() { }
         protected override void OnDeinit() => Stop();
 
-        /// <summary>绑定本局战场约束、昼夜范围配置与玩家表现端口。</summary>
+        /// <summary>设置本局场地、昼夜范围和玩家显示接口。</summary>
         public void Configure(SurvivorConfiguration survivor, ArcadeConfigCatalogDefinition arcade,
             ArcadeRoundLayoutParameters round, ArcadeObstacleDefinition[] arenaObstacles,
             ISurvivorPlayerPresentationPort combatView)
@@ -116,7 +116,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>提交实际扣血、命中反馈和受伤事件；只由本系统受击入口调用。</summary>
+        /// <summary>受伤时扣除实际生命、播放命中反馈并通知其他系统。</summary>
         private void ApplyDamage(int damage, Vector2? source)
         {
             if (damage <= 0 || Health <= 0) return;
@@ -125,7 +125,7 @@ namespace Game
             this.SendEvent(new SurvivorPlayerHurtEvent());
         }
 
-        /// <summary>按整点治疗且不复活；返回本次实际恢复的生命值。</summary>
+        /// <summary>每到整点恢复生命；不会复活已死亡玩家，并返回实际恢复量。</summary>
         public int TryHeal(int amount) => Model.ApplyHealing(amount);
 
         /// <summary>应用生命强化，并保留最大生命差额也恢复当前生命的旧规则。</summary>
@@ -136,7 +136,7 @@ namespace Game
             Model.ApplyMaximumHealth(maximum);
         }
 
-        /// <summary>武器系统提交玩家朝向，不直接写玩家 Model。</summary>
+        /// <summary>由武器系统更新玩家朝向。</summary>
         public void SetFacing(Vector2 facing) => Model.SetFacing(facing);
 
         /// <summary>读取表现端校正后的玩家位置，并再次应用战场边界约束。</summary>

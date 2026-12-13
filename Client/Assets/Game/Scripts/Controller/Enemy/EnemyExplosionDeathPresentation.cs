@@ -33,7 +33,7 @@ namespace Game
             this.capacity = Mathf.Max(1, capacity);
         }
 
-        /// <summary>固定在死亡时的世界坐标；后续炸飞和尸体回池都不牵动已喷出的颗粒。</summary>
+        /// <summary>爆炸烟尘留在敌人死亡的位置，不随尸体移动。</summary>
         public void Play(Vector3 position, Vector3 direction)
         {
             if (parent == null || template == null) return;
@@ -66,7 +66,7 @@ namespace Game
             Emit(entry.Dust, rotation, 8, new Color(.45f, .39f, .3f, .4f), .45f, .7f, .45f, .85f, 1.5f, .28f);
         }
 
-        /// <summary>粒子手动推进，和已有控制器的缩放时间一致；零步长暂停且不新增Update。</summary>
+        /// <summary>由敌人控制器更新粒子；暂停时不推进，也不另建逐帧更新组件。</summary>
         public void Tick(float seconds)
         {
             if (seconds <= 0) return;
@@ -81,7 +81,7 @@ namespace Game
             }
         }
 
-        /// <summary>一组只喷42粒；碎屑由粒子重力推进，不创建刚体或启用粒子碰撞。</summary>
+        /// <summary>每次最多发出 42 个碎片，使用粒子效果模拟，不创建物理刚体。</summary>
         private void Emit(ParticleSystem particles, Quaternion rotation, int count, Color color,
             float minSize, float maxSize, float minLife, float maxLife, float speed, float up)
         {
@@ -125,7 +125,7 @@ namespace Game
             entry.Root.SetActive(false);
         }
 
-        /// <summary>仅销毁池的实例，预制资源依赖随敌人预载句柄一起释放。</summary>
+        /// <summary>只销毁效果实例；预制资源由敌人资源管理统一释放。</summary>
         public void Dispose()
         {
             Clear();

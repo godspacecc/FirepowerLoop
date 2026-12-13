@@ -125,7 +125,7 @@ namespace Game
         [SerializeField]
         private ArcadeWeaponVisualBinding[] arcadeWeaponVisuals = Array.Empty<ArcadeWeaponVisualBinding>();
 
-        // 仅保存当前可见外观的副手握点；装备身份和战斗状态仍由上层权威系统管理。
+        // 这里只记录当前外观的副手挂点；实际装备和战斗状态仍由玩法系统决定。
         private GameObject activeArcadeWeaponVisual;
         // Awake 捕获 Prefab 的垂手旋转，防止切装时把运行中的瞄准旋转误当默认值。
         private Quaternion[] arcadeWeaponRestLocalRotations;
@@ -173,10 +173,10 @@ namespace Game
         private bool feedbackTargetsPrepared;
         private MaterialPropertyBlock feedbackPropertyBlock;
         private bool presentationAlive = true;
-        /// <summary>仅管理当前实例的脚底贴地表现与采样缓冲，权威位置仍属于移动系统。</summary>
+        /// <summary>管理玩家脚底贴地效果，不修改玩家位置。</summary>
         private PlayerGroundContactPresenter groundContact;
         private PlayerSwimmingPresenter swimmingPresenter;
-        /// <summary>领域状态的只读表现镜像，不供玩法资格裁决。</summary>
+        /// <summary>只显示玩家当前状态，不参与玩法判断。</summary>
         public bool SwimmingPresentation {get;private set;}
         public void SetSwimmingPresentation(bool value)
         {
@@ -255,7 +255,7 @@ namespace Game
         public GameObject GetArcadeWeaponVisualRoot(int index) =>
             index >= 0 && index < ArcadeWeaponVisualCount ? arcadeWeaponVisuals[index].VisualRoot : null;
 
-        /// <summary>从正式武器根推导运行时绑定右手后的局部姿态，供其他角色临时试装；不改变玩家 Prefab。</summary>
+        /// <summary>读取武器绑定到玩家右手后的本地位置和角度，供其他角色临时试装。</summary>
         public bool TryGetArcadeWeaponHandPose(int index, out Vector3 position, out Quaternion rotation,
             out Vector3 scale)
         {
@@ -407,7 +407,7 @@ namespace Game
             ConfigureProjectileFirePoint(DefaultProjectileFirePoint);
         }
 
-        /// <summary>切装备时复用基础状态机，只替换弓待机、移动和射箭片段；不改变领域规则。</summary>
+        /// <summary>切换装备时更换弓的待机、移动和射箭动作，不改变游戏规则。</summary>
         private void SetBowAnimatorActive(bool active)
         {
             if (animator == null) return;
@@ -485,7 +485,7 @@ namespace Game
         }
 
         /// <summary>
-        /// 切换街机专用识别表现。街机 HUD 显示权威生命，此处只切换脚底识别环；
+        /// 切换街机专用识别表现。街机 HUD 显示实际生命值，此处只切换脚底识别环；
         /// 离开街机时按当前存活状态恢复普通地图表现。
         /// </summary>
         public void SetArcadePresentationActive(bool active)
@@ -511,7 +511,7 @@ namespace Game
             }
         }
 
-        /// <summary>仅镜像战斗权威合并后的有效保护；死亡和隐藏时禁止留下悬空表现。</summary>
+        /// <summary>显示当前有效的保护效果；死亡或隐藏时清除效果。</summary>
         public void SetArcadeProtectionActive(bool active)
         {
             active &= arcadePresentationActive && presentationAlive && isActiveAndEnabled;
@@ -519,7 +519,7 @@ namespace Game
             arcadeProtection?.SetActive(active);
         }
 
-        /// <summary>只创建依赖已就绪的保护表现；旧 Prefab 缺少引用时保留角色移动和战斗同步。</summary>
+        /// <summary>保护效果资源加载完成后才显示；缺少资源时角色仍可正常移动和战斗。</summary>
         private void PrepareArcadeProtection()
         {
             if (arcadeProtection != null) return;
@@ -555,7 +555,7 @@ namespace Game
             return root != null;
         }
 
-        /// <summary>正式装备和造型库共用同一份武器局部姿态；调用方仍负责实例及资源 Handle 的生命周期。</summary>
+        /// <summary>正式装备和造型预览共用武器位置和角度；调用方负责创建和释放武器。</summary>
         public static void ApplyWeaponAppearancePose(Transform visual, PlayerWeaponAppearanceDefinition appearance)
         {
             visual.localPosition = appearance.LocalPosition;
@@ -587,7 +587,7 @@ namespace Game
             if(ammoText!=null&&ammoText.canvas!=null)FaceTransform(ammoText.canvas.transform,cameraPosition,cameraUp);
         }
 
-        /// <summary>仅显示权威弹量与容量，不推进装填；隐藏不会影响现有换弹圈。</summary>
+        /// <summary>显示当前弹药量和容量，不减少弹药或换弹时间；隐藏不会影响换弹进度圈。</summary>
         public void SetAmmoHud(bool visible,int current,int capacity)
         {
             if(ammoText==null)return;
@@ -771,7 +771,7 @@ namespace Game
             }
         }
 
-        /// <summary>正式 Animator 求值后统一叠加后坐与副手握持；造型库手动采样也调用同一握持入口。</summary>
+        /// <summary>动画更新后统一处理枪械后坐和副手握持，造型预览也会调用这里。</summary>
         private void LateUpdate()
         {
             herdVisual.Restore();
@@ -859,7 +859,7 @@ namespace Game
             hand.rotation = handRotation;
         }
 
-        /// <summary>手动预览与正式 Animator 共用枪模型的垂手／瞄准旋转；输入为 0～1 的瞄准权重。</summary>
+        /// <summary>正式游戏和造型预览共用枪械垂手与瞄准角度；瞄准值范围为 0 到 1。</summary>
         internal void SetWeaponVisualPose(float aimBlend)
         {
             if (activeArcadeWeaponVisual == null) return;
@@ -911,7 +911,7 @@ namespace Game
                     ? arcadeWeaponVisuals[index].VisualRoot.transform.localRotation : Quaternion.identity;
         }
 
-        /// <summary>只处理副手骨骼，不修改枪身或装备权威状态。</summary>
+        /// <summary>只调整副手姿势，不修改枪械或装备状态。</summary>
         private void AlignOffhandGrip()
         {
             if (!activeLeftHandGrip || activeArcadeWeaponVisual == null || animator == null ||
@@ -957,7 +957,7 @@ namespace Game
             hand.rotation = handRotation;
         }
 
-        /// <summary>幸存者只启用已装配的局部受击；模式退出时清除临时状态。</summary>
+        /// <summary>只在幸存者模式启用角色受击效果；退出模式时清除临时状态。</summary>
         public void SetSurvivorHitFeedbackActive(bool active)
         {
             if(active==survivorHitActive)return;
@@ -976,7 +976,7 @@ namespace Game
         {
             if(survivorHitActive)return;
             if(arcadePresentationActive){if(!presentationAlive)return;PrepareArcadeDamage();arcadeDamage?.Hurt();}
-            // 街机以闪红和飘字提示受伤，保持权威移动、瞄准与射击的连续表现。
+            // 街机用闪红和飘字提示受伤，不会中断移动、瞄准和射击动作。
             // 普通地图及独立角色预览仍沿用原有全身受击动作，死亡继续走存活切换入口。
             if (!arcadePresentationActive)
             {
@@ -1102,7 +1102,7 @@ namespace Game
             GetComponent<CharacterWeaponPresenter>()?.SetSprinting(value);
         }
 
-        /// <summary>正式移动端口传入世界位移方向；举弓时按角色本地方向选择对应 Run 片段。</summary>
+        /// <summary>根据实际移动方向更新动作；举弓时按角色朝向选择跑步动作。</summary>
         public void SetMovementDirection(Vector3 worldMotion)
         {
             if(SwimmingPresentation)return;
@@ -1406,7 +1406,7 @@ namespace Game
             weaponSwingBaseCaptured = true;
         }
 
-        /// <summary>缓存人物身体及服装；武器、保护线和 HUD 不闪红，切装无需重扫，隐藏服装显示后才参与。</summary>
+        /// <summary>缓存身体和衣物模型；受击闪烁只影响这些部分，换装后无需重新查找。</summary>
         private void PrepareFeedbackRenderers()
         {
             if (feedbackTargetsPrepared) return;

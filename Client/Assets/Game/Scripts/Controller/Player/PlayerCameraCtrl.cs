@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>玩家相机控制器，负责装配地图中的玩家镜头表现。</summary>
+    /// <summary>玩家相机控制，负责把镜头绑定到当前地图并切换视角。</summary>
     public sealed class PlayerCameraCtrl : IPlayerCameraPort, System.IDisposable
     {
         private const float ArcadePitchDegrees = 72f;
@@ -14,14 +14,14 @@ namespace Game
         private readonly ShoulderCameraProfile shoulderProfile;
         private readonly System.Collections.Generic.Dictionary<GameObject, string> originalColliderTags = new();
         private readonly System.Collections.Generic.List<Collider> playerColliders = new();
-        // 第一人称与交谈共用隐藏快照；两种原因都结束后恢复首次记录，不触碰碰撞和业务状态。
+        // 第一人称和交谈都会隐藏部分画面对象；两种模式都退出后，再恢复它们原来的显示状态。
         private readonly System.Collections.Generic.Dictionary<Renderer, bool> renderingBeforeFirstPerson = new();
         private readonly System.Collections.Generic.Dictionary<Canvas, bool> canvasesBeforeFirstPerson = new();
         private readonly System.Collections.Generic.List<Renderer> localRenderers = new();
         private readonly System.Collections.Generic.List<Canvas> localCanvases = new();
         // 独立手臂随本机镜头创建；退出模式即释放，不能挂到被隐藏的玩家子树。
         private PlayerFirstPersonCtrl firstPersonPresentation;
-        // 镜头架由地图玩家拥有；禁用虚拟相机自动更新，沿用现有 System 生命周期。
+        // 地图玩家负责创建和释放镜头架；虚拟相机不再自动更新，由 PlayerCameraSystem 统一更新。
         private GameObject shoulderRig;
         private Transform shoulderTarget;
         private Cinemachine.CinemachineVirtualCamera shoulderCamera;
@@ -33,7 +33,7 @@ namespace Game
         private bool disposed;
         private Vector3 followVelocity;
         private bool arcadeMode;
-        /// <summary>当前交谈的世界位置，仅由相机 System 在有效会话中更新，不持有 NPC Transform。</summary>
+        /// <summary>当前对话镜头注视的位置；对话期间更新，不保存 NPC 对象。</summary>
         private Vector3? dialogueFocus;
         /// <summary>当前会话的本机表现遮挡；与视角独立，镜头释放时清理，不写入存档。</summary>
         private bool dialoguePresentationHidden;
@@ -272,7 +272,7 @@ namespace Game
             else RestoreLocalPresentation();
         }
 
-        /// <summary>隐藏原因结束或释放镜头时幂等恢复；已销毁的武器与 HUD 不再写入。</summary>
+        /// <summary>隐藏原因结束或相机释放时恢复武器和界面；已销毁对象会跳过。</summary>
         private void RestoreLocalPresentation()
         {
             firstPersonPresentation?.Dispose();
@@ -344,7 +344,7 @@ namespace Game
                 : Vector3.SmoothDamp(camera.transform.position, desiredPosition, ref followVelocity, smoothTime);
         }
 
-        /// <summary>惰性装配越肩管线；负时间步用于地图绑定及模式切换，清除旧目标阻尼历史。</summary>
+        /// <summary>需要越肩镜头时才初始化相机；切图或换模式时清除上次瞄准的平滑记录。</summary>
         private void UpdateShoulderCamera(float yawDegrees, float deltaTime)
         {
             if (shoulderRig == null)
@@ -399,7 +399,7 @@ namespace Game
                 shoulderTarget.position + Quaternion.Euler(0f, yawDegrees, 0f) * Vector3.right * offset);
         }
 
-        /// <summary>地图拥有者在销毁玩家前调用；幂等释放，不销毁共享主相机。</summary>
+        /// <summary>玩家销毁前由地图释放相机设置；不会销毁场景共用的主相机。</summary>
         public void Dispose()
         {
             if (disposed) return;

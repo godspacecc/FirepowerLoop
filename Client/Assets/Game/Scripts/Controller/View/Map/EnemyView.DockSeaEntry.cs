@@ -19,7 +19,7 @@ namespace Game
         private Vector3[] dockRippleVertices;
         private const int DockRippleSegments = 28;
 
-        /// <summary>消费单调递增的权威进度；重连直达当前姿态，不靠本地时钟补播或重新进海。</summary>
+        /// <summary>按当前进度显示敌人出海动作；重新连接时直接显示当前姿势。</summary>
         public void SetDockSeaEntry(ArcadeDockSeaEntryState state, Vector3 forward, Vector3 up)
         {
             if (animationDead || isCorpse || !state.Started || !ArcadeDockSeaEntryRules.Valid(state) ||
@@ -114,7 +114,7 @@ namespace Game
             item.localRotation = Quaternion.Inverse(restRotation) * rotation;
         }
 
-        /// <summary>三条细水纹共用一个可复用网格；只在海面阶段按同一权威年龄展开。</summary>
+        /// <summary>三条水纹共用一个网格，并按出海动作进度展开。</summary>
         private void SampleDockRipples()
         {
             if (dockSeaEntryRippleMaterial == null || dockSeaEntry.Age >= 3.05f)

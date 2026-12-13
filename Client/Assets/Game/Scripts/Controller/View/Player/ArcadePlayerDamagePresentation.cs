@@ -85,7 +85,7 @@ namespace Game
             if(hasRecoil&&recoilBone!=null&&Quaternion.Angle(recoilBone.localRotation,afterRecoil)<.01f)recoilBone.localRotation=beforeRecoil;
             hasRecoil=false;
         }
-        /// <summary>禁用、离场与复活都撤销纯表现，模板资源由角色 Prefab 句柄持有。</summary>
+        /// <summary>玩家被禁用、离场或复活时清除临时效果；角色资源负责释放模板。</summary>
         public void Reset(){UndoRecoil();hitAge=HitSeconds;deathAge=10;hit.gameObject.SetActive(false);landing.gameObject.SetActive(false);root.SetActive(false);}
         /// <summary>释放时立即移出角色子树，防止同帧重建复用等待帧尾销毁的旧实例；重复释放安全。</summary>
         public void Dispose()

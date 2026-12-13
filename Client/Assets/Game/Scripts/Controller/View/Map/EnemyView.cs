@@ -84,12 +84,12 @@ namespace Game
 
         private bool unitHealthBarsVisible;
         private float feedbackRemainingSeconds;
-        /// <summary>预制的纯表现骨骼反馈，所有推进均复用EnemyCtrl生命周期。</summary>
+        /// <summary>敌人骨骼受击效果，由敌人控制器更新。</summary>
         private EnemyPhysicalReaction physicalReaction;
         /// <summary>尸体淡出缓存属于表现实例，回池还原、最终销毁释放，不参与战斗状态。</summary>
         private EnemyCorpseFade corpseFade;
         public bool HasPendingDeathPhysics => PhysicalReaction != null && PhysicalReaction.HasPendingPhysics;
-        /// <summary>附着火焰由预制资源持有，和骨骼反馈共用现有表现生命周期。</summary>
+        /// <summary>敌人预制资源中的附着火焰效果。</summary>
         private EnemyFlameFeedback flameFeedback;
         private EnemyFlameFeedback FlameFeedback=>flameFeedback!=null?flameFeedback:flameFeedback=GetComponentInChildren<EnemyFlameFeedback>(true);
         private EnemyPhysicalReaction PhysicalReaction => physicalReaction != null ? physicalReaction : physicalReaction = GetComponent<EnemyPhysicalReaction>();
@@ -109,7 +109,7 @@ namespace Game
         private Vector3 previousMovementPosition;
         private bool hasMovementSample;
         private int selectedPresentationVariant = -1;
-        // 仅保存当前实例的外观试装来源；权威战斗装备仍由玩法系统决定，空值时只显示 Prefab 原配武器。
+        // 这里只记录当前敌人的外观替换配置；实际战斗武器仍由玩法系统决定，没有配置时显示 Prefab 自带武器。
         private EnemyWeaponVisualCatalog weaponVisualCatalog;
         private Transform originalWeapon;
         private Transform rightHandWeaponMount;
@@ -148,7 +148,7 @@ namespace Game
             return variantCount > 0 ? (int)((uint)runtimeId % (uint)variantCount) : -1;
         }
 
-        /// <summary>切换 Prefab 内置的 Humanoid 网格；不改变 Animator、碰撞体或战斗属性。</summary>
+        /// <summary>切换敌人的外观模型，不改变动作、碰撞体或战斗属性。</summary>
         public void SetPresentationVariant(int runtimeId)
         {
             selectedPresentationVariant = SelectPresentationVariantIndex(runtimeId, presentationVariants?.Length ?? 0);
@@ -467,16 +467,16 @@ namespace Game
             navMeshAgent.stoppingDistance = Mathf.Max(0f, stoppingDistance);
         }
 
-        /// <summary>缓存上次实际应用的生命快照，跳过每帧重复的血条写入。</summary>
+        /// <summary>记录上次显示的生命值，避免每帧重复刷新血条。</summary>
         private bool hasHealthDisplaySnapshot;
-        /// <summary>快照对应的显示引用；更换血条时必须重新应用。</summary>
+        /// <summary>记录当前血条对象；更换血条后需要重新显示生命值。</summary>
         private Image healthDisplaySnapshotFill;
         /// <summary>上次应用的当前生命。</summary>
         private int healthDisplaySnapshotCurrent;
         /// <summary>上次应用的生命上限。</summary>
         private int healthDisplaySnapshotMaximum;
 
-        /// <summary>仅在生命快照变化、首次显示或复用后写入血条。</summary>
+        /// <summary>生命值变化、血条首次显示或敌人重新使用时刷新血条。</summary>
         public void SetHealthDisplay(int current, int maximum)
         {
             if (healthBarFill == null)
@@ -746,7 +746,7 @@ namespace Game
             GetComponent<CharacterWeaponPresenter>()?.SetMovementDirection(Vector3.zero);
         }
 
-        /// <summary>按规则层已经提交的世界速度刷新移动表现；不会写入 Transform 或 NavMesh 状态。</summary>
+        /// <summary>根据战斗系统给出的速度更新敌人动作，不改位置或寻路状态。</summary>
         public void SetMovementSpeed(float worldUnitsPerSecond)
         {
             if (animator == null || !animator.isActiveAndEnabled || !animator.isInitialized || animationDead)
@@ -760,7 +760,7 @@ namespace Game
         /// <summary>播放一次攻击表现；攻击命中与伤害时机仍由战斗系统决定。</summary>
         public void PlayAttackAnimation()
         {
-            // 空手抓挠已按权威进度从起手播到收招，命中时不能再由旧触发器重头播放。
+            // 空手抓挠已按战斗系统提供的进度播放；命中时不要再用旧触发器从头播放一次。
             if(meleeAuthorityEnabled && meleeVisual.Ready)return;
             if (animator == null || animationDead)
             {
@@ -863,7 +863,7 @@ namespace Game
         /// <summary>实例独占的幸存者受击呈现器与当前用途开关，回池前清除。</summary>
         private SurvivorHitFeedbackView survivorHit;
         private bool survivorHitActive;
-        /// <summary>实例用途在普通模式与幸存者间切换时明确装配/清除，不修改源Prefab规则。</summary>
+        /// <summary>在普通和幸存者模式间切换敌人显示设置，不修改原始预制体。</summary>
         public void SetSurvivorHitFeedbackActive(bool active)
         {
             if(active==survivorHitActive)return;
@@ -872,7 +872,7 @@ namespace Game
             survivorHitActive=active;
             if(active)survivorHit.Bind(animator,false);else survivorHit?.Clear();
         }
-        /// <summary>已裁决非致命损伤仅叠加顺推力动作，死亡继续交给原事务。</summary>
+        /// <summary>非致命受伤只播放向前受击动作；敌人死亡仍由原有流程处理。</summary>
         public void PlaySurvivorHitFeedback(Vector3 push){if(survivorHitActive&&!animationDead&&!isCorpse)survivorHit.Play(push);}
         public void PlayHitFeedback()
         {

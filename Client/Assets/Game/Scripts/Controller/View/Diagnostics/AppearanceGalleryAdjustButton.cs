@@ -32,7 +32,7 @@ namespace Game
         }
         // 按下已经调整一次，释放后的 PointerClick 不再追加；键盘 Submit 仍沿用父类。
         public override void OnPointerClick(PointerEventData eventData) { }
-        /// <summary>页面退出或应用失焦时由拥有者主动取消；多次取消幂等。</summary>
+        /// <summary>页面关闭或应用失焦时停止持续调整；重复取消不会重复处理。</summary>
         public void CancelPress()
         {
             if (!IsPressed) return;

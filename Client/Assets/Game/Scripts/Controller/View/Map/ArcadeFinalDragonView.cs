@@ -9,7 +9,7 @@ namespace Game
         [SerializeField] private AnimationClip[] poses=Array.Empty<AnimationClip>();
         private static readonly string[] Required={"Idle","Move","Windup","Charge","Roar","Wings","RoarUpper","WingsUpper"};
         public bool IsReady=>poses!=null&&Array.TrueForAll(Required,name=>Array.Exists(poses,c=>c!=null&&c.name==name));
-        /// <summary>直接采样绝对片段时间，暂停和重复快照不会自行推进。</summary>
+        /// <summary>按当前动作时间设置姿势；暂停或重复刷新不会让动作继续播放。</summary>
         public void SamplePose(string pose,float seconds)
         {
             if(float.IsNaN(seconds)||float.IsInfinity(seconds))return;

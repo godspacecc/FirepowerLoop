@@ -15,7 +15,7 @@
         public long MapInstanceId { get; }
     }
 
-    /// <summary>街机地图的正式玩家表现已提交；只供相机和街机表现绑定，不注册搜打撤战斗与生存状态。</summary>
+    /// <summary>街机地图中的玩家已创建，供相机和街机画面绑定使用。</summary>
     public readonly struct ArcadePlayerReadyEvent
     {
         public ArcadePlayerReadyEvent(int unitId, long mapInstanceId)

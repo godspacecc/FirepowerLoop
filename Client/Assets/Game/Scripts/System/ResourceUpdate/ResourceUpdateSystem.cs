@@ -13,18 +13,19 @@ namespace Game
         private const int DefaultTimeoutSeconds = 5;
         /// <summary>资源查询的在途请求；多个调用方共享，最后一个调用方退出时取消。</summary>
         private SharedOperation<ResourceUpdateSnapshot> currentCheck;
-        /// <summary>资源与安装包查询的共同事务，不包含公告与 UI 提示。</summary>
+        /// <summary>资源和安装包共用的检查请求，不包含公告读取和界面提示。</summary>
         private SharedOperation<ResourceUpdateCheckWithNoticeResult> currentVersionCheck;
-        /// <summary>主动综合检查的在途事务；重复点击复用请求，完成后允许再次提示同一 APK。</summary>
+        /// <summary>当前手动更新检查；重复点击会等待同一次检查，完成后可再次提示应用更新。</summary>
         private SharedOperation<ResourceUpdateCheckWithNoticeResult> currentManualCheck;
         private CancellationTokenSource cancellation;
         private int generation;
         private ResourceUpdateSnapshot lastStableSnapshot;
-        /// <summary>当前已加载资源包初始化时绑定的服务器；检查地址变化不重建或切换运行中的资源包。</summary>
+        /// <summary>当前资源包启动时使用的服务器；更改检查地址不会切换正在运行的资源包。</summary>
         private string startupResourceServer = string.Empty;
-        /// <summary>服务器选择顺序，独立于检查代次；同地址再次应用也会废弃更早的默认地址读取。</summary>
+        /// <summary>记录服务器地址变更顺序，避免较早的读取结果覆盖用户的新选择。</summary>
         private int serverSelectionRevision;
 
+        /// <summary>最近一次资源版本检查的状态。</summary>
         public ResourceUpdateSnapshot Snapshot => this.GetModel<ResourceUpdateModel>().Snapshot.Value;
 
         protected override void OnInit()
@@ -52,7 +53,7 @@ namespace Game
             ResetCheckContext(info);
         }
 
-        /// <summary>设置保存成功后立即更换检查地址；保留已加载来源与版本，丢弃旧服候选及在途结果。</summary>
+        /// <summary>服务器地址保存成功后立即用于更新检查；忽略旧地址检查迟到的结果。</summary>
         public void ApplyResourceServer(string resourceServer)
         {
             if (!ResourceServerPreference.TryNormalize(resourceServer, out string server)) return;
@@ -63,7 +64,7 @@ namespace Game
                 Snapshot.ResourceSource, server, Snapshot.CurrentVersion, string.Empty));
         }
 
-        /// <summary>恢复默认保存成功后重读检查地址；不依赖设置页面可见性，后续选择会废弃本次读取。</summary>
+        /// <summary>恢复默认服务器地址并重新读取；用户之后再次选择时会忽略这次读取结果。</summary>
         public async UniTask ReloadResourceServerAsync()
         {
             int selectionRevision = ++serverSelectionRevision;
@@ -81,7 +82,7 @@ namespace Game
             }
         }
 
-        /// <summary>只重置更新检查事务；不发布或篡改 Boot 的真实资源启动记录。</summary>
+        /// <summary>清除界面显示的更新检查状态，不更改启动时记录的资源信息。</summary>
         private void ResetCheckContext(BootResourceStartupInfo info)
         {
             // 启动上下文变化后旧请求失效，候选和已知结果不得串到另一个资源服务器。
@@ -114,7 +115,7 @@ namespace Game
         }
 
         /// <summary>
-        /// 检查远端资源更新并发布快照；并发或过期请求只保留最新一次结果。
+        /// 检查远端资源更新并返回结果；检查进行中再次调用时，会等待同一次检查。
         /// </summary>
         public UniTask<ResourceUpdateSnapshot> CheckAsync(
             bool userInitiated,
@@ -130,7 +131,9 @@ namespace Game
             return currentCheck.WaitAsync(cancellationToken);
         }
 
-        /// <summary>自动与手动共用版本查询；只有手动入口读取公告，下载与安装仍由 Boot 负责。</summary>
+        /// <summary>自动和手动检查共用版本查询；只有手动检查会读取公告，下载和安装由启动程序处理。</summary>
+        /// <param name="userInitiated">是否由玩家主动发起检查。</param>
+        /// <param name="cancellationToken">调用方的取消信号。</param>
         public UniTask<ResourceUpdateCheckWithNoticeResult> CheckWithNoticeAsync(
             bool userInitiated,
             CancellationToken cancellationToken = default)
@@ -145,7 +148,7 @@ namespace Game
             return currentManualCheck.WaitAsync(cancellationToken);
         }
 
-        /// <summary>手动展示事务在版本查询完成后单独读取公告，不让自动入口触发公告查询。</summary>
+        /// <summary>手动检查在版本查询后读取公告；自动检查不会请求公告。</summary>
         private async Task<ResourceUpdateCheckWithNoticeResult> CheckWithNoticeInternal(
             bool userInitiated,
             CancellationToken cancellationToken)
@@ -158,7 +161,7 @@ namespace Game
             return new ResourceUpdateCheckWithNoticeResult(versions.Snapshot, notice, versions.ApplicationUpdate, versions.WindowsUpdate);
         }
 
-        /// <summary>综合查询完成前复用同一 Task；查询结束后下次返回可重新检查。</summary>
+        /// <summary>已有检查进行时复用它；检查结束后再次调用会重新检查。</summary>
         private UniTask<ResourceUpdateCheckWithNoticeResult> CheckVersionsAsync(
             bool userInitiated,
             CancellationToken cancellationToken)
@@ -172,7 +175,7 @@ namespace Game
             return currentVersionCheck.WaitAsync(cancellationToken);
         }
 
-        /// <summary>保存每个版本源的成功结果；失败保留已知值，检查期间保留原有更新提示。</summary>
+        /// <summary>保存各服务器最近一次成功的检查结果；检查失败时保留已有更新提示。</summary>
         private async Task<ResourceUpdateCheckWithNoticeResult> CheckVersionsInternal(
             bool userInitiated,
             CancellationToken cancellationToken)
@@ -227,7 +230,7 @@ namespace Game
             return new ResourceUpdateCheckWithNoticeResult(snapshot, ResourceUpdateNoticeResult.NoNotice, applicationUpdate, windowsUpdate);
         }
 
-        /// <summary>发布资源查询状态；晚到结果不覆盖已切换的启动上下文。</summary>
+        /// <summary>更新资源检查状态；旧服务器返回的结果不能覆盖当前服务器的信息。</summary>
         private async Task<ResourceUpdateSnapshot> CheckInternal(
             bool userInitiated,
             int requestGeneration,
@@ -495,7 +498,7 @@ namespace Game
             this.SendEvent(new ResourceUpdateChangedEvent(snapshot));
         }
 
-        /// <summary>共享一次底层检查；调用方取消只退出自己的等待，最后一个调用方退出才取消共享流程。</summary>
+        /// <summary>多个界面同时检查时共用一次请求；一个界面取消不会影响其他界面，全部退出后才取消请求。</summary>
         private sealed class SharedOperation<T>
         {
             private readonly CancellationTokenSource cancellation;

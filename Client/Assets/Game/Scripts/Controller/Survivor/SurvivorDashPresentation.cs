@@ -27,7 +27,7 @@ namespace Game
         public SurvivorDashPresentation(Transform parent, Transform template)
         { this.parent = parent; this.template = template; }
 
-        /// <summary>由本地权威状态更新；重复快照不重新播放起步。</summary>
+        /// <summary>根据当前冲刺状态更新；相同状态不会重新播放起步动作。</summary>
         public void Set(Vector2 position, Vector2 direction, float remaining, bool visible)
         {
             if (parent == null || template == null) return;
@@ -98,7 +98,7 @@ namespace Game
                 entry.Root.transform.localPosition = new Vector3(position.x, .12f, position.y);
         }
 
-        /// <summary>沿用既有生命周期推进；暂停零步长冻结，缺失快照也会自动结束。</summary>
+        /// <summary>随本局画面更新冲刺效果；暂停时不推进，冲刺结束后自动清理。</summary>
         public void Tick(float seconds)
         {
             if (entry == null || seconds <= 0 || !entry.Root.activeSelf) return;

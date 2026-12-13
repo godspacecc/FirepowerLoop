@@ -17,9 +17,9 @@ namespace Game
         float MovementYawDegrees { get; }
         bool IsGrounded { get; }
         void Move(Vector3 motion);
-        /// <summary>领域水陆状态的表现镜像；默认端口无骨骼，不因此获得第二份状态权威。</summary>
+        /// <summary>显示玩家当前在水中或陆地的状态；没有骨骼的角色可以不实现。</summary>
         void SetSwimmingPresentation(bool value) { }
-        /// <summary>区域切换时直接投影权威位置，避免角色碰撞把跨区域传送解释为移动。</summary>
+        /// <summary>切换区域时直接更新玩家位置，不播放跨场地移动。</summary>
         void SetArcadeRegionPosition(Vector3 position) => Move(position - Position);
         void RotateTowards(Quaternion rotation, float maxDegreesDelta);
         void FaceDirection(Vector3 direction);
@@ -41,7 +41,7 @@ namespace Game
         void SetArcadePresentationActive(bool active) { }
         /// <summary>同步实际有效保护的纯视觉状态，不改变保护时长或受伤规则。</summary>
         void SetArcadeProtectionActive(bool active) { }
-        /// <summary>牛撞纯姿态镜像，权威仍拥有位置和禁用时间。</summary>
+        /// <summary>显示玩家被牛撞后的姿势；位置和控制禁用时间由游戏规则管理。</summary>
         void SetHerdImpact(FirepowerLoop.Arcade.ArcadeHerdImpactState state,Vector3 direction) { }
         void SetTiliRing(float current, float maximum, bool isSprinting, bool exhausted);
         void ShowActionProgress(float progress01, string iconAddress)
@@ -50,7 +50,7 @@ namespace Game
         void HideActionProgress()
         {
         }
-        /// <summary>角色头顶弹夹快照，仅控制表现。</summary>
+        /// <summary>设置玩家头顶的弹药显示。</summary>
         void SetAmmoHud(bool visible,int current,int capacity) { }
         bool TryGetProjectileOrigin(Vector3 direction, out Vector3 origin);
         void FaceWorldHud(Vector3 cameraPosition, Vector3 cameraUp);
@@ -60,7 +60,7 @@ namespace Game
         void PlayWeaponSwingFeedback(float attackIntervalSeconds) => PlayWeaponSwingFeedback();
         /// <summary>执行已由武器系统接受的连招段；段号从零开始，时长单位为秒。</summary>
         void PlayMeleeComboStage(int stage, float durationSeconds) => PlayWeaponSwingFeedback(durationSeconds);
-        /// <summary>完成或中断连招时释放表现，不改变领域冷却或命中。</summary>
+        /// <summary>连招结束或被打断时清除挥刀动作，不改变攻击冷却或命中结果。</summary>
         void StopMeleeCombo() { }
         void PlayProjectileFireFeedback()
         {
@@ -80,7 +80,7 @@ namespace Game
         void TickCombatFeedback(float deltaTime);
     }
 
-    /// <summary>暴露本地玩家手电筒的纯表现能力，不公开具体 Light 或 PlayerView。</summary>
+    /// <summary>提供打开或关闭本机玩家手电筒的能力，不暴露具体灯光或角色对象。</summary>
     public interface IPlayerFlashlightPort
     {
         bool IsValid { get; }
@@ -93,11 +93,11 @@ namespace Game
     /// </summary>
     public interface IPlayerCameraPort
     {
-        /// <summary>按会话临时隐藏本机模型、装备和世界 HUD；释放时恢复原值，不改变碰撞或镜头模式。</summary>
+        /// <summary>对话期间临时隐藏本机角色、装备和头顶界面；结束后恢复，不改变碰撞或镜头模式。</summary>
         void SetDialoguePresentationHidden(bool hidden) { }
-        /// <summary>设置临时交谈焦点；null 幂等释放，不支持此能力的端口拒绝接管。</summary>
+        /// <summary>设置或清除对话镜头的注视点；不支持对话镜头时会拒绝设置。</summary>
         bool TrySetDialogueFocus(Vector3? npcPosition) => !npcPosition.HasValue;
-        /// <summary>接受 System 裁决的临时越肩构图；旧端口只允许释放，不默认支持瞄准。</summary>
+        /// <summary>设置临时越肩瞄准；较旧的角色接口只支持清除该状态。</summary>
         bool TrySetShoulderAim(bool aiming) => !aiming;
         bool IsValid { get; }
         float TopDownYawDegrees => 0f;
@@ -141,7 +141,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 为系统层提供当前活动玩家端口，不暴露玩家控制器实现。
+    /// 保存当前玩家的位置、朝向和地图编号，供系统读取，不依赖玩家控制器类型。
     /// </summary>
     public readonly struct PlayerPoseSnapshot
     {
@@ -166,7 +166,7 @@ namespace Game
         public bool IsActive { get; }
     }
 
-    /// <summary>当前活动玩家相对于所属地图根节点的只读姿态快照。</summary>
+    /// <summary>当前玩家在地图中的只读位置、朝向和状态副本。</summary>
     public readonly struct PlayerMapLocalPoseSnapshot
     {
         public PlayerMapLocalPoseSnapshot(int unitId, long mapInstanceId, Vector3 localPosition, float localYawDegrees, bool isActive)

@@ -85,7 +85,7 @@ namespace Game
         private Vector3 deliveryOriginalWeaponScale;
         private Quaternion deliveryOriginalWeaponRotation;
 
-        /// <summary>模型与光柱各自持有渐隐材质管理器，统一随展示生命周期释放。</summary>
+        /// <summary>模型和光柱的渐隐材质会在掉落物隐藏或销毁时释放。</summary>
         private ArcadeDropOpacity visualOpacity;
         private ArcadeDropOpacity beamOpacity;
         /// <summary>保存初始名称透明度，反复同步按基准缩放而不是累乘。</summary>
@@ -115,7 +115,7 @@ namespace Game
         }
 
         /// <summary>
-        /// 按配置地址实例化地面掉落模型。空地址或空 Prefab 保留通用方块；相同地址重复同步保持幂等。
+        /// 按配置地址创建掉落物模型；地址或 Prefab 为空时保留通用方块。同一地址重复设置时不会重复创建模型。
         /// </summary>
         /// <returns>成功启用专用模型时返回 true，否则返回 false。</returns>
         public bool SetArcadePresentation(GameObject visualPrefab, string visualPrefabAddress)
@@ -141,7 +141,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>按权威空投阶段同步武器弹出与箱体消失；完成后显示光柱，不改变拾取根位置。</summary>
+        /// <summary>按空投进度显示武器弹出、箱体消失和光柱，不改变掉落物拾取位置。</summary>
         public void SetWeaponDelivery(bool airdrop,float remaining,float duration)
         {
             if(airdrop&&weaponDelivery!=null)
@@ -218,7 +218,7 @@ namespace Game
         }
 
         /// <summary>释放当前实例化视觉并恢复通用方块；可安全重复调用。</summary>
-        /// <summary>按当前模型底面校准普通掉落根高度，保留1厘米间隙；不改水平位置、旋转或拾取权威。</summary>
+        /// <summary>根据掉落物模型底部调整高度，与地面保留 1 厘米间距；不改变朝向或拾取规则。</summary>
         public void GroundArcadePresentation(float groundY)
         {
             if (float.IsNaN(groundY) || float.IsInfinity(groundY) || deliveryActive) return;
@@ -258,7 +258,7 @@ namespace Game
             if (defaultRenderer != null) defaultRenderer.enabled = true;
         }
 
-        /// <summary>对模型、名称和光柱统一渐隐，不改变 Collider 或交互状态；首次渐隐时才建立实例材质缓存。</summary>
+        /// <summary>让掉落物模型、名称和光柱一起淡出，不改变拾取范围。</summary>
         public void SetArcadeOpacity(float opacity)
         {
             opacity = float.IsNaN(opacity) ? 1f : Mathf.Clamp01(opacity);

@@ -12,11 +12,11 @@ namespace Game
         /// <summary>列表刷新前固定当前候选及版本，旧卡片不能提交新一轮选择。</summary>
         private int[] choices = System.Array.Empty<int>();
         private int revision;
-        /// <summary>整局剩余预算的同一份展示快照，三个刷新按钮同步显示。</summary>
+        /// <summary>三个刷新按钮共用的剩余刷新次数。</summary>
         private int remainingRefreshes;
         /// <summary>由配置逻辑地址缓存的图标，卡片列表复用时直接读取。</summary>
         private readonly Dictionary<string, Sprite> upgradeIcons = new Dictionary<string, Sprite>();
-        /// <summary>界面持有的异步资源句柄，在界面卸载时归还。</summary>
+        /// <summary>界面加载的图标资源，在界面销毁时释放。</summary>
         private readonly List<ResourceLoadHandle> upgradeIconHandles = new List<ResourceLoadHandle>();
         /// <summary>配置表顺序与强化候选编号一致，编号从1开始。</summary>
         private string[] upgradeIconAddresses = Array.Empty<string>();
@@ -55,7 +55,7 @@ namespace Game
             this.RegisterEvent<LanguageChangedEvent>(_ => { if (IsShow()) Refresh(); }).UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
         protected override void OnShow() => Refresh();
-        /// <summary>按当前领域状态重画，结束或无候选时关闭遮罩。</summary>
+        /// <summary>根据当前对局状态刷新；对局结束或没有候选卡时关闭遮罩。</summary>
         private void Refresh()
         {
             var state = this.GetSystem<SurvivorSystem>().Snapshot;
@@ -73,7 +73,7 @@ namespace Game
             this.GetSystem<SurvivorSystem>().Choose(choiceRevision, id);
             if (IsShow()) Refresh();
         }
-        /// <summary>提交单槽刷新，失效或无替代项时只重画当前权威快照。</summary>
+        /// <summary>刷新指定位置的强化卡；请求失效或没有替代卡时重新显示当前候选。</summary>
         private void RefreshCard(int choiceRevision,int slot)
         {
             this.GetSystem<SurvivorSystem>().RefreshUpgrade(choiceRevision,slot);
@@ -109,7 +109,7 @@ namespace Game
             var selected = EventSystem.current?.currentSelectedGameObject;
             if (selected != null && selected.transform.IsChildOf(UI.transform)) EventSystem.current.SetSelectedGameObject(null);
         }
-        /// <summary>界面实际销毁时释放持有的资源句柄；仅隐藏时保留缓存以供再次显示。</summary>
+        /// <summary>界面销毁时释放图标资源；只隐藏时保留缓存，方便再次打开。</summary>
         protected override void OnUnload()
         {
             unloaded = true;

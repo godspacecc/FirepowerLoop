@@ -5,13 +5,13 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>本局表现生命周期入口；具体表现由下方独立端口负责。</summary>
+    /// <summary>负责启动、更新和结束本局画面效果的接口。</summary>
     public interface ISurvivorCombatViewPort : IUtility
     {
         bool IsActive { get; }
         void Begin(int arenaNumber, float arenaHalfWidth, float arenaHalfHeight,
             IReadOnlyList<ArcadeObstacleDefinition> obstacles);
-        /// <summary>由 SurvivorSystem 的唯一战斗帧显式推进所有表现模块。</summary>
+        /// <summary>每帧更新本局画面效果。</summary>
         void TickPresentationFeedback(float deltaTime) { }
         void End();
     }
@@ -19,28 +19,28 @@ namespace Game
     /// <summary>场地、环境与可见范围表现。</summary>
     public interface ISurvivorArenaPresentationPort : IUtility
     {
-        /// <summary>幸存者远近场使用完整相机地面范围；未知相机不进行角色休眠。</summary>
+        /// <summary>返回镜头当前能看到的地面范围；没有可用镜头时返回 false。</summary>
         bool TryGetSurvivorViewBounds(out Rect bounds){bounds=default;return false;}
-        /// <summary>自动武器只锁定已进入画面的目标；端口未提供可见性时安全停火。</summary>
+        /// <summary>检查目标是否在画面中；无法检查时默认不攻击。</summary>
         bool IsArenaTargetVisible(Vector2 position) => false;
-        /// <summary>出生体积完全在扩大的相机视锥外才允许生成；未知镜头时安全等待。</summary>
+        /// <summary>只有整个敌人都在镜头外时才允许生成；没有可用镜头时暂不生成。</summary>
         bool IsArenaSpawnHidden(Vector2 position,float radius) => false;
         /// <summary>仅幸存者开局接管昼夜光照。</summary>
         void BeginSurvivorDayNight() { }
-        /// <summary>只读幸存者本局有效时间，供昼夜表现投影。</summary>
+        /// <summary>设置昼夜效果使用的本局时间。</summary>
         void SetSurvivorTime(double elapsedSeconds) { }
-        /// <summary>投影权威昼夜权重、主角攻击半径和中心，不在表现层推进战斗。</summary>
+        /// <summary>更新夜晚程度和灯光范围；画面效果不会推进对局时间。</summary>
         void SetSurvivorVisibility(float night, float radius, Vector2 center) { }
         bool IsSurvivorPointVisible(Vector2 position) => true;
         void TickSurvivorBuildingVisibility(float deltaTime) { }
-        /// <summary>按权威布局准备当前轮，资源就绪后才允许规则开始活动。</summary>
+        /// <summary>按当前地图布局准备场地；准备完成后才能开始战斗。</summary>
         void SetRoundLayout(FirepowerLoop.Arcade.ArcadeRoundLayoutParameters layout) { }
-        /// <summary>幸存者使用独立的采用环境；必须在Begin后、布局加载前配置。</summary>
+        /// <summary>设置幸存者模式使用的环境效果；需在加载地图布局前调用。</summary>
         void SetSurvivorEnvironment(string address) { }
         bool IsRoundLayoutReady => true;
         string RoundLayoutLoadError => null;
         bool TryScreenToArena(Vector2 screenPosition, out Vector2 position);
-        /// <summary>切关黑幕只控制可见性；地图事务须等待遮挡后才替换世界。</summary>
+        /// <summary>开始地图切换遮罩；遮罩完全显示后才能替换场景。</summary>
         void BeginRoundTransition() { }
         bool IsRoundTransitionCovered => true;
         void EndRoundTransition() { }
@@ -50,62 +50,62 @@ namespace Game
     public interface ISurvivorPlayerPresentationPort : IUtility
     {
         bool TryGetPlayerPosition(out Vector2 position) { position = default; return false; }
-        /// <summary>最近权威开火序列记录的枪口位置，仅用于弹丸首次显示过渡。</summary>
+        /// <summary>返回最近一次射击的位置，供弹丸从枪口出现时使用。</summary>
         bool TryGetLastShotMuzzle(out Vector3 position) { position = default; return false; }
         void SetPlayer(Vector2 position, Vector2 facing, bool visible, bool invulnerable);
-        /// <summary>移动结算后只刷新朝向和保护状态，不再次驱动位移或清空腿部动画。</summary>
+        /// <summary>更新玩家朝向和保护状态，不会再次移动角色或重置腿部动作。</summary>
         void SetPlayerCombatState(Vector2 facing,bool invulnerable) { }
-        /// <summary>只读本地幸存者有效冲刺状态，不从无敌或移速推断。</summary>
+        /// <summary>设置玩家当前的冲刺状态，不根据无敌或移动速度来猜测。</summary>
         void SetPlayerDash(Vector2 position, Vector2 direction, float remaining, bool visible) { }
         void SetPlayerWeapon(string weaponId) { }
         void SetPlayerWeapon(ArcadeWeaponDefinition weapon) => SetPlayerWeapon(weapon.Id);
-        /// <summary>同步规则层开火序列；序列只用于表现去重，不参与射速或伤害判定。</summary>
+        /// <summary>记录已发生的射击，供画面播放效果并避免重复；不用于计算射速或伤害。</summary>
         void SetPlayerFireSequence(int sequence) { }
-        /// <summary>单人街机传入本次权威攻击间隔（秒），仅用于挥刀节奏；其他表现端口沿用原反馈。</summary>
+        /// <summary>设置本次挥刀间隔，供街机角色播放挥刀动作。</summary>
         void SetPlayerFireSequence(int sequence, float attackIntervalSeconds) => SetPlayerFireSequence(sequence);
         void SetPlayerHealth(int current, int maximum);
-        /// <summary>幸存者实际损伤后的水平推力，未知方向时不制造受力动作。</summary>
+        /// <summary>玩家受伤后按受力方向播放击退动作；方向未知时不播放。</summary>
         void PlaySurvivorPlayerHit(Vector2 push) { }
-        /// <summary>仅投影权威换弹状态，沿用主角动作与进度圈。</summary>
+        /// <summary>更新玩家的换弹动作和进度圈。</summary>
         void SetPlayerReload(bool active, float progress) { }
-        /// <summary>幸存者弹夹快照，不改变其他模式的弹药规则。</summary>
+        /// <summary>更新幸存者模式的弹药显示，不改变其他模式的弹药规则。</summary>
         void SetPlayerAmmo(bool visible,int current,int capacity) { }
         /// <summary>幸存者开始/结束时切换本机角色的专属受击反馈表现。</summary>
         void SetSurvivorHitFeedbackActive(bool active) { }
-        /// <summary>表现暂停不能继续播放持枪循环声；无持续音效的替身可保持空实现。</summary>
+        /// <summary>暂停时停止玩家持枪的循环音效。</summary>
         void StopPlayerFireAudio() { }
     }
 
-    /// <summary>幸存者敌人投影表现。</summary>
+    /// <summary>负责显示幸存者模式中的敌人。</summary>
     public interface ISurvivorEnemyPresentationPort : IUtility
     {
-        /// <summary>返回完整表现创建结果，失败时权威远场记录不得丢弃。</summary>
+        /// <summary>显示或唤醒敌人；失败时保留敌人的游戏状态。</summary>
         bool TryWakeSurvivorEnemy(int id,string configId,Vector2 position,int health,int maximum,int sequence,out string error){error="表现端口未支持尸潮";return false;}
-        /// <summary>仅休眠表现，不发生死亡、掉落或击杀。</summary>
+        /// <summary>暂时隐藏敌人，不算作死亡或发放奖励。</summary>
         void SuspendSurvivorEnemy(int id) { }
-        /// <summary>加载界面预热首批角色，不创建权威敌人。</summary>
+        /// <summary>在加载界面提前加载首批敌人外观，不实际生成敌人。</summary>
         bool TryPrewarmSurvivorEnemy(string configId,int count,out bool complete,out string error){complete=true;error=null;return true;}
-        /// <summary>完整盾装备快照，由规则决定完整或破坏，不在显示端计时。</summary>
+        /// <summary>显示敌人护盾是否完整；护盾状态由游戏规则决定。</summary>
         void SetSurvivorEnemyShield(int id,bool intact) { }
-        /// <summary>附魔完整只读投影，阶段A默认无表现；不与原生盾装备共享开关。</summary>
+        /// <summary>更新敌人附魔状态，不改变敌人原有护盾。</summary>
         void SetSurvivorEnemyEnchantment(int id,SurvivorEnchantSnapshot snapshot) { }
-        /// <summary>权威脉冲通知，仅供未来已确认表现使用。</summary>
+        /// <summary>收到附魔脉冲时播放提示效果。</summary>
         void PlaySurvivorEnchantPulse(int id,string kind,Vector2 position,float radius) { }
-        /// <summary>投影特殊敌人的权威朝向、预警进度与目标；不由动画结算伤害。</summary>
+        /// <summary>显示特殊敌人的朝向、攻击预警和目标位置；伤害仍由游戏规则处理。</summary>
         void SetSurvivorEnemySpecial(int id,string kind,Vector2 direction,bool warning,float progress,Vector2 target,float radius) { }
-        /// <summary>敌人自爆独立表现预算；可以复用爆炸模板，不能挤占玩家强化爆炸实例。</summary>
+        /// <summary>显示敌人爆炸；显示数量受限时不会影响爆炸伤害。</summary>
         void SetSurvivorEnemyBlast(int id,Vector2 position,float radius,float progress,int capacity) { }
         void RemoveSurvivorEnemyBlast(int id) { }
-        /// <summary>敌方特殊攻击弹丸只映射到 ProjectileCtrl 的地图表现实例。</summary>
+        /// <summary>显示敌方特殊攻击弹丸，复用地图中的弹丸对象。</summary>
         void SetSurvivorHostileProjectile(int id,Vector2 position,Vector2 direction) { }
         void RemoveSurvivorHostileProjectile(int id) { }
-        /// <summary>权威抓挠进度和当前目标方向，旧端口可忽略。</summary>
+        /// <summary>更新敌人的攻击前摇、收招和朝向。</summary>
         void SetEnemyMelee(int id,float duration,float remaining,float recovery,Vector2 direction) { }
-        /// <summary>幸存者实例体型与攻击快照独立，不修改源Prefab。</summary>
+        /// <summary>设置本局敌人的显示大小，不修改原始敌人资源。</summary>
         void SetEnemyScale(int id,Vector3 scale) { }
-        /// <summary>仅投影当前幸存者敌人的元素状态。</summary>
+        /// <summary>更新当前敌人的火焰和冰冻效果。</summary>
         void SetEnemyElementState(int id,bool fire,bool frost) { }
-        /// <summary>消费幸存者场内爬出进度，不在表现层推进计时。</summary>
+        /// <summary>更新敌人从地面出现的动作，不在画面端自行计时。</summary>
         void SetEnemyGroundEntry(int id,SurvivorGroundEntryState state) { }
         void PlaySurvivorEnemyHit(int id,Vector2 push) { }
         void SetEnemy(int id, string configId, Vector2 position, int currentHealth, int maximumHealth,
@@ -116,17 +116,17 @@ namespace Game
     /// <summary>投射物与命中特效表现。</summary>
     public interface ISurvivorProjectilePresentationPort : IUtility
     {
-        /// <summary>幸存者权威爆炸的纯视觉采样；容量只限制表现，不影响伤害。</summary>
+        /// <summary>显示幸存者模式中的爆炸；显示数量受限时不影响伤害。</summary>
         void SetSurvivorBlast(int id,Vector2 position,float radius,float progress,int capacity) { }
         void RemoveSurvivorBlast(int id) { }
-        /// <summary>投射物确实引爆时播放表现反馈，不参与范围伤害结算。</summary>
+        /// <summary>投射物爆炸时播放画面效果，不负责计算范围伤害。</summary>
         void PlayProjectileExplosion(Vector2 position, float radius) { }
-        /// <summary>无人机弹体只投影权威弹道，使用支援高度，避免从角色枪口出现。</summary>
+        /// <summary>显示无人机发射的弹丸；弹丸从支援武器位置出现，不从角色枪口出现。</summary>
         void SetDroneProjectile(int id,Vector2 position,Vector2 direction,string resource,float height)=>SetProjectile(id,false,position,direction,resource);
         void SetProjectile(int id, bool hostile, Vector2 position, Vector2 direction);
         void SetProjectile(int id, bool hostile, Vector2 position, Vector2 direction, string visualResourceName) =>
             SetProjectile(id, hostile, position, direction);
-        /// <summary>玩家武器标记只用于可见弹丸从枪口过渡，不参与权威命中。</summary>
+        /// <summary>让玩家武器发出的弹丸从枪口出现；命中仍由游戏规则处理。</summary>
         void SetProjectile(int id, bool hostile, Vector2 position, Vector2 direction, string visualResourceName,
             bool fromPlayerWeapon) => SetProjectile(id, hostile, position, direction, visualResourceName);
         void RemoveProjectile(int id);
@@ -135,18 +135,18 @@ namespace Game
     /// <summary>燃烧瓶和粘液瓶表现。</summary>
     public interface ISurvivorThrowablePresentationPort : IUtility
     {
-        /// <summary>燃烧弹飞行轨迹只作视觉投影；关闭时归还当前地图的有界池。</summary>
+        /// <summary>显示燃烧瓶飞行轨迹；效果结束后回收当前地图的特效对象。</summary>
         void SetSurvivorMolotov(int id,Vector2 position,float height,float rotation,bool active) { }
-        /// <summary>粘液投掷与区域由同一权威时钟采样。</summary>
+        /// <summary>同步显示粘液瓶投掷和粘液区域，时间由游戏规则提供。</summary>
         void SetSurvivorSlimeBottle(int id,Vector2 position,float height,float rotation,bool active) { }
         void SetSurvivorSlimeZone(int id,Vector2 position,float radius,float age,bool active) { }
-        /// <summary>火区半径和年龄由规则提供；表现端不裁决范围伤害。</summary>
+        /// <summary>显示火焰范围和持续时间；伤害范围由游戏规则决定。</summary>
         void SetSurvivorFireZone(int id,Vector2 position,float radius,float age,bool active) { }
-        /// <summary>幸存者额外等待燃烧弹依赖；测试替身不加载资源。</summary>
+        /// <summary>检查幸存者模式所需的燃烧瓶资源是否加载完成。</summary>
         bool IsSurvivorMolotovReady => true;
         string SurvivorMolotovLoadError => null;
 
-        /// <summary>粘液瓶模板独立就绪状态，不受燃烧瓶资源影响。</summary>
+        /// <summary>检查粘液瓶资源是否加载完成，与燃烧瓶资源分开处理。</summary>
         bool IsSurvivorSlimeBottleReady => true;
         string SurvivorSlimeBottleLoadError => null;
     }
@@ -154,25 +154,25 @@ namespace Game
     /// <summary>无人机及支援武器表现。</summary>
     public interface ISurvivorSupportWeaponPresentationPort : IUtility
     {
-        /// <summary>显示导弹预警与垂直下落；年龄由战斗系统推进。</summary>
+        /// <summary>显示导弹预警和下落过程；进度由战斗系统更新。</summary>
         void SetMissileStrike(Vector2 point,float radius,float age,bool active) { }
         void BeginEffectSync() { }
-        /// <summary>改装控制喷嘴显隐，喷火时才根据战斗时间推进粒子。</summary>
+        /// <summary>显示无人机喷火效果；只有喷火时才播放火焰。</summary>
         void SetDroneFlame(bool upgraded,Vector2 position,Vector2 direction,bool emitting,float dt) { }
-        /// <summary>只投影无人机权威阶段与强度；不参与选敌、计时或伤害。</summary>
+        /// <summary>更新无人机状态和强度；选敌、计时和伤害由游戏规则处理。</summary>
         void SetDrone(long ownerPlayerId,ArcadePowerupDefinition definition,Vector2 position,Vector2 direction,int phase,int powerTier) { }
-        /// <summary>紫级副机单独同步；旧表现端仍可显示主机。</summary>
+        /// <summary>更新单架无人机；旧版画面接口只显示主机。</summary>
         void SetDroneUnit(long ownerPlayerId,int unitIndex,ArcadePowerupDefinition definition,Vector2 position,Vector2 direction,int phase,int powerTier)
         {if(unitIndex==0)SetDrone(ownerPlayerId,definition,position,direction,phase,powerTier);}
         void SetPowerup(ArcadePowerupDefinition definition, Vector2 anchorPosition) { }
         void SetPowerup(long ownerPlayerId, ArcadePowerupDefinition definition, Vector2 anchorPosition) =>
             SetPowerup(definition, anchorPosition);
-        /// <summary>发射方向由战斗权威提供；零方向保留既有朝向。</summary>
+        /// <summary>设置武器发射方向；没有新方向时保留原朝向。</summary>
         void SetPowerup(ArcadePowerupDefinition definition, Vector2 anchorPosition, Vector2 shotDirection) =>
             SetPowerup(definition, anchorPosition);
         void SetPowerup(long ownerPlayerId, ArcadePowerupDefinition definition, Vector2 anchorPosition,
             Vector2 shotDirection) => SetPowerup(ownerPlayerId, definition, anchorPosition);
-        /// <summary>护盾挡伤后播放短暂闪光；不改变护盾次数或伤害结算。</summary>
+        /// <summary>护盾挡住攻击时播放闪光，不改变剩余护盾次数或伤害。</summary>
         void PlayShieldBlock(long ownerPlayerId, Vector2 anchorPosition) { }
         void SetSupport(ArcadeSupportVisualDefinition definition, Vector2 playerPosition) { }
         void SetSupport(long ownerPlayerId, ArcadeSupportVisualDefinition definition, Vector2 playerPosition) =>
@@ -184,10 +184,10 @@ namespace Game
     public interface ISurvivorPickupFeedbackPresentationPort : IUtility
     {
         void SetDrop(int id, ArcadeDropDefinition definition, Vector2 position);
-        /// <summary>只呈现经验地面模型与数量，结算由幸存者系统裁决。</summary>
+        /// <summary>显示地面经验和数量；经验结算由幸存者系统处理。</summary>
         void SetExperienceDrop(int id,string visualPrefabName,Vector2 position,long experience) { }
         void RemoveDrop(int id);
-        /// <summary>幸存者金币保存成功后的独立反馈，不触发闯关积分或浮动提示。</summary>
+        /// <summary>金币保存成功后播放拾取反馈，不改变闯关积分或弹窗提示。</summary>
         void PlaySurvivorGoldPickup(long gold, Vector2 position) { }
     }
 }

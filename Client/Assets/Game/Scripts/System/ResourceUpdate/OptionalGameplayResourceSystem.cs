@@ -19,7 +19,7 @@ namespace Game
         NeedsDownload
     }
 
-    /// <summary>一次当前清单查询的不可变结果；大小单位为字节，不代表持久化安装状态。</summary>
+    /// <summary>本次资源清单查询结果；资源大小以字节计，不代表已经安装。</summary>
     public readonly struct OptionalGameplayResourceQuery
     {
         public OptionalGameplayResourceQuery(OptionalGameplayResourceState state, string version,
@@ -83,7 +83,7 @@ namespace Game
         private ResourceDownloaderOperation currentDownloader;
         private bool downloading;
         private bool released;
-        /// <summary>架构释放后拒绝确认和后续下载；不是持久化安装状态。</summary>
+        /// <summary>系统关闭后不再接受资源确认或下载请求。</summary>
         public bool IsReleased => released;
 
         protected override void OnInit()
@@ -99,7 +99,7 @@ namespace Game
             downloading = false;
         }
 
-        /// <summary>每次交互从活动清单重新判断；只有完成标签和必需地址核对后，零文件才表示就绪。</summary>
+        /// <summary>每次检查都读取最新资源清单；确认所需资源齐全后，没有待下载文件才算准备完成。</summary>
         public virtual OptionalGameplayResourceQuery QueryMap(string mapId)
         {
             if (released || string.IsNullOrWhiteSpace(mapId)) return Unavailable("地图资源请求已失效");
@@ -151,7 +151,7 @@ namespace Game
             }
         }
 
-        /// <summary>确认后仅启动一次下载；版本变化、失败或释放均返回失败并允许后续重新查询缓存。</summary>
+        /// <summary>确认后启动一次下载；资源版本变化、下载失败或系统关闭时返回失败，可重新检查后再试。</summary>
         public virtual async UniTask<OptionalGameplayDownloadResult> DownloadMapAsync(
             string mapId, string expectedVersion, Action<OptionalGameplayDownloadProgress> onProgress,
             CancellationToken cancellationToken = default, Func<bool> isCurrent = null)

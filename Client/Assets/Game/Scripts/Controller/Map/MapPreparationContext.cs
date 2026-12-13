@@ -27,14 +27,14 @@ namespace Game
             Spawns = spawns ?? throw new ArgumentNullException(nameof(spawns));
         }
 
-        /// <summary>为正式街机地图创建资源事务上下文。</summary>
+        /// <summary>准备街机地图需要的资源。</summary>
         public static MapPreparationContext CreateArcade(string mapId, long mapInstanceId, MapContext scene, IReadOnlyList<MapSpawnDefinition> spawns) => new MapPreparationContext(mapId, mapInstanceId, scene, spawns);
         public string MapId { get; }
         public long MapInstanceId { get; }
         public MapContext Scene { get; }
         public IReadOnlyList<MapSpawnDefinition> Spawns { get; }
         public MapPreparationMode Mode { get; private set; } = MapPreparationMode.ArcadePlayerOnly;
-        /// <summary>幸存者沿用同一隐藏地图事务，仅缩小资源集合。</summary>
+        /// <summary>准备幸存者地图需要的资源，范围比完整街机地图更小。</summary>
         public static MapPreparationContext CreateSurvivor(string mapId, long mapInstanceId, MapContext scene, IReadOnlyList<MapSpawnDefinition> spawns)
             => new MapPreparationContext(mapId, mapInstanceId, scene, spawns) { Mode = MapPreparationMode.Survivor };
     }

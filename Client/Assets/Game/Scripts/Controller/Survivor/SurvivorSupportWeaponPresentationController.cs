@@ -124,7 +124,7 @@ namespace Game
             state.Handle = ResourceLoadHandle.Empty;
         }
 
-        /// <summary>按权威快照显示预警圈和弹体下落。</summary>
+        /// <summary>根据当前攻击状态显示导弹预警圈和下落过程。</summary>
         public void SetMissileStrike(Vector2 point, float radius, float age, bool active)
         {
             if (!active)
@@ -152,7 +152,7 @@ namespace Game
             }
         }
 
-        /// <summary>开始一次完整强化投影，标记本次缺席的实例供 EndEffectSync 回收。</summary>
+        /// <summary>开始更新强化效果；本次没有出现的效果会在更新结束时移除。</summary>
         public void BeginEffectSync()
         {
             effectSyncRevision++;
@@ -161,7 +161,7 @@ namespace Game
             foreach (EffectVisualEntry entry in effectVisuals.Values) entry.LastSeenRevision = 0;
         }
 
-        /// <summary>按玩家身份隔离同类无人机视觉，过期阶段只释放对应实例和句柄。</summary>
+        /// <summary>按玩家分别管理无人机外观；无人机消失时释放对应资源。</summary>
         public void SetDrone(long ownerPlayerId, ArcadePowerupDefinition definition, Vector2 position,
             Vector2 direction, int phase, int powerTier)
             => SetDroneUnit(ownerPlayerId, 0, definition, position, direction, phase, powerTier);
@@ -192,7 +192,7 @@ namespace Game
             if (!exploded) ApplyDroneAppearance(entry);
         }
 
-        /// <summary>改装与喷火状态分别投影；喷嘴粒子只由战斗快照显式采样。</summary>
+        /// <summary>更新无人机强化外观和喷火状态；只有需要喷火时才播放粒子。</summary>
         public void SetDroneFlame(bool upgraded, Vector2 position, Vector2 direction, bool emitting, float deltaTime)
         {
             var key = "powerup:1:" + (int)global::ArcadePowerupBehavior.Drone;
@@ -272,7 +272,7 @@ namespace Game
             }
         }
 
-        /// <summary>离场销毁导弹和全部动态视觉并释放各自的资源句柄。</summary>
+        /// <summary>离开本局时销毁导弹和临时外观，并释放加载资源。</summary>
         public void End()
         {
             missileTemplateGeneration++;

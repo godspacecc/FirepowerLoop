@@ -6,13 +6,13 @@ namespace Game
     {
         /// <summary>缓存本实例骨架及上一帧叠加，回池显式复位。</summary>
         private readonly ArcadeZombieGrabVisual meleeVisual=new ArcadeZombieGrabVisual();
-        /// <summary>权威阶段仅采样；本地只推进取消后的撤手过渡。</summary>
+        /// <summary>攻击动作按当前战斗阶段显示；取消时只在画面上平滑收手。</summary>
         private float meleeDuration,meleeRemaining,meleeRecovery,meleeCancelRemaining,meleeCancelPose;
         /// <summary>已接管的空手抓挠禁止命中后旧Attack触发器重新起手。</summary>
         private bool meleeAuthorityEnabled;
         private const float MeleeCancelSeconds=.2f;
 
-        /// <summary>只消费本帧权威阶段；首次快照和重连直接采样当前位置，不补播旧攻击。</summary>
+        /// <summary>按当前攻击进度显示动作；首次显示或重新连接时不会补播旧攻击。</summary>
         public void SetMeleeAttack(float duration,float remaining,float recovery,Vector3 facing)
         {
             if(animationDead||herdImpact.Active){ResetMeleeAttack();return;}

@@ -237,7 +237,7 @@ namespace Game
             return this.GetUtility<HotKeyActionRegistry>().TryExecute(candidates);
         }
 
-        /// <summary>由触屏按钮等非物理按键入口执行同一动作仲裁，避免复制暂停、窗口关闭等路由规则。</summary>
+        /// <summary>让触屏按钮也执行同一套快捷键操作，包括暂停和关闭窗口。</summary>
         public bool TryExecuteAction(string actionId)
         {
             return !string.IsNullOrWhiteSpace(actionId) && this.GetUtility<HotKeyActionRegistry>().TryExecute(new[] { actionId });
@@ -257,7 +257,7 @@ namespace Game
             } });
         }
 
-        /// <summary>键盘只发当前可控玩家的技能意图；充能是否足够仍由战斗权威判断。</summary>
+        /// <summary>键盘输入只请求当前玩家释放技能；技能是否可用由战斗系统检查。</summary>
         private TogglePauseRoute ResolveTogglePauseRoute()
         {
             var topmostBlockingUI = UIHelper.GetTopmostBlockingUI();

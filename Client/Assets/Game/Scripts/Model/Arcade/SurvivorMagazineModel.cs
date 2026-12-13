@@ -8,7 +8,7 @@ namespace Game
         internal int Rounds, Capacity;
         internal float ReloadRemaining, ReloadDuration;
 
-        /// <summary>停止或重开时清除弹量与换弹事务。</summary>
+        /// <summary>停止或重开时清空弹药并取消换弹。</summary>
         internal void Clear()
         {
             Rounds=Capacity=0;

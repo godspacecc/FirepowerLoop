@@ -54,7 +54,7 @@ namespace Game
             current=level==0?0:SlimeStrength(level);next=SlimeStrength(level+1);return true;
         }
 
-        /// <summary>敌人移动查询区域效果；粘液减速与投掷冷却互不共享。</summary>
+        /// <summary>向敌人移动系统提供区域效果；粘液减速和投掷冷却分别计算。</summary>
         internal float MovementFraction(int targetId,Vector2 enemyPosition)
         {
             float strength=0;

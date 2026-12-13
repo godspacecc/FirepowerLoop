@@ -19,8 +19,8 @@ namespace Game
         private IDisposable roomChangedSubscription;
         private CancellationTokenSource operationCancellation;
         private int operationGeneration;
-        // System 持有当前公开列表请求的取消源和代次：刷新可替换它，加载更多只能在空闲时取得它；
-        // 完成、替换、账号意图结束或释放时由同一 System 回收，旧代次因此不能再发布快照。
+        // 房间列表请求由这里统一管理：刷新会取消旧请求，加载更多只能在没有请求时开始；
+        // 请求完成、被替换、账号退出或系统释放时都会清理请求，旧结果不能覆盖新列表。
         private CancellationTokenSource publicRoomListCancellation;
         private int publicRoomListGeneration;
         private string pendingCreateOperationId;
@@ -76,7 +76,7 @@ namespace Game
                 arcadeConfigFingerprint);
         }
 
-        /// <summary>请求服务器原子匹配同版本、同配置指纹的街机队友；无候选时服务端创建等待房。</summary>
+        /// <summary>寻找游戏版本和配置相同的街机队友；暂时没有队友时创建等待房间。</summary>
         public Task<OnlineRoomOperationResult> MatchArcadeRoomAsync(string clientVersion,
             string arcadeConfigFingerprint)
         {
@@ -133,7 +133,7 @@ namespace Game
             return JoinRoomAsync(roomCode, OnlineRoomPurpose.General, string.Empty, string.Empty);
         }
 
-        /// <summary>按房间码加入街机房；用途或版本不一致由服务端在提交成员前拒绝。</summary>
+        /// <summary>按房间码加入街机房；房间用途或游戏版本不符时无法加入。</summary>
         public Task<OnlineRoomOperationResult> JoinArcadeRoomAsync(string roomCode, string clientVersion,
             string arcadeConfigFingerprint)
         {
@@ -248,8 +248,8 @@ namespace Game
             return RestoreCurrentRoomAsync(accountGeneration);
         }
 
-        // 刷新拥有独立 generation：它会取消并替换任何列表请求，旧响应只能返回忙碌结果，不能发布状态。
-        // 失败保留已有行和游标；断线快照只有成功刷新后才解除加入入口的过期阻断。
+        // 刷新会取消其他列表请求，旧响应不能覆盖新列表；失败时保留已有列表和游标。
+        // 断线后保留的房间列表只有在刷新成功后，才会重新允许加入房间。
         public Task<OnlinePublicRoomListResult> RefreshPublicRoomsAsync()
         {
             return RunPublicRoomListRequest(true);

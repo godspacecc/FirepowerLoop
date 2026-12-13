@@ -198,7 +198,7 @@ namespace Game
         private sealed class EnvironmentLoadState
         { public GameObject Owner, Round; public bool Released; public ResourceLoadHandle Handle; }
 
-        /// <summary>恢复本局接管的灯光和地图状态，并释放边界视觉加载句柄。</summary>
+        /// <summary>结束本局时恢复灯光和地图设置，并释放场地边界效果。</summary>
         public void End()
         {
             ReleaseDayNight();

@@ -12,7 +12,7 @@ namespace Game
         private readonly SoundPlaybackOptions options;
         private readonly float maxDistance;
         private readonly IUnRegister stateSubscription;
-        /// <summary>本表现持有的循环声和点火声播放身份；停止后置空，资源由 AudioSystem 统一释放。</summary>
+        /// <summary>记录正在播放的循环声和点火声；停止后清空，由音频系统释放资源。</summary>
         private AudioPlaybackHandle loop, ignition;
         private Vector3 position;
         private bool disposed;
@@ -49,7 +49,7 @@ namespace Game
             audio?.Stop(loop); audio?.Stop(ignition);
             loop = ignition = AudioPlaybackHandle.Empty;
         }
-        /// <summary>解除状态订阅并停止声音；重复释放不再访问架构或播放句柄。</summary>
+        /// <summary>取消状态订阅并停止声音；再次调用不会重新访问音频系统。</summary>
         public void Dispose()
         {
             if (disposed) return;

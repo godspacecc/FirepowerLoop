@@ -25,14 +25,14 @@ namespace Game
         protected override void OnInit()=>defeatedEvent=this.RegisterEvent<SurvivorEnemyDefeatedEvent>(OnEnemyDefeated);
         protected override void OnDeinit(){defeatedEvent?.UnRegister();Stop();}
 
-        /// <summary>只依赖死亡快照生成金币与经验，不持有敌人 System 或实体。</summary>
+        /// <summary>只根据敌人被击败时的数据生成金币和经验，不直接访问敌人。</summary>
         private void OnEnemyDefeated(SurvivorEnemyDefeatedEvent evt)
         {
             TryDropGold(evt.Position,evt.BirthHealth,evt.Damage);
             TryDropExperience(evt.Position);
         }
 
-        /// <summary>绑定本局权威规则；同一配置不重复构造表现定义。</summary>
+        /// <summary>设置本局掉落规则；相同配置不会重复准备掉落显示内容。</summary>
         public void Configure(SurvivorConfiguration configuration,ArcadeConfigCatalogDefinition arcadeCatalog)
         {
             if(ReferenceEquals(config,configuration)&&ReferenceEquals(catalog,arcadeCatalog))return;
@@ -98,7 +98,7 @@ namespace Game
             }
         }
 
-        /// <summary>保存成功才移除金币；失败保留现场并按原冷却重试。</summary>
+        /// <summary>金币保存成功后才移除掉落；保存失败时保留金币并稍后重试。</summary>
         public bool TickGold(float dt,Vector2 player,double pickupRadius,
             SurvivorEconomySystem economy,ISurvivorPickupFeedbackPresentationPort view,
             ISurvivorArenaPresentationPort arenaView,out string error)
@@ -136,7 +136,7 @@ namespace Game
             Model.Drops[existing]=(drop.Position,Math.Min(long.MaxValue-config.ExperiencePerKill,drop.Experience)+config.ExperiencePerKill);
         }
 
-        /// <summary>将仍存活的经验实体投影到可见区域。</summary>
+        /// <summary>显示当前还在场上的经验掉落物。</summary>
         public void PresentExperienceDrops(ISurvivorPickupFeedbackPresentationPort view,
             ISurvivorArenaPresentationPort arenaView,string visualAddress)
         {

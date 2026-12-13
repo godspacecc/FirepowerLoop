@@ -23,7 +23,7 @@ namespace Game
             if(applied&&model!=null){model.localPosition=position;model.localRotation=rotation;}
             applied=false;
         }
-        /// <summary>将权威进度投影到模型子根；尸体只追加尚未完成的飞行路程。</summary>
+        /// <summary>根据被撞进度调整角色姿势；敌人死亡后只补完剩余的飞行距离。</summary>
         public void Apply(Transform target,ArcadeHerdImpactState state,Vector3 worldDirection,bool dead=false,float corpseTravel=0)
         {
             Restore();if(target==null||(!state.Active&&!dead))return;

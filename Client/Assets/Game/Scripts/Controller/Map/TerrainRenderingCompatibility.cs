@@ -40,7 +40,7 @@ namespace Game
             }
 
             owner = handle;
-            // 先捕获全部原值再写入，避免当前 Unity 版本地形开关联动影响后续快照。
+            // 先记录所有开关原值再修改，避免 Unity 版本间的设置联动覆盖原值。
             foreach (var terrain in originalInstancing.Keys)
                 terrain.drawInstanced = false;
         }

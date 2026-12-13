@@ -35,7 +35,7 @@ namespace Game
 
         /// <summary>喷火声归属本地玩家；一次点火与一条循环成对释放，不随每发叠加。</summary>
         private AudioPlaybackHandle flameIgnitionSound, flameLoopSound;
-        /// <summary>保留句柄所属音频系统，离场时不再访问架构创建新系统。</summary>
+        /// <summary>保存负责播放声音的系统，离场时用它停止声音。</summary>
         private AudioSystem flameAudioOwner;
         /// <summary>由幸存者唯一战斗帧推进的停火余量。</summary>
         private float flameSoundRemaining;
@@ -49,7 +49,7 @@ namespace Game
             public ResourceLoadHandle Handle;
         }
 
-        /// <summary>为测试夹具和组合入口绑定明确的根节点与正式玩家端口。</summary>
+        /// <summary>接入地图根节点和玩家显示接口。</summary>
         internal void Bind(Transform combatRoot, Transform mapRoot, ICharacterMotorPort playerMotor)
         {
             if (this.combatRoot == combatRoot && this.mapRoot == mapRoot && this.playerMotor == playerMotor)
@@ -95,7 +95,7 @@ namespace Game
             ResetRunState();
         }
 
-        /// <summary>记录冲刺模板；模板由 Content 的独立加载句柄管理。</summary>
+        /// <summary>保存冲刺效果模板，由资源系统单独加载。</summary>
         internal void BindTemplates(Transform dashTemplate)
         {
             ClearDashVisuals();
@@ -103,7 +103,7 @@ namespace Game
                 dashPresentation = new SurvivorDashPresentation(combatRoot, dashTemplate);
         }
 
-        /// <summary>冲刺只需要可选表现模板；独立持有地址句柄，不依赖其他模块加载成功。</summary>
+        /// <summary>单独加载可选的冲刺效果；加载失败不影响其他画面效果。</summary>
         private async UniTaskVoid LoadDashTemplateAsync()
         {
             var state = new DashTemplateLoad { Generation = ++dashTemplateGeneration };
@@ -158,7 +158,7 @@ namespace Game
         internal static int CalculateHealthLoss(bool hasBaseline, int previous, int current, bool visible = true)
             => hasBaseline && visible ? Mathf.Max(0, previous - current) : 0;
 
-        /// <summary>按权威位置、朝向与存活状态投影正式玩家。</summary>
+        /// <summary>根据玩家位置、朝向和存活状态更新角色画面。</summary>
         public void SetPlayer(Vector2 position, Vector2 facing, bool visible, bool invulnerable)
         {
             if (!visible) StopFlamethrowerAudio();
@@ -173,7 +173,7 @@ namespace Game
             {
                 if (!playTransition)
                 {
-                    // 首帧已倒地仍投影权威位置；后续死亡停留在最后显示地点。
+                    // 玩家首次显示时如果已经倒地，也先放在当前坐标；之后停在最后显示的位置。
                     playerMotor.SetArcadeRegionPosition(mapRoot.TransformPoint(new Vector3(position.x, 0, position.y)));
                     if (facing.sqrMagnitude > .001f)
                         playerMotor.FaceDirection(mapRoot.TransformDirection(new Vector3(facing.x, 0, facing.y)));
@@ -204,7 +204,7 @@ namespace Game
                 playerMotor.FaceDirection(mapRoot.TransformDirection(new Vector3(facing.x, 0, facing.y)));
         }
 
-        /// <summary>投影幸存者当前有效冲刺快照，不从无敌状态推断冲刺。</summary>
+        /// <summary>显示当前冲刺状态，不根据无敌状态推断冲刺。</summary>
         public void SetPlayerDash(Vector2 position, Vector2 direction, float remaining, bool visible)
             => dashPresentation?.Set(position, direction, remaining, visible);
 
@@ -216,7 +216,7 @@ namespace Game
             else playerMotor.HideActionProgress();
         }
 
-        /// <summary>更新角色 HUD 中的弹匣快照。</summary>
+        /// <summary>更新角色头顶的弹药显示。</summary>
         public void SetPlayerAmmo(bool visible, int current, int capacity)
             => playerMotor?.SetAmmoHud(visible, current, capacity);
 
@@ -234,7 +234,7 @@ namespace Game
             playerMotor?.SetArcadeWeaponPresentation(weaponId);
         }
 
-        /// <summary>武器 ID、射速间隔和近战类型来自同一权威定义。</summary>
+        /// <summary>武器编号、射击间隔和是否近战均取自同一武器配置。</summary>
         public void SetPlayerWeapon(ArcadeWeaponDefinition weapon)
         {
             RememberWeaponForAudio(weapon.Id);
@@ -253,7 +253,7 @@ namespace Game
             lastFireSoundTime = float.NegativeInfinity;
         }
 
-        /// <summary>只在权威攻击序列变化时播放一次角色动作及开火声音。</summary>
+        /// <summary>射击序号变化时播放一次开火动作和声音。</summary>
         public void SetPlayerFireSequence(int sequence) => SetPlayerFireSequence(sequence, 0f);
 
         /// <summary>攻击间隔只影响近战动作节奏，不参与射速或伤害计算。</summary>
@@ -276,7 +276,7 @@ namespace Game
             hasPlayerFireSequence = true;
         }
 
-        /// <summary>返回最近一次权威开火快照记录的枪口位置。</summary>
+        /// <summary>返回最近一次开火时记录的枪口位置。</summary>
         public bool TryGetLastShotMuzzle(out Vector3 position)
         {
             position = lastShotMuzzle;
@@ -293,14 +293,14 @@ namespace Game
             return true;
         }
 
-        /// <summary>幸存者权威受伤后才触发正式角色的推力反馈。</summary>
+        /// <summary>收到实际受伤通知后才播放玩家被击退效果。</summary>
         public void PlaySurvivorPlayerHit(Vector2 push)
         {
             if (mapRoot != null && survivorHitFeedbackActive)
                 playerMotor?.PlaySurvivorHurtFeedback(mapRoot.TransformDirection(new Vector3(push.x, 0, push.y)));
         }
 
-        /// <summary>生命快照差值只用于既有受击动作与伤害飘字；首次同步建立基线。</summary>
+        /// <summary>根据生命值变化播放受击动作和伤害数字；首次同步只记录起始生命。</summary>
         public void SetPlayerHealth(int current, int maximum)
         {
             var damage = CalculateHealthLoss(hasPlayerHealthBaseline, lastPlayerHealth, current);
@@ -321,7 +321,7 @@ namespace Game
             playerMotor?.TickCombatFeedback(deltaTime);
         }
 
-        /// <summary>暂停或换枪时幂等停止本地持枪循环声。</summary>
+        /// <summary>暂停或换枪时停止玩家持枪循环音效。</summary>
         public void StopPlayerFireAudio() => StopFlamethrowerAudio();
 
         /// <summary>未识别的武器保持静音。</summary>
@@ -397,7 +397,7 @@ namespace Game
             flameAudioOwner.SetSoundPosition(flameLoopSound, position);
         }
 
-        /// <summary>离场、倒地、换枪和停火共用幂等释放。</summary>
+        /// <summary>离场、倒地、换枪或停火时停止持枪循环音效。</summary>
         private void StopFlamethrowerAudio()
         {
             flameAudioOwner?.Stop(flameIgnitionSound);
@@ -414,7 +414,7 @@ namespace Game
             dashPresentation = null;
         }
 
-        /// <summary>每局清空表现基线与声音限频，不影响权威玩家数据。</summary>
+        /// <summary>新对局开始时清除受击显示记录和音效限频，不修改玩家数据。</summary>
         private void ResetRunState()
         {
             pendingRegionPosition = false;

@@ -34,7 +34,7 @@ namespace Game
         /// <summary>结算隐藏候选。</summary>
         public void Finish()=>Model.Finish();
 
-        /// <summary>按领域当前状态抽取合法选项；首轮无人机保底仅生效一次。</summary>
+        /// <summary>根据当前强化状态抽取可选卡；第一轮会保证提供一次无人机选择。</summary>
         public bool Offer()
         {
             var state=Survivor.State;
@@ -46,7 +46,7 @@ namespace Game
             return Model.HasOffer;
         }
 
-        /// <summary>验证界面当前版本和所选卡；成功后由领域 System 提交效果。</summary>
+        /// <summary>确认界面显示的候选仍有效后，应用玩家选择的强化。</summary>
         public bool TryGetChoice(int revision,int cardId,out SurvivorUpgradeDefinition definition)
         {
             definition=null;var state=Survivor.State;
@@ -56,7 +56,7 @@ namespace Game
             definition=candidate;return true;
         }
 
-        /// <summary>领域效果成功后关闭当前候选并消费一次待处理选择。</summary>
+        /// <summary>强化生效后清除当前候选，并结束本次选择。</summary>
         public bool CommitChoice(int revision,int cardId)
         {
             if(!Model.Commit(revision,cardId))return false;
@@ -81,7 +81,7 @@ namespace Game
             return Model.TryRefresh(revision,slot,ids,DrawWeights(ids),unchecked(runSeed+Model.ChoiceRevision+7919));
         }
 
-        /// <summary>领域资格和抽卡互斥组共同决定候选是否有效。</summary>
+        /// <summary>根据当前对局状态和卡牌限制，判断候选是否仍可选择。</summary>
         private bool IsEligible(SurvivorUpgradeDefinition definition)
         {
             if(definition==null||definition.Weight<=0||!CanChooseRoute(definition))return false;
@@ -89,7 +89,7 @@ namespace Game
             return definition.IsPlayerUpgrade?PlayerUpgrades.CanChoose(definition):WeaponUpgrades.CanChoose(definition);
         }
 
-        /// <summary>互斥组属于抽卡策略，等级仍从相应领域 System 查询。</summary>
+        /// <summary>等级从对应的强化系统读取；抽卡限制由本系统检查。</summary>
         private bool CanChooseRoute(SurvivorUpgradeDefinition definition)
         {
             if(string.IsNullOrEmpty(definition.ExclusiveGroup))return true;

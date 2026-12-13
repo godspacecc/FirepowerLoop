@@ -1,7 +1,7 @@
 namespace Game
 {
     /// <summary>
-    /// 表示一个 Unit 已进入当前活动会话。
+    /// 单位加入当前对局时发送，包含单位的基本信息和位置。
     /// </summary>
     public readonly struct UnitAddedEvent
     {
@@ -10,7 +10,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 表示一个 Unit 的公共快照发生变化。
+    /// 单位的位置、朝向或启用状态变化时发送。
     /// </summary>
     public readonly struct UnitChangedEvent
     {
@@ -27,7 +27,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 表示一个 Unit 已离开当前活动会话。
+    /// 单位离开当前对局时发送。
     /// </summary>
     public readonly struct UnitRemovedEvent
     {

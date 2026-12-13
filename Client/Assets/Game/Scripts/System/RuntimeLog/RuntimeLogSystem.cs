@@ -15,7 +15,7 @@ namespace Game
         private const int MaxPending = 2000;
         private bool subscribed;
         private bool reportedBackpressure;
-        /// <summary>Game 初始化后到注销前的错误落盘器；目录不可用时为 null，不影响游戏运行。</summary>
+        /// <summary>游戏启动后负责保存错误日志，退出时关闭；无法写入时不影响游戏运行。</summary>
         private RuntimeErrorLogStore errorLogStore;
 
         protected override void OnInit()

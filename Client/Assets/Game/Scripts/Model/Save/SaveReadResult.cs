@@ -1,6 +1,6 @@
 namespace Game
 {
-    /// <summary>本局存档检查结果；损坏或不支持的文件不能被新局覆盖。</summary>
+    /// <summary>本局存档检查结果；存档损坏或版本不支持时不会被新局覆盖。</summary>
     public enum SaveFileStatus
     {
         /// <summary>存档文件不存在。</summary>
@@ -12,7 +12,7 @@ namespace Game
         /// <summary>存档文件版本或格式不受当前程序支持。</summary>
         Unsupported
     }
-    /// <summary>存档读取结果，负责保存读取状态和诊断信息。</summary>
+    /// <summary>存档读取结果，包含读取状态、数据和错误说明。</summary>
     public sealed class SaveReadResult<T>
     {
         public SaveFileStatus Status { get; set; }

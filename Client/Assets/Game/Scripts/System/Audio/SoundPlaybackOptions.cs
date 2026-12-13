@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>单次空间音效的表现参数；开始期限为不受暂停缩放影响的秒数，非正值表示不限时。</summary>
+    /// <summary>设置单次空间音效的音量、距离衰减和播放时限。</summary>
     public readonly struct SoundPlaybackOptions
     {
         public readonly float Gain, MinDistance, MaximumStartDelay;

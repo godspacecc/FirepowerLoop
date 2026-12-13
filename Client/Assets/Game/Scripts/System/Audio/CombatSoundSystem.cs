@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>街机已经接受的挥动或命中所对应的声音表现，不提交伤害。</summary>
+    /// <summary>播放街机战斗中已确认的挥动和命中音效，不负责计算伤害。</summary>
     public enum CombatSoundCueKind
     {
         /// <summary>武器挥动但没有命中目标。</summary>
@@ -15,7 +15,7 @@ namespace Game
         BulletBody
     }
 
-    /// <summary>街机表现提交的声音通知；序列用于同一地图内去重。</summary>
+    /// <summary>街机战斗需要播放的声音通知；序号用于避免同一声音重复播放。</summary>
     public readonly struct CombatSoundCueEvent
     {
         public CombatSoundCueEvent(CombatSoundCueKind kind, int weaponItemId, Vector3 position, long sequence = 0)
@@ -35,7 +35,7 @@ namespace Game
     /// <summary>战斗音效，负责根据战斗事件播放对应声音并清理地图音效。</summary>
     public sealed class CombatSoundSystem : AbstractSystem
     {
-        /// <summary>子弹命中只作轻量反馈；近距增益及玩家世界距离范围不受俯视相机高度影响。</summary>
+        /// <summary>子弹命中音量按玩家与命中点的距离调整，不受俯视镜头高度影响。</summary>
         private const float BulletHitGain = 0.18f;
         private const float BulletHitNearDistance = 2f;
         private const float BulletHitSilentDistance = 18f;
@@ -116,7 +116,7 @@ namespace Game
                 impacts.Enqueue(handle);
         }
 
-        /// <summary>按命中瞬间本机玩家到命中点的世界距离平滑衰减；玩家未绑定时不播放错误的满音量反馈。</summary>
+        /// <summary>根据命中时玩家与目标的距离调整音量；玩家尚未就绪时不播放。</summary>
         private float CalculateBulletHitGain(Vector3 hitPosition)
         {
             var provider = this.GetUtility<IPlayerRuntimePortProvider>();
@@ -129,7 +129,7 @@ namespace Game
             return BulletHitGain * attenuation * attenuation;
         }
 
-        /// <summary>暂停及卸载时主动回收本系统拥有的声音句柄。</summary>
+        /// <summary>暂停或卸载时停止本系统播放的音效。</summary>
         private void StopSounds()
         {
             while (impacts.Count > 0)

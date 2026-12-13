@@ -36,7 +36,7 @@ namespace Game
             public ResourceLoadHandle Handle;
         }
 
-        /// <summary>单枚弹丸在枪口起点与权威起点之间短暂混合。</summary>
+        /// <summary>弹丸刚出现时，从枪口位置平滑移动到实际弹道位置。</summary>
         private readonly struct ProjectileMuzzleDeparture
         {
             public ProjectileMuzzleDeparture(Vector3 muzzle, Vector3 authoritativeStart)
@@ -55,7 +55,7 @@ namespace Game
             public ParticleSystem.MinMaxCurve[] OriginalLifetimes;
         }
 
-        /// <summary>由组合入口注入地图根、玩家开火快照和通用投射物所有者。</summary>
+        /// <summary>接入地图根节点、玩家枪口位置和弹丸显示控制器。</summary>
         public void Begin(Transform combatRoot, Transform mapRoot, IProjectilePresentationPort projectilePresentation,
             ISurvivorPlayerPresentationPort playerPresentation)
         {
@@ -64,7 +64,7 @@ namespace Game
             if (combatRoot != null) LoadTemplatesAsync().Forget();
         }
 
-        /// <summary>允许既有反射夹具绑定独立适配器，不开启第二个生命周期。</summary>
+        /// <summary>绑定弹丸显示接口，不另行启动逐帧更新。</summary>
         internal void Bind(Transform combatRoot, Transform mapRoot, IProjectilePresentationPort projectilePresentation,
             ISurvivorPlayerPresentationPort playerPresentation)
         {
@@ -139,15 +139,15 @@ namespace Game
             projectileBlastTemplate = null;
         }
 
-        /// <summary>投影普通玩家弹丸和敌弹；首次玩家弹丸短暂从当前枪口衔接。</summary>
+        /// <summary>更新玩家和敌方弹丸；玩家弹丸首次出现时会从枪口衔接。</summary>
         public void SetProjectile(int id, bool hostile, Vector2 position, Vector2 direction)
             => SetProjectile(id, hostile, position, direction, null, false);
 
-        /// <summary>兼容没有显式武器身份的旧端口调用。</summary>
+        /// <summary>兼容未提供武器编号的旧接口调用。</summary>
         public void SetProjectile(int id, bool hostile, Vector2 position, Vector2 direction, string visualResourceName)
             => SetProjectile(id, hostile, position, direction, visualResourceName, false);
 
-        /// <summary>把权威平面位置与朝向转换为世界坐标后交给 ProjectileCtrl。</summary>
+        /// <summary>把场地位置和朝向转换成世界坐标后交给弹丸控制器。</summary>
         public void SetProjectile(int id, bool hostile, Vector2 position, Vector2 direction,
             string visualResourceName, bool fromPlayerWeapon)
         {
@@ -169,7 +169,7 @@ namespace Game
                 hostile, fromPlayerWeapon && !hostile ? .7f : 1f, out _);
         }
 
-        /// <summary>无人机弹丸使用权威高度，不套用玩家枪口混合。</summary>
+        /// <summary>无人机弹丸使用支援武器的高度，不从玩家枪口出现。</summary>
         public void SetDroneProjectile(int id, Vector2 position, Vector2 direction, string resource, float height)
         {
             if (projectilePresentation == null || mapRoot == null) return;
@@ -185,14 +185,14 @@ namespace Game
             projectilePresentation?.RemoveProjectile(id);
         }
 
-        /// <summary>将玩家或支援武器爆炸快照转给独立爆炸池。</summary>
+        /// <summary>显示玩家或支援武器造成的爆炸。</summary>
         public void SetSurvivorBlast(int id, Vector2 position, float radius, float progress, int capacity)
         {
             if (mapRoot == null) return;
             projectilePresentation?.SetSurvivorBlast(id, ToWorld(position, 0f), radius, progress, capacity);
         }
 
-        /// <summary>归还已结束的权威爆炸实例。</summary>
+        /// <summary>移除已经结束的爆炸效果。</summary>
         public void RemoveSurvivorBlast(int id) => projectilePresentation?.RemoveSurvivorBlast(id);
 
         /// <summary>已确认引爆才播放爆炸特效；表现容量不改变规则伤害。</summary>

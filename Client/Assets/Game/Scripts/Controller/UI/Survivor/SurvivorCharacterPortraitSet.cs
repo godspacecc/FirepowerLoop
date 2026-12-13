@@ -12,7 +12,7 @@ namespace Game
         private bool loadAttempted;
         private bool released;
 
-        /// <summary>读取头像目录并保留加载句柄；每张头像成功后通知当前界面刷新可见卡片。</summary>
+        /// <summary>加载角色头像；每张头像加载完成后通知界面刷新。</summary>
         public void Load(IRuntimeConfigProvider config, Action onPortraitLoaded)
         {
             if (loadAttempted || released) return;
@@ -49,7 +49,7 @@ namespace Game
             return sprites.TryGetValue(appearanceId, out var sprite) ? sprite : null;
         }
 
-        /// <summary>归还此界面持有的全部异步加载句柄。</summary>
+        /// <summary>释放此界面加载的所有头像资源。</summary>
         public void Release()
         {
             if (released) return;

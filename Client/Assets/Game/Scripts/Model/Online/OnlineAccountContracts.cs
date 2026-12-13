@@ -41,7 +41,7 @@ namespace Game
         InvalidUserName,
         /// <summary>密码格式无效。</summary>
         InvalidPassword,
-        /// <summary>联机地址或端口配置无效。</summary>
+        /// <summary>服务器地址或端口设置无效。</summary>
         InvalidNetworkConfig,
         /// <summary>连接服务器失败。</summary>
         ConnectFailed,
@@ -150,13 +150,17 @@ namespace Game
         public OnlineAccountSnapshot Snapshot { get; }
     }
 
+    /// <summary>需要向玩家显示的在线账号提示。</summary>
     public readonly struct OnlineAccountAttentionEvent
     {
+        /// <summary>创建在线账号提示。</summary>
+        /// <param name="code">提示对应的账号操作结果。</param>
         public OnlineAccountAttentionEvent(OnlineAccountResultCode code)
         {
             Code = code;
         }
 
+        /// <summary>提示对应的账号操作结果。</summary>
         public OnlineAccountResultCode Code { get; }
     }
 

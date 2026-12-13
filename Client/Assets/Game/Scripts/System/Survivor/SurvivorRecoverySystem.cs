@@ -9,7 +9,7 @@ namespace Game
     {
         /// <summary>当前本局启用的强化与恢复规则配置。</summary>
         private SurvivorConfiguration config;
-        /// <summary>玩家实际受伤事件的生命周期订阅。</summary>
+        /// <summary>监听玩家受伤事件的订阅。</summary>
         private IUnRegister playerHurtEvent;
 
         private SurvivorRecoveryModel Model => this.GetModel<SurvivorRecoveryModel>();
@@ -43,7 +43,7 @@ namespace Game
         /// <summary>首次取得恢复强化时不继承取得前的任何计时。</summary>
         public void ResetProgress() => Model.ResetProgress();
 
-        /// <summary>按取得的恢复条件计算有效时间，并通过玩家系统提交治疗。</summary>
+        /// <summary>按当前恢复方式累计时间；达到条件后由玩家系统恢复生命。</summary>
         public void Advance(float deltaTime, bool moving)
         {
             if (deltaTime <= 0 || Player.Health <= 0 || config == null) return;
@@ -97,7 +97,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>实际生命损失打断安全恢复；零伤害和无敌拦截不发布该事件。</summary>
+        /// <summary>受到实际伤害时打断安全恢复；无敌保护挡下的攻击不会打断。</summary>
         private void OnPlayerHurt(SurvivorPlayerHurtEvent _)
         {
             Model.MarkDamaged();

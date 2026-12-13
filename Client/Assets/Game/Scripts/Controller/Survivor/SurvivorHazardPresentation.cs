@@ -13,7 +13,7 @@ namespace Game
         private readonly Dictionary<int, Entry> entries = new Dictionary<int, Entry>();
         public SurvivorHazardPresentation(Transform owner, GameObject towerTemplate = null) { this.owner = owner; this.towerTemplate = towerTemplate; }
 
-        /// <summary>重复快照只改状态和角度，不重建对象；空目录清理本场所有机关。</summary>
+        /// <summary>刷新机关时只更新状态和角度；没有机关时清理本场所有对象。</summary>
         public void Sync(IReadOnlyList<ArcadeHazardParameters> definitions, double elapsed)
         {
             if (definitions == null || definitions.Count == 0) { Dispose(); return; }
@@ -61,7 +61,7 @@ namespace Game
                 if(towerTemplate!=null)
                 {
                     var tower=UnityEngine.Object.Instantiate(towerTemplate,entry.Root.transform,false);tower.SetActive(true);
-                    // 静态设施复用正式材质；只有电弧与危险边界使用按权威相位变化的材质。
+                    // 静态设施沿用原材质；电弧和危险边界的材质会随系统提供的阶段变化。
                 }
                 entry.ActiveMark = new GameObject("ElectricDanger");
                 entry.ActiveMark.transform.SetParent(entry.Root.transform, false);

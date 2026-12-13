@@ -185,7 +185,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>只更新实例视觉透明度，不修改拾取范围或掉落权威状态。</summary>
+        /// <summary>只改变掉落物的透明度，不影响是否可以拾取。</summary>
         public void SetDropOpacity(int runtimeId, float opacity)
         {
             if (arcadeDrops.TryGetValue(runtimeId, out var view) && view != null)
@@ -226,7 +226,7 @@ namespace Game
                 RecycleArcadeDrop(values[i]);
         }
 
-        /// <summary>街机候选阶段预载通用掉落 Prefab 与配置引用的视觉 Prefab，不创建正式 Loot/Unit 领域实体。</summary>
+        /// <summary>预载街机地图会用到的掉落物资源，不创建实际掉落物。</summary>
         private async UniTask<MapControllerResult> PrepareArcadeAsync(MapPreparationContext context, CancellationToken cancellationToken)
         {
             var provider = this.GetUtility<IRuntimeConfigProvider>();
@@ -245,7 +245,7 @@ namespace Game
                 for (var index = 0; index < catalog.Drops.Count; index++)
                     if (context.Mode != MapPreparationMode.Survivor || catalog.Drops[index].Id == "arcade.drop.gold.small")
                         visualAddresses.Add(catalog.Drops[index].VisualPrefabAddress);
-                // 经验使用独立模型，但仍纳入同一地图资源准备与回滚事务。
+                // 经验掉落使用另一种模型，但仍随地图资源一起准备；失败时也会一并清理。
                 if (provider.TryGetSurvivor(out var survivor, out _))
                     visualAddresses.Add(survivor.ExperienceVisualPrefabAddress);
                 foreach (var address in visualAddresses)
@@ -303,7 +303,7 @@ namespace Game
             if (view == null)
                 return;
             view.SetNameVisible(false);
-            // 回池由Controller显式释放实例材质，不依赖禁用回调是否执行；View重复清理保持幂等。
+            // 放回对象池前先释放单独创建的材质，不依赖禁用回调；重复清理也不会出错。
             view.ClearArcadePresentation();
             view.gameObject.SetActive(false);
             arcadeDropPool.Push(view);
@@ -347,7 +347,7 @@ namespace Game
             return MapControllerResult.Fail(error);
         }
 
-        /// <summary>地图准备时复用或异步加载掉落 Prefab；失败释放句柄，取消后拒绝提交过期结果。</summary>
+        /// <summary>准备地图时加载掉落物资源；失败或取消时清理资源，不使用过期结果。</summary>
         private async UniTask<PrefabLoadResult> LoadLootPrefabAsync(LootConfigDefinition config, CancellationToken cancellationToken)
         {
             if (committedPrefabs.TryGetValue(config.Id, out var committed) && committed.Prefab != null)
@@ -541,7 +541,7 @@ namespace Game
             public LootConfigDefinition Config { get; }
         }
 
-        /// <summary>掉落物资源加载状态，负责保存加载句柄、完成信号和取消状态。</summary>
+        /// <summary>记录掉落物资源的加载任务、完成状态和取消状态。</summary>
         private sealed class LoadingState
         {
             public readonly UniTaskCompletionSource<GameObject> Completion = new UniTaskCompletionSource<GameObject>();

@@ -30,7 +30,7 @@ namespace Game
   /// <summary>暂停、选卡和隐藏地图冻结年龄；源死亡不提前销毁已发波纹。</summary>
   private void TickEnchantPulses(float seconds,bool paused)
   {if(paused||arcadeRoot==null||!arcadeRoot.gameObject.activeInHierarchy)return;foreach(var e in enchantPulses){if(e.Ring==null||!e.Ring.enabled)continue;e.Age+=Mathf.Max(0,seconds);e.Ring.enabled=e.Age<EnchantPulseLifetime;e.Ring.transform.localScale=Vector3.one*Mathf.Lerp(.1f,e.Radius,Mathf.Clamp01(e.Age/EnchantPulseLifetime));}}
-  /// <summary>End、Restart及地图卸载释放全部实例，借用资源不单独释放句柄。</summary>
+  /// <summary>结束本局、重开或卸载地图时清除附魔波纹；共用资源由敌人控制器统一管理。</summary>
   private void ClearEnchantPulses(){foreach(var e in enchantPulses)if(e.Ring!=null){e.Ring.gameObject.SetActive(false);if(Application.isPlaying)UnityEngine.Object.Destroy(e.Ring.gameObject);else UnityEngine.Object.DestroyImmediate(e.Ring.gameObject);}enchantPulses.Clear();enchantPulseCursor=0;}
  }
 }

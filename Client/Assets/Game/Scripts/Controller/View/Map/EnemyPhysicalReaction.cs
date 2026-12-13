@@ -14,9 +14,9 @@ namespace Game
         /// <summary>制作阶段固定的动画源与回弹骨骼，不在命中时遍历层级。</summary>
         [SerializeField] private Animator animator;
         [SerializeField] private Transform chest;
-        /// <summary>Generic僵尸显式绑定承重骨骼；旧Humanoid预制体仍自动使用Hips。</summary>
+        /// <summary>Generic 僵尸需指定承重骨骼；旧 Humanoid 预制体继续使用 Hips。</summary>
         [SerializeField] private Transform hips;
-        /// <summary>带独立脚部控制骨的Generic资源：物理交接时挂到小腿，回池时还原动画层级。</summary>
+        /// <summary>部分 Generic 模型在切换物理动作时把脚部挂到小腿，回收时恢复原层级。</summary>
         [SerializeField] private Transform[] detachedEndBones = new Transform[0];
         [SerializeField] private Transform[] endBonePhysicsParents = new Transform[0];
         private Transform[] endBoneAnimationParents;
@@ -96,7 +96,7 @@ namespace Game
             if (simulating && deathAge >= simulationSeconds) Freeze();
         }
 
-        /// <summary>Animator求值后叠加局部回弹或胸部／骨盆失衡，并在此刻交接物理，不修改战斗根。</summary>
+        /// <summary>动画更新后播放身体失衡动作；需要物理效果时切换控制方式，不改变敌人位置。</summary>
         public void LateTick()
         {
             if (!IsReady || offsetApplied) return;
@@ -120,11 +120,11 @@ namespace Game
             offsetApplied = true;
         }
 
-        /// <summary>只接受一次死亡；速度按表现设置，伤害和击退仍由战斗权威决定。</summary>
+        /// <summary>每个敌人只处理一次死亡；动作速度只影响画面，伤害和击退由战斗系统决定。</summary>
         public bool BeginDeath(Vector3 worldDirection, bool explosive)
             => BeginDeathWithImpact(worldDirection, explosive, ArcadeDeathImpactRules.Default);
 
-        /// <summary>空中死亡继承当前牛撞进度，已由权威推进的水平位移不重复施加。</summary>
+        /// <summary>空中死亡时补完牛撞剩余的飞行距离，不重复计算已经移动的部分。</summary>
         public bool BeginHerdDeathFromImpact(Vector3 direction,ArcadeHerdImpactState state)
         {
             if(!BeginDeathWithImpact(direction,false,ArcadeDeathImpactRules.Herd))return false;
@@ -141,7 +141,7 @@ namespace Game
         public bool BeginSampledPoseDeath(Vector3 worldDirection, bool explosive, int impactKind)
             => BeginDeathCore(worldDirection, explosive, impactKind, true);
 
-        /// <summary>既有动画驱动与手动采样共用同一死亡事务，只有失衡期间的Animator求值不同。</summary>
+        /// <summary>正式动作和预览共用死亡处理；预览只单独控制失衡动作。</summary>
         private bool BeginDeathCore(Vector3 worldDirection, bool explosive, int impactKind, bool preserveSampledPose)
         {
             if (!IsReady || dead) return false;
@@ -160,7 +160,7 @@ namespace Game
             {
                 staggering = true;
                 animator.ResetTrigger(AttackParameter); animator.SetFloat(MoveParameter, 0f); animator.SetTrigger(HitParameter);
-                // 海中攀爬由权威年龄采样；失衡仍照常叠加，但不能让旧Run/Hit求值覆盖临终骨架。
+                // 海中攀爬按战斗系统提供的进度播放；受击失衡仍照常显示，但不让旧动画覆盖最后姿势。
                 if (preserveSampledPose) animator.enabled = false;
             }
             return true;
@@ -216,7 +216,7 @@ namespace Game
             }
         }
 
-        /// <summary>每个实例只建立一次缓存；Generic使用预制引用，Humanoid兼容旧骨盆绑定。</summary>
+        /// <summary>每个敌人只查找一次骨骼；Generic 使用预制体绑定，Humanoid 沿用 Hips。</summary>
         private void CacheRig()
         {
             if (bodyColliders != null) return;

@@ -22,7 +22,7 @@ namespace Game
         public void BeginRun()=>Model.Clear();
         /// <summary>离场清空玩家强化等级。</summary>
         public void Stop()=>Model.Clear();
-        /// <summary>结算保留已取得等级供结果快照使用。</summary>
+        /// <summary>结算后保留本局已获得的强化等级，供结果界面显示。</summary>
         public void Finish() { }
 
         /// <summary>读取玩家强化卡本局等级。</summary>

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>普通敌人死亡的不可变结算快照；奖励系统据此独立决定掉落。</summary>
+    /// <summary>普通敌人被击败时发出的奖励结算数据。</summary>
     public readonly struct SurvivorEnemyDefeatedEvent
     {
         public readonly int EnemyId, BirthHealth, Damage;
@@ -15,7 +15,7 @@ namespace Game
         {EnemyId=enemyId;Position=position;BirthHealth=birthHealth;Damage=damage;}
     }
 
-    /// <summary>武器系统通过稳定编号读取的不可变敌人战斗快照。</summary>
+    /// <summary>供武器系统查询的敌人战斗状态副本。</summary>
     internal readonly struct SurvivorEnemySnapshot
     {
         public readonly int Id, Health, MaxHealth, Damage;
@@ -49,7 +49,7 @@ namespace Game
         internal bool spatialFrameReady;
         internal int spatialPopulationCount;
 
-        /// <summary>退出本局时清理敌人和尸潮状态，保留配置与缓冲容量供重开复用。</summary>
+        /// <summary>退出本局时清除敌人和尸潮状态，保留已加载配置供下局复用。</summary>
         public void Stop()
         {
             enemies.Clear();sizedNavigation.Clear();navigation=null;pickupNavigation=null;

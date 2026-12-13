@@ -5,7 +5,7 @@ namespace Game
 {
     public sealed partial class ProjectileCtrl
     {
-        /// <summary>爆炸实例随地图事务回收；有界池不影响权威伤害。</summary>
+        /// <summary>地图卸载时回收爆炸效果；显示数量上限不影响伤害。</summary>
         private readonly Dictionary<int,SurvivorBlastView> survivorBlasts=new();
         private readonly Stack<SurvivorBlastView> survivorBlastPool=new();
         public void SetSurvivorBlast(int id,Vector3 position,float radius,float progress,int capacity)
@@ -31,7 +31,7 @@ namespace Game
             if(!survivorBlasts.Remove(id,out var instance)||instance==null)return;
             instance.gameObject.SetActive(false);survivorBlastPool.Push(instance);
         }
-        /// <summary>在资源句柄释放前销毁活动与空闲实例，禁止跨地图残留。</summary>
+        /// <summary>释放资源前销毁所有爆炸效果，避免它们残留到下一张地图。</summary>
         private void ClearSurvivorBlasts()
         {
             foreach(var instance in survivorBlasts.Values)if(instance!=null)this.GetUtility<IViewInstanceProvider>().Release(instance.gameObject);

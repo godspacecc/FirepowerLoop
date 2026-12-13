@@ -10,9 +10,9 @@ namespace Game
     {
         /// <summary>生成器绑定的当前界面。</summary>
         private MainMenuShopUI UI => (MainMenuShopUI)BaseUI;
-        /// <summary>仅供当前列表绘制的一致性快照。</summary>
+        /// <summary>当前角色列表使用的数据副本。</summary>
         private SurvivorCharacterProduct[] products = Array.Empty<SurvivorCharacterProduct>();
-        /// <summary>按配置加载的幸存者头像，并由本控制器持有资源句柄。</summary>
+        /// <summary>按角色配置加载的头像，由当前界面负责释放。</summary>
         private SurvivorCharacterPortraitSet portraits;
 
         public override UILayer Layer() => UILayer.Dialog;
@@ -32,7 +32,7 @@ namespace Game
             this.RegisterEvent<SurvivorChangedEvent>(_ => { if (IsShow()) Refresh(); }).UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
         protected override void OnShow() { Refresh(); }
-        /// <summary>重复打开也显式刷新，不依赖重复Show触发生命周期。</summary>
+        /// <summary>每次打开时刷新角色列表。</summary>
         public void RefreshContent() { Refresh(); }
         /// <summary>读取失败保留未知余额并清除旧商品，绝不伪造零金币。</summary>
         private void Refresh()

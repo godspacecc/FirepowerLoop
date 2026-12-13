@@ -50,7 +50,7 @@ namespace Game
             if (mesh != null) mesh.Clear(); stopSounds?.Invoke();
         }
 
-        /// <summary>同快照、倒退、跨越0.25秒及新接入的中途姿态都不补播旧落蹄。</summary>
+        /// <summary>重复或倒退的状态不会重播旧动作；新显示的敌人也不会补播之前的落蹄效果。</summary>
         public void Sync(IReadOnlyList<ArcadeHerdSnapshot> cows)
         {
             if (!Active) { Clear(); return; }
@@ -91,7 +91,7 @@ namespace Game
             foreach (long id in previous.Keys.Where(id => !present.Contains(id)).ToArray()) previous.Remove(id);
         }
 
-        /// <summary>存活受击只比较已经观察过的权威状态；新加入的受击中目标不补播历史撞击。</summary>
+        /// <summary>只在敌人受击状态变化时播放反馈；新显示的敌人不会补播之前的撞击效果。</summary>
         public void ObserveImpact(long target, ArcadeHerdImpactState state, Vector2 position)
         {
             bool known = impacts.TryGetValue(target, out float old); impacts[target] = state.Remaining;
@@ -123,7 +123,7 @@ namespace Game
             }
         }
 
-        /// <summary>复用战场表现帧推进有限寿命，地面薄尘与采用候选同源；没有独立MonoBehaviour.Update。</summary>
+        /// <summary>随战场画面更新短时反馈效果，不单独创建帧更新组件。</summary>
         public void Tick(float seconds, Camera camera = null)
         {
             if (!Active) { if (!disposed) Clear(); return; }

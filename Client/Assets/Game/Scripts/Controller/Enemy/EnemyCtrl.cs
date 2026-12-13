@@ -28,16 +28,16 @@ namespace Game
         private bool released;
         private bool stagedPrepared;
         private bool herdActivityPaused;
-        /// <summary>只冻结本次新增牛撞轨迹及尸体寿命，恢复时继续剩余段，不重新播放。</summary>
+        /// <summary>暂停新增的牛撞轨迹和尸体寿命；恢复后从剩余时间继续。</summary>
         public void SetHerdActivityPaused(bool paused)=>herdActivityPaused=paused;
-        /// <summary>手机最多44个、桌面最多88个活动尸体刚体；超额冻结最旧尸体但保留可见姿态。</summary>
+        /// <summary>限制同时活动的尸体数量；超出时暂停最早的尸体，但仍保留其画面。</summary>
         private readonly int corpseBudget = Application.isMobilePlatform ? 4 : 8;
-        /// <summary>独立限制可见尸体数；冻结后不再占用物理预算，避免密集击杀时立即消失。</summary>
+        /// <summary>另行限制可见尸体数量；暂停的尸体不占活动名额，密集击杀时仍可留在画面。</summary>
         private readonly int visibleCorpseBudget = Application.isMobilePlatform ? 12 : 24;
         private GameObject ragdollFloor;
-        /// <summary>独立于尸体预算限制短时血雾；手机最多252粒，桌面504粒。</summary>
+        /// <summary>限制同时播放的死亡血雾数量，避免短时间内生成过多粒子。</summary>
         private readonly int explosionDeathBudget = Application.isMobilePlatform ? 6 : 12;
-        /// <summary>跟随当前地图创建、隐藏清空和释放，资源依赖借用预载敌人Prefab。</summary>
+        /// <summary>管理当前地图的敌人死亡效果；特效资源随敌人资源一起加载和释放。</summary>
         private EnemyExplosionDeathPresentation explosionDeaths;
         /// <summary>地图持有翻土效果，演员回收不结束其寿命。</summary>
         private EnemyGroundEntryPresentation groundEntries;
@@ -139,8 +139,8 @@ namespace Game
             ReleaseCommittedPrefabs();
         }
 
-        /// <summary>远场休眠不走死亡管线；池仅保留有限闲置实例，不限制活敌人数。</summary>
-        /// <summary>由权威方向最后覆盖普通追踪；同帧完整状态保证唤醒恢复。</summary>
+        /// <summary>远处敌人暂时不显示时不会算作死亡；对象池有数量上限，但不限制敌人总数。</summary>
+        /// <summary>使用游戏规则给出的方向覆盖普通追踪；重新显示时继续使用当前状态。</summary>
         /// <summary>只更新对应已显示实体，远场规则仍由System保留。</summary>
         public void SetSurvivorShield(int id,bool intact)
         { if(arcadeEnemies.TryGetValue(id,out var e))e.View?.SetSurvivorShield(intact); }
@@ -151,12 +151,12 @@ namespace Game
         {
             if(!arcadeEnemies.TryGetValue(runtimeId,out var entry))return;
             arcadeEnemies.Remove(runtimeId);RecycleArcadeEnemy(entry);
-            // 限制的是每种模型的闲置缓存，完整权威敌人仍由幸存者系统保留。
+            // 这里只限制每种模型的闲置画面对象数量；敌人的完整状态仍由幸存者系统保留。
             if(arcadeEnemyPool.TryGetValue(entry.ConfigId,out var pool))
                 while(pool.Count>16)ReleaseArcadeView(pool.Pop());
         }
 
-        /// <summary>在加载界面期间分帧准备首批实例，避免第一波在可操作画面里集中冷启动。</summary>
+        /// <summary>在加载界面分批准备首批敌人，避免第一波出现时集中加载。</summary>
         public bool TryPrewarmEnemy(string configId,int desired,out bool complete,out string error)
         {
             complete=false;error=null;desired=Math.Max(0,Math.Min(16,desired));
@@ -189,7 +189,7 @@ namespace Game
             complete=pool.Count>=desired;return true;
         }
 
-        /// <summary>创建或刷新真实 EnemyView；只更新表现，不注册 Unit、Combat 或 EnemySystem。</summary>
+        /// <summary>创建或更新敌人的画面对象；不负责登记敌人的战斗状态。</summary>
         public bool TrySetEnemy(int runtimeId, string configId, Vector3 position, Vector3 facing, int currentHealth, int maximumHealth, out string error, bool telegraph = false, int attackSequence = 0, bool persistentHealthBar = false)
         {
             error = null;
@@ -287,7 +287,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>给存活敌人投影牛撞姿态，回池由EnemyView显式复位。</summary>
+        /// <summary>更新存活敌人的被撞姿势；敌人回收时恢复原动作。</summary>
         public void SetHerdImpact(int runtimeId,FirepowerLoop.Arcade.ArcadeHerdImpactState state,Vector3 direction)
         {if(arcadeEnemies.TryGetValue(runtimeId,out var entry))entry.View?.SetHerdImpact(state,direction);}
 
@@ -303,7 +303,7 @@ namespace Game
             }
         }
 
-        /// <summary>把当前攻击阶段交给正式模型；异步未就绪时等待下一帧投影。</summary>
+        /// <summary>更新敌人的攻击准备动作；敌人画面未就绪时下一帧再同步。</summary>
         public void SetMeleeAttack(int runtimeId,float duration,float remaining,float recovery,Vector3 direction)
         {if(arcadeEnemies.TryGetValue(runtimeId,out var entry))entry.View?.SetMeleeAttack(duration,remaining,recovery,direction);}
 
@@ -311,7 +311,7 @@ namespace Game
         public void SetElementState(int runtimeId,bool fire,bool frost)
         {if(arcadeEnemies.TryGetValue(runtimeId,out var entry))entry.View?.SetElementState(fire,frost);}
 
-        /// <summary>每帧均相对源比例投影，不能累乘；源Prefab与其它模式不受影响。</summary>
+        /// <summary>按原始大小设置本局敌人体型，避免重复缩放或影响其他玩法。</summary>
         public void SetPresentationScale(int runtimeId,Vector3 scale)
         {
             if(arcadeEnemies.TryGetValue(runtimeId,out var entry)&&entry.View!=null)
@@ -328,7 +328,7 @@ namespace Game
         public void SetEnemyBurning(int runtimeId,float remainingSeconds)
         {if(arcadeEnemies.TryGetValue(runtimeId,out var entry))entry.View?.SetFlameRemaining(remainingSeconds);}
 
-        /// <summary>只借用当前已提交地图中的活动实例；回收或死亡的对象不作为附属物挂点。</summary>
+        /// <summary>返回当前地图中仍存活敌人的根对象，供地图附属物挂接。</summary>
         public bool TryGetEnemyPresentationRoot(int runtimeId,out Transform root)
         {
             root=null;
@@ -336,7 +336,7 @@ namespace Game
             root=entry.View.transform;return root.IsChildOf(arcadeRoot);
         }
 
-        /// <summary>只克隆已有资源中的效果组，不创建额外敌人、单位或加载句柄。</summary>
+        /// <summary>从已加载的敌人资源复制火焰效果，不另外加载资源。</summary>
         public bool TryCreateFlameFeedback(Transform parent,out EnemyFlameFeedback feedback)
         {
             feedback=null;if(parent==null)return false;
@@ -353,7 +353,7 @@ namespace Game
         public void RemoveEnemy(int runtimeId,bool playDeath,Vector3 direction,bool explosive,bool flameKill)
             => RemoveEnemy(runtimeId,playDeath,direction,explosive,flameKill,0);
 
-        /// <summary>仅接管当前地图子树内依赖完整的正式演员，复用原死亡路径；外部实例最终销毁而非混入Prefab池。</summary>
+        /// <summary>播放当前地图中外部敌人的死亡效果；敌人需有完整显示组件，最后会销毁而不放回敌人池。</summary>
         public bool TryPlayExternalEnemyDeath(int runtimeId,EnemyView view,Vector3 direction,bool explosive,bool flameKill,int impactKind)
         {
             var reaction=view!=null?view.GetComponent<EnemyPhysicalReaction>():null;
@@ -555,7 +555,7 @@ namespace Game
             arcadeMapInstanceId = 0;
         }
 
-        /// <summary>先释放表现实例持有的临时材质，再交给既有实例提供器销毁；支持重复释放。</summary>
+        /// <summary>先释放敌人使用的临时材质，再销毁敌人实例；重复调用也安全。</summary>
         private void ReleaseArcadeView(EnemyView view)
         {
             if (view == null) return;
@@ -574,8 +574,8 @@ namespace Game
         }
 
         /// <summary>
-        /// 装配前核对本实例表现目录；表中 AttackKind 决定玩法，目录标志只验证表现与玩法一致。
-        /// 旧非人形无共享 Presenter 时沿原路径，不在此创建实例或修改战斗状态。
+        /// 创建或配置武器表现前，检查它是否与敌人配置的攻击方式一致。
+        /// 旧版非人形敌人没有通用武器表现组件时跳过检查；此处不会创建实例或改动战斗状态。
         /// </summary>
         internal static bool ValidatePresentationWeaponKind(EnemyView view, EnemyConfigDefinition config, out string error)
         {
@@ -699,7 +699,7 @@ namespace Game
             }
         }
 
-        /// <summary>在禁用的临时父节点下创建实例，避免首次 OnEnable 先于武器和生命配置执行。</summary>
+        /// <summary>先在隐藏对象下创建敌人，配好武器和生命后再显示，避免初始化顺序错误。</summary>
         private static EnemyView InstantiateInactive(IViewInstanceProvider instances, EnemyView prefab, Transform parent, Vector3 position, Quaternion rotation)
         {
             var staging = new GameObject("EnemyPresentationStaging");
@@ -812,7 +812,7 @@ namespace Game
             if (mapFeedbackSuspended || arcadeRoot == null) return;
             TickArcadeFeedback(Time.deltaTime,Time.time);
         }
-        /// <summary>统一表现步进；参数同时用于正式生命周期和有界隔离检查。</summary>
+        /// <summary>更新街机敌人的显示效果，并检查效果是否超时。</summary>
         private void TickArcadeFeedback(float seconds,float now)
         {
             // 幸存者升级暂停不一定切换AppState；同时遵守本模式暂停与既有活动门禁。
@@ -890,7 +890,7 @@ namespace Game
             public int RuntimeId { get; }
             public string ConfigId { get; }
             public EnemyView View { get; }
-            /// <summary>本次取出时的源比例，回池前恢复，避免污染后续闯关实例。</summary>
+            /// <summary>敌人取出时的原始大小，回收到对象池前用于恢复。</summary>
             public Vector3 OriginalScale { get; }
             public int LastHealth { get; set; }
             public Vector3 LastPosition { get; set; }

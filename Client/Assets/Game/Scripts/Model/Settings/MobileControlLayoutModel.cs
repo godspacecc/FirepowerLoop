@@ -29,7 +29,7 @@ namespace Game
             float.IsNaN(value) || float.IsInfinity(value) ? fallback : Mathf.Clamp(value, min, max);
     }
 
-    /// <summary>可在本机布局编辑器中调整的位置；不依赖显示文字。</summary>
+    /// <summary>手机布局编辑器中可以单独调整的按钮。</summary>
     public enum MobileLayoutButton
     {
         /// <summary>手机操作界面上的暂停按钮。</summary>
@@ -50,7 +50,7 @@ namespace Game
         }
     }
 
-    /// <summary>三块玩家信息栏的稳定身份；顺序与默认从上到下的排列一致。</summary>
+    /// <summary>手机战斗界面三块信息栏的类别。</summary>
     public enum MobileLayoutHud
     {
         /// <summary>显示玩家状态效果的信息栏。</summary>
@@ -120,7 +120,7 @@ namespace Game
             _ => throw new ArgumentOutOfRangeException(nameof(id))
         };
 
-        /// <summary>未调整的位置保留 Prefab 默认像素间距，宽屏仍沿血条左边缘排列；返回副本不改写设置。</summary>
+        /// <summary>返回适配当前屏幕的布局副本；玩家未调整的位置仍按默认间距排列。</summary>
         public MobileHudLayoutData HudForDisplay(MobileLayoutHud id, Vector2 areaSize)
         {
             var value = Hud(id).Clone();
@@ -159,7 +159,7 @@ namespace Game
             return this;
         }
 
-        /// <summary>旧默认布局载入时更新一次，重复清理幂等，不覆盖自定义位置。</summary>
+        /// <summary>载入旧版默认按钮位置时改用当前默认位置，不覆盖玩家自定义的位置。</summary>
         private static void MigrateDefaultButton(MobileButtonLayoutData value, float oldX, float oldY, MobileLayoutButton id)
         {
             if (!Mathf.Approximately(value.X, oldX) || !Mathf.Approximately(value.Y, oldY)) return;
@@ -168,7 +168,7 @@ namespace Game
             value.Y = defaults.Y;
         }
 
-        /// <summary>仅迁移旧版原始默认中心；保留尺寸、透明度及任何已自定义的位置，重复加载结果不变。</summary>
+        /// <summary>只更新旧版摇杆默认位置；保留玩家设置的尺寸、透明度和自定义位置。</summary>
         private static void MigrateDefaultStick(MobileStickLayoutData value)
         {
             const float oldX = 220f / 1920f;

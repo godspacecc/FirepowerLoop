@@ -71,6 +71,8 @@ namespace Game
             }
         }
 
+        /// <summary>返回指定红点节点当前的显示状态。</summary>
+        /// <param name="id">红点节点标识。</param>
         public RedPointState GetState(string id)
         {
             return modules.TryGetValue(id, out var module)

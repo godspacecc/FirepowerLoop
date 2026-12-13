@@ -242,7 +242,7 @@ namespace Game
             RefreshVariantSelectionPresentation();
         }
 
-        /// <summary>外观选项刷新后同步展示：单项只显示名称，多项恢复选择背景和箭头，不改变当前外观。</summary>
+        /// <summary>更新外观选项的名称和选择箭头，不改变当前角色外观。</summary>
         private void RefreshVariantSelectionPresentation()
         {
             var canChoose = variantDropdown.options.Count > 1;
@@ -294,7 +294,7 @@ namespace Game
             }
             else if (enemyView != null)
             {
-                // 选项过滤、右手挂载与替换件生命周期都由正式 EnemyView 负责。
+                // 武器选项筛选、右手挂载和替换件清理都交给游戏中的 EnemyView 处理。
                 enemyView.ConfigureWeaponVisualCatalog(weaponVisualCatalog);
                 names.Clear();
                 for (int i = 0; i < enemyView.WeaponVisualOptionCount; i++)
@@ -468,7 +468,7 @@ namespace Game
             RefreshTimelineLabel();
         }
 
-        /// <summary>用正式 Prefab、配置与 PlayerView 挂点创建临时弓；失败时保留已有预览选择。</summary>
+        /// <summary>使用正式弓资源、配置和玩家挂点创建预览；失败时保留当前选择。</summary>
         private bool ShowBowAppearance()
         {
             if (bowAppearanceInstance == null)
@@ -578,7 +578,7 @@ namespace Game
             return string.IsNullOrEmpty(selectedPlayerWeaponResourceName);
         }
 
-        /// <summary>正式手枪动作与跑动组合采样玩家 Animator 分层；候选片段保留原始采样。</summary>
+        /// <summary>预览手枪和跑步动作的组合效果；其他动作片段按原样播放。</summary>
         private void SelectAnimation(int index)
         {
             if (characterWeaponCatalog != null && weaponPresenter != null)
@@ -814,7 +814,7 @@ namespace Game
 
         private void TogglePlayback() { playing = !playing; RefreshPlayPauseLabel(); }
 
-        /// <summary>将已有的退出按钮和 Esc 交给场景句柄的所有者。</summary>
+        /// <summary>把退出按钮和 Esc 按键交给创建预览场景的控制器处理。</summary>
         public void BindExit(Action onExit) => exitRequested = onExit;
 
         private void RequestExit()
@@ -941,7 +941,7 @@ namespace Game
             return alias ?? "未命名动作";
         }
 
-        /// <summary>预览和握持来源提示共用中文动作名称；只去掉标识括注，保留“仅预览”等中文说明。</summary>
+        /// <summary>预览和握持说明共用中文动作名称；去掉括号中的英文标识，保留中文备注。</summary>
         internal static string GetAnimationDefinitionDisplayName(CharacterAnimationDefinition definition)
         {
             if (definition == null) return "未命名动作";
@@ -951,7 +951,7 @@ namespace Game
             return System.Text.RegularExpressions.Regex.Replace(name, @"\s*[（(][A-Za-z0-9_@ .-]+[）)]", string.Empty).Trim();
         }
 
-        /// <summary>Animator 常规更新结束后采样预览动画；暂停时也维持当前帧，避免骨骼被原控制器覆盖。</summary>
+        /// <summary>动画更新后刷新预览动作；暂停时保持当前姿势，避免被角色动作覆盖。</summary>
         private void LateUpdate()
         {
             if (!initialized) return;
@@ -1081,7 +1081,7 @@ namespace Game
             previewCamera != null && (embeddedPreview ? previewScreenRect : previewCamera.pixelRect).Contains(position) &&
             !previewUiBlocker.IsBlocked(position);
 
-        /// <summary>仅屏幕尺寸或安全区改变时映射场景视口，与控制面板的 SafeAreaFitter 保持同一边界。</summary>
+        /// <summary>屏幕大小或安全区改变时调整预览区域，使它与控制面板对齐。</summary>
         private void RefreshPreviewViewport()
         {
             if (previewCamera == null || Screen.width <= 0 || Screen.height <= 0) return;

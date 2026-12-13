@@ -12,7 +12,7 @@ namespace Game
         private readonly Func<Vector2, bool> isUiBlocked;
         private readonly HashSet<int> observedTouches = new HashSet<int>();
         private readonly HashSet<int> currentTouches = new HashSet<int>();
-        /// <summary>本次触屏设备内的触点身份；释放、失焦或门禁关闭后不得接管仍按着的触点。</summary>
+        /// <summary>记录当前控制摇杆的手指；松开、失焦或关闭输入后不接管其他仍按着的手指。</summary>
         private TouchControl capturedTouch;
         private int capturedTouchId;
         private int deviceId;
@@ -30,7 +30,7 @@ namespace Game
             UIHelper.BlockingUIChanged += OnBlockingUiChanged;
         }
 
-        /// <summary>统一输入每帧读取一次；按 1080 像素屏高归一化，分辨率变化不改变转向手感。</summary>
+        /// <summary>读取本帧触摸位移并按屏幕高度换算，保持不同分辨率下的转向手感。</summary>
         public Vector2 ReadDelta(bool enabled)
         {
             enabled &= focused && !paused;
@@ -88,7 +88,7 @@ namespace Game
             if (!mousePressObserved)
             {
                 mousePressObserved = true;
-                // 用本适配器采样的按压边沿；Input System 的 Editor/Dynamic 更新域可能不同，不能依赖其逐帧标记。
+                // 使用本组件记录的按下时刻；编辑器中输入系统的更新时机可能不同。
                 mouseCaptured = enabled && CanStart(point);
                 lastPosition = point;
             }
@@ -99,7 +99,7 @@ namespace Game
             return Normalize(delta);
         }
 
-        /// <summary>取消当前手指所有权，保留已观察触点，避免 UI 关闭或换地图后接管旧按压。</summary>
+        /// <summary>清除当前手指的控制权；界面关闭或切换地图后不再使用之前的触点。</summary>
         public void ResetCapture()
         {
             capturedTouch = null;

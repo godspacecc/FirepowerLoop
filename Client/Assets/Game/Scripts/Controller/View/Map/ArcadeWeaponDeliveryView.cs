@@ -10,11 +10,11 @@ namespace Game
         [SerializeField] private float dropHeight=8f;
         /// <summary>已确认的箱体缩小比例，使用世界尺寸，避免遮挡放大的空投武器。</summary>
         [SerializeField] private float crateScale=.6f;
-        /// <summary>仅用于落地尘土去重，首次收到已落地快照不补播。</summary>
+        /// <summary>记录是否已播放落地尘土；首次显示已落地的武器时不补播。</summary>
         private float lastProgress=-1;
         /// <summary>只缓存箱体实体网格，隐藏时保留落地尘土，不重复扫描或禁用粒子。</summary>
         private MeshRenderer[] crateRenderers;
-        /// <summary>落地即弹出武器；可否拾取仍由权威剩余时间决定。</summary>
+        /// <summary>落地时弹出武器；能否拾取由游戏状态决定。</summary>
         public bool WeaponVisible=>lastProgress>=.75f;
         /// <summary>已采用弹出弧线的世界高度增量；晚加载完成态直接归零，不补播动画。</summary>
         public float WeaponPopLift
@@ -26,7 +26,7 @@ namespace Game
             }
         }
 
-        /// <summary>前四分之三加速下落，落地即隐藏箱体并弹出武器；重复快照不重播反馈。</summary>
+        /// <summary>武器箱下落到四分之三时加速，落地后弹出武器；重复刷新不会重播效果。</summary>
         public void SetProgress(float remaining,float duration)
         {
             float progress=duration>0&&!float.IsNaN(remaining)?Mathf.Clamp01(1-remaining/duration):1;

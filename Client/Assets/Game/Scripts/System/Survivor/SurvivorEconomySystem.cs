@@ -9,7 +9,7 @@ namespace Game
     {
         /// <summary>账户文件的唯一运行时所有者。</summary>
         private SurvivorGoldFileStore goldStore;
-        /// <summary>当前局幂等领取令牌；只存在于内存和既有账本字段中。</summary>
+        /// <summary>记录本局已处理的金币编号，避免同一笔金币重复发放。</summary>
         private string goldRunToken;
         private long goldSequence;
         private SurvivorModel Model=>this.GetModel<SurvivorModel>();
@@ -17,7 +17,7 @@ namespace Game
         /// <summary>经济系统只响应命令，不注册独立逐帧更新。</summary>
         protected override void OnInit(){}
 
-        /// <summary>读取权威余额；坏档只报错，不重置或覆盖原文件。</summary>
+        /// <summary>读取保存的金币余额；存档损坏时报告错误，不覆盖原文件。</summary>
         public bool TryReadGold(out long balance,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             goldStore??=new SurvivorGoldFileStore(1);
@@ -25,7 +25,7 @@ namespace Game
             Model.GoldBalance=balance;return true;
         }
 
-        /// <summary>读取余额和商品所有权的一致快照，已拥有角色优先且组内顺序稳定。</summary>
+        /// <summary>读取金币余额和角色拥有状态；已拥有角色排在前面并保持固定顺序。</summary>
         public bool TryReadCharacterShop(out SurvivorCharacterShopSnapshot snapshot,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             snapshot=null;
@@ -37,7 +37,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>价格只取自权威配置；持久化成功后才发布余额变更。</summary>
+        /// <summary>价格以角色配置为准；余额保存成功后才通知界面更新。</summary>
         public bool TryPurchaseCharacter(string productId,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             if(!TryReadCharacterShop(out var shop,out errorCode,out errorDetail))return false;
@@ -47,7 +47,7 @@ namespace Game
             Model.GoldBalance=balance;this.SendEvent<SurvivorChangedEvent>();return true;
         }
 
-        /// <summary>恢复仍在有效目录且已拥有的角色；失效偏好只回退默认，不改写账本。</summary>
+        /// <summary>重新选择仍有效且已拥有的角色；原选择失效时改用默认角色。</summary>
         public bool TryRestoreSelectedCharacter(out SurvivorErrorCode errorCode,out string errorDetail)
         {
             if(Model.Active){errorCode=SurvivorErrorCode.CharacterRunActive;errorDetail="当前对局中不能更换角色";return false;}
@@ -57,7 +57,7 @@ namespace Game
             Model.SelectedCharacter=selected?.AppearanceId??0;return true;
         }
 
-        /// <summary>验证当前角色归属并记住选择；写入失败时不改变模型选择。</summary>
+        /// <summary>确认角色已拥有后保存选择；保存失败时保留当前选择。</summary>
         public bool TrySelectCharacter(int appearanceId,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             errorCode=SurvivorErrorCode.None;errorDetail=null;
@@ -76,7 +76,7 @@ namespace Game
             Model.SelectedCharacter=appearanceId;return true;
         }
 
-        /// <summary>开启一局新的领取水位；余额保持，局内金币归零。</summary>
+        /// <summary>开始新局时清零本局金币记录，累计余额保持不变。</summary>
         public bool BeginRun(out SurvivorErrorCode errorCode,out string errorDetail)
         {
             goldRunToken=Guid.NewGuid().ToString("N");goldSequence=0;
@@ -85,7 +85,7 @@ namespace Game
             Model.RunGold=0;Model.GoldBalance=balance;return true;
         }
 
-        /// <summary>按递增幂等序号领取金币；只有文件事务成功才更新模型。</summary>
+        /// <summary>记录并发放本局金币；只有成功保存后才更新余额。</summary>
         public bool TryCollectRunGold(out long balance,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             balance=Model.GoldBalance;

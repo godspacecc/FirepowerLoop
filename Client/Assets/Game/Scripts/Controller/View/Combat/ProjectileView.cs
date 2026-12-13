@@ -27,13 +27,13 @@ namespace Game
         private ArcadeVisualBinding[] arcadeVisuals = Array.Empty<ArcadeVisualBinding>();
         /// <summary>中性亮度光束遮罩，让红紫强化覆盖完整弹尾，不与原黄色纹理相乘失色。</summary>
         [SerializeField] private Texture2D weaponPowerBeamTexture;
-        /// <summary>已确认的紫火箭/射线短尾，使用显式材质；只从本次权威姿态采样。</summary>
+        /// <summary>紫色火箭和射线的短尾效果；位置和方向按当前战斗状态显示。</summary>
         [SerializeField] private LineRenderer purpleWeaponTail;
         private float purpleTailLength;
         /// <summary>随弹丸资源预加载的幸存者冲击模板，模板自身始终隐藏。</summary>
         [SerializeField] private SurvivorBlastView survivorBlastTemplate;
         public SurvivorBlastView SurvivorBlastTemplate => survivorBlastTemplate;
-        /// <summary>随弹丸准备事务加载的敌方法术火球依赖。</summary>
+        /// <summary>敌方火球的显示资源，在准备弹丸资源时加载。</summary>
         [SerializeField] private GameObject survivorHostileFireballTemplate;
         public GameObject SurvivorHostileFireballTemplate => survivorHostileFireballTemplate;
         /// <summary>特殊敌人独立爆炸，复用已确认的爆燃资源。</summary>
@@ -80,7 +80,7 @@ namespace Game
             EnsureComponents();
         }
 
-        /// <summary>由投射物端口应用权威位置与完整三维飞行方向，使弹体和扫描碰撞盒保持一致。</summary>
+        /// <summary>根据弹丸位置和飞行方向设置模型，让模型和命中范围保持一致。</summary>
         public void ApplyPose(Vector3 position, Vector3 direction)
         {
             transform.position = position;

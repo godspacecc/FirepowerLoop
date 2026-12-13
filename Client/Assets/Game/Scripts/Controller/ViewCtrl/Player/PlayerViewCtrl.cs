@@ -18,7 +18,7 @@ namespace Game
     {
         /// <summary>记录存活表现基线，只在状态变化时清空移动姿态。</summary>
         private bool presentationAlive = true;
-        /// <summary>接收领域快照映射后的外观身份，不修改装备。</summary>
+        /// <summary>接收当前角色外观编号，不修改角色装备。</summary>
         public void ApplyClothing(string torso,string legs) => View.ClothingAppearance?.Apply(torso,legs);
         public void ApplyClothingItems(IRuntimeConfigProvider config,params int[] items) => View.ClothingAppearance?.ApplyItems(config,items);
         /// <summary>只转发已确认的测试造型编号；不重建动作、武器或碰撞。</summary>
@@ -56,7 +56,7 @@ namespace Game
         public bool IsGrounded => IsValid && ViewRef.CharacterController.isGrounded;
         public void SetSwimmingPresentation(bool value) => ViewRef?.SetSwimmingPresentation(value);
         private PlayerView ViewRef => GameObject != null ? GameObject.GetComponent<PlayerView>() : null;
-        // 只用于瞄准转身后的动画方向重算；移动权威仍在 PlayerMoveSystem。
+        // 只用于瞄准转身后的动画方向重算；角色移动仍由 PlayerMoveSystem 负责。
         private Vector3 lastHorizontalMotion;
 
         /// <summary>街机区域切换专用传送，临时禁用角色碰撞并恢复原启用状态，不产生位移攻击。</summary>
@@ -128,7 +128,7 @@ namespace Game
         {
             SetAlivePresentation(alive);
         }
-        /// <summary>接收体力领域结果，同时刷新体力提示与跑步姿态；耗尽时清除加速表现。</summary>
+        /// <summary>更新体力提示和跑步动作；体力耗尽时停止加速动作。</summary>
         public void SetTiliRing(float current, float maximum, bool isSprinting, bool exhausted)
         {
             ViewRef?.SetSprinting(isSprinting && !exhausted);
@@ -145,7 +145,7 @@ namespace Game
             ViewRef?.HideActionProgress();
         }
 
-        /// <summary>把权威弹量转发到当前有效主角。</summary>
+        /// <summary>更新当前玩家显示的弹药数量。</summary>
         public void SetAmmoHud(bool visible,int current,int capacity)=>ViewRef?.SetAmmoHud(visible,current,capacity);
 
         public void SetWeaponPresentation(bool ranged, bool showShortSword, bool showBow)
@@ -350,7 +350,7 @@ namespace Game
             ViewRef?.PlayWeaponSwingFeedback();
         }
 
-        /// <summary>单人街机按本次攻击间隔播放完整挥刀；只调整表现，不改变权威冷却。</summary>
+        /// <summary>按街机攻击间隔播放完整挥刀动作，不改变攻击冷却。</summary>
         public void PlayWeaponSwingFeedback(float attackIntervalSeconds)
         {
             ViewRef?.PlayWeaponSwingFeedback(attackIntervalSeconds);
@@ -369,7 +369,7 @@ namespace Game
             ViewRef?.PlayBowFireFeedback();
         }
 
-        /// <summary>仅投影当前幸存者模式的采用版反馈。</summary>
+        /// <summary>只在幸存者模式显示当前选用的反馈效果。</summary>
         public void SetSurvivorHitFeedbackActive(bool active)=>ViewRef?.SetSurvivorHitFeedbackActive(active);
         public void PlaySurvivorHurtFeedback(Vector3 push)=>ViewRef?.PlaySurvivorHurtFeedback(push);
         public void PlayHurtFeedback()

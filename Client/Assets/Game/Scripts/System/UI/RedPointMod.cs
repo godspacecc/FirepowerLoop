@@ -6,7 +6,7 @@ using QFramework;
 namespace Game
 {
     /// <summary>
-    /// 表示可订阅领域事件并从当前模型投影红点状态的模块基类。
+    /// 所有红点模块共用的基础类，负责监听数据变化、更新红点状态并清理事件。
     /// </summary>
     public abstract class RedPointMod : ICanGetModel, ICanRegisterEvent
     {

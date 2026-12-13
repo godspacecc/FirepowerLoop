@@ -14,7 +14,7 @@ namespace Game
     /// <summary>测试指令界面控制器，负责更新指令列表并提交选择。</summary>
     public sealed class TestCmdUICtrl : BaseUICtrl
     {
-        /// <summary>仅记录安卓软键盘提交的最近 16 个边界快照，不改变输入与指令执行状态。</summary>
+        /// <summary>只保留最近 16 次安卓软键盘提交信息用于排查，不改变输入和指令执行。</summary>
         private const int KeyboardDiagnosticCapacity = 16;
         private static readonly System.Reflection.FieldInfo SoftKeyboardField = typeof(TMPro.TMP_InputField)
             .GetField("m_SoftKeyboard", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
@@ -56,7 +56,7 @@ namespace Game
         private readonly Dictionary<TestCmdEntryBoxUI, EntryData> entryRows =
             new Dictionary<TestCmdEntryBoxUI, EntryData>();
         private bool resultAreaReady;
-        /// <summary>读取设备软键盘能力；测试替换此窄端口以验证手机收键盘和桌面聚焦两条路径。</summary>
+        /// <summary>读取设备是否使用软键盘；不同设备可替换此接口来检查手机和桌面输入。</summary>
         private Func<bool> softKeyboardSupported = () => TouchScreenKeyboard.isSupported;
 
         private TestCmdUI UI => BaseUI as TestCmdUI;
@@ -547,7 +547,7 @@ namespace Game
             }
         }
 
-        /// <summary>提交回调只捕获文本并预约执行，避免在 TMP LateUpdate 内停用输入框或重开软键盘。</summary>
+        /// <summary>先保存输入文字，再安排执行，避免提交时关闭输入框或重新打开键盘。</summary>
         private void OnInputSubmit(string submittedText)
         {
             if (executingFromSubmit || !IsShow() || UnityObjectState.IsMissing(UI)) return;
@@ -570,7 +570,7 @@ namespace Game
             }
         }
 
-        /// <summary>让 TMP 先完成软键盘状态处理；隐藏、销毁或重开后，过期提交不执行也不解除新请求的门禁。</summary>
+        /// <summary>等输入框处理完软键盘状态后再执行；窗口关闭或重开后会丢弃旧请求。</summary>
         private async UniTask ExecuteSubmittedTextNextFrameAsync(string submittedText, TestCmdUI owner,
             int generation, CancellationToken cancellationToken)
         {
@@ -803,7 +803,7 @@ namespace Game
             }
         }
 
-        /// <summary>手机完成指令后释放输入焦点，让用户点击输入框再编辑；桌面保留连续输入的自动聚焦。</summary>
+        /// <summary>手机执行指令后移除输入焦点，方便再次点击输入；桌面保持焦点，方便连续输入。</summary>
         private void RestoreInputAfterExecution()
         {
             if (!softKeyboardSupported())
@@ -820,7 +820,7 @@ namespace Game
             TraceKeyboardState("execute.keyboardReleased");
         }
 
-        /// <summary>桌面自动定位输入光标；软键盘设备仅由用户点击输入框激活，窗口或模板刷新不主动弹键盘。</summary>
+        /// <summary>桌面自动聚焦输入框；手机需由用户点击输入框打开键盘，窗口刷新不会主动弹出。</summary>
         private void FocusInput()
         {
             if (UI.InputCommand == null || softKeyboardSupported())

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>幸存者敌人表现控制器，负责把敌人状态转换为敌人表现对象。</summary>
+    /// <summary>幸存者敌人画面控制器，负责显示敌人位置、生命和攻击动作。</summary>
     public sealed class SurvivorEnemyPresentationController : ISurvivorEnemyPresentationPort
     {
         private Transform mapRoot;
@@ -12,7 +12,7 @@ namespace Game
         private IProjectilePresentationPort projectilePresentation;
         private bool isActive;
 
-        /// <summary>注入地图坐标系、玩家位置和既有敌人/投射物表现所有者。</summary>
+        /// <summary>接入当前地图、玩家位置和敌人、投射物的显示接口。</summary>
         public void Begin(Transform mapRoot, ICharacterMotorPort playerMotor,
             IEnemyPresentationPort enemyPresentation, IProjectilePresentationPort projectilePresentation)
         {
@@ -24,7 +24,7 @@ namespace Game
             isActive = mapRoot != null && playerMotor != null && enemyPresentation != null;
         }
 
-        /// <summary>归还本场敌人实例；对象池仍由 EnemyCtrl 所有。</summary>
+        /// <summary>清除本场敌人的显示对象；敌人对象仍由 EnemyCtrl 管理。</summary>
         public void End()
         {
             if (enemyPresentation != null) enemyPresentation.ClearArcadeEnemies();
@@ -35,7 +35,7 @@ namespace Game
             isActive = false;
         }
 
-        /// <summary>从预热池唤醒角色；完整创建成功后启用幸存者受击效果。</summary>
+        /// <summary>从已加载资源创建敌人；成功后启用幸存者模式的受击效果。</summary>
         public bool TryWakeSurvivorEnemy(int id, string configId, Vector2 position, int health,
             int maximum, int sequence, out string error)
         {
@@ -54,10 +54,10 @@ namespace Game
             return ready;
         }
 
-        /// <summary>只归还表现实例，不通知死亡、不掉落奖励。</summary>
+        /// <summary>暂时隐藏敌人，不算作死亡或发放奖励。</summary>
         public void SuspendSurvivorEnemy(int id) => enemyPresentation?.SuspendEnemy(id);
 
-        /// <summary>加载阶段按既有规则预热正式敌人 Prefab。</summary>
+        /// <summary>在加载阶段提前加载敌人外观资源。</summary>
         public bool TryPrewarmSurvivorEnemy(string configId, int count, out bool complete, out string error)
         {
             complete = false;
@@ -70,7 +70,7 @@ namespace Game
             return enemyPresentation.TryPrewarmEnemy(configId, count, out complete, out error);
         }
 
-        /// <summary>同步本帧敌人位置与生命显示，朝向只面向实际玩家位置。</summary>
+        /// <summary>更新敌人位置和生命显示，并让敌人朝向玩家。</summary>
         public void SetEnemy(int id, string configId, Vector2 position, int currentHealth, int maximumHealth,
             bool telegraph = false, int attackSequence = 0, bool persistentHealthBar = false)
         {
@@ -82,7 +82,7 @@ namespace Game
             EnableSurvivorHitFeedback(id);
         }
 
-        /// <summary>把已裁决的敌人受击推力转换到地图世界轴。</summary>
+        /// <summary>把击退方向转换为地图方向，再播放敌人受击效果。</summary>
         public void PlaySurvivorEnemyHit(int id, Vector2 push)
         {
             if (!isActive || !enemyPresentation.TryGetEnemyPresentationRoot(id, out var owner)) return;
@@ -90,7 +90,7 @@ namespace Game
                 mapRoot.TransformDirection(new Vector3(push.x, 0f, push.y)));
         }
 
-        /// <summary>只更新敌人自己的前摇/收招反馈。</summary>
+        /// <summary>更新敌人的攻击准备和收招动作。</summary>
         public void SetEnemyMelee(int id, float duration, float remaining, float recovery, Vector2 direction)
         {
             if (mapRoot == null) return;
@@ -98,14 +98,14 @@ namespace Game
                 mapRoot.TransformDirection(new Vector3(direction.x, 0f, direction.y)));
         }
 
-        /// <summary>将最终体型快照交给实例拥有者，不修改源 Prefab。</summary>
+        /// <summary>设置本局敌人的显示大小，不修改原始敌人资源。</summary>
         public void SetEnemyScale(int id, Vector3 scale) => enemyPresentation?.SetPresentationScale(id, scale);
 
-        /// <summary>投影规则层已经裁决的燃烧与冰冻状态。</summary>
+        /// <summary>更新敌人身上的燃烧和冰冻效果。</summary>
         public void SetEnemyElementState(int id, bool fire, bool frost)
             => enemyPresentation?.SetElementState(id, fire, frost);
 
-        /// <summary>投影地图内爬出进度与正式角色朝向。</summary>
+        /// <summary>更新敌人从地面出现的进度和朝向。</summary>
         public void SetEnemyGroundEntry(int id, SurvivorGroundEntryState state)
         {
             if (mapRoot == null || !state.Started) return;
@@ -113,11 +113,11 @@ namespace Game
                 mapRoot.TransformDirection(new Vector3(state.ForwardX, 0f, state.ForwardZ)), mapRoot.up);
         }
 
-        /// <summary>投影权威盾状态，不在表现层维护耐久。</summary>
+        /// <summary>显示敌人护盾状态，不在画面端计算护盾耐久。</summary>
         public void SetSurvivorEnemyShield(int id, bool intact)
             => enemyPresentation?.SetSurvivorShield(id, intact);
 
-        /// <summary>投影独立附魔快照。</summary>
+        /// <summary>显示敌人的附魔效果。</summary>
         public void SetSurvivorEnemyEnchantment(int id, SurvivorEnchantSnapshot snapshot)
             => enemyPresentation?.SetSurvivorEnchantment(id, snapshot);
 
@@ -128,7 +128,7 @@ namespace Game
             enemyPresentation?.PlaySurvivorEnchantPulse(id, kind, ToWorld(position, 0f), radius);
         }
 
-        /// <summary>投影特殊敌人方向和预警进度，不接受表现动画回传伤害。</summary>
+        /// <summary>显示特殊敌人的朝向和攻击预警；伤害由游戏规则处理。</summary>
         public void SetSurvivorEnemySpecial(int id, string kind, Vector2 direction, bool warning,
             float progress, Vector2 target, float radius)
         {

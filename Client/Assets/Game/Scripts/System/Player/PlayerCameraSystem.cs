@@ -15,7 +15,7 @@ namespace Game
         private long mapInstanceId;
         private bool cursorLocked;
         private bool mapLoading;
-        /// <summary>已应用普通地图默认视角的实例身份；清理端口时保留，避免恢复或重复就绪覆盖手动视角。</summary>
+        /// <summary>记录已应用默认视角的地图，避免重新绑定时覆盖玩家手动选择。</summary>
         private long initializedMapInstanceId;
         private int previousMapUnitId;
         private long previousMapInstanceId;
@@ -146,7 +146,7 @@ namespace Game
             return false;
         }
 
-        /// <summary>读取活动相机的屏幕法线与上方向，供名称 HUD 保持屏幕平行；无有效玩家相机时返回 false。</summary>
+        /// <summary>读取相机方向，让头顶名称始终朝向屏幕；没有可用相机时返回 false。</summary>
         public bool TryGetScreenOrientation(out Vector3 forward, out Vector3 up)
         {
             forward = Vector3.forward;
@@ -157,7 +157,7 @@ namespace Game
             return forward.sqrMagnitude > 0.0001f && up.sqrMagnitude > 0.0001f;
         }
 
-        /// <summary>街机提交与失败恢复绑定正式玩家端口；同一地图实例保持用户选择的模式。</summary>
+        /// <summary>街机地图加载或恢复后绑定玩家相机；同一地图会保留玩家选择的镜头模式。</summary>
         private void BindPlayer(int readyUnitId, long readyMapInstanceId, bool arcadeMode)
         {
             if (mapLoading && readyUnitId == previousMapUnitId && readyMapInstanceId == previousMapInstanceId)

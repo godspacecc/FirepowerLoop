@@ -25,7 +25,7 @@ namespace Game
             public bool PausedBySystem;
             public int Priority;
             public float Gain = 1f;
-            // 循环及最新世界坐标由播放句柄持有，加载回调不能使用已经过期的位置。
+            // 循环播放状态和最新位置保存在这条播放记录中，加载完成时使用最新位置。
             public bool Loop;
             public Vector3 Position;
             // 实时时间戳；0 表示原有音效调用不限开始时间。
@@ -147,7 +147,7 @@ namespace Game
         }
 
         /// <summary>
-        /// 加载并切换背景音乐；新资源句柄归音乐槽持有，旧槽在淡出完成后释放。
+        /// 加载并切换背景音乐；淡出结束后释放上一首音乐的资源。
         /// </summary>
         public void PlayMusic(string soundName, float fadeSeconds = 0.5f)
         {
@@ -261,13 +261,14 @@ namespace Game
             pendingMusicRequest = null;
         }
 
+        /// <summary>播放界面音效并返回本次播放的标识。</summary>
         public AudioPlaybackHandle PlayUiSound(string soundName)
         {
             return PlaySoundByName(soundName, "UI 音效", 100, false, true, Vector3.zero, false, 20f);
         }
 
         /// <summary>
-        /// 播放普通音效并返回播放句柄；资源加载完成前取消时会延迟释放归属句柄。
+        /// 播放普通音效并返回可用于停止它的标识；加载完成前停止时，随后加载的资源也会释放。
         /// </summary>
         public AudioPlaybackHandle PlaySound(string soundName, int priority = 0)
         {
@@ -279,7 +280,7 @@ namespace Game
             return PlaySoundByName(soundName, "空间音效", priority, true, false, position, true, maxDistance);
         }
 
-        /// <summary>带单次增益、近距和开始期限的空间音效；过期或暂停期间的迟到加载会静音释放。</summary>
+        /// <summary>播放指定位置的音效；超过时限或游戏暂停后才加载完成时，不再播放。</summary>
         public AudioPlaybackHandle PlaySoundAt(string soundName, Vector3 position, float maxDistance,
             int priority, SoundPlaybackOptions options)
         {
@@ -299,7 +300,7 @@ namespace Game
             return PlaySoundInternal(address, priority, mapOwned, uiSound, position, spatial, maxDistance);
         }
 
-        /// <summary>播放地图归属空间循环音；调用者持有句柄，在对象停用或动作取消时停止。</summary>
+        /// <summary>播放地图持续音效；调用方在对象停用或动作结束时停止播放。</summary>
         public AudioPlaybackHandle PlayLoopAt(string soundName, Vector3 position, float maxDistance,
             int priority, SoundPlaybackOptions options)
         {
@@ -308,7 +309,7 @@ namespace Game
             return PlaySoundInternal(address, priority, true, false, position, true, maxDistance, options, true);
         }
 
-        /// <summary>同步活动或加载中的声音坐标；已释放的句柄无副作用。</summary>
+        /// <summary>更新正在播放或加载中的声音位置；已经停止的声音不会受影响。</summary>
         public void SetSoundPosition(AudioPlaybackHandle handle, Vector3 position)
         {
             if (!sounds.TryGetValue(handle.Id, out var sound)) return;
@@ -316,7 +317,7 @@ namespace Game
             if (sound.Source != null) sound.Source.transform.position = position;
         }
 
-        /// <summary>更新持续空间声的实际增益；加载中也保留最新值，音量设置刷新不会覆盖距离衰减。</summary>
+        /// <summary>调整持续音效音量；加载完成后使用最新音量，同时保留距离带来的变化。</summary>
         public void SetSoundGain(AudioPlaybackHandle handle, float gain)
         {
             if (!sounds.TryGetValue(handle.Id, out var sound)) return;
@@ -324,7 +325,7 @@ namespace Game
             if (sound.Source != null) sound.Source.volume = CurrentSoundVolume() * sound.Gain;
         }
 
-        /// <summary>同时包含加载中和正在播放的句柄，供持续音效在失败或音源抢占后恢复。</summary>
+        /// <summary>声音正在播放或加载时返回 true，供持续音效决定是否恢复。</summary>
         public bool IsSoundActive(AudioPlaybackHandle handle) => handle.IsValid && sounds.ContainsKey(handle.Id);
 
         public void Stop(AudioPlaybackHandle handle)

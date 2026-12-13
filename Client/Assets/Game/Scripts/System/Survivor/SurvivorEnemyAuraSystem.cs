@@ -8,7 +8,7 @@ namespace Game
     /// <summary>敌人光环，负责触发范围效果并在敌人离场时清理相关状态。</summary>
     public sealed class SurvivorEnemyAuraSystem : AbstractSystem
     {
-        /// <summary>权威状态效果应用表的已校验投影。</summary>
+        /// <summary>本局敌人光环效果配置。</summary>
         private SurvivorConfiguration config;
         private SurvivorEnemyAuraModel Model => this.GetModel<SurvivorEnemyAuraModel>();
         private SurvivorEnemySystem Enemies => this.GetSystem<SurvivorEnemySystem>();
@@ -16,14 +16,14 @@ namespace Game
         protected override void OnInit() { }
         protected override void OnDeinit() => Stop();
 
-        /// <summary>绑定已校验的状态效果应用配置。</summary>
+        /// <summary>设置本局要使用的光环效果配置。</summary>
         public void Configure(SurvivorConfiguration survivor)
         {
             config = survivor ?? throw new ArgumentNullException(nameof(survivor));
             Stop();
         }
 
-        /// <summary>推进光环来源并按稳定敌人 ID 处理范围内目标。</summary>
+        /// <summary>更新敌人光环，并对范围内的敌人施加效果。</summary>
         public void Tick(float deltaTime)
         {
             if (config == null || deltaTime <= 0 || float.IsNaN(deltaTime) || float.IsInfinity(deltaTime)) return;
@@ -73,7 +73,7 @@ namespace Game
         /// <summary>结束本局并清除旧实体编号对应的所有光环计时。</summary>
         public void Stop() => Model.BeginRun();
 
-        /// <summary>敌人移除时清掉其独立光环时钟，避免稳定编号被复用后继承进度。</summary>
+        /// <summary>移除敌人时清除它的光环计时，避免新敌人继承旧计时。</summary>
         internal void RemoveSource(int sourceId) => Model.ElapsedBySource.Remove(sourceId);
     }
 }

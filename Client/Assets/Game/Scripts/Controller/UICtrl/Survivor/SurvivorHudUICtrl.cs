@@ -11,7 +11,7 @@ namespace Game
         /// <summary>实时时钟仅在可见期按秒采样、按分钟写文本，不受游戏时间缩放影响。</summary>
         private float nextClockSample;
         private long renderedClockMinute=long.MinValue;
-        /// <summary>列表绑定只读取当前装备快照，空槽与已有武器共用同一Box。</summary>
+        /// <summary>列表读取当前装备；空槽和已有武器使用相同的卡片布局。</summary>
         private string[] weaponKinds=System.Array.Empty<string>();
         public override bool BlocksGame => false;
         public override UILayer Layer() => UILayer.HUD;
@@ -85,7 +85,7 @@ namespace Game
             var obstacles=new[]{MobileControlLayoutGeometry.Bounds(UI.JoystickLayoutArea,(RectTransform)UI.BtnPause.transform)};
             MobileControlLayoutGeometry.Render(UI.JoystickLayoutArea,(RectTransform)UI.MoveJoystickRoot.transform,UI.MoveOpacity,layout.Move,obstacles);
         }
-        /// <summary>只展示当前快照；每次覆盖文字和条值，不缓存领域状态。</summary>
+        /// <summary>每次刷新都从当前状态更新文字和进度条，不在界面保存对局数据。</summary>
         private void Refresh()
         {
             var s=this.GetSystem<SurvivorSystem>().Snapshot;
@@ -99,7 +99,7 @@ namespace Game
             var weapons=this.GetSystem<SurvivorWeaponSystem>();weaponKinds=weapons.EquippedWeapons;
             UI.WeaponSlots.totalCount=weapons.WeaponSlotCapacity;UI.WeaponSlots.RefreshCells();
         }
-        /// <summary>从权威模型完整覆盖槽状态；无人机无弹夹，空槽不沿用上次图标或进度。</summary>
+        /// <summary>根据当前武器状态刷新槽位；无人机不显示弹匣，空槽会清除旧图标和进度。</summary>
         internal static void RenderWeaponSlot(SurvivorWeaponSlotBoxUI box,SurvivorModel model,string kind)
         {
             bool rifle=kind=="Rifle",drone=kind=="Drone",molotov=kind=="Molotov",slimeBottle=kind=="SlimeBottle";
@@ -108,7 +108,7 @@ namespace Game
             box.Icon.color=kind=="SlimeBottle"?new Color(.35f,1f,.2f):Color.white;
             box.Icon.sprite=rifle?box.RifleIcon:drone?box.DroneIcon:molotov||slimeBottle?box.MolotovIcon:missile?box.MissileIcon:null;
             box.AmmoRing.gameObject.SetActive(rifle||molotov||slimeBottle||missile);
-            // 投掷冷却复用换弹外圈与颜色，仅消费系统快照，不增加UI计时器。
+            // 投掷物冷却沿用换弹外圈和颜色；界面读取系统提供的剩余时间，不单独计时。
             if(molotov||slimeBottle||missile)
             {
                 box.AmmoRing.fillAmount=missile?model.SupportCooldownProgress(kind):molotov?model.MolotovCooldownProgress:model.SlimeBottleCooldownProgress;

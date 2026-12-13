@@ -21,7 +21,7 @@ namespace Game
 
         public bool IsActive => root != null;
 
-        /// <summary>由 Game 注入各自注册的控制器；此类只协调生命周期，不转发业务表现。</summary>
+        /// <summary>接收游戏注册的表现控制器，并统一启动和结束本局画面效果。</summary>
         internal void BindPresentationControllers(SurvivorArenaPresentationController arena,
             SurvivorPlayerPresentationController player, SurvivorEnemyPresentationController enemy,
             SurvivorProjectileEffectsPresentationController projectile,
@@ -37,7 +37,7 @@ namespace Game
             pickupPresentation = pickup;
         }
 
-        /// <summary>校验正式地图和角色端口后启动所有本局表现控制器。</summary>
+        /// <summary>确认地图和玩家可用后，启动本局画面效果。</summary>
         public void Begin(int arenaNumber, float arenaHalfWidth, float arenaHalfHeight,
             IReadOnlyList<ArcadeObstacleDefinition> obstacles)
         {
@@ -92,7 +92,7 @@ namespace Game
             supportWeaponPresentation?.TickFeedback(deltaTime);
         }
 
-        /// <summary>反向停止表现模块，最后销毁本局根与跨模块端口引用。</summary>
+        /// <summary>停止本局画面效果，并清理地图对象和控制器引用。</summary>
         public void End()
         {
             pickupPresentation?.End();

@@ -2,7 +2,7 @@ using QFramework;
 using UnityEngine;
 namespace Game
 {
-    /// <summary>街机掉落池与正式Prefab表现端口，不裁决拾取或本局奖励。</summary>
+    /// <summary>街机掉落物的显示接口，不负责拾取和奖励计算。</summary>
     public interface ILootPresentationPort : IUtility
     {
         bool TrySetDrop(int runtimeId, Vector3 position, string displayName, int amount, out string error);
@@ -18,7 +18,7 @@ namespace Game
             return TrySetDrop(runtimeId, position, displayName, amount, out error);
         }
 
-        /// <summary>同步掉落实例的剩余寿命透明度；旧表现端口可忽略视觉渐隐。</summary>
+        /// <summary>根据掉落物剩余时间更新透明度；旧接口可以不显示渐隐。</summary>
         void SetDropOpacity(int runtimeId, float opacity) { }
 
         /// <summary>奖励房校准当前实例的视觉尺寸与底面；不改变掉落根、拾取范围或资源本体。</summary>

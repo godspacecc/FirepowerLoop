@@ -5,7 +5,7 @@ namespace Game
 {
     public sealed partial class ProjectileCtrl
     {
-        /// <summary>地图拥有的敌弹及敌爆独立池，地图结束时先销毁再释放Prefab句柄。</summary>
+        /// <summary>管理地图内敌方弹丸和爆炸效果；卸载地图时先销毁效果，再释放资源。</summary>
         private readonly Dictionary<int,GameObject> hostileFireballs=new();
         private readonly Stack<GameObject> hostileFireballPool=new();
         private readonly Dictionary<int,GameObject> enemyBlasts=new();
@@ -34,7 +34,7 @@ namespace Game
         /// <summary>命中、过期或停止时立即隐藏，并归还本地图敌弹池。</summary>
         public void RemoveSurvivorHostileProjectile(int id)
         {if(!hostileFireballs.Remove(id,out var o)||o==null)return;o.SetActive(false);hostileFireballPool.Push(o);}
-        /// <summary>独立敌爆预算只控制表现；按权威进度采样既有爆燃资源。</summary>
+        /// <summary>爆炸数量上限只影响画面；爆炸进度仍按战斗状态播放。</summary>
         public void SetSurvivorEnemyBlast(int id,Vector3 position,float radius,float progress,int capacity)
         {
             if(currentScene==null||capacity<=0||!committedPrefabs.TryGetValue(arcadeProjectileAddress??"",out var prefab))return;

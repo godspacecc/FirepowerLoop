@@ -14,7 +14,7 @@ namespace Game
     public sealed class TestCmdSystem : AbstractSystem
     {
         private const string EmptyInputText = "请输入指令。";
-        /// <summary>当前地图对照前的实例化开关；重复关闭不覆盖原值，地图释放后清空。</summary>
+        /// <summary>记录关闭地形实例化前的设置，地图卸载时用于恢复。</summary>
         private readonly Dictionary<Terrain, bool> terrainInstancingBefore = new Dictionary<Terrain, bool>();
         private IMapContentHandle terrainProbeOwner;
         private const string TerrainUsage = "用法：#terrain | #terrain instancing off | #terrain instancing restore";
@@ -176,7 +176,7 @@ namespace Game
             return result;
         }
 
-        /// <summary>诊断已提交地图，或显式关闭/恢复实例化做画面对照；不改材质、地形数据或存档。</summary>
+        /// <summary>检查当前地图的地形显示，也可临时关闭或恢复地形实例化来对比画面。</summary>
         private TestCmdExecutionResult ExecuteTerrainDiagnostics(string original, string[] parts)
         {
             var probe = parts.Length == 3 && string.Equals(parts[1], "instancing", StringComparison.OrdinalIgnoreCase);
@@ -244,7 +244,7 @@ namespace Game
             }
         }
 
-        /// <summary>只返回打开日志界面的意图；具体 UI 切换由指令窗口 Controller 完成。</summary>
+        /// <summary>返回打开运行日志界面的结果；实际切换界面由测试指令窗口处理。</summary>
         private TestCmdExecutionResult ExecuteRuntimeLog(string original, string[] parts)
         {
             return parts.Length == 1
@@ -352,7 +352,7 @@ namespace Game
                 true);
         }
 
-        /// <summary>解析幸存者测试指令，并交由幸存者权威校验当前战斗状态。</summary>
+        /// <summary>解析幸存者测试指令，并由幸存者系统检查当前对局是否允许执行。</summary>
         private TestCmdExecutionResult ExecuteSurvivor(string original, string[] parts)
         {
             if (parts.Length == 3 && string.Equals(parts[1], "time", StringComparison.OrdinalIgnoreCase))

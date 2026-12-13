@@ -72,6 +72,7 @@ namespace Game
     /// <summary>界面控制器基类，负责加载、显示和关闭界面。</summary>
     public abstract class BaseUICtrl : IController
     {
+        /// <summary>当前绑定的界面对象。</summary>
         protected BaseUI BaseUI;
         private bool _initialized;
         private bool _isActive;

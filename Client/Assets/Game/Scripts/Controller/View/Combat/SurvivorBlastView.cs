@@ -7,7 +7,7 @@ namespace Game
     {
         /// <summary>采用版闪光、爆燃和短烟，由正式Prefab显式绑定。</summary>
         [SerializeField] private ParticleSystem[] particles=Array.Empty<ParticleSystem>();
-        /// <summary>与现有领域爆炸寿命一致，仅用于把归一化表现进度换算为秒。</summary>
+        /// <summary>爆炸效果时长与游戏规则一致，用于换算画面播放时间。</summary>
         private const float PresentationSeconds=.4f;
         /// <summary>本次租用已采样时间；反向采样或回池后从零重新开始。</summary>
         private float sampledSeconds;
@@ -15,7 +15,7 @@ namespace Game
         /// <summary>启用和回收均清空粒子，世界空间烟雾不能跨位置或地图残留。</summary>
         private void OnEnable()=>ResetForReuse();
         private void OnDisable()=>ResetForReuse();
-        /// <summary>同进度不推进；只有权威战斗时间变化才模拟增量，粒子始终暂停自动时钟。</summary>
+        /// <summary>进度不变时不推进粒子；只随对局时间更新爆炸画面。</summary>
         public void Apply(Vector3 position,float radius,float progress)
         {
             if(radius<=0||float.IsNaN(radius)||float.IsInfinity(radius)||float.IsNaN(progress)||float.IsInfinity(progress))return;
@@ -32,7 +32,7 @@ namespace Game
             }
             sampled=true;sampledSeconds=target;
         }
-        /// <summary>沿既有投射物预加载事务校验真实粒子及显式材质，缺失时拒绝开局。</summary>
+        /// <summary>开局前检查爆炸粒子和材质资源；缺少资源时不开始对局。</summary>
         public bool Validate(out string error)
         {
             error=null;

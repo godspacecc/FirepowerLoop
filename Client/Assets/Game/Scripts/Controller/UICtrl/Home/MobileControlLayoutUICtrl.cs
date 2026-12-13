@@ -9,7 +9,7 @@ namespace Game
     public sealed class MobileControlLayoutUICtrl : BaseUICtrl
     {
         private MobileControlLayoutUI UI => (MobileControlLayoutUI)BaseUI;
-        /// <summary>可见期间的独立草稿；保存成功前不写入权威设备设置。</summary>
+        /// <summary>界面显示期间使用的布局草稿；保存前不会修改设备设置。</summary>
         private MobileControlLayoutData draft;
         private MobileLayoutButton? buttonSelected;
         private bool trial;

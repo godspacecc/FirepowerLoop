@@ -129,7 +129,7 @@ namespace Game
             slimeLoadError = "粘液瓶" + message;
         }
 
-        /// <summary>按规则轨迹投影燃烧瓶；池容量不控制投掷数量或命中。</summary>
+        /// <summary>根据战斗状态显示燃烧瓶轨迹；特效数量上限不影响投掷或命中。</summary>
         public void SetSurvivorMolotov(int id, Vector2 position, float height, float rotation, bool active)
         {
             if (!active)
@@ -151,7 +151,7 @@ namespace Game
             bottle.transform.localRotation = Quaternion.Euler(30 + rotation, 30, 30);
         }
 
-        /// <summary>以权威半径和年龄采样燃烧区域，不自主播放跨暂停粒子。</summary>
+        /// <summary>根据当前范围和持续时间显示火焰；暂停时不继续播放粒子。</summary>
         public void SetSurvivorFireZone(int id, Vector2 position, float radius, float age, bool active)
         {
             if (!active)
@@ -174,7 +174,7 @@ namespace Game
             zone.Sample(radius, age);
         }
 
-        /// <summary>按规则轨迹投影粘液瓶；与燃烧瓶使用分开的有界池。</summary>
+        /// <summary>根据战斗状态显示粘液瓶轨迹；与燃烧瓶分别管理特效。</summary>
         public void SetSurvivorSlimeBottle(int id, Vector2 position, float height, float rotation, bool active)
         {
             if (!active)
@@ -196,7 +196,7 @@ namespace Game
             bottle.transform.localRotation = Quaternion.Euler(30 + rotation, 30, 30);
         }
 
-        /// <summary>以权威半径和年龄采样粘液区域。</summary>
+        /// <summary>根据当前范围和持续时间显示粘液区域。</summary>
         public void SetSurvivorSlimeZone(int id, Vector2 position, float radius, float age, bool active)
         {
             if (!active)
@@ -247,7 +247,7 @@ namespace Game
             state.Handle = ResourceLoadHandle.Empty;
         }
 
-        /// <summary>退出时先销毁池，再释放唯一拥有的资源句柄。</summary>
+        /// <summary>退出本局时先清理特效，再释放加载的资源。</summary>
         public void End()
         {
             loadGeneration++;

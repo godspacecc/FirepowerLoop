@@ -10,16 +10,17 @@ namespace Game
     {
         /// <summary>生成器绑定的当前界面。</summary>
         private SurvivorEntryUI UI => (SurvivorEntryUI)BaseUI;
-        /// <summary>仅供当前列表绘制的一致性快照。</summary>
+        /// <summary>当前角色列表使用的数据副本。</summary>
         private SurvivorCharacterProduct[] products = Array.Empty<SurvivorCharacterProduct>();
-        /// <summary>按配置加载的幸存者头像，并由本控制器持有资源句柄。</summary>
+        /// <summary>按角色配置加载的头像，由当前界面负责释放。</summary>
         private SurvivorCharacterPortraitSet portraits;
         /// <summary>当前失败提示，语言变化时重新翻译。</summary>
         private SurvivorErrorCode errorCode;
         private string errorDetail;
         /// <summary>仅当前菜单会话有效的开局回调。</summary>
         private Action start;
-        /// <summary>绑定当前菜单请求，重复打开刷新当前快照。</summary>
+        /// <summary>设置玩家确认角色后的开局操作，并刷新窗口内容。</summary>
+        /// <param name="action">玩家确认角色后执行的操作。</param>
         public void Configure(Action action) { start = action; errorCode = SurvivorErrorCode.None; errorDetail = null; Refresh(); }
         /// <summary>提交前重验所有权并消费一次性回调；窗口转场由场景流统一执行。</summary>
         private void Begin()
@@ -51,7 +52,7 @@ namespace Game
         /// <summary>角色数据变化时刷新正在显示的角色选择窗口。</summary>
         private void OnSurvivorChanged(SurvivorChangedEvent _) { if (IsShow()) Refresh(); }
         protected override void OnShow() { start = null; this.GetSystem<SurvivorEconomySystem>().TryRestoreSelectedCharacter(out errorCode,out errorDetail); Refresh(); }
-        /// <summary>重复打开也显式刷新，不依赖重复Show触发生命周期。</summary>
+        /// <summary>每次打开时刷新角色列表。</summary>
         public void RefreshContent() { errorCode = SurvivorErrorCode.None; errorDetail = null; Refresh(); }
         /// <summary>读取失败保留未知余额并清除旧商品，绝不伪造零金币。</summary>
         private void Refresh()

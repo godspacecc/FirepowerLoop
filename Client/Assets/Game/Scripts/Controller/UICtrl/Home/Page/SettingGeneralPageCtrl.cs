@@ -97,7 +97,7 @@ namespace Game
             }
         }
 
-        /// <summary>选项和值来自当前模型快照；绑定时不发送设置修改，仅响应用户实际选择。</summary>
+        /// <summary>绑定时读取当前选项和值，不修改设置；只有用户选择后才保存更改。</summary>
         private static void BindDropdown(SettingItemBoxUI row, List<string> options, int selected,
             UnityAction<int> changed, bool interactable = true)
         {

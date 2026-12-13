@@ -13,7 +13,7 @@ namespace Game
 
         public bool IsBurning=>hitRemaining>0||deathRemaining>0;
 
-        /// <summary>权威剩余量上升表示新命中，火星仅在该次刷新时迸发。</summary>
+        /// <summary>燃烧剩余时间增加时视为新命中，并播放一次火星效果。</summary>
         public void SetRemaining(float seconds)
         {
             if(deathRemaining>0)return;
@@ -39,7 +39,7 @@ namespace Game
             if(deathSmoke!=null)deathSmoke.Play(false);
         }
 
-        /// <summary>由现有敌人表现生命周期推进，暂停的零步长不消耗火焰时长。</summary>
+        /// <summary>由敌人控制器更新火焰；暂停时效果时间不会减少。</summary>
         public void Tick(float seconds)
         {
             if(seconds<=0)return;

@@ -3,7 +3,7 @@
 namespace Game
 {
     /// <summary>
-    /// 保存一个运行时单位的公共身份、归属和空间快照，不包含生命、战斗或 Unity 组件。
+    /// 保存运行中单位的编号、地图、类型、来源、位置、朝向和所属单位，不包含生命、战斗数据或 Unity 组件。
     /// </summary>
     public readonly struct UnitSnapshot
     {

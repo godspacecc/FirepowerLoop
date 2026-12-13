@@ -18,7 +18,7 @@ namespace Game
         public string MapId { get; }
     }
 
-    /// <summary>实际正在执行的地图准备步骤；阶段不由百分比反推，也不写入存档。</summary>
+    /// <summary>记录地图当前正在进行的准备步骤，用于显示加载进度。</summary>
     public enum MapLoadingStage
     {
         /// <summary>加载地图场景。</summary>
@@ -49,7 +49,7 @@ namespace Game
         Activate
     }
 
-    /// <summary>地图事务进入某一步时发布；同阶段重新进入表示重试，表现层重新计时。</summary>
+    /// <summary>地图开始新步骤或重试时发出通知，让界面重新显示该步骤。</summary>
     public readonly struct MapLoadingStageEvent
     {
         public MapLoadingStageEvent(string mapId, MapLoadingStage stage)
@@ -129,7 +129,7 @@ namespace Game
     public sealed class MapSceneSystem : AbstractSystem
     {
         private readonly PlayerCtrl playerCtrl;
-        /// <summary>当前地图显示期间的地形兼容开关；停用、卸载和架构关闭均恢复。</summary>
+        /// <summary>地图显示时临时应用的地形设置；隐藏、卸载或系统关闭时恢复原值。</summary>
         private readonly TerrainRenderingCompatibility terrainRendering = new TerrainRenderingCompatibility();
         private readonly ProjectileCtrl projectileCtrl;
         private readonly EnemyCtrl enemyCtrl;
@@ -168,7 +168,7 @@ namespace Game
             public bool Success => Remaining.Count == 0;
         }
 
-        /// <summary>街机地图仅装配投射物、正式玩家、敌人与掉落表现事务。</summary>
+        /// <summary>接入街机地图所需的角色、敌人、投射物和掉落物控制器。</summary>
         public MapSceneSystem(ProjectileCtrl projectileCtrl, PlayerCtrl playerCtrl, EnemyCtrl enemyCtrl, LootCtrl lootCtrl)
         {
             this.projectileCtrl = projectileCtrl;
@@ -180,7 +180,7 @@ namespace Game
         public string CurrentMapId => this.GetModel<MapSceneModel>().CurrentMapId;
         public long CurrentMapInstanceId => TryGetCurrentMapInstanceId();
 
-        /// <summary>唯一的运行世界有效性判断：地图句柄、上下文、活动玩家 Unit 与玩家端口必须一致。</summary>
+        /// <summary>确认当前地图、玩家数据和玩家对象仍处于可用状态。</summary>
         public bool HasRecoverableCurrentWorld()
         {
             var map = this.GetModel<MapSceneModel>();
@@ -212,19 +212,19 @@ namespace Game
             RollbackPreparedReverse();
         }
 
-        /// <summary>加载只提交正式玩家表现的街机地图，敌人和奖励仍由街机系统独立管理。</summary>
+        /// <summary>加载街机地图；敌人和奖励由街机系统创建和管理。</summary>
         public UniTask<MapSceneResult> LoadArcadeMapAsync(CancellationToken cancellationToken = default)
         {
             return LoadMapInternal(MapIds.Arcade, cancellationToken);
         }
 
-        /// <summary>卸载当前已提交地图，并在失败时保留稳定世界状态。</summary>
+        /// <summary>卸载当前地图；清理失败时保留地图信息，便于稍后重试。</summary>
         public UniTask<MapSceneResult> UnloadCurrentMapAsync(CancellationToken cancellationToken = default)
         {
             return UnloadCurrentInternal(cancellationToken);
         }
 
-        /// <summary>以独立资源范围准备幸存者地图，保留原事务提交与回滚。</summary>
+        /// <summary>为幸存者模式加载所需资源，并在新地图准备好后再完成切换。</summary>
         public UniTask<MapSceneResult> LoadSurvivorMapAsync(CancellationToken cancellationToken = default)
             => LoadMapInternal(MapIds.Arcade, cancellationToken, true);
 
@@ -281,7 +281,7 @@ namespace Game
             MapPreparationContext context = null;
             var preparedCount = 0;
             var committedCount = 0;
-            // 请求内单调推进，过期回调不得影响下一张地图；只有事务完成才允许100%。
+            // 进度只增不减，旧请求不能影响下一张地图；全部加载完成后才报告 100%。
             var reportedProgress = 0f;
             void ReportProgress(float value)
             {
@@ -739,7 +739,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>显示前应用地形兼容策略，隐藏后恢复；候选准备阶段不改变旧世界的渲染开关。</summary>
+        /// <summary>正式地图显示前应用地形设置，隐藏后恢复；准备新地图时不会影响当前地图。</summary>
         private void SetHandleContentActive(IMapContentHandle handle, bool active)
         {
             if (active)

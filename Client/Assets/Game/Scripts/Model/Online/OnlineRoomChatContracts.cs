@@ -83,7 +83,7 @@ namespace Game
         public string Content { get; }
     }
 
-    /// <summary>房间聊天快照，负责保存聊天记录和消息发送状态。</summary>
+    /// <summary>房间聊天状态，包含聊天记录和消息发送情况。</summary>
     public sealed class OnlineRoomChatSnapshot
     {
         public OnlineRoomChatSnapshot(

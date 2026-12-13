@@ -3,16 +3,16 @@ namespace Game
 {
  public sealed partial class EnemyView
  {
-  /// <summary>随敌人Prefab预载的圆环模板，依赖共享材质由原资源句柄持有。</summary>
+  /// <summary>随敌人资源加载的附魔圆环模板，使用敌人资源中的共享材质。</summary>
   [SerializeField] private LineRenderer survivorEnchantRingTemplate;
   public LineRenderer SurvivorEnchantRingTemplate=>survivorEnchantRingTemplate;
-  /// <summary>每个实例最多三条标识；只反映完整快照，不保存权威层数。</summary>
+  /// <summary>最多显示三种附魔效果；显示内容来自敌人当前状态。</summary>
   private LineRenderer[] enchantReceived;
-  /// <summary>完整投影可重复调用；盾蓝环只取剩余附魔盾，不控制原生装备。</summary>
+  /// <summary>重复刷新只更新现有圆环；蓝色护盾环显示附魔护盾，不改变原有装备。</summary>
   public void SetSurvivorEnchantment(SurvivorEnchantSnapshot state)
   {
    if(survivorEnchantRingTemplate==null)return;
-   // 普通零快照不创建对象，密集尸潮只为实际获得附魔的目标分配三条环。
+   // 没有附魔时不创建特效；大量敌人出现时，只为实际获得附魔的敌人创建特效环。
    if(enchantReceived==null&&state.HealthStacks<=0&&state.SpeedStacks<=0&&state.ShieldRemaining<=0)return;
    if(enchantReceived==null)
    {

@@ -17,7 +17,7 @@ namespace Game
         protected override string Path() => RelativePath;
         protected override GameObject LoadPrefab(string address) => preparedPrefab;
 
-        /// <summary>预制件的资产句柄由入口事务持有，窗口只负责实例。</summary>
+        /// <summary>预制资源由打开窗口的流程加载；窗口只负责显示资源实例。</summary>
         internal void Open(GameObject prefab, Action onExit)
         {
             preparedPrefab = prefab;

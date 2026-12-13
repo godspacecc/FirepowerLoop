@@ -5,7 +5,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>向唯一战斗死亡事务提交周期状态伤害；接口不暴露敌人运行时对象。</summary>
+    /// <summary>把持续伤害交给战斗系统处理，不直接修改敌人对象。</summary>
     public interface ISurvivorStatusEffectDamageSink
     {
         void ApplyStatusEffectDamage(int targetId,int damage);
@@ -22,7 +22,7 @@ namespace Game
         {EffectId=effectId;DurationSeconds=durationSeconds;Magnitude=magnitude;StackCount=stackCount;}
     }
 
-    /// <summary>效果系统投影给战斗与表现的只读值，不暴露内部状态对象。</summary>
+    /// <summary>供战斗和画面读取的状态效果数据，不包含可修改的内部对象。</summary>
     public readonly struct SurvivorStatusEffectSnapshot
     {
         public readonly int BaseMaxHealth,MaxHealth,HealthStacks,SpeedStacks,ShieldRemaining;
@@ -58,14 +58,14 @@ namespace Game
         /// <summary>停止或结束本局时释放状态，不保留可能复用的敌人编号。</summary>
         public void EndRun(){Model.Targets.Clear();Model.TargetIds.Clear();Model.EffectIds.Clear();}
 
-        /// <summary>记录实体出生基础值，供后续加成投影与金币强度使用。</summary>
+        /// <summary>记录敌人出生时的生命和速度，供后续强化及金币计算使用。</summary>
         public void TrackTarget(int targetId,int baseMaxHealth,float baseSpeed)
         {
             if(!configured||targetId<=0||baseMaxHealth<=0||float.IsNaN(baseSpeed)||float.IsInfinity(baseSpeed)||baseSpeed<0)return;
             if(!Model.Targets.ContainsKey(targetId))Model.Targets.Add(targetId,new SurvivorStatusTargetState(baseMaxHealth,baseSpeed));
         }
 
-        /// <summary>按效果策略应用冻结载荷；状态拥有者不修改生命、速度或视图。</summary>
+        /// <summary>应用冻结效果；状态效果系统不直接修改敌人生命、速度或画面。</summary>
         public bool Apply(int targetId,SurvivorStatusEffectPayload payload,int baseMaxHealth,float baseSpeed)
         {
             if(!configured||targetId<=0||payload.StackCount<=0||float.IsNaN(payload.Magnitude)||float.IsInfinity(payload.Magnitude)||payload.Magnitude<=0||
@@ -153,7 +153,7 @@ namespace Game
             return movementSeconds;
         }
 
-        /// <summary>复制语义化战斗快照；效果系统保留通用的定义 ID 与实例状态。</summary>
+        /// <summary>读取目标当前的状态效果，供战斗逻辑和画面使用。</summary>
         public bool TryGetSnapshot(int targetId,out SurvivorStatusEffectSnapshot snapshot)
         {
             snapshot=default;
@@ -179,7 +179,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>状态护盾先于敌人原生盾消费；破盾当次仍完整吸收。</summary>
+        /// <summary>先扣状态护盾，再扣敌人自带护盾；状态护盾破碎时仍会挡住这次伤害。</summary>
         public bool TryAbsorbShield(int targetId,int damage,out SurvivorStatusEffectSnapshot snapshot)
         {
             snapshot=default;

@@ -4,7 +4,7 @@ using QFramework;
 namespace Game
 {
     /// <summary>
-    /// 定义表现控制器的最小生命周期，并接入架构与标准释放合同。
+    /// 表现控制器需要实现的基础接口，包含显示、释放和状态查询。
     /// </summary>
     public interface IViewCtrl : IController, IDisposable
     {

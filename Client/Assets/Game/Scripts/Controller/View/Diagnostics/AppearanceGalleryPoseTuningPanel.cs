@@ -203,7 +203,7 @@ namespace Game
             heldButton = button; heldAxis = axis; heldDirection = direction; repeatRemaining = .35f;
             settings.BeginEditGroup(); Nudge(axis, direction);
         }
-        /// <summary>由既有场景生命周期传入非缩放时间；卡顿后不追赶积压次数，避免突然跳值。</summary>
+        /// <summary>使用不受暂停影响的时间；卡顿后不连续补做多次调整，避免数值突然跳变。</summary>
         public void Tick(float unscaledDeltaTime)
         {
             if (heldButton == null) return;

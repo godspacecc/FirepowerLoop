@@ -14,7 +14,7 @@ namespace Game
         private bool originalLayoutCaptured;
         private LayoutSnapshot originalLayout;
 
-        /// <summary>全屏根的直属内容布局；Key 的生命周期不超过当前 UI 实例。</summary>
+        /// <summary>记录全屏界面直属内容的原始布局，界面销毁时清除。</summary>
         private readonly Dictionary<RectTransform, LayoutSnapshot> childLayouts =
             new Dictionary<RectTransform, LayoutSnapshot>();
 
@@ -33,7 +33,7 @@ namespace Game
             }
         }
 
-        /// <summary>启动、尺寸、方向或安全区变化时幂等更新锚点。</summary>
+        /// <summary>启动或屏幕尺寸、安全区变化时更新布局位置。</summary>
         public void ApplyNow()
         {
             rectTransform = rectTransform != null ? rectTransform : transform as RectTransform;

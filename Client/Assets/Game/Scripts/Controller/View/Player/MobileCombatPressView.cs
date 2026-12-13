@@ -25,7 +25,7 @@ namespace Game
             if (data != null && pointerId == data.pointerId) ResetCapture();
         }
 
-        /// <summary>失焦、隐藏或门禁关闭后释放，旧手指须重新按下才可触发。</summary>
+        /// <summary>失焦、隐藏或输入关闭时清除按压；手指需松开后重新按下才会触发。</summary>
         public void ResetCapture()
         {
             if (!pointerId.HasValue) return;

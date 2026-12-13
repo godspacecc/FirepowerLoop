@@ -37,14 +37,14 @@ namespace Game
             public GameObject Root;
             public Mesh Sleeves;
         }
-        /// <summary>现有分部位网格的共同父节点；整套造型生效时隐藏，装备快照仍持续更新。</summary>
+        /// <summary>分部位衣物模型的父节点；使用整套造型时隐藏，但仍会同步装备变化。</summary>
         [SerializeField] GameObject modularRoot;
-        /// <summary>测试编号 1～9 对应的整套网格及手臂；0 代表分部位模式，不替换骨骼或 Animator。</summary>
+        /// <summary>测试造型编号 1～9 使用整套外观，0 使用分部位外观；只更换模型，不更换动作。</summary>
         [SerializeField] WholeBodyVariant[] wholeBodies;
         int wholeBodyIndex;
         Mesh clothingSleeves;
         public Mesh CurrentSleeves => wholeBodyIndex == 0 ? clothingSleeves : wholeBodies[wholeBodyIndex - 1].Sleeves;
-        /// <summary>编号完整校验后一次切换；非法编号或缺失绑定保持原状态，0 恢复最新衣物快照。</summary>
+        /// <summary>编号无效或缺少模型时保持原样；编号 0 恢复最新衣物外观。</summary>
         public bool ApplyWholeBody(int index)
         {
             if (index < 0 || index > (wholeBodies?.Length ?? 0) || modularRoot == null) return false;

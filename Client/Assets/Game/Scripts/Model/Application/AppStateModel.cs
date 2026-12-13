@@ -18,6 +18,7 @@ namespace Game
     /// <summary>应用状态模型，负责保存当前应用状态供界面和流程读取。</summary>
     public sealed class AppStateModel : AbstractModel
     {
+        /// <summary>当前应用状态。</summary>
         public BindableProperty<AppState> CurrentState { get; } = new BindableProperty<AppState>(AppState.Paused);
 
         protected override void OnInit()

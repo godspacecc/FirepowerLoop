@@ -11,7 +11,7 @@ namespace Game
         private SurvivorMagazineModel Model=>this.GetModel<SurvivorMagazineModel>();
         private SurvivorWeaponUpgradeSystem Upgrades=>this.GetSystem<SurvivorWeaponUpgradeSystem>();
 
-        /// <summary>只读弹量；界面取快照，武器通过 TryConsumeRound 扣弹。</summary>
+        /// <summary>读取当前弹药数量；实际开火时由武器系统扣除弹药。</summary>
         public int Rounds=>Model.Rounds;
         public int Capacity=>Model.Capacity;
         public float ReloadTimeRemaining=>Model.ReloadRemaining;
@@ -46,7 +46,7 @@ namespace Game
             Model.Capacity=CurrentCapacity();
         }
 
-        /// <summary>只在武器确认实际发射时扣弹；最后一发启动自动换弹。</summary>
+        /// <summary>武器实际发射后才扣弹；打出最后一发时自动开始换弹。</summary>
         public bool TryConsumeRound()
         {
             if(config==null||Model.ReloadRemaining>0||Model.Rounds<=0)return false;
@@ -55,7 +55,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>由武器阶段在有效战斗帧推进；暂停帧不会调用。</summary>
+        /// <summary>只在对局进行时减少换弹时间；暂停时不会推进。</summary>
         public void AdvanceReload(float seconds)
         {
             if(config==null||seconds<=0||float.IsNaN(seconds)||float.IsInfinity(seconds)||Model.ReloadRemaining<=0)return;
@@ -68,7 +68,7 @@ namespace Game
             }
         }
 
-        /// <summary>向 HUD 投影不可变弹匣状态，不暴露 Model 的可写字段。</summary>
+        /// <summary>供界面读取当前弹匣数据，不暴露可修改的内部状态。</summary>
         public SurvivorMagazineSnapshot Snapshot=>new SurvivorMagazineSnapshot(
             Model.Rounds,Model.Capacity,Model.ReloadRemaining,Model.ReloadDuration);
 
@@ -103,7 +103,7 @@ namespace Game
             =>(float)Math.Max(config.RifleMinimumReloadSeconds,config.RifleReloadSeconds-Upgrades.Bonus("Reload"));
     }
 
-    /// <summary>向 HUD 发布的只读弹匣快照。</summary>
+    /// <summary>供界面显示的弹匣数据。</summary>
     public readonly struct SurvivorMagazineSnapshot
     {
         public readonly int Rounds,Capacity;

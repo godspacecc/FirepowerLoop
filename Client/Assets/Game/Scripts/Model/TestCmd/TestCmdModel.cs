@@ -127,21 +127,21 @@ namespace Game
         public int AffectedItemId { get; }
     }
 
-    /// <summary>测试指令模型，负责保存测试指令列表和当前选择状态。</summary>
+    /// <summary>测试工具模型，负责保存最近结果和当前测试选项。</summary>
     public sealed class TestCmdModel : AbstractModel
     {
         public const string RecentCategoryId = "recent";
         public TestCmdExecutionResult LastResult { get; private set; }
         public bool HasLastResult { get; private set; }
-        /// <summary>普通地图敌人头顶血条开关；默认关闭，仅当前运行会话有效。</summary>
+        /// <summary>是否显示普通地图敌人的头顶血条；默认关闭，退出程序后重置。</summary>
         public bool UnitHealthBarsVisible { get; private set; }
-        /// <summary>仅当前运行会话有效的整套外观编号；0 使用正式衣物，不进入存档或网络协议。</summary>
+        /// <summary>当前测试角色的整套外观编号；0 表示使用默认外观，退出程序后重置。</summary>
         public int PlayerAppearanceIndex { get; private set; }
         public static System.Collections.Generic.IReadOnlyList<string> PlayerAppearanceNames { get; } = Array.AsReadOnly(new[]
         {
             "男·衬衫", "男·西装", "女·商务装", "女·长外套", "女·夹克", "女·警服", "男·连帽衫", "男·夹克", "男·警服"
         });
-        /// <summary>领域入口校验状态后提交；非法值与同值不产生变化，事件由 TestCmdSystem 发布。</summary>
+        /// <summary>设置角色外观编号；编号无效或与当前相同时不会修改。</summary>
         public bool SetPlayerAppearanceIndex(int index)
         {
             if (index < 0 || index > PlayerAppearanceNames.Count || index == PlayerAppearanceIndex) return false;

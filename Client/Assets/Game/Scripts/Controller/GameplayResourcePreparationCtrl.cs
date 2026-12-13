@@ -6,7 +6,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>领域进入前的资源准备端口；失败或取消不代表地图、存档或账号已变化。</summary>
+    /// <summary>进入玩法前检查并准备资源；失败或取消不会改变地图、存档或账号。</summary>
     public interface IGameplayResourcePreparation : IUtility
     {
         UniTask<bool> PrepareAsync(string mapId, Func<bool> isCurrent = null, CancellationToken cancellationToken = default);
@@ -56,7 +56,7 @@ namespace Game
                     Texts.OptionalContentConfirm(name, ResourceDownloadSize.Format(query.TotalBytes), query.FileCount),
                     confirmationButtons);
                 message = UIHelper.GetUICtrl<MessageUICtrl>();
-                // 确认期间也检测调用者失效；晚到按钮只完成本地令牌，不发起新事务。
+                // 等待确认时也检查调用方是否仍有效；迟到的按钮只结束当前等待，不再开始资源准备。
                 while (confirmation.Task.Status == UniTaskStatus.Pending)
                 {
                     if (resources.IsReleased || cancellationToken.IsCancellationRequested || isCurrent != null && !isCurrent() ||
