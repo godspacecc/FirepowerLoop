@@ -44,9 +44,13 @@ namespace Game
             {
                 if (IsShow()) UI.Cards.RefreshCells();
             });
-            this.RegisterEvent<LanguageChangedEvent>(_ => { if (IsShow()) Refresh(); }).UnRegisterWhenGameObjectDestroyed(BaseUI);
-            this.RegisterEvent<SurvivorChangedEvent>(_ => { if (IsShow()) Refresh(); }).UnRegisterWhenGameObjectDestroyed(BaseUI);
+            this.RegisterEvent<LanguageChangedEvent>(OnLanguageChanged).UnRegisterWhenGameObjectDestroyed(BaseUI);
+            this.RegisterEvent<SurvivorChangedEvent>(OnSurvivorChanged).UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
+        /// <summary>语言变化时刷新正在显示的角色选择窗口。</summary>
+        private void OnLanguageChanged(LanguageChangedEvent _) { if (IsShow()) Refresh(); }
+        /// <summary>角色数据变化时刷新正在显示的角色选择窗口。</summary>
+        private void OnSurvivorChanged(SurvivorChangedEvent _) { if (IsShow()) Refresh(); }
         protected override void OnShow() { start = null; this.GetSystem<SurvivorEconomySystem>().TryRestoreSelectedCharacter(out errorCode,out errorDetail); Refresh(); }
         /// <summary>重复打开也显式刷新，不依赖重复Show触发生命周期。</summary>
         public void RefreshContent() { errorCode = SurvivorErrorCode.None; errorDetail = null; Refresh(); }
