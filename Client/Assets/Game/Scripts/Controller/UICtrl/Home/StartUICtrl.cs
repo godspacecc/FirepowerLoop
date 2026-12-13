@@ -20,8 +20,6 @@ namespace Game
         private bool manualChecking;
         /// <summary>界面隐藏或卸载时递增；旧请求不得向已离开的界面弹出更新提示。</summary>
         private int updatePresentationGeneration;
-        /// <summary>菜单会话编号；隐藏并重开后，旧选角回调不得再触发开局。</summary>
-        private int startGeneration;
         /// <summary>开局请求期间锁定菜单交互。</summary>
         private bool startingRun;
         private StartUI UI => BaseUI as StartUI;
@@ -80,7 +78,6 @@ namespace Game
         {
             startingRun = false;
             ApplyReleaseVisibility(UI);
-            startGeneration++;
             var appState = this.GetModel<AppStateModel>().CurrentState.Value;
             if (appState != AppState.Paused)
             {
@@ -97,7 +94,7 @@ namespace Game
 
         protected override void OnHide()
         {
-            startGeneration++;
+            UIHelper.HideUI<SurvivorEntryUICtrl>();
             startingRun = false;
             manualChecking = false;
             updatePresentationGeneration++;
@@ -105,7 +102,7 @@ namespace Game
 
         protected override void OnUnload()
         {
-            startGeneration++;
+            UIHelper.HideUI<SurvivorEntryUICtrl>();
             startingRun = false;
             manualChecking = false;
             updatePresentationGeneration++;
@@ -162,10 +159,8 @@ namespace Game
         private void OpenCharacterSelection()
         {
             if (startingRun || !IsShow()) return;
-            var owner = BaseUI;
-            int generation = startGeneration;
             UIHelper.ShowUI<SurvivorEntryUICtrl>().Configure(() => {
-                if (owner == null || !ReferenceEquals(owner, BaseUI) || !IsShow() || generation != startGeneration || startingRun) return;
+                if (!IsShow() || startingRun) return;
                 StartSurvivorAsync().Forget();
             });
         }
