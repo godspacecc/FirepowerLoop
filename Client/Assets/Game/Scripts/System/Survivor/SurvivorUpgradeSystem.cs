@@ -4,7 +4,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>玩家属性与玩家能力强化的唯一状态及规则 owner。</summary>
+    /// <summary>局内属性强化，负责生成强化选项并应用玩家选择。</summary>
     public sealed class SurvivorUpgradeSystem : AbstractSystem
     {
         private SurvivorConfiguration config;

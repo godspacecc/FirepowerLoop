@@ -4,7 +4,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>唯一拥有幸存者钱包、角色偏好和金币领取事务的命令式系统。</summary>
+    /// <summary>幸存者金币与角色，负责读取余额、处理角色购买和选择以及记录本局金币。</summary>
     public sealed class SurvivorEconomySystem : AbstractSystem
     {
         /// <summary>账户文件的唯一运行时所有者。</summary>

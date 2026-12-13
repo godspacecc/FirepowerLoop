@@ -32,7 +32,7 @@ namespace Game
         {BaseMaxHealth=baseHealth;MaxHealth=maxHealth;HealthStacks=healthStacks;SpeedStacks=speedStacks;ShieldRemaining=shield;BaseSpeed=baseSpeed;Speed=speed;BurnRemaining=burnRemaining;BurnDamagePerSecond=burnDps;BurnFraction=burnFraction;FrostRemaining=frostRemaining;FrostSlowFraction=frostSlow;}
     }
 
-    /// <summary>独立持有幸存者状态和计时；由 SurvivorSystem 在既有帧阶段显式推进。</summary>
+    /// <summary>状态效果管理，负责施加、更新和移除局内战斗效果。</summary>
     public sealed class SurvivorStatusEffectSystem : AbstractSystem
     {
         private readonly Dictionary<string,SurvivorStatusEffectDefinition> definitions=new(StringComparer.Ordinal);

@@ -5,9 +5,7 @@ using UnityEngine.Audio;
 
 namespace Game
 {
-    /// <summary>
-    /// 管理音乐和音效播放、音量应用和地图归属声音清理；资源 Handle 由播放句柄持有并在停止时释放。
-    /// </summary>
+    /// <summary>音频播放，负责应用音量设置并播放或停止音乐和音效。</summary>
     public sealed class AudioSystem : AbstractSystem
     {
         private const int PrewarmSoundSources = 8;

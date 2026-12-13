@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>幸存者经验与金币掉落的唯一规则所有者；由战斗编排系统显式推进。</summary>
+    /// <summary>掉落物管理，负责生成和更新经验、金币掉落并处理拾取结果。</summary>
     public sealed class SurvivorPickupSystem : AbstractSystem
     {
         /// <summary>两类死亡掉落各自保留随机流，互不改变概率序列。</summary>

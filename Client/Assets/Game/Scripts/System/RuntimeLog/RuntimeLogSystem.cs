@@ -8,9 +8,7 @@ using Boot;
 
 namespace Game
 {
-    /// <summary>
-    /// 订阅 Unity 日志并批量写入 RuntimeLogModel；错误即时落盘，普通日志只保留在内存。
-    /// </summary>
+    /// <summary>运行日志，负责接收日志、控制保留数量并提供查询和清理功能。</summary>
     public sealed class RuntimeLogSystem : AbstractSystem
     {
         private readonly ConcurrentQueue<RuntimeLogEntry> pending = new ConcurrentQueue<RuntimeLogEntry>();

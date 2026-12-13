@@ -23,9 +23,7 @@ namespace Game
         }
     }
 
-    /// <summary>
-    /// 校验应用状态迁移并在暂停、恢复时控制时间缩放，非法迁移只记录诊断并保持原状态。
-    /// </summary>
+    /// <summary>应用状态管理，负责切换应用状态并处理暂停、继续和加载后的状态恢复。</summary>
     public sealed class AppStateSystem : AbstractSystem
     {
         private ITimeScaleController timeScaleController = new UnityTimeScaleController();

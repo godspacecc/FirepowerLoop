@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>解析测试指令并委托领域系统执行；只读诊断不修改地图资源，UI 切换仍由 Controller 处理。</summary>
+    /// <summary>客户端测试指令，负责识别和执行指令并返回结果。</summary>
     public sealed class TestCmdSystem : AbstractSystem
     {
         private const string EmptyInputText = "请输入指令。";

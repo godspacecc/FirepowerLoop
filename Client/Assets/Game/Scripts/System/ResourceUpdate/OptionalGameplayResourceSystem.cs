@@ -68,10 +68,7 @@ namespace Game
         public string Error { get; }
     }
 
-    /// <summary>
-    /// 准备当前 DefaultPackage 清单中指定地图或街机资源；不更新清单、不管理解锁或持久化安装状态。
-    /// 下载操作的占用从开始直到 YooAsset 给出终态，失败和释放都会清除占用。
-    /// </summary>
+    /// <summary>可选玩法资源，负责检查玩法所需资源并下载缺少的内容。</summary>
     public class OptionalGameplayResourceSystem : AbstractSystem
     {
         private const string PackageName = "DefaultPackage";

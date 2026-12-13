@@ -7,9 +7,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>
-    /// 协调资源与当前平台安装包版本查询；公告仅由主动入口读取，不下载、不替换或安装。
-    /// </summary>
+    /// <summary>版本检查，负责查询远端资源和安装包版本并发布更新状态。</summary>
     public sealed class ResourceUpdateSystem : AbstractSystem
     {
         private const int DefaultTimeoutSeconds = 5;

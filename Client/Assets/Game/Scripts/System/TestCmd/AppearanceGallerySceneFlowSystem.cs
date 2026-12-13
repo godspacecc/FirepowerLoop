@@ -7,7 +7,7 @@ using YooAsset;
 
 namespace Game
 {
-    /// <summary>负责开发版造型库入口、预制件句柄和主菜单恢复。</summary>
+    /// <summary>造型库场景流程，负责打开和关闭开发版造型库。</summary>
     public sealed class AppearanceGallerySceneFlowSystem : AbstractSystem
     {
         // 打开期间持有独立句柄，避免每次进入都通过全局加载器留下引用。

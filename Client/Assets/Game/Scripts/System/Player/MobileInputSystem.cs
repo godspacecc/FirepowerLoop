@@ -14,7 +14,7 @@ namespace Game
         public bool Enabled { get; }
     }
 
-    /// <summary>街机共用的设备模式选择；攻击和摇杆由街机输入处理。</summary>
+    /// <summary>移动端输入模式，负责判断当前设备输入方式并提供编辑器模拟开关。</summary>
     public sealed class MobileInputSystem : AbstractSystem
     {
         private bool editorSimulationEnabled;

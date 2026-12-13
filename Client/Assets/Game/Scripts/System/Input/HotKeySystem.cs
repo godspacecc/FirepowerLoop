@@ -60,9 +60,7 @@ namespace Game
     {
     }
 
-    /// <summary>
-    /// 维护默认动作、上下文仲裁和交互式重绑，包含诊断阶段始终可用的 F1 RuntimeLog 动作。
-    /// </summary>
+    /// <summary>快捷键管理，负责注册快捷键、执行对应操作和处理按键重绑。</summary>
     public sealed class HotKeySystem : AbstractSystem
     {
         private readonly Dictionary<string, InputAction> actionsByPath = new Dictionary<string, InputAction>();

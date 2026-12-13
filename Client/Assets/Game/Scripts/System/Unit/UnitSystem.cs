@@ -4,9 +4,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>
-    /// 分配、注册、更新和移除当前活动世界中的 Unit 公共快照。
-    /// </summary>
+    /// <summary>单位管理，负责注册、查询、更新和移除活动单位。</summary>
     public sealed class UnitSystem : AbstractSystem
     {
         private const int DynamicUnitIdStart = 1000;

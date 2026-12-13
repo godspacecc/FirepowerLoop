@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>武器发射快照、分裂/爆炸与命中状态载荷的组合规则。</summary>
+    /// <summary>武器附加效果，负责处理投射物分裂、击退和命中状态。</summary>
     public sealed class SurvivorWeaponModifierSystem : AbstractSystem
     {
         private const float BlastSeconds=.4f;

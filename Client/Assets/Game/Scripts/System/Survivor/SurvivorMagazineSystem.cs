@@ -4,7 +4,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>步枪弹量、容量与自动换弹的唯一规则所有者。</summary>
+    /// <summary>弹匣管理，负责维护弹药容量、消耗弹药和处理装填。</summary>
     public sealed class SurvivorMagazineSystem : AbstractSystem
     {
         private SurvivorConfiguration config;

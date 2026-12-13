@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>常驻无人机跟随、索敌、射击与场景表现的独立系统。</summary>
+    /// <summary>无人机战斗，负责伴随无人机的移动、攻击和强化效果。</summary>
     public sealed class SurvivorDroneSystem : AbstractSystem
     {
         private SurvivorConfiguration config;

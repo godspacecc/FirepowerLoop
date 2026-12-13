@@ -125,6 +125,7 @@ namespace Game
         public static MapSceneResult Fail(string error, MapLoadStatus status) => new MapSceneResult(false, string.IsNullOrWhiteSpace(error) ? "地图事务失败" : error, status);
     }
 
+    /// <summary>地图切换，负责加载、准备、启用和卸载当前地图。</summary>
     public sealed class MapSceneSystem : AbstractSystem
     {
         private readonly PlayerCtrl playerCtrl;

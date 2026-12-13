@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>支援空袭锁定、预警、落点结算和冷却的独立系统。</summary>
+    /// <summary>支援武器，负责锁定目标、发起攻击并处理爆炸效果。</summary>
     public sealed class SurvivorSupportWeaponSystem : AbstractSystem
     {
         public const float MissileWarningSeconds=.75f,MissileDescentSeconds=.9f;

@@ -32,7 +32,7 @@ namespace Game
         public long Sequence { get; }
     }
 
-    /// <summary>只订阅街机声音表现通知，拥有播放句柄、去重及地图释放责任。</summary>
+    /// <summary>战斗音效，负责根据战斗事件播放对应声音并清理地图音效。</summary>
     public sealed class CombatSoundSystem : AbstractSystem
     {
         /// <summary>子弹命中只作轻量反馈；近距增益及玩家世界距离范围不受俯视相机高度影响。</summary>

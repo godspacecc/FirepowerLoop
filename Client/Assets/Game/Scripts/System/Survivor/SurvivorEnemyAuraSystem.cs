@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>独立推进敌人光环，并通过配置的状态效果载荷强化附近盟友。</summary>
+    /// <summary>敌人光环，负责触发范围效果并在敌人离场时清理相关状态。</summary>
     public sealed class SurvivorEnemyAuraSystem : AbstractSystem
     {
         /// <summary>权威状态效果应用表的已校验投影。</summary>

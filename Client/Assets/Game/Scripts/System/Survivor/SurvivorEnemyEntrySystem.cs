@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>独立管理幸存者敌人的地面爬出、刷点和身体扫掠。</summary>
+    /// <summary>敌人入场管理，负责安排敌人刷新位置、入场动作和活动队列。</summary>
     public sealed class SurvivorEnemyEntrySystem : AbstractSystem
     {
         /// <summary>已验证的幸存者刷怪配置。</summary>

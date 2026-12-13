@@ -5,9 +5,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>
-    /// 管理预定义红点模块树，统一安排帧末刷新、父级聚合和状态变化通知。
-    /// </summary>
+    /// <summary>红点提示，负责维护提示关系、刷新状态并发出变化通知。</summary>
     public sealed class RedPointSystem : AbstractSystem
     {
         private readonly Dictionary<string, RedPointMod> modules = new Dictionary<string, RedPointMod>(StringComparer.Ordinal);

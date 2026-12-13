@@ -5,7 +5,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>候选生成、加权抽取、刷新与提交版本；不执行强化效果。</summary>
+    /// <summary>局内强化选择，负责生成强化选项、刷新候选和提交选择。</summary>
     public sealed class SurvivorDraftSystem : AbstractSystem
     {
         private SurvivorConfiguration config;

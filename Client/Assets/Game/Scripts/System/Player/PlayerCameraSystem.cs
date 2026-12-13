@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>拥有地图进入时的相机模式、活动玩家相机绑定和鼠标锁定生命周期；不负责加载地图或保存视角。</summary>
+    /// <summary>玩家镜头控制，负责切换镜头模式、跟随玩家和处理瞄准视线。</summary>
     public sealed class PlayerCameraSystem : AbstractSystem
     {
         private const float ShoulderLookSensitivity = 0.12f;

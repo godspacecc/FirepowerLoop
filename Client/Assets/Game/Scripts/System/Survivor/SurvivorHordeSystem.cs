@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>尸潮波次、远场群账本和限额展开调度。</summary>
+    /// <summary>尸潮管理，负责准备尸潮敌人并按波次安排生成。</summary>
     public sealed class SurvivorHordeSystem : AbstractSystem
     {
         private static readonly ProfilerMarker TickMarker=new ProfilerMarker(ProfilerCategory.Scripts,"FirepowerLoop.Horde.Tick");

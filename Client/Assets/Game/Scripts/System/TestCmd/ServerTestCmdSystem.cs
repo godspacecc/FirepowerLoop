@@ -10,6 +10,7 @@ using QFramework;
 
 namespace Game
 {
+    /// <summary>服务器测试指令，负责读取服务器指令目录并提交指令执行。</summary>
     public sealed class ServerTestCmdSystem: AbstractSystem
     {
         private const int RpcTimeoutMilliseconds = 10000;

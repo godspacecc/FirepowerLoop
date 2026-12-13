@@ -11,6 +11,7 @@ using QFramework;
 
 namespace Game
 {
+    /// <summary>房间聊天，负责发送消息、读取聊天记录和接收新消息。</summary>
     public sealed class OnlineRoomChatSystem : AbstractSystem
     {
         private const int RpcTimeoutMilliseconds = 10000;

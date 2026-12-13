@@ -9,6 +9,7 @@ using QFramework;
 
 namespace Game
 {
+    /// <summary>联机房间管理，负责创建、加入、退出和匹配房间，并读取公开房间列表。</summary>
     public sealed class OnlineRoomSystem : AbstractSystem
     {
         private const int RpcTimeoutMilliseconds = 10000;

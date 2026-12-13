@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>步枪射击与基础弹丸的规则所有者；可选武器效果由组合 System 承担。</summary>
+    /// <summary>幸存者武器管理，负责提升武器、发起攻击并更新投射物。</summary>
     public sealed class SurvivorWeaponSystem : AbstractSystem
     {
         private SurvivorConfiguration config;

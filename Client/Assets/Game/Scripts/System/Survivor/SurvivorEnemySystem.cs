@@ -16,7 +16,7 @@ namespace Game
         {HealthStacks=health;SpeedStacks=speed;ShieldRemaining=shield;BaseMaxHealth=baseHealth;BaseSpeed=baseSpeed;}
     }
 
-    /// <summary>幸存者敌人实体、生命事务、移动和稳定 ID 查询。</summary>
+    /// <summary>敌人管理，负责创建、更新、查询和移除敌人，并维护敌人位置索引。</summary>
     public sealed class SurvivorEnemySystem : AbstractSystem, ISurvivorStatusEffectDamageSink
     {
         private SurvivorConfiguration config;

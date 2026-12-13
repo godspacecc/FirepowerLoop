@@ -6,7 +6,7 @@ using QFramework;
 using UnityEngine;
 namespace Game
 {
-    /// <summary>协调幸存者单局生命周期与唯一战斗帧；不进入闯关节点和存档事务。</summary>
+    /// <summary>幸存者对局管理，负责准备和结束一局，并协调战斗系统推进对局。</summary>
     public sealed class SurvivorSystem : AbstractSystem
     {
         private static readonly Unity.Profiling.ProfilerMarker SurvivorFrameMarker=new Unity.Profiling.ProfilerMarker(Unity.Profiling.ProfilerCategory.Scripts,"FirepowerLoop.Survivor.Frame");

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>共享投掷物索敌、弹道、冷却与区域生命周期；武器类型拥有独立运行记录。</summary>
+    /// <summary>投掷武器，负责处理投掷攻击、范围效果和持续时间。</summary>
     public sealed class SurvivorThrowableSystem : AbstractSystem
     {
         private const int FlightBudget=2,ZoneBudget=4;

@@ -13,6 +13,7 @@ namespace Game
         long ElapsedMilliseconds { get; }
     }
 
+    /// <summary>联机账号管理，负责连接服务器并处理注册、登录、退出和保持连接。</summary>
     public sealed class OnlineAccountSystem : AbstractSystem, IOnlineHeartbeatLifecycle
     {
         private const int ConnectTimeoutMilliseconds = 8000;

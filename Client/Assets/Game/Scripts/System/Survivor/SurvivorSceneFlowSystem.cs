@@ -5,7 +5,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>幸存者入口、退出与界面协调；不调用闯关存档事务。</summary>
+    /// <summary>幸存者场景流程，负责进入、退出和重开战斗，并处理战斗失败。</summary>
     public sealed class SurvivorSceneFlowSystem : AbstractSystem
     {
         /// <summary>串行化开局和退出，生命周期结束取消所有未完成入口。</summary>

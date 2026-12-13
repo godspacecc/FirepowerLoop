@@ -4,7 +4,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>所有武器专属强化等级与适用资格的唯一 owner。</summary>
+    /// <summary>武器强化选择，负责生成武器专属强化选项并应用选择。</summary>
     public sealed class SurvivorWeaponUpgradeSystem : AbstractSystem
     {
         private SurvivorConfiguration config;

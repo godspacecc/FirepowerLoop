@@ -19,9 +19,7 @@ namespace Game
         public float Now => Time.realtimeSinceStartup;
     }
 
-    /// <summary>
-    /// 在资源与本地化配置就绪后显式加载并应用用户设置，运行期合并频繁改动并延迟写盘，反初始化时执行最终 Flush。
-    /// </summary>
+    /// <summary>游戏设置，负责读取、应用、修改和保存玩家设置。</summary>
     public sealed class SettingsSystem : AbstractSystem
     {
         private const float SaveDelaySeconds = 0.5f;

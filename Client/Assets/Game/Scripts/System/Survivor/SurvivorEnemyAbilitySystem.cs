@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>特殊敌人的原生盾、攻击、敌方弹丸与爆炸行为。</summary>
+    /// <summary>敌人技能，负责处理敌人特殊攻击、护盾和投射物。</summary>
     public sealed class SurvivorEnemyAbilitySystem : AbstractSystem
     {
         private const float BlastSeconds=.4f;

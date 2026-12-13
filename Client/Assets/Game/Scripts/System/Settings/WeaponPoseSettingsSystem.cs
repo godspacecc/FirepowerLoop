@@ -16,7 +16,7 @@ namespace Game
         Scale
     }
 
-    /// <summary>本机姿态调整的唯一写入口。处理校验、覆盖优先级和保存；不修改目录资产或装备规则。</summary>
+    /// <summary>武器姿势设置，负责读取、校验、编辑和保存武器持握动作数据。</summary>
     public sealed class WeaponPoseSettingsSystem : AbstractSystem
     {
         private WeaponPoseSettingsModel model;

@@ -4,7 +4,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>管理静止、安全与常驻三种恢复强化及回血计时。</summary>
+    /// <summary>玩家恢复，负责根据受伤情况推进并应用恢复效果。</summary>
     public sealed class SurvivorRecoverySystem : AbstractSystem
     {
         /// <summary>当前本局启用的强化与恢复规则配置。</summary>

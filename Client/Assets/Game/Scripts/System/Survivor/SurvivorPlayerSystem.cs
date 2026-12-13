@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>管理幸存者玩家移动、空间约束、生命、受击与本体表现。</summary>
+    /// <summary>幸存者玩家战斗，负责更新移动和生命状态，并处理受伤与治疗。</summary>
     public sealed class SurvivorPlayerSystem : AbstractSystem
     {
         /// <summary>本局玩家数值配置。</summary>
