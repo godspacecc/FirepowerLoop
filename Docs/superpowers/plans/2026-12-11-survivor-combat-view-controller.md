@@ -202,7 +202,8 @@ Task 5 implementation note: Survivor enemy abilities now use only the enemy pres
 - [x] 更新现有 fixture 对新端口的注册键；静态搜索确认没有旧 partial 声明、未迁移入口或不再使用的成员别名。
 - [x] 用 Unity MCP 核对项目/场景/Console，刷新 C# 脚本并确认没有相对基线新增编译错误；不运行 EditMode/PlayMode 测试、Player Build 或资源打包。
 - [x] 运行 `git diff --check`；检查新增 `.meta` GUID、被删脚本 GUID 的引用、Begin/End 配对、资源句柄唯一释放；更新执行总清单。
-- [x] 中文提交本次相关实现并推送 `origin/main`；推送成功。
+- [x] 中文提交本次相关实现，提交为 `a7611437`。
+- [ ] 推送 `origin/main`；三次尝试均遇到 GitHub HTTPS 连接错误，远端提交状态未确认，网络恢复后继续。
 
 ## 执行方式建议
 
@@ -215,4 +216,4 @@ Task 5 implementation note: Survivor enemy abilities now use only the enemy pres
 - Task 1–9 实现与静态审计完成：facade 仅协调生命周期，七个模块分别持有职责和表现状态；旧未使用表现入口已按引用审计移除，Prefab/美术资源保留。
 - Unity `AssetDatabase.Refresh(ForceUpdate)` 完成，编辑器未运行/暂停/编译中，Boot 场景干净，刷新后 Console Error 为 0。YooAsset 源收集地址、路径、标签及启动下载标签链路记录在 [本地资源核验报告](../../../Backup/Artifacts/SurvivorCombatViewController-20261212-Native/README.md)。
 - 独立整体审阅未发现阻断问题：Controller/QFramework 层级、敌方弹丸所有权、Begin/End 顺序和资源句柄释放均符合本方案。
-- 未新增或运行测试，未运行 Player Build 或资源打包；源收集结果不代表运行/发布包已验证。中文提交与推送已完成。
+- 未新增或运行测试，未运行 Player Build 或资源打包；源收集结果不代表运行/发布包已验证。本地提交 `a7611437` 已创建；三次推送均遇到 GitHub HTTPS 连接错误，远端状态尚未确认。
