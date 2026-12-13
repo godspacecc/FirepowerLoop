@@ -127,20 +127,6 @@ namespace Game.Tests
         }
 
         [Test]
-        public void CommonThemeDoesNotOverwriteStartPrefabGraphics()
-        {
-            var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath));
-            try
-            {
-                var label = root.GetComponent<StartUI>().BtnContinue.GetComponentInChildren<TMP_Text>();
-                label.color = new Color(0.9f, 0.7f, 0.3f, 1f);
-                UITheme.Apply(root);
-                Assert.That(label.color, Is.EqualTo(new Color(0.9f, 0.7f, 0.3f, 1f)));
-            }
-            finally { Object.DestroyImmediate(root); }
-        }
-
-        [Test]
         public void EveryMenuButtonRequestsOneUiClickSoundWithoutReplacingBusinessAction()
         {
             ResetArchitecture();

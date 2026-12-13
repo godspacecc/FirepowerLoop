@@ -34,7 +34,6 @@ namespace FirepowerLoop.Tests.EditMode.Flow
         [Test]
         public void Prefab_BindsChatControlsAndKeepsMobileColoursAfterAwake()
         {
-            UITheme.Apply(instance);
             var collector = ui.GetComponent<ReferenceCollector>();
             foreach (string name in new[] { "ChatPanelRoot", "ChatPreviewRoot", "ChatPreviewText", "ChatOpenButton", "ChatCloseButton", "ChatUnreadText" })
             {

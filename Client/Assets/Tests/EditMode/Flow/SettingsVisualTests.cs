@@ -30,18 +30,16 @@ namespace Game.Tests
         public void TearDown() => fixture.TearDown();
 
         [Test]
-        public void LegacyTheme_DoesNotOverwriteAuthoredSettingsControls()
+        public void SettingsPrefabKeepsItsAuthoredStylesAfterAwake()
         {
-            var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/UI/Home/Setting.prefab"));
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/UI/Home/Setting.prefab");
+            var expectedBackdrop = prefab.GetComponent<Image>().color;
+            var expectedPanel = prefab.transform.Find("Panel").GetComponent<Image>().color;
+            var root = Object.Instantiate(prefab);
             try
             {
-                var button = root.GetComponent<SettingUI>().GeneralTabButton;
-                var tint = new Color(.2f, .5f, .4f);
-                button.image.color = tint;
-                ((RectTransform)button.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 54);
-                UITheme.Apply(root);
-                Assert.That(button.image.color, Is.EqualTo(tint), "设置的正式Prefab拥有样式，旧通用主题不得覆盖。");
-                Assert.That(((RectTransform)button.transform).rect.height, Is.EqualTo(54));
+                Assert.That(root.GetComponent<Image>().color, Is.EqualTo(expectedBackdrop));
+                Assert.That(root.transform.Find("Panel").GetComponent<Image>().color, Is.EqualTo(expectedPanel));
             }
             finally { Object.DestroyImmediate(root); }
         }

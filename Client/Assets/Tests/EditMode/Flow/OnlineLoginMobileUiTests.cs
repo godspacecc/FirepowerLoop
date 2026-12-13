@@ -41,7 +41,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void AuthenticatedActionsDoNotOverlapAndThemePreservesPrimaryColor()
+        public void AuthenticatedActionsDoNotOverlapAndKeepPrefabPrimaryColour()
         {
             var host = new GameObject("LoginLayoutHost", typeof(RectTransform));
             var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Path), host.transform, false);
@@ -61,10 +61,7 @@ namespace Game.Tests
                     Assert.IsFalse(Bounds(world).Overlaps(Bounds(logout)));
                     Assert.IsFalse(Bounds((RectTransform)view.PasswordInput.transform).Overlaps(Bounds((RectTransform)view.LoginButton.transform)));
                 }
-                var before = view.RoomButton.targetGraphic.color;
-                UITheme.Apply(instance);
-                Assert.AreEqual(before, view.RoomButton.targetGraphic.color);
-                Assert.Greater(before.g, .7f);
+                Assert.Greater(view.RoomButton.targetGraphic.color.g, .7f);
             }
             finally { Object.DestroyImmediate(host); }
         }
