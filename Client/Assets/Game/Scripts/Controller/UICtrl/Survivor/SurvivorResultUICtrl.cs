@@ -25,10 +25,10 @@ namespace Game
         {
             var result=this.GetModel<SurvivorModel>().ResultSnapshot;
             if(result==null){Hide();return;}
-            UI.TimeText.text=Loc.T("ui.survivor.time",SurvivorHudUICtrl.FormatTime(result.SurvivalSeconds));
-            UI.ScoreText.text=Loc.T("ui.survivor.result.score",result.Gold.ToString("N0"),this.GetModel<SurvivorModel>().TotalGold.ToString("N0"));
+            UI.TimeText.text=Texts.SurvivorTime(SurvivorHudUICtrl.FormatTime(result.SurvivalSeconds));
+            UI.ScoreText.text=Texts.SurvivorResultScore(result.Gold.ToString("N0"),this.GetModel<SurvivorModel>().TotalGold.ToString("N0"));
             var error=this.GetSystem<SurvivorSystem>().LastError;
-            UI.ErrorText.text=string.IsNullOrEmpty(error)?string.Empty:Loc.T("ui.survivor.result.retry",error);
+            UI.ErrorText.text=string.IsNullOrEmpty(error)?string.Empty:Texts.SurvivorResultRetry(error);
             UI.ErrorText.gameObject.SetActive(!string.IsNullOrEmpty(error));
             UI.BtnRestart.interactable=UI.BtnMenu.interactable=!busy;
         }

@@ -234,10 +234,10 @@ namespace Game
             UI.PublicRoomList.gameObject.SetActive(!privateLobby);
             UI.PublicRoomListStateText.gameObject.SetActive(!privateLobby);
             UI.RefreshRoomListButton.gameObject.SetActive(true);
-            SetButtonText(UI.RefreshRoomListButton, privateLobby ? Loc.T("ui.arcade.online.match") : Loc.T("ui.online.room.list.refresh"));
-            SetButtonText(UI.CreateButton, privateLobby ? Loc.T("ui.arcade.online.create") : Loc.T("ui.online.room.create"));
-            SetButtonText(UI.JoinButton, privateLobby ? Loc.T("ui.arcade.online.join") : Loc.T("ui.online.room.join"));
-            SetButtonText(UI.WorldButton, privateLobby ? Loc.T("ui.arcade.online.open") : Loc.T("ui.online.world.enter"));
+            SetButtonText(UI.RefreshRoomListButton, privateLobby ? Texts.ArcadeOnlineMatch : Texts.OnlineRoomListRefresh);
+            SetButtonText(UI.CreateButton, privateLobby ? Texts.ArcadeOnlineCreate : Texts.OnlineRoomCreate);
+            SetButtonText(UI.JoinButton, privateLobby ? Texts.ArcadeOnlineJoin : Texts.OnlineRoomJoin);
+            SetButtonText(UI.WorldButton, privateLobby ? Texts.ArcadeOnlineOpen : Texts.OnlineWorldEnter);
         }
 
         private void Render(OnlineRoomSnapshot snapshot)
@@ -358,8 +358,8 @@ namespace Game
             OnlinePublicRoomItem room = latestPublicRooms.Items[index];
             item.gameObject.SetActive(true);
             row.RoomCodeText.text = room.RoomCode;
-            row.OwnerText.text = Loc.T("ui.online.room.list.owner", room.OwnerDisplayName);
-            row.MemberCountText.text = Loc.T("ui.online.room.list.members", room.MemberCount, room.Capacity);
+            row.OwnerText.text = Texts.OnlineRoomListOwner(room.OwnerDisplayName);
+            row.MemberCountText.text = Texts.OnlineRoomListMembers(room.MemberCount, room.Capacity);
             row.JoinButton.gameObject.SetActive(true);
             // LoopScrollRect 会复用同一个行实例；绑定当前房间前移除旧监听，避免点击后加入上一轮绑定的房间。
             row.JoinButton.onClick.RemoveAllListeners();
@@ -669,11 +669,11 @@ namespace Game
 
             var member = latest.Members[index];
             memberBox.DisplayNameText.text = member.DisplayName;
-            memberBox.PlayerIdText.text = Loc.T("ui.online.room.member_player", member.PlayerId);
-            memberBox.OwnerText.text = member.IsOwner ? Loc.T("ui.online.room.owner") : string.Empty;
+            memberBox.PlayerIdText.text = Texts.OnlineRoomMemberPlayer(member.PlayerId);
+            memberBox.OwnerText.text = member.IsOwner ? Texts.OnlineRoomOwner : string.Empty;
             memberBox.ConnectionText.text = member.ConnectionState == OnlineRoomMemberConnectionState.DisconnectedGrace
-                ? Loc.T("ui.online.room.member_disconnected")
-                : Loc.T("ui.online.room.member_online");
+                ? Texts.OnlineRoomMemberDisconnected
+                : Texts.OnlineRoomMemberOnline;
             memberBox.CharacterImage.color = member.ConnectionState == OnlineRoomMemberConnectionState.DisconnectedGrace
                 ? new Color(0.5f, 0.55f, 0.6f, 0.75f)
                 : Color.white;
@@ -751,14 +751,14 @@ namespace Game
             if (snapshot.State == OnlinePublicRoomListState.Refreshing ||
                 snapshot.State == OnlinePublicRoomListState.LoadingMore)
             {
-                return Loc.T("ui.online.room.list.loading");
+                return Texts.OnlineRoomListLoading;
             }
 
             if (snapshot.LastResultCode == OnlineRoomResultCode.Disconnected)
             {
                 return snapshot.LastOperation == OnlinePublicRoomListOperation.Refresh
-                    ? Loc.T("ui.online.room.list.refresh_failed")
-                    : Loc.T("ui.online.room.list.disconnected");
+                    ? Texts.OnlineRoomListRefreshFailed
+                    : Texts.OnlineRoomListDisconnected;
             }
 
             if (snapshot.LastResultCode != OnlineRoomResultCode.None &&
@@ -766,17 +766,17 @@ namespace Game
             {
                 if (snapshot.LastOperation == OnlinePublicRoomListOperation.LoadMore)
                 {
-                    return Loc.T("ui.online.room.list.load_more_failed");
+                    return Texts.OnlineRoomListLoadMoreFailed;
                 }
 
                 return snapshot.Items.Count == 0
-                    ? Loc.T("ui.online.room.list.first_load_failed")
-                    : Loc.T("ui.online.room.list.refresh_failed");
+                    ? Texts.OnlineRoomListFirstLoadFailed
+                    : Texts.OnlineRoomListRefreshFailed;
             }
 
             return snapshot.Items.Count == 0
-                ? Loc.T("ui.online.room.list.empty")
-                : Loc.T("ui.online.room.list.ready", snapshot.Items.Count);
+                ? Texts.OnlineRoomListEmpty
+                : Texts.OnlineRoomListReady(snapshot.Items.Count);
         }
     }
 
@@ -786,15 +786,15 @@ namespace Game
         {
             if (snapshot.SendState == OnlineRoomChatSendState.Sending)
             {
-                return Loc.T("ui.online.room.chat.sending");
+                return Texts.OnlineRoomChatSending;
             }
             if (snapshot.HistoryState == OnlineRoomChatHistoryState.Loading)
             {
-                return Loc.T("ui.online.room.chat.loading");
+                return Texts.OnlineRoomChatLoading;
             }
             if (snapshot.Messages.Count == 0 && snapshot.HistoryState == OnlineRoomChatHistoryState.Ready)
             {
-                return Loc.T("ui.online.room.chat.empty");
+                return Texts.OnlineRoomChatEmpty;
             }
             return Result(snapshot.LastResultCode);
         }
@@ -804,18 +804,18 @@ namespace Game
             switch (code)
             {
                 case OnlineRoomChatResultCode.Success: return string.Empty;
-                case OnlineRoomChatResultCode.ClientInputInvalid: return Loc.T("ui.online.room.chat.error.text");
-                case OnlineRoomChatResultCode.NotLoggedIn: return Loc.T("ui.online.error.not_logged_in");
-                case OnlineRoomChatResultCode.NotInRoom: return Loc.T("ui.online.room.error.not_in_room");
-                case OnlineRoomChatResultCode.MembershipPending: return Loc.T("ui.online.room.chat.membership_pending");
-                case OnlineRoomChatResultCode.RateLimited: return Loc.T("ui.online.room.chat.error.rate_limited");
-                case OnlineRoomChatResultCode.OperationConflict: return Loc.T("ui.online.room.chat.error.operation");
-                case OnlineRoomChatResultCode.ServiceUnavailable: return Loc.T("ui.online.error.service_unavailable");
-                case OnlineRoomChatResultCode.Disconnected: return Loc.T("ui.online.error.disconnected");
-                case OnlineRoomChatResultCode.Timeout: return Loc.T("ui.online.error.request_timeout");
-                case OnlineRoomChatResultCode.OperationInProgress: return Loc.T("ui.online.error.busy");
+                case OnlineRoomChatResultCode.ClientInputInvalid: return Texts.OnlineRoomChatErrorText;
+                case OnlineRoomChatResultCode.NotLoggedIn: return Texts.OnlineErrorNotLoggedIn;
+                case OnlineRoomChatResultCode.NotInRoom: return Texts.OnlineRoomErrorNotInRoom;
+                case OnlineRoomChatResultCode.MembershipPending: return Texts.OnlineRoomChatMembershipPending;
+                case OnlineRoomChatResultCode.RateLimited: return Texts.OnlineRoomChatErrorRateLimited;
+                case OnlineRoomChatResultCode.OperationConflict: return Texts.OnlineRoomChatErrorOperation;
+                case OnlineRoomChatResultCode.ServiceUnavailable: return Texts.OnlineErrorServiceUnavailable;
+                case OnlineRoomChatResultCode.Disconnected: return Texts.OnlineErrorDisconnected;
+                case OnlineRoomChatResultCode.Timeout: return Texts.OnlineErrorRequestTimeout;
+                case OnlineRoomChatResultCode.OperationInProgress: return Texts.OnlineErrorBusy;
                 case OnlineRoomChatResultCode.None: return string.Empty;
-                default: return Loc.T("ui.online.error.unknown");
+                default: return Texts.OnlineErrorUnknown;
             }
         }
     }
@@ -826,26 +826,26 @@ namespace Game
         {
             switch (code)
             {
-                case OnlineRoomResultCode.Success: return Loc.T("ui.online.success");
+                case OnlineRoomResultCode.Success: return Texts.OnlineSuccess;
                 case OnlineRoomResultCode.ClientInputInvalid:
-                case OnlineRoomResultCode.RoomCodeInvalid: return Loc.T("ui.online.room.error.code");
-                case OnlineRoomResultCode.RoomNotFound: return Loc.T("ui.online.room.error.not_found");
-                case OnlineRoomResultCode.RoomFull: return Loc.T("ui.online.room.error.full");
-                case OnlineRoomResultCode.AlreadyInRoom: return Loc.T("ui.online.room.error.already_in_room");
-                case OnlineRoomResultCode.NotInRoom: return Loc.T("ui.online.room.error.not_in_room");
-                case OnlineRoomResultCode.OperationInvalid: return Loc.T("ui.online.room.error.operation");
-                case OnlineRoomResultCode.RateLimited: return Loc.T("ui.online.room.error.rate_limited");
-                case OnlineRoomResultCode.RoomClosing: return Loc.T("ui.online.room.error.closing");
-                case OnlineRoomResultCode.MembershipPending: return Loc.T("ui.online.room.chat.membership_pending");
-                case OnlineRoomResultCode.ServiceUnavailable: return Loc.T("ui.online.error.service_unavailable");
-                case OnlineRoomResultCode.NotLoggedIn: return Loc.T("ui.online.error.not_logged_in");
-                case OnlineRoomResultCode.Disconnected: return Loc.T("ui.online.error.disconnected");
-                case OnlineRoomResultCode.Timeout: return Loc.T("ui.online.error.request_timeout");
-                case OnlineRoomResultCode.OperationInProgress: return Loc.T("ui.online.error.busy");
-                case OnlineRoomResultCode.PurposeMismatch: return Loc.T("ui.online.room.error.purpose");
-                case OnlineRoomResultCode.VersionMismatch: return Loc.T("ui.online.room.error.version");
+                case OnlineRoomResultCode.RoomCodeInvalid: return Texts.OnlineRoomErrorCode;
+                case OnlineRoomResultCode.RoomNotFound: return Texts.OnlineRoomErrorNotFound;
+                case OnlineRoomResultCode.RoomFull: return Texts.OnlineRoomErrorFull;
+                case OnlineRoomResultCode.AlreadyInRoom: return Texts.OnlineRoomErrorAlreadyInRoom;
+                case OnlineRoomResultCode.NotInRoom: return Texts.OnlineRoomErrorNotInRoom;
+                case OnlineRoomResultCode.OperationInvalid: return Texts.OnlineRoomErrorOperation;
+                case OnlineRoomResultCode.RateLimited: return Texts.OnlineRoomErrorRateLimited;
+                case OnlineRoomResultCode.RoomClosing: return Texts.OnlineRoomErrorClosing;
+                case OnlineRoomResultCode.MembershipPending: return Texts.OnlineRoomChatMembershipPending;
+                case OnlineRoomResultCode.ServiceUnavailable: return Texts.OnlineErrorServiceUnavailable;
+                case OnlineRoomResultCode.NotLoggedIn: return Texts.OnlineErrorNotLoggedIn;
+                case OnlineRoomResultCode.Disconnected: return Texts.OnlineErrorDisconnected;
+                case OnlineRoomResultCode.Timeout: return Texts.OnlineErrorRequestTimeout;
+                case OnlineRoomResultCode.OperationInProgress: return Texts.OnlineErrorBusy;
+                case OnlineRoomResultCode.PurposeMismatch: return Texts.OnlineRoomErrorPurpose;
+                case OnlineRoomResultCode.VersionMismatch: return Texts.OnlineRoomErrorVersion;
                 case OnlineRoomResultCode.None: return string.Empty;
-                default: return Loc.T("ui.online.error.unknown");
+                default: return Texts.OnlineErrorUnknown;
             }
         }
 
@@ -853,11 +853,11 @@ namespace Game
         {
             switch (state)
             {
-                case OnlineRoomOperationState.Creating: return Loc.T("ui.online.room.creating");
-                case OnlineRoomOperationState.Matching: return Loc.T("ui.arcade.online.matching");
-                case OnlineRoomOperationState.Joining: return Loc.T("ui.online.room.joining");
-                case OnlineRoomOperationState.Leaving: return Loc.T("ui.online.room.leaving");
-                case OnlineRoomOperationState.Restoring: return Loc.T("ui.online.room.restoring");
+                case OnlineRoomOperationState.Creating: return Texts.OnlineRoomCreating;
+                case OnlineRoomOperationState.Matching: return Texts.ArcadeOnlineMatching;
+                case OnlineRoomOperationState.Joining: return Texts.OnlineRoomJoining;
+                case OnlineRoomOperationState.Leaving: return Texts.OnlineRoomLeaving;
+                case OnlineRoomOperationState.Restoring: return Texts.OnlineRoomRestoring;
                 default: return string.Empty;
             }
         }

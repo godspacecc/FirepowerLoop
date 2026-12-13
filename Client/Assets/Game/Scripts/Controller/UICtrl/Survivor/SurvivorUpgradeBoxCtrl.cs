@@ -31,16 +31,16 @@ namespace Game
                 {
                     string F(float v)=>v.ToString("0.##");
                     string Number(int at)=>FormatStatusMagnitude(application,at);
-                    string amount=level==0?Number(1):Loc.T("ui.survivor.cards.next.stat",Number(level),Number(level+1));
+                    string amount=level==0?Number(1):Texts.SurvivorCardsNextStat(Number(level),Number(level+1));
                     string stat=Loc.T(application.CardStatKey,amount);
                     string route=string.IsNullOrEmpty(application.CardRouteKey)?string.Empty:Loc.T(application.CardRouteKey);
                     view.DetailText.text="<line-height=43>"+Loc.T(application.CardTriggerKey,F(application.DurationAtLevel(statusLevel+1)))+"\n<size=26><color=#"+ColorUtility.ToHtmlStringRGB(accent)+">"+stat+"</color></size>\n<size=17><color=#91A6A8>"+Loc.T(application.CardNoteKey)+"</color></size>\n<size=16><color=#7D9196>"+route+"</color></size></line-height>";
                 }
                 else if(kind=="Pierce"||kind=="Multishot")
                 {
-                    string amount=level==0?modifier.EffectCount(1).ToString():Loc.T("ui.survivor.cards.next.stat",modifier.EffectCount(level),modifier.EffectCount(level+1));
+                    string amount=level==0?modifier.EffectCount(1).ToString():Texts.SurvivorCardsNextStat(modifier.EffectCount(level),modifier.EffectCount(level+1));
                     string stat=Loc.T("ui.survivor.cards."+kind+".stat",amount);
-                    string route=kind=="Multishot"?Loc.T("ui.survivor.cards.compatible"):Loc.T("ui.survivor.cards.route.RifleTip");
+                    string route=kind=="Multishot"?Texts.SurvivorCardsCompatible:Texts.SurvivorCardsRouteRifletip;
                     view.DetailText.text="<line-height=43>"+Loc.T("ui.survivor.cards."+kind+".trigger")+"\n<size=26><color=#"+ColorUtility.ToHtmlStringRGB(accent)+">"+stat+"</color></size>\n<size=17><color=#91A6A8>"+Loc.T("ui.survivor.cards."+kind+".note")+"</color></size>\n<size=16><color=#7D9196>"+route+"</color></size></line-height>";
                 }
             }
@@ -52,7 +52,7 @@ namespace Game
                 else if(system.TryGetRecoveryUpgradeDetails(id,out _,out _,out _,out _))category="recovery";
             }
             view.CategoryText.text=Loc.T("ui.survivor.cards.category."+category);
-            view.LevelText.text=level==0?Loc.T("ui.survivor.cards.first"):Loc.T("ui.survivor.cards.level",level,level+1);
+            view.LevelText.text=level==0?Texts.SurvivorCardsFirst:Texts.SurvivorCardsLevel(level,level+1);
             view.Accent.color=new Color(accent.r,accent.g,accent.b,.72f);
             view.RefreshCountText.text=remaining.ToString();view.RefreshCountText.color=canRefresh?new Color(.94f,.89f,.78f):new Color(.39f,.47f,.49f);
             foreach(var shape in view.BtnRefresh.GetComponentsInChildren<SurvivorUpgradeShape>())
@@ -74,25 +74,25 @@ namespace Game
                 else
                 {
                     string effect=modifier.ModifierKind;view.TitleText.text=Loc.T("ui.survivor.modifier."+effect);
-                    view.DetailText.text=effect=="Multishot"?Loc.T("ui.survivor.modifier.Multishot.detail",modifierLevel,nextLevel,1+modifier.EffectCount(modifierLevel),1+modifier.EffectCount(nextLevel)):
-                    effect=="Pierce"?Loc.T("ui.survivor.modifier.Pierce.detail",modifierLevel,nextLevel,modifier.EffectCount(modifierLevel),modifier.EffectCount(nextLevel)):
-                    effect=="Explosion"?Loc.T("ui.survivor.modifier.Explosion.detail",modifierLevel,nextLevel,F(modifier.EffectRadius(modifierLevel)),F(modifier.EffectRadius(nextLevel)),F(modifier.EffectDamage(modifierLevel)*100),F(modifier.EffectDamage(nextLevel)*100)):
-                    Loc.T("ui.survivor.modifier.Split.detail",modifierLevel,nextLevel,modifier.EffectCount(modifierLevel),modifier.EffectCount(nextLevel),F(modifier.EffectDamage(modifierLevel)*100),F(modifier.EffectDamage(nextLevel)*100));
+                    view.DetailText.text=effect=="Multishot"?Texts.SurvivorModifierMultishotDetail(modifierLevel,nextLevel,1+modifier.EffectCount(modifierLevel),1+modifier.EffectCount(nextLevel)):
+                    effect=="Pierce"?Texts.SurvivorModifierPierceDetail(modifierLevel,nextLevel,modifier.EffectCount(modifierLevel),modifier.EffectCount(nextLevel)):
+                    effect=="Explosion"?Texts.SurvivorModifierExplosionDetail(modifierLevel,nextLevel,F(modifier.EffectRadius(modifierLevel)),F(modifier.EffectRadius(nextLevel)),F(modifier.EffectDamage(modifierLevel)*100),F(modifier.EffectDamage(nextLevel)*100)):
+                    Texts.SurvivorModifierSplitDetail(modifierLevel,nextLevel,modifier.EffectCount(modifierLevel),modifier.EffectCount(nextLevel),F(modifier.EffectDamage(modifierLevel)*100),F(modifier.EffectDamage(nextLevel)*100));
                 }
                 view.BtnSelect.interactable=true;view.BtnSelect.onClick.RemoveAllListeners();view.BtnSelect.onClick.AddListener(()=>choose(revision,id));return;
             }
             if(system.TryGetWeaponUpgrade(id,out var kind,out int weaponLevel,out var before,out var after))
             {
                 string name=Loc.T("ui.survivor.weapon."+kind);
-                view.TitleText.text=kind=="Drone"?Loc.T("ui.survivor.cards.support"):name;
-                view.DetailText.text=weaponLevel==0?Loc.T("ui.survivor.weapon.acquire_detail",after.Damage,after.FireIntervalSeconds.ToString("0.00")):
-                    Loc.T("ui.survivor.weapon.upgrade_detail",weaponLevel,weaponLevel+1,before.Damage,after.Damage,before.FireIntervalSeconds.ToString("0.00"),after.FireIntervalSeconds.ToString("0.00"));
+                view.TitleText.text=kind=="Drone"?Texts.SurvivorCardsSupport:name;
+                view.DetailText.text=weaponLevel==0?Texts.SurvivorWeaponAcquireDetail(after.Damage,after.FireIntervalSeconds.ToString("0.00")):
+                    Texts.SurvivorWeaponUpgradeDetail(weaponLevel,weaponLevel+1,before.Damage,after.Damage,before.FireIntervalSeconds.ToString("0.00"),after.FireIntervalSeconds.ToString("0.00"));
                 // 投掷武器展示火区每秒伤害和半径，避免误读成单颗子弹伤害或射速成长。
                 if(kind=="Drone" && system.TryGetDroneFlameUpgradeDamage(id,out var currentDps,out var nextDps))
-                    view.DetailText.text=Loc.T("ui.survivor.weapon.Drone.flame_upgrade_detail",currentDps.ToString("0.##"),nextDps.ToString("0.##"));
+                    view.DetailText.text=Texts.SurvivorWeaponDroneFlameUpgradeDetail(currentDps.ToString("0.##"),nextDps.ToString("0.##"));
                 if(kind=="Molotov")
-                    view.DetailText.text=weaponLevel==0?Loc.T("ui.survivor.weapon.Molotov.acquire_detail",after.FireIntervalSeconds.ToString("0.#"),after.AreaDurationSeconds.ToString("0.#"),after.Damage,after.AreaRadius.ToString("0.##")):
-                        Loc.T("ui.survivor.weapon.Molotov.upgrade_detail",before.Damage,after.Damage,before.AreaRadius.ToString("0.##"),after.AreaRadius.ToString("0.##"));
+                    view.DetailText.text=weaponLevel==0?Texts.SurvivorWeaponMolotovAcquireDetail(after.FireIntervalSeconds.ToString("0.#"),after.AreaDurationSeconds.ToString("0.#"),after.Damage,after.AreaRadius.ToString("0.##")):
+                        Texts.SurvivorWeaponMolotovUpgradeDetail(before.Damage,after.Damage,before.AreaRadius.ToString("0.##"),after.AreaRadius.ToString("0.##"));
                 if(kind=="RocketSupport")
                 {
                     string key="ui.survivor.weapon.RocketSupport";
@@ -102,8 +102,8 @@ namespace Game
                 if(kind=="SlimeBottle")
                 {
                     system.TryGetSlimeUpgradeStrength(id,out var slow,out var nextSlow);
-                    view.DetailText.text=weaponLevel==0?Loc.T("ui.survivor.weapon.SlimeBottle.acquire_detail",after.FireIntervalSeconds.ToString("0.#"),after.AreaDurationSeconds.ToString("0.#"),after.AreaRadius.ToString("0.##"),(nextSlow*100).ToString("0.#")):
-                        Loc.T("ui.survivor.weapon.SlimeBottle.upgrade_detail",before.AreaRadius.ToString("0.##"),after.AreaRadius.ToString("0.##"),(slow*100).ToString("0.#"),(nextSlow*100).ToString("0.#"));
+                    view.DetailText.text=weaponLevel==0?Texts.SurvivorWeaponSlimebottleAcquireDetail(after.FireIntervalSeconds.ToString("0.#"),after.AreaDurationSeconds.ToString("0.#"),after.AreaRadius.ToString("0.##"),(nextSlow*100).ToString("0.#")):
+                        Texts.SurvivorWeaponSlimebottleUpgradeDetail(before.AreaRadius.ToString("0.##"),after.AreaRadius.ToString("0.##"),(slow*100).ToString("0.#"),(nextSlow*100).ToString("0.#"));
                 }
                 view.BtnSelect.interactable=true;view.BtnSelect.onClick.RemoveAllListeners();view.BtnSelect.onClick.AddListener(()=>choose(revision,id));return;
             }
@@ -111,13 +111,13 @@ namespace Game
             view.TitleText.text = Loc.T("ui.survivor.upgrade." + stableKind + ".title");
             bool valid=system.TryGetUpgradeDetails(id,out int level,out double current,out double next,out bool percentage);
             string Format(double value)=>percentage?(value*100).ToString("0.#")+"%":value.ToString("0.##");
-            view.DetailText.text=valid?Loc.T("ui.survivor.upgrade.progress",level,level+1,Format(current),Format(next)):string.Empty;
+            view.DetailText.text=valid?Texts.SurvivorUpgradeProgress(level,level+1,Format(current),Format(next)):string.Empty;
             if(valid&&(stableKind=="DroneFlame"||stableKind=="GlobalPickup"))view.DetailText.text=Loc.T("ui.survivor.upgrade."+stableKind+".detail");
             // 拾取显示实际半径和本次增量，避免把累计加成误读成最终距离。
             if(valid&&system.TryGetPickupUpgradeDetails(id,out var radius,out var nextRadius))
-                view.DetailText.text=Loc.T("ui.survivor.upgrade.pickup_detail",Format(radius),Format(nextRadius),Format(nextRadius-radius));
+                view.DetailText.text=Texts.SurvivorUpgradePickupDetail(Format(radius),Format(nextRadius),Format(nextRadius-radius));
             if(valid&&system.TryGetMoveSpeedUpgradeDetails(id,out var speed,out var nextSpeed))
-                view.DetailText.text=Loc.T("ui.survivor.upgrade.move_speed_detail",speed.ToString("0.##"),nextSpeed.ToString("0.##"),(nextSpeed-speed).ToString("0.##"));
+                view.DetailText.text=Texts.SurvivorUpgradeMoveSpeedDetail(speed.ToString("0.##"),nextSpeed.ToString("0.##"),(nextSpeed-speed).ToString("0.##"));
             // 使用原有卡片展示新强化的实际发数/秒数，不增加战斗HUD。
             if(valid&&system.TryGetRifleUpgradeDetails(id,out bool magazine,out var rifleCurrent,out var rifleNext))
                 view.DetailText.text=Loc.T(magazine?"ui.survivor.upgrade.magazine_detail":"ui.survivor.upgrade.reload_detail",Format(rifleCurrent),Format(rifleNext),Format(Math.Abs(rifleNext-rifleCurrent)));

@@ -65,7 +65,7 @@ namespace Game
             long minute=now.Ticks/System.TimeSpan.TicksPerMinute;
             if(!force&&minute==renderedClockMinute)return false;
             renderedClockMinute=minute;
-            UI.ClockText.text=Loc.T("ui.survivor.hud.clock",now.ToString("HH:mm",System.Globalization.CultureInfo.InvariantCulture));
+            UI.ClockText.text=Texts.SurvivorHudClock(now.ToString("HH:mm",System.Globalization.CultureInfo.InvariantCulture));
             return true;
         }
         private void OnBlockingUiChanged(bool blocked)=>RefreshJoystick();
@@ -90,8 +90,8 @@ namespace Game
         {
             var s=this.GetSystem<SurvivorSystem>().Snapshot;
             if(!s.Active || s.Finished){Hide();return;}
-            UI.HealthText.text=Loc.T("ui.survivor.hud.health",s.Health,s.MaximumHealth);
-            UI.TimeText.text=Loc.T("ui.survivor.time",FormatTime(s.SurvivalSeconds));
+            UI.HealthText.text=Texts.SurvivorHudHealth(s.Health,s.MaximumHealth);
+            UI.TimeText.text=Texts.SurvivorTime(FormatTime(s.SurvivalSeconds));
             RefreshGoldNumber();
             UI.HealthBar.value=s.MaximumHealth>0?Mathf.Clamp01((float)s.Health/s.MaximumHealth):0;
             UI.ExperienceBar.value=s.RequiredExperience>0?Mathf.Clamp01((float)s.Experience/s.RequiredExperience):0;

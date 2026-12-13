@@ -106,7 +106,7 @@ namespace Game
         {
             if (entryPreparing && !mapLoadingActive && !string.IsNullOrEmpty(entryStageKey))
             { UI.MessageText.text = Loc.T(entryStageKey); return; }
-            if(!mapStage.HasValue){UI.MessageText.text=Loc.T("ui.loading.scene_status");return;}
+            if(!mapStage.HasValue){UI.MessageText.text=Texts.LoadingSceneStatus;return;}
             UI.MessageText.text=Loc.T("ui.loading.stage."+mapStage.Value);
         }
 
@@ -213,7 +213,7 @@ namespace Game
         /// <summary>空原因保留通用提示，实际原因作为动态文本展示并保留在下载切换后的失败快照中。</summary>
         private string FormatMapFailure() => string.IsNullOrWhiteSpace(mapFailureReason)
             ? Texts.LoadingErrorMapFailed
-            : Loc.T("ui.loading.error.map_failed_detail",Texts.LoadingErrorMapFailed,mapFailureReason);
+            : Texts.LoadingErrorMapFailedDetail(Texts.LoadingErrorMapFailed,mapFailureReason);
 
         private void SetMapProgress(float value)
         {
@@ -270,9 +270,9 @@ namespace Game
                 UnityEngine.Mathf.Clamp01((float)downloadProgress.CurrentBytes / downloadProgress.TotalBytes);
             UI.DownloadSlider.value = ratio;
             UI.DownloadPercentText.text = $"{(int)(ratio * 100f)}%";
-            UI.DownloadMessageText.text = sizeKnown ? Loc.T("ui.loading.download_status",
+            UI.DownloadMessageText.text = sizeKnown ? Texts.LoadingDownloadStatus(
                 ResourceDownloadSize.Format(downloadProgress.CurrentBytes), ResourceDownloadSize.Format(downloadProgress.TotalBytes))
-                : Loc.T("ui.optional.expedition.preparing");
+                : Texts.OptionalExpeditionPreparing;
         }
 
         /// <summary>开始一份表现请求，取得真实总大小后才显示进度圈；关闭弹窗不会取消下载。</summary>
@@ -337,7 +337,7 @@ namespace Game
                 return;
             }
             Hide();
-            if (!success) Notify.ShowFloatTips(Loc.T("ui.optional.content.failed"));
+            if (!success) Notify.ShowFloatTips(Texts.OptionalContentFailed);
         }
 
         /// <summary>仅复制当前失败现场；原始错误独立附加，避免 Unity 日志批处理延迟造成漏报。</summary>
@@ -358,7 +358,7 @@ namespace Game
         {
             var available=displayMode==DisplayMode.Map && !string.IsNullOrEmpty(mapError);
             UI.BtnCopyLog.gameObject.SetActive(available);
-            UI.CopyStatusText.text=available && failureLogsCopied ? Loc.T("ui.loading.error.logs_copied") : string.Empty;
+            UI.CopyStatusText.text=available && failureLogsCopied ? Texts.LoadingErrorLogsCopied : string.Empty;
         }
 
         public void ShowError(string localizedMessage)

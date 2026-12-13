@@ -169,12 +169,12 @@ namespace Game
         private void OfferRegistration(string user, string password, int generation)
         {
             registrationUser = user; registrationPassword = password;
-            Notify.ShowMessage(Loc.T("ui.online.register"), Loc.T("ui.online.register_confirm"),
+            Notify.ShowMessage(Texts.OnlineRegister, Texts.OnlineRegisterConfirm,
                 new System.Collections.Generic.List<MessageButtonConfig>
                 {
                     new MessageButtonConfig { ButtonText = Texts.CommonCancel, Role = MessageButtonRole.Cancel,
                         OnClick = () => { if (generation == operationGeneration) registrationUser = registrationPassword = null; } },
-                    new MessageButtonConfig { ButtonText = Loc.T("ui.online.register"), Role = MessageButtonRole.Confirm,
+                    new MessageButtonConfig { ButtonText = Texts.OnlineRegister, Role = MessageButtonRole.Confirm,
                         OnClick = () =>
                         {
                             if (!isVisible || generation != operationGeneration) return;
@@ -228,7 +228,7 @@ namespace Game
             if (snapshot.IsAuthenticated)
             {
                 UI.AuthenticatedUserText.text = snapshot.UserName;
-                UI.AuthenticatedPlayerText.text = string.Format(Loc.T("ui.online.player_id"), snapshot.PlayerId);
+                UI.AuthenticatedPlayerText.text = Texts.OnlinePlayerId(snapshot.PlayerId);
             }
 
             ShowSnapshotNotice(snapshot);
@@ -288,31 +288,31 @@ namespace Game
         {
             switch (code)
             {
-                case OnlineAccountResultCode.AccountCreated: return Loc.T("ui.online.account_created");
-                case OnlineAccountResultCode.InvalidUserName: return Loc.T("ui.online.error.username");
-                case OnlineAccountResultCode.InvalidPassword: return Loc.T("ui.online.error.password");
-                case OnlineAccountResultCode.RateLimited: return Loc.T("ui.online.error.rate_limited");
-                case OnlineAccountResultCode.AccountLocked: return Loc.T("ui.online.error.locked");
-                case OnlineAccountResultCode.AccountDisabled: return Loc.T("ui.online.error.disabled");
-                case OnlineAccountResultCode.AccountBanned: return Loc.T("ui.online.error.banned");
-                case OnlineAccountResultCode.InvalidNetworkConfig: return Loc.T("ui.online.error.config");
-                case OnlineAccountResultCode.ConnectFailed: return Loc.T("ui.online.error.connect_failed");
-                case OnlineAccountResultCode.ConnectTimeout: return Loc.T("ui.online.error.connect_timeout");
-                case OnlineAccountResultCode.RequestTimeout: return Loc.T("ui.online.error.request_timeout");
-                case OnlineAccountResultCode.UserNameExists: return Loc.T("ui.online.error.username_exists");
-                case OnlineAccountResultCode.AccountOrPasswordWrong: return Loc.T("ui.online.error.account_or_password");
-                case OnlineAccountResultCode.PasswordWrong: return Loc.T("ui.online.error.password_wrong");
-                case OnlineAccountResultCode.NotLoggedIn: return Loc.T("ui.online.error.not_logged_in");
-                case OnlineAccountResultCode.ServiceUnavailable: return Loc.T("ui.online.error.service_unavailable");
-                case OnlineAccountResultCode.SessionConflict: return Loc.T("ui.online.error.session_conflict");
-                case OnlineAccountResultCode.RegisterSuccessLoginFailed: return Loc.T("ui.online.error.register_login_failed");
-                case OnlineAccountResultCode.Disconnected: return Loc.T("ui.online.error.disconnected");
-                case OnlineAccountResultCode.SessionReplaced: return Loc.T("ui.online.error.session_replaced");
-                case OnlineAccountResultCode.PreferenceSaveFailed: return Loc.T("ui.online.error.preference_save");
-                case OnlineAccountResultCode.OperationInProgress: return Loc.T("ui.online.error.busy");
-                case OnlineAccountResultCode.Success: return Loc.T("ui.online.success");
+                case OnlineAccountResultCode.AccountCreated: return Texts.OnlineAccountCreated;
+                case OnlineAccountResultCode.InvalidUserName: return Texts.OnlineErrorUsername;
+                case OnlineAccountResultCode.InvalidPassword: return Texts.OnlineErrorPassword;
+                case OnlineAccountResultCode.RateLimited: return Texts.OnlineErrorRateLimited;
+                case OnlineAccountResultCode.AccountLocked: return Texts.OnlineErrorLocked;
+                case OnlineAccountResultCode.AccountDisabled: return Texts.OnlineErrorDisabled;
+                case OnlineAccountResultCode.AccountBanned: return Texts.OnlineErrorBanned;
+                case OnlineAccountResultCode.InvalidNetworkConfig: return Texts.OnlineErrorConfig;
+                case OnlineAccountResultCode.ConnectFailed: return Texts.OnlineErrorConnectFailed;
+                case OnlineAccountResultCode.ConnectTimeout: return Texts.OnlineErrorConnectTimeout;
+                case OnlineAccountResultCode.RequestTimeout: return Texts.OnlineErrorRequestTimeout;
+                case OnlineAccountResultCode.UserNameExists: return Texts.OnlineErrorUsernameExists;
+                case OnlineAccountResultCode.AccountOrPasswordWrong: return Texts.OnlineErrorAccountOrPassword;
+                case OnlineAccountResultCode.PasswordWrong: return Texts.OnlineErrorPasswordWrong;
+                case OnlineAccountResultCode.NotLoggedIn: return Texts.OnlineErrorNotLoggedIn;
+                case OnlineAccountResultCode.ServiceUnavailable: return Texts.OnlineErrorServiceUnavailable;
+                case OnlineAccountResultCode.SessionConflict: return Texts.OnlineErrorSessionConflict;
+                case OnlineAccountResultCode.RegisterSuccessLoginFailed: return Texts.OnlineErrorRegisterLoginFailed;
+                case OnlineAccountResultCode.Disconnected: return Texts.OnlineErrorDisconnected;
+                case OnlineAccountResultCode.SessionReplaced: return Texts.OnlineErrorSessionReplaced;
+                case OnlineAccountResultCode.PreferenceSaveFailed: return Texts.OnlineErrorPreferenceSave;
+                case OnlineAccountResultCode.OperationInProgress: return Texts.OnlineErrorBusy;
+                case OnlineAccountResultCode.Success: return Texts.OnlineSuccess;
                 case OnlineAccountResultCode.None: return string.Empty;
-                default: return Loc.T("ui.online.error.unknown");
+                default: return Texts.OnlineErrorUnknown;
             }
         }
 
@@ -320,9 +320,9 @@ namespace Game
         {
             switch (state)
             {
-                case OnlineOperationState.LoggingIn: return Loc.T("ui.online.logging_in");
-                case OnlineOperationState.Registering: return Loc.T("ui.online.registering");
-                case OnlineOperationState.LoggingOut: return Loc.T("ui.online.logging_out");
+                case OnlineOperationState.LoggingIn: return Texts.OnlineLoggingIn;
+                case OnlineOperationState.Registering: return Texts.OnlineRegistering;
+                case OnlineOperationState.LoggingOut: return Texts.OnlineLoggingOut;
                 default: return string.Empty;
             }
         }

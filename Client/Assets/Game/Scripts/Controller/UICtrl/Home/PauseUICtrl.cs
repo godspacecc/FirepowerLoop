@@ -66,7 +66,7 @@ namespace Game
         /// <summary>暂停菜单只呈现街机继续与离开意图；离开事务完成前拒绝重复请求。</summary>
         private void RefreshMenuActions()
         {
-            UI.OnlineActionText.text = Loc.T("ui.pause.main_menu");
+            UI.OnlineActionText.text = Texts.PauseMainMenu;
             UI.BtnOnline.interactable = !leavingMap;
             UI.BtnContinue.interactable = !leavingMap && HasRecoverableWorld;
         }

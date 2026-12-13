@@ -55,7 +55,7 @@ namespace Game
         {
             bool valid = this.GetSystem<SurvivorEconomySystem>().TryReadCharacterShop(out var snapshot, out var readErrorCode,out var readErrorDetail);
             products = valid ? snapshot.Products : Array.Empty<SurvivorCharacterProduct>();
-            UI.BalanceText.text = Loc.T("ui.shop.balance", valid ? snapshot.Balance.ToString("N0") : "—");
+            UI.BalanceText.text = Texts.ShopBalance(valid ? snapshot.Balance.ToString("N0") : "—");
             UI.ErrorText.text = SurvivorErrorText.Format(valid ? errorCode : readErrorCode,valid ? errorDetail : readErrorDetail);
             UI.Cards.totalCount = valid ? products.Length + 1 : 0;
             UI.Cards.RefreshCells();

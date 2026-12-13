@@ -137,13 +137,13 @@ namespace Game
             UI.OpacityValue.text = $"{Mathf.RoundToInt(Selected.Opacity * 100)}%";
             UI.MoveButton.interactable = !trial && buttonSelected.HasValue;
             UI.SizeSlider.interactable = UI.OpacitySlider.interactable = !trial && !buttonSelected.HasValue;
-            UI.TrialText.text = Loc.T(trial ? "ui.mobile_layout.edit" : "ui.mobile_layout.trial");
-            UI.HintText.text = Loc.T(trial ? "ui.mobile_layout.trial_hint" : "ui.mobile_layout.edit_hint");
+            UI.TrialText.text = trial ? Texts.MobileLayoutEdit : Texts.MobileLayoutTrial;
+            UI.HintText.text = trial ? Texts.MobileLayoutTrialHint : Texts.MobileLayoutEditHint;
         }
         private void Save()
         {
             if (this.GetSystem<SettingsSystem>().SaveMobileControlLayout(draft)) Hide();
-            else UI.HintText.text = Loc.T("ui.mobile_layout.save_failed");
+            else UI.HintText.text = Texts.MobileLayoutSaveFailed;
         }
     }
 }

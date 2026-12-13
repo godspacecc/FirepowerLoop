@@ -42,21 +42,21 @@ namespace Game
                 if (query.State != OptionalGameplayResourceState.NeedsDownload)
                 {
                     Log.Warning("[GameplayResourcePreparationCtrl] 资源检查失败：" + query.Error);
-                    Notify.ShowFloatTips(Loc.T("ui.optional.content.unavailable"));
+                    Notify.ShowFloatTips(Texts.OptionalContentUnavailable);
                     return false;
                 }
 
-                string name = mapId == OptionalGameplayResourceSystem.SurvivorScope ? Loc.T("ui.survivor.mode") : Loc.T("ui.optional.content.arcade");
+                string name = mapId == OptionalGameplayResourceSystem.SurvivorScope ? Texts.SurvivorMode : Texts.OptionalContentArcade;
                 var confirmation = new UniTaskCompletionSource<bool>();
                 confirmationButtons = new List<MessageButtonConfig>
                     {
-                        new MessageButtonConfig { ButtonText = Loc.T("ui.common.confirm"), Role = MessageButtonRole.Confirm,
+                        new MessageButtonConfig { ButtonText = Texts.CommonConfirm, Role = MessageButtonRole.Confirm,
                             OnClick = () => confirmation.TrySetResult(true) },
-                        new MessageButtonConfig { ButtonText = Loc.T("ui.common.cancel"), Role = MessageButtonRole.Cancel,
+                        new MessageButtonConfig { ButtonText = Texts.CommonCancel, Role = MessageButtonRole.Cancel,
                             OnClick = () => confirmation.TrySetResult(false) }
                     };
-                Notify.ShowMessage(Loc.T("ui.optional.content.title"),
-                    Loc.T("ui.optional.content.confirm", name, ResourceDownloadSize.Format(query.TotalBytes), query.FileCount),
+                Notify.ShowMessage(Texts.OptionalContentTitle,
+                    Texts.OptionalContentConfirm(name, ResourceDownloadSize.Format(query.TotalBytes), query.FileCount),
                     confirmationButtons);
                 message = UIHelper.GetUICtrl<MessageUICtrl>();
                 // 确认期间也检测调用者失效；晚到按钮只完成本地令牌，不发起新事务。
@@ -81,7 +81,7 @@ namespace Game
             catch (Exception exception)
             {
                 Log.Warning("[GameplayResourcePreparationCtrl] 资源准备失败：" + exception.Message);
-                Notify.ShowFloatTips(Loc.T("ui.optional.content.failed"));
+                Notify.ShowFloatTips(Texts.OptionalContentFailed);
                 return false;
             }
             finally

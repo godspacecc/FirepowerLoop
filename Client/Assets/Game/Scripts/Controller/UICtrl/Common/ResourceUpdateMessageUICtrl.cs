@@ -59,7 +59,7 @@ namespace Game
             restartRequested = false;
             UI.BtnRestart.interactable = true;
             UI.TitleText.text = Texts.StartUpdateRestartFailed;
-            UI.ContentText.text = Loc.T("ui.start.update.restart_manual");
+            UI.ContentText.text = Texts.StartUpdateRestartManual;
         }
     }
 }

@@ -118,14 +118,14 @@ namespace Game
         private void RefreshDiagnostic()
         {
             if (UI == null) return;
-            UI.DiagnosticNotice.text = Loc.T("ui.setting.diagnostic.notice");
-            UI.DiagnosticPending.text = string.Format(Loc.T("ui.setting.diagnostic.pending"), DiagnosticReportSender.PendingGroups);
+            UI.DiagnosticNotice.text = Texts.SettingDiagnosticNotice;
+            UI.DiagnosticPending.text = Texts.SettingDiagnosticPending(DiagnosticReportSender.PendingGroups);
             lastPending = DiagnosticReportSender.PendingGroups;
             lastDiagnosticRevision = DiagnosticReportSender.StatusRevision;
             UI.DiagnosticUploadButton.interactable = !DiagnosticReportSender.IsUploading;
             UI.DiagnosticStatus.text = BuildDiagnosticStatus();
             var label = UI.DiagnosticClearButton.GetComponentInChildren<TMPro.TMP_Text>(true);
-            if (label != null) label.text = Loc.T("ui.setting.diagnostic.clear");
+            if (label != null) label.text = Texts.SettingDiagnosticClear;
         }
 
         private void RefreshPendingIfChanged()
@@ -163,15 +163,15 @@ namespace Game
                 state = string.Format(state, DiagnosticReportSender.PendingGroups);
             else if (DiagnosticReportSender.Status == DiagnosticUploadStatus.HttpFailed)
                 state = string.Format(state, DiagnosticReportSender.LastResponseCode);
-            string target = DiagnosticReportSender.ReportUrl ?? Loc.T("ui.setting.diagnostic.target_missing");
+            string target = DiagnosticReportSender.ReportUrl ?? Texts.SettingDiagnosticTargetMissing;
             string attempted = DiagnosticReportSender.LastAttemptUtc == DateTime.MinValue
-                ? Loc.T("ui.setting.diagnostic.never")
+                ? Texts.SettingDiagnosticNever
                 : DiagnosticReportSender.LastAttemptUtc.ToLocalTime().ToString("MM-dd HH:mm:ss");
-            string text = state + "\n" + string.Format(Loc.T("ui.setting.diagnostic.target"), target) +
-                "\n" + string.Format(Loc.T("ui.setting.diagnostic.last_attempt"), attempted);
+            string text = state + "\n" + Texts.SettingDiagnosticTarget(target) +
+                "\n" + Texts.SettingDiagnosticLastAttempt(attempted);
             if (!DiagnosticReportSender.IsUploading && DiagnosticReportSender.PendingGroups > 0 &&
                 DiagnosticReportSender.NextAttemptUtc > DateTime.UtcNow)
-                text += "\n" + string.Format(Loc.T("ui.setting.diagnostic.retry"),
+                text += "\n" + Texts.SettingDiagnosticRetry(
                     DiagnosticReportSender.NextAttemptUtc.ToLocalTime().ToString("HH:mm:ss"));
             return text;
         }
@@ -181,7 +181,7 @@ namespace Game
         {
             bool success = DiagnosticReportSender.Clear();
             RefreshDiagnostic();
-            Notify.ShowFloatTips(Loc.T(success ? "ui.setting.diagnostic.cleared" : "ui.setting.diagnostic.clear_failed"));
+            Notify.ShowFloatTips(success ? Texts.SettingDiagnosticCleared : Texts.SettingDiagnosticClearFailed);
         }
 
         /// <summary>取消旧读取并启动新一轮，防止恢复默认后的旧结果晚到覆盖。</summary>

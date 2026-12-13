@@ -62,15 +62,15 @@ namespace Game
                     }
                     break;
                 case Row.FrameRate:
-                    row.TextSetting.text = Loc.T("ui.settings.frame_rate");
+                    row.TextSetting.text = Texts.SettingsFrameRate;
                     var frameRates = new[] { 30, 60 };
                     BindDropdown(row, frameRates.Select(rate => rate + " FPS").ToList(),
                         System.Array.IndexOf(frameRates, display.CurrentMobileFrameRate.Value),
                         index => ApplyFrameRate(frameRates[index]));
                     break;
                 case Row.ControlLayout:
-                    row.TextSetting.text = Loc.T("ui.settings.category.controls");
-                    row.TextContext.text = Loc.T("ui.mobile_layout.open");
+                    row.TextSetting.text = Texts.SettingsCategoryControls;
+                    row.TextContext.text = Texts.MobileLayoutOpen;
                     row.BtnContext.gameObject.SetActive(true);
                     row.BtnContext.onClick.AddListener(() => UIHelper.ShowUI<MobileControlLayoutUICtrl>());
                     break;

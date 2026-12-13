@@ -75,7 +75,7 @@ namespace Game
             if(gold<lastAuthoritativeGold)ClearGoldPickupFeedback();
             lastAuthoritativeGold=gold;
             foreach(var flight in goldFlights)gold-=System.Math.Min(gold,flight.Amount);
-            UI.ScoreText.text=Loc.T("ui.survivor.hud.score",gold.ToString("N0"));
+            UI.ScoreText.text=Texts.SurvivorHudScore(gold.ToString("N0"));
         }
         /// <summary>隐藏、卸载和地图结束清空视觉队列与尺寸，不重播历史领取。</summary>
         public void ClearGoldPickupFeedback()

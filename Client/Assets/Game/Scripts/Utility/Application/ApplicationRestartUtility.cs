@@ -58,7 +58,7 @@ namespace Game
                 using var intent = new AndroidJavaObject("android.content.Intent", activity, restartClass);
                 using var process = new AndroidJavaClass("android.os.Process");
                 using var pidExtra = intent.Call<AndroidJavaObject>("putExtra", "main_pid", process.CallStatic<int>("myPid"));
-                using var textExtra = intent.Call<AndroidJavaObject>("putExtra", "failure_text", Loc.T("ui.start.update.restart_manual"));
+                using var textExtra = intent.Call<AndroidJavaObject>("putExtra", "failure_text", Texts.StartUpdateRestartManual);
                 using var flags = intent.Call<AndroidJavaObject>("addFlags", 0x10000000); // FLAG_ACTIVITY_NEW_TASK
                 activity.Call("startActivity", intent);
                 return true;

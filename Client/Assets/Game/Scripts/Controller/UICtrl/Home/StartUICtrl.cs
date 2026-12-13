@@ -128,7 +128,7 @@ namespace Game
             UI.BtnSetting.interactable = !startingRun;
             // 开始页统一显示模式名，继续与结算操作留在进入后的详情界面。
             UI.BtnContinue.GetComponentInChildren<TMPro.TextMeshProUGUI>(true).text =
-                Loc.T("ui.survivor.arcade");
+                Texts.SurvivorArcade;
         }
 
         private void RefreshUpdateText()
@@ -143,7 +143,7 @@ namespace Game
                                    snapshot.Status == ResourceUpdateStatus.UpdateAvailable ||
                                    snapshot.Status == ResourceUpdateStatus.CheckFailed);
             UI.UpdateStatusText.gameObject.SetActive(showUpdateStatus);
-            UI.UpdateStatusText.text = manualChecking ? Loc.T("ui.start.update.game_checking") :
+            UI.UpdateStatusText.text = manualChecking ? Texts.StartUpdateGameChecking :
                 showUpdateStatus ? FormatUpdateStatus(snapshot) : string.Empty;
 
             var showVersion = !string.IsNullOrWhiteSpace(snapshot.CurrentVersion);
@@ -304,8 +304,8 @@ namespace Game
                 {
                     var manifest = result.WindowsUpdate;
                     UIHelper.ShowUI<ResourceUpdateMessageUICtrl>().SetContent(
-                        Loc.T("ui.start.update.apk_available"),
-                        Loc.T("ui.start.update.apk_content", WindowsUpdateManifest.ReadInstalled()?.versionName ?? "?",
+                        Texts.StartUpdateApkAvailable,
+                        Texts.StartUpdateApkContent(WindowsUpdateManifest.ReadInstalled()?.versionName ?? "?",
                             manifest.versionName, (manifest.sizeBytes / 1048576d).ToString("F1",
                             System.Globalization.CultureInfo.CurrentCulture)), RestartForUpdate);
                     return;
@@ -346,8 +346,8 @@ namespace Game
         private void ShowApplicationUpdate(ApkUpdateManifest manifest)
         {
             UIHelper.ShowUI<ResourceUpdateMessageUICtrl>().SetContent(
-                Loc.T("ui.start.update.apk_available"),
-                Loc.T("ui.start.update.apk_content", UnityEngine.Application.version, manifest.versionName,
+                Texts.StartUpdateApkAvailable,
+                Texts.StartUpdateApkContent(UnityEngine.Application.version, manifest.versionName,
                     (manifest.sizeBytes / 1048576d).ToString("F1", System.Globalization.CultureInfo.CurrentCulture)),
                 RestartForUpdate);
         }
