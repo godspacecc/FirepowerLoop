@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using SharedBoot;
 using UnityEditor;
 using UnityEngine;
 using YooAsset.Editor;
@@ -303,11 +304,11 @@ namespace Game.Editor
                 $"平台: {result.BuildTarget}",
                 $"版本: {result.PackageVersion}",
                 $"构建时间（报告记录）: {result.BuildDate}",
-                $"Bundle: {result.BundleCount} 个，共 {ToMiB(result.TotalBytes):F2} MiB",
-                $"首次下载（含幸存者）: {ToMiB(result.FirstDownloadBytes):F2} MiB"
+                $"Bundle: {result.BundleCount} 个，共 {ByteSizeUtility.ToMiB(result.TotalBytes):F2} MiB",
+                $"首次下载（含幸存者）: {ByteSizeUtility.ToMiB(result.FirstDownloadBytes):F2} MiB"
             };
             foreach (var tag in result.TagBytes.OrderBy(pair => pair.Key, StringComparer.Ordinal))
-                lines.Add($"{tag.Key}: {ToMiB(tag.Value):F2} MiB");
+                lines.Add($"{tag.Key}: {ByteSizeUtility.ToMiB(tag.Value):F2} MiB");
             lines.Add("模块按标签统计，同一资源包可能计入多个模块，各模块大小不能直接相加。");
             lines.Add("启动资源大小不是实际首次下载量；实际下载受内置资源和本地缓存影响。");
             lines.Add($"未分类 Bundle: {result.UntaggedBundles.Count}");
@@ -350,8 +351,6 @@ namespace Game.Editor
         {
             return (path ?? string.Empty).Replace('\\', '/').TrimEnd('/');
         }
-
-        private static double ToMiB(long bytes) => bytes / (1024d * 1024d);
 
         [Serializable]
         private sealed class BuildReportDocument

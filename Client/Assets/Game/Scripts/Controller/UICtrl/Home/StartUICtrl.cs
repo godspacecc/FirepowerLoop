@@ -4,6 +4,7 @@ using System.Threading;
 using Boot;
 using Cysharp.Threading.Tasks;
 using QFramework;
+using SharedBoot;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
@@ -223,7 +224,7 @@ namespace Game
                     UIHelper.ShowUI<ResourceUpdateMessageUICtrl>().SetContent(
                         Texts.StartUpdateApkAvailable,
                         Texts.StartUpdateApkContent(WindowsUpdateManifest.ReadInstalled()?.versionName ?? "?",
-                            manifest.versionName, (manifest.sizeBytes / 1048576d).ToString("F1",
+                            manifest.versionName, ByteSizeUtility.ToMiB(manifest.sizeBytes).ToString("F1",
                             System.Globalization.CultureInfo.CurrentCulture)), RestartForUpdate);
                     return;
                 }
@@ -317,7 +318,8 @@ namespace Game
             UIHelper.ShowUI<ResourceUpdateMessageUICtrl>().SetContent(
                 Texts.StartUpdateApkAvailable,
                 Texts.StartUpdateApkContent(UnityEngine.Application.version, manifest.versionName,
-                    (manifest.sizeBytes / 1048576d).ToString("F1", System.Globalization.CultureInfo.CurrentCulture)),
+                    ByteSizeUtility.ToMiB(manifest.sizeBytes).ToString(
+                        "F1", System.Globalization.CultureInfo.CurrentCulture)),
                 RestartForUpdate);
         }
 

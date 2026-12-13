@@ -35,7 +35,7 @@ namespace Boot
                 Directory.CreateDirectory(root);
                 string path = Path.Combine(root, manifest.sha256.ToLowerInvariant() + ".exe");
                 string message = "新版游戏安装包已发布，是否下载更新？你也可以稍后更新，继续游戏。" +
-                    $"\n当前 {installed.versionName} → 新版 {manifest.versionName}\n大小：{manifest.sizeBytes / 1048576d:F1} MB";
+                    $"\n当前 {installed.versionName} → 新版 {manifest.versionName}\n大小：{ByteSizeUtility.ToMiB(manifest.sizeBytes):F1} MB";
                 bool ready = await VerifyAsync(manifest, path, cancellation);
                 while (true)
                 {

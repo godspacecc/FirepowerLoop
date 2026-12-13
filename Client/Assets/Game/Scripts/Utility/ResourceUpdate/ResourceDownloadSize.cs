@@ -1,4 +1,5 @@
 using System.Globalization;
+using SharedBoot;
 
 namespace Game
 {
@@ -12,7 +13,7 @@ namespace Game
             if (bytes <= 0) return "0 B";
             if (bytes < 1024) return bytes.ToString(CultureInfo.InvariantCulture) + " B";
             if (bytes < 1024 * 1024) return (bytes / 1024d).ToString("F1", CultureInfo.InvariantCulture) + " KB";
-            return (bytes / (1024d * 1024d)).ToString("F1", CultureInfo.InvariantCulture) + " MB";
+            return ByteSizeUtility.ToMiB(bytes).ToString("F1", CultureInfo.InvariantCulture) + " MB";
         }
     }
 }
