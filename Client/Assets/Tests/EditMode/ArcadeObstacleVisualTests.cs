@@ -14,7 +14,7 @@ namespace Game.Tests
             "Assets/Game/Prefabs/SceneObjects/Arcade/ArcadeObstacleVisualSet.prefab";
 
         [Test]
-        public void VisualSet_HasFourObstacleVariantsAndDormantContentTemplates()
+        public void VisualSet_HasFourObstacleVariantsAndSurvivorTemplates()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
 
@@ -24,7 +24,7 @@ namespace Game.Tests
             Assert.That(prefab.transform.GetChild(4).name, Is.EqualTo("Crate"));
             Assert.That(prefab.transform.GetChild(5).name, Is.EqualTo("ArmorPlate"));
             Assert.That(prefab.transform.GetChild(6).name, Is.EqualTo("Content"));
-            foreach (string name in new[] { "Babylon", "Forest", "TreasureRoom", "RouteGate", "TreasureEntrance", "GoldBar", "Gem", "ElectricTower" })
+            foreach (string name in new[] { "ProjectileBlast", "Dash", "SurvivorMolotov", "SurvivorSlimeBottle", "MissileStrike" })
                 Assert.That(prefab.transform.Find("Content/" + name), Is.Not.Null, name);
             Assert.That(prefab.GetComponentsInChildren<Collider>(true), Is.Empty);
             for (var index = 0; index < prefab.transform.childCount; index++)
@@ -49,7 +49,7 @@ namespace Game.Tests
             var stage = new GameObject("SharedStage");
             var otherMap = GameObject.CreatePrimitive(PrimitiveType.Cube);
             otherMap.name = "EastBoundary";
-            var controller = new SurvivorCombatViewController();
+            var controller = new SurvivorArenaPresentationController();
             try
             {
                 var wall = AddStagePrimitive(stage, "EastBoundary");
@@ -71,7 +71,7 @@ namespace Game.Tests
         public void OverlayReleaseRestoresOriginalVisibilityAfterRepeatedHide()
         {
             var stage = new GameObject("SharedStage");
-            var controller = new SurvivorCombatViewController();
+            var controller = new SurvivorArenaPresentationController();
             try
             {
                 var visible = AddStagePrimitive(stage, "NorthBoundary").GetComponent<Renderer>();
@@ -95,43 +95,17 @@ namespace Game.Tests
             obj.name = name; obj.transform.SetParent(stage.transform, false); return obj;
         }
 
-        [Test]
-        public void ContentOverlayKeepsThemeHiddenAndEndRestoresBaseVisibility()
+        private static void SetStage(SurvivorArenaPresentationController controller, Transform stage)
         {
-            var stage = new GameObject("SharedStage");
-            var root = new GameObject("ContentRuntime");
-            var view = new SurvivorCombatViewController();
-            try
-            {
-                var ground = AddStagePrimitive(stage, "Ground").GetComponent<Renderer>();
-                var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-                typeof(SurvivorCombatViewController).GetField("root", flags).SetValue(view, root);
-                typeof(SurvivorCombatViewController).GetField("contentArena", flags).SetValue(view, 2);
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-                typeof(SurvivorCombatViewController).GetField("contentTemplates", flags).SetValue(view, prefab.transform.Find("Content"));
-                SetStage(view, stage.transform);
-                Invoke(view, "SyncContentEnvironment");
-                Assert.That(ground.enabled, Is.False);
-                int count = root.transform.childCount;
-                Invoke(view, "SyncContentEnvironment");
-                Assert.That(root.transform.childCount, Is.EqualTo(count), "重复快照不叠加环境");
-                Invoke(view, "ReapplyBaseArenaOverlay");
-                Assert.That(ground.enabled, Is.False, "无岛岸分支不能恢复被主题覆盖的旧地板");
-                Assert.That(root.GetComponentsInChildren<Collider>(true), Is.Empty);
-                view.End(); view.End();
-                Assert.That(ground.enabled, Is.True, "离场恢复旧地板");
-            }
-            finally { view.End(); UnityEngine.Object.DestroyImmediate(root); UnityEngine.Object.DestroyImmediate(stage); }
-        }
-        private static void SetStage(SurvivorCombatViewController controller, Transform stage)
-        {
-            var field = typeof(SurvivorCombatViewController).GetField("baseArenaRoot", BindingFlags.Instance | BindingFlags.NonPublic);
+            var field = typeof(SurvivorArenaPresentationController).GetField("baseArenaRoot", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(field, Is.Not.Null); field.SetValue(controller, stage);
         }
-        private static void Invoke(SurvivorCombatViewController controller, string method)
+
+        private static void Invoke(SurvivorArenaPresentationController controller, string method)
         {
-            var member = typeof(SurvivorCombatViewController).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic);
+            var member = typeof(SurvivorArenaPresentationController).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(member, Is.Not.Null); member.Invoke(controller, null);
         }
+
     }
 }

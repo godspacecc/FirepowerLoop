@@ -60,12 +60,13 @@ namespace Game
                 if (!system.TryStart(out error)) throw new InvalidOperationException(error);
                 // 场景句柄就绪并不等于农场资源就绪；错误仍属于这次入场事务。
                 loading.ReportEntryPreparation(loadingRequest, .85f, "ui.arcade.island.loading");
-                var view = this.GetUtility<ISurvivorCombatViewPort>();
+                var arenaView = this.GetUtility<ISurvivorArenaPresentationPort>();
+                var throwableView = this.GetUtility<ISurvivorThrowablePresentationPort>();
                 float deadline = UnityEngine.Time.realtimeSinceStartup + 30f;
-                while (!view.IsRoundLayoutReady || !view.IsSurvivorMolotovReady)
+                while (!arenaView.IsRoundLayoutReady || !throwableView.IsSurvivorMolotovReady || !throwableView.IsSurvivorSlimeBottleReady)
                 {
-                    if (!string.IsNullOrEmpty(view.RoundLayoutLoadError ?? view.SurvivorMolotovLoadError))
-                        throw new InvalidOperationException(view.RoundLayoutLoadError ?? view.SurvivorMolotovLoadError);
+                    if (!string.IsNullOrEmpty(arenaView.RoundLayoutLoadError ?? throwableView.SurvivorMolotovLoadError ?? throwableView.SurvivorSlimeBottleLoadError))
+                        throw new InvalidOperationException(arenaView.RoundLayoutLoadError ?? throwableView.SurvivorMolotovLoadError ?? throwableView.SurvivorSlimeBottleLoadError);
                     if (UnityEngine.Time.realtimeSinceStartup >= deadline)
                         throw new TimeoutException("草地战场准备超时，请重试");
                     await UniTask.NextFrame(linked.Token);

@@ -14,33 +14,33 @@ namespace Game.Tests
             var arena = new GameObject("arena");
             var motor = new RecordingMotor { Muzzle = new Vector3(0.3f, 1.1f, 0.9f) };
             var projectiles = new RecordingProjectiles();
-            var view = new SurvivorCombatViewController();
-            SetField(view, "mapRoot", arena.transform);
-            SetField(view, "playerMotor", motor);
-            SetField(view, "projectilePresentation", projectiles);
+            var player = new SurvivorPlayerPresentationController();
+            var projectilesView = new SurvivorProjectileEffectsPresentationController();
+            player.Bind(arena.transform, arena.transform, motor);
+            projectilesView.Bind(arena.transform, arena.transform, projectiles, player);
             try
             {
-                view.SetPlayerWeapon(new ArcadeWeaponDefinition("arcade.weapon.rapid", "ArcadeRifle", null, true,
+                player.SetPlayerWeapon(new ArcadeWeaponDefinition("arcade.weapon.rapid", "ArcadeRifle", null, true,
                     Vector3.zero, 1, 0.3f, 15f, 1f, 2, 20f, ArcadeWeaponBehavior.Direct, 1, 0f));
-                view.SetPlayerFireSequence(0);
-                view.SetProjectile(10, false, new Vector2(0f, 0.65f), Vector2.up);
+                player.SetPlayerFireSequence(0);
+                projectilesView.SetProjectile(10, false, new Vector2(0f, 0.65f), Vector2.up);
                 Assert.That(projectiles.LastPosition, Is.EqualTo(new Vector3(0f, 0.75f, 0.65f)));
 
-                view.SetPlayerFireSequence(1);
-                view.SetProjectile(11, false, new Vector2(0f, 0.65f), Vector2.up, null, true);
+                player.SetPlayerFireSequence(1);
+                projectilesView.SetProjectile(11, false, new Vector2(0f, 0.65f), Vector2.up, null, true);
                 Assert.That(projectiles.LastPosition, Is.EqualTo(motor.Muzzle));
-                view.SetProjectile(12, false, new Vector2(0f, 0.65f), Vector2.up, null, true);
+                projectilesView.SetProjectile(12, false, new Vector2(0f, 0.65f), Vector2.up, null, true);
                 Assert.That(projectiles.LastPosition, Is.EqualTo(motor.Muzzle));
-                view.SetProjectile(13, false, new Vector2(0f, 0.65f), Vector2.up);
+                projectilesView.SetProjectile(13, false, new Vector2(0f, 0.65f), Vector2.up);
                 Assert.That(projectiles.LastPosition, Is.EqualTo(new Vector3(0f, 0.75f, 0.65f)),
                     "非本次武器发射的弹丸不得继承枪口位置");
 
-                view.SetProjectile(11, false, new Vector2(0f, 3.65f), Vector2.up, null, true);
+                projectilesView.SetProjectile(11, false, new Vector2(0f, 3.65f), Vector2.up, null, true);
                 Assert.That(projectiles.LastPosition, Is.EqualTo(new Vector3(0f, 0.75f, 3.65f)));
             }
             finally
             {
-                view.End();
+                projectilesView.End(); player.End();
                 Object.DestroyImmediate(arena);
             }
         }
@@ -51,25 +51,22 @@ namespace Game.Tests
             var arena = new GameObject("arena");
             var motor = new RecordingMotor { Muzzle = new Vector3(0.3f, 1.1f, 0.9f) };
             var projectiles = new RecordingProjectiles();
-            var view = new SurvivorCombatViewController();
-            SetField(view, "mapRoot", arena.transform);
-            SetField(view, "playerMotor", motor);
-            SetField(view, "projectilePresentation", projectiles);
+            var player = new SurvivorPlayerPresentationController();
+            var projectilesView = new SurvivorProjectileEffectsPresentationController();
+            player.Bind(arena.transform, arena.transform, motor);
+            projectilesView.Bind(arena.transform, arena.transform, projectiles, player);
             try
             {
-                view.SetPlayerFireSequence(1);
-                view.SetProjectile(1, false, new Vector2(0f, 0.65f), Vector2.up, null, true);
+                player.SetPlayerFireSequence(1);
+                projectilesView.SetProjectile(1, false, new Vector2(0f, 0.65f), Vector2.up, null, true);
                 Assert.That(projectiles.LastPosition, Is.EqualTo(motor.Muzzle));
             }
             finally
             {
-                view.End();
+                projectilesView.End(); player.End();
                 Object.DestroyImmediate(arena);
             }
         }
-
-        private static void SetField(object target, string name, object value) =>
-            target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(target, value);
 
         private sealed class RecordingProjectiles : IProjectilePresentationPort
         {

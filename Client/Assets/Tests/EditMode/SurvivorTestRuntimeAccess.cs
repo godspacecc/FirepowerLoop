@@ -3,11 +3,18 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using FirepowerLoop.Arcade;
+using Game;
 using QFramework;
 using UnityEngine;
 
 namespace Game.Tests
 {
+    /// <summary>测试替身组合所有窄表现端口，便于各领域夹具共用同一行为替身。</summary>
+    internal interface ISurvivorTestCombatViewPort : ISurvivorCombatViewPort,
+        ISurvivorArenaPresentationPort,ISurvivorPlayerPresentationPort,ISurvivorEnemyPresentationPort,
+        ISurvivorProjectilePresentationPort,ISurvivorThrowablePresentationPort,
+        ISurvivorSupportWeaponPresentationPort,ISurvivorPickupFeedbackPresentationPort { }
+
     /// <summary>旧测试夹具通过反射访问的战斗成员统一解析到当前所属系统或模型。</summary>
     internal static class SurvivorTestRuntimeAccess
     {
@@ -57,7 +64,7 @@ namespace Game.Tests
         }
 
         public static void ConfigureEnemyFeatures(Game architecture,SurvivorConfiguration config,
-            ArcadeConfigCatalogDefinition catalog,ISurvivorCombatViewPort view,ArcadeObstacleDefinition[] obstacles,
+            ArcadeConfigCatalogDefinition catalog,ISurvivorTestCombatViewPort view,ArcadeObstacleDefinition[] obstacles,
             SurvivorModel model)
         {
             var upgrades=architecture.GetSystem<SurvivorUpgradeSystem>();upgrades.Configure(config);upgrades.BeginRun();
@@ -70,7 +77,7 @@ namespace Game.Tests
             architecture.GetSystem<SurvivorEnemyAuraSystem>().Configure(config);
             architecture.GetSystem<SurvivorHordeSystem>().Configure(config);
             var enemies=architecture.GetSystem<SurvivorEnemySystem>();
-            if(!enemies.Configure(config,catalog,config.Layout,obstacles,view,(_,__)=>0,_=>{ },out var error))
+            if(!enemies.Configure(config,catalog,config.Layout,obstacles,view,view,(_,__)=>0,_=>{ },out var error))
                 throw new InvalidOperationException(error);
             enemies.BeginRun();
             architecture.GetSystem<SurvivorEnemyAbilitySystem>().BeginRun();
@@ -78,7 +85,7 @@ namespace Game.Tests
         }
 
         public static void ConfigureWeaponFeatures(Game architecture,SurvivorConfiguration config,
-            ArcadeConfigCatalogDefinition catalog,ISurvivorCombatViewPort view,ArcadeObstacleDefinition[] obstacles)
+            ArcadeConfigCatalogDefinition catalog,ISurvivorTestCombatViewPort view,ArcadeObstacleDefinition[] obstacles)
         {
             var support=catalog.SupportVisuals.Single(x=>x.ProductId=="arcade.support.drone");
             var droneVisual=new ArcadePowerupDefinition("survivor.drone",global::ArcadePowerupBehavior.Drone,
@@ -87,11 +94,11 @@ namespace Game.Tests
             var magazine=architecture.GetSystem<SurvivorMagazineSystem>();magazine.Configure(config);magazine.BeginRun();
             var modifiers=architecture.GetSystem<SurvivorWeaponModifierSystem>();modifiers.Configure(config,obstacles,view);modifiers.BeginRun();
             var weapon=architecture.GetSystem<SurvivorWeaponSystem>();
-            weapon.Configure(config,catalog,catalog.Weapons.Single(x=>x.Id==config.WeaponId),droneVisual,obstacles,view);
+            weapon.Configure(config,catalog,catalog.Weapons.Single(x=>x.Id==config.WeaponId),droneVisual,obstacles,view,view,view);
             weapon.BeginRun(config.WeaponSlots);
-            var throwable=architecture.GetSystem<SurvivorThrowableSystem>();throwable.Configure(config,obstacles,view);throwable.BeginRun();
-            var drone=architecture.GetSystem<SurvivorDroneSystem>();drone.Configure(config,catalog,droneVisual,obstacles,view);drone.BeginRun(UnityEngine.Vector2.zero,UnityEngine.Vector2.up);
-            var supportWeapons=architecture.GetSystem<SurvivorSupportWeaponSystem>();supportWeapons.Configure(config,obstacles,view);supportWeapons.BeginRun();
+            var throwable=architecture.GetSystem<SurvivorThrowableSystem>();throwable.Configure(config,obstacles,view,view);throwable.BeginRun();
+            var drone=architecture.GetSystem<SurvivorDroneSystem>();drone.Configure(config,catalog,droneVisual,obstacles,view,view);drone.BeginRun(UnityEngine.Vector2.zero,UnityEngine.Vector2.up);
+            var supportWeapons=architecture.GetSystem<SurvivorSupportWeaponSystem>();supportWeapons.Configure(config,obstacles,view,view,view);supportWeapons.BeginRun();
             architecture.GetSystem<SurvivorPickupSystem>().Configure(config,catalog);
             architecture.GetSystem<SurvivorUpgradeSystem>().Configure(config);architecture.GetSystem<SurvivorUpgradeSystem>().BeginRun();
             architecture.GetSystem<SurvivorDraftSystem>().Configure(config);
@@ -128,6 +135,14 @@ namespace Game.Tests
                 {
                     var ownerField=owner.GetType().GetField(name,Flags);
                     if(ownerField!=null)ownerField.SetValue(owner,value);
+                    if(name=="view")
+                    {
+                        foreach(var fieldName in new[]{"arenaView","playerView","enemyView","projectileView","throwableView","supportView","pickupView"})
+                        {
+                            var portField=owner.GetType().GetField(fieldName,Flags);
+                            if(portField!=null&&portField.FieldType.IsInstanceOfType(value))portField.SetValue(owner,value);
+                        }
+                    }
                 }
             }
             var (target,field,property)=FindMember(system,name);

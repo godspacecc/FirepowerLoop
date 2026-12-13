@@ -12,7 +12,8 @@ namespace Game
         private ArcadeConfigCatalogDefinition catalog;
         private ArcadePowerupDefinition visual;
         private ArcadeObstacleDefinition[] obstacles=Array.Empty<ArcadeObstacleDefinition>();
-        private ISurvivorCombatViewPort view;
+        private ISurvivorSupportWeaponPresentationPort view;
+        private ISurvivorArenaPresentationPort arenaView;
         private SurvivorDroneModel Model=>this.GetModel<SurvivorDroneModel>();
         private SurvivorSystem Battle=>this.GetSystem<SurvivorSystem>();
         private SurvivorPlayerSystem Player=>this.GetSystem<SurvivorPlayerSystem>();
@@ -22,11 +23,13 @@ namespace Game
         protected override void OnDeinit()=>Stop();
 
         public void Configure(SurvivorConfiguration survivor,ArcadeConfigCatalogDefinition arcade,ArcadePowerupDefinition droneVisual,
-            ArcadeObstacleDefinition[] arenaObstacles,ISurvivorCombatViewPort combatView)
+            ArcadeObstacleDefinition[] arenaObstacles,ISurvivorSupportWeaponPresentationPort supportPresentation,
+            ISurvivorArenaPresentationPort arenaPresentation)
         {
             config=survivor??throw new ArgumentNullException(nameof(survivor));catalog=arcade??throw new ArgumentNullException(nameof(arcade));
             visual=droneVisual;obstacles=arenaObstacles??Array.Empty<ArcadeObstacleDefinition>();
-            view=combatView??throw new ArgumentNullException(nameof(combatView));
+            view=supportPresentation??throw new ArgumentNullException(nameof(supportPresentation));
+            arenaView=arenaPresentation??throw new ArgumentNullException(nameof(arenaPresentation));
         }
 
         public void BeginRun(Vector2 player,Vector2 facing){Model.Clear();ResetPosition(player,facing);}
@@ -118,6 +121,6 @@ namespace Game
         private static float FlameDps(SurvivorWeaponLevelDefinition drone,SurvivorUpgradeDefinition upgrade)
             =>drone.Damage*upgrade.EffectDamage(1);
 
-        private bool CanSeeTarget(Vector2 position)=>view.IsArenaTargetVisible(position)&&view.IsSurvivorPointVisible(position);
+        private bool CanSeeTarget(Vector2 position)=>arenaView.IsArenaTargetVisible(position)&&arenaView.IsSurvivorPointVisible(position);
     }
 }

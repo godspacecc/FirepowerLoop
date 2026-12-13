@@ -44,19 +44,15 @@ namespace Game.Tests
         }
         [Test] public void GroundingRoutesOnlySuccessfulSurvivorDropsToMapHeight()
         {
-            var root=new GameObject("GroundRouteTest");var port=new LootSpy();var view=new SurvivorCombatViewController();
-            const BindingFlags hidden=BindingFlags.Instance|BindingFlags.NonPublic;
+            var root=new GameObject("GroundRouteTest");var port=new LootSpy();var view=new SurvivorPickupFeedbackPresentationController();
             try{
                 root.transform.position=Vector3.up*3;
-                typeof(SurvivorCombatViewController).GetField("mapRoot",hidden).SetValue(view,root.transform);
-                typeof(SurvivorCombatViewController).GetField("lootPresentation",hidden).SetValue(view,port);
-                view.SetDrop(1,default,Vector2.zero);Assert.That(port.GroundCalls,Is.Zero);
-                typeof(SurvivorCombatViewController).GetField("survivorEnvironmentAddress",hidden).SetValue(view,"SurvivorFarmVisual");
+                view.Begin(root.transform,null,port);
                 view.SetDrop(2,default,Vector2.zero);Assert.That(port.GroundCalls,Is.EqualTo(1));Assert.That(port.Height,Is.EqualTo(3));
                 view.SetExperienceDrop(3,"SurvivorExperienceCrystal",Vector2.zero,2);Assert.That(port.GroundCalls,Is.EqualTo(2));
                 port.Success=false;view.SetDrop(4,default,Vector2.zero);view.SetExperienceDrop(5,"SurvivorExperienceCrystal",Vector2.zero,2);
                 Assert.That(port.GroundCalls,Is.EqualTo(2));
-            }finally{Object.DestroyImmediate(root);}
+            }finally{view.End();Object.DestroyImmediate(root);}
         }
         [Test] public void ReusedPickupUsesReplacementModelsBottom()
         {

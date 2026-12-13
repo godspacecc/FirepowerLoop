@@ -23,7 +23,8 @@ namespace Game
         private ArcadeConfigCatalogDefinition catalog;
         private ArcadeRoundLayoutParameters layout;
         private ArcadeObstacleDefinition[] obstacles;
-        private ISurvivorCombatViewPort view;
+        private ISurvivorEnemyPresentationPort enemyView;
+        private ISurvivorArenaPresentationPort arenaView;
         private Action<string> reportBattleFailure;
         private Func<int,Vector2,float> queryAreaSlowFraction;
 
@@ -65,9 +66,9 @@ namespace Game
         internal int HordeRosterCount=>enemyRoster?.Entries.Count??0;
         internal string HordeRosterEntryId(int index)=>enemyRoster.Entries[index].EnemyId;
         internal bool TryPrewarmHordeEnemy(string enemyId,int desired,out bool warmed,out string error)
-            =>view.TryPrewarmSurvivorEnemy(enemyId,desired,out warmed,out error);
-        internal bool TryGetSurvivorViewBounds(out Rect bounds)=>view.TryGetSurvivorViewBounds(out bounds);
-        internal bool IsArenaSpawnHidden(Vector2 position,float radius)=>view.IsArenaSpawnHidden(position,radius);
+            =>enemyView.TryPrewarmSurvivorEnemy(enemyId,desired,out warmed,out error);
+        internal bool TryGetSurvivorViewBounds(out Rect bounds)=>arenaView.TryGetSurvivorViewBounds(out bounds);
+        internal bool IsArenaSpawnHidden(Vector2 position,float radius)=>arenaView.IsArenaSpawnHidden(position,radius);
         internal bool IsHordeFloor(float x,float y,bool spawning=true)=>HordeFloor(x,y,spawning);
         internal int NextEnemyRandomInt(int maxExclusive)=>enemyRandom.Next(maxExclusive);
         internal double NextEnemyRandomDouble()=>enemyRandom.NextDouble();
@@ -95,14 +96,16 @@ namespace Game
         /// <summary>绑定开局校验通过的配置与表现端口；敌人池在地图进入前完整校验。</summary>
         public bool Configure(SurvivorConfiguration survivor,ArcadeConfigCatalogDefinition arcade,
             ArcadeRoundLayoutParameters round,ArcadeObstacleDefinition[] arenaObstacles,
-            ISurvivorCombatViewPort combatView,Func<int,Vector2,float> areaSlowFractionQuery,
+            ISurvivorEnemyPresentationPort enemyPresentation,ISurvivorArenaPresentationPort arenaPresentation,
+            Func<int,Vector2,float> areaSlowFractionQuery,
             Action<string> battleFailureSink,out string error)
         {
             config=survivor??throw new ArgumentNullException(nameof(survivor));
             catalog=arcade??throw new ArgumentNullException(nameof(arcade));
             layout=round??throw new ArgumentNullException(nameof(round));
             obstacles=arenaObstacles??Array.Empty<ArcadeObstacleDefinition>();
-            view=combatView??throw new ArgumentNullException(nameof(combatView));
+            enemyView=enemyPresentation??throw new ArgumentNullException(nameof(enemyPresentation));
+            arenaView=arenaPresentation??throw new ArgumentNullException(nameof(arenaPresentation));
             queryAreaSlowFraction=areaSlowFractionQuery??throw new ArgumentNullException(nameof(areaSlowFractionQuery));
             reportBattleFailure=battleFailureSink??throw new ArgumentNullException(nameof(battleFailureSink));
             if(!PrepareEnemyRoster(out error))return false;
@@ -178,7 +181,7 @@ namespace Game
             if(damage<=0||!enemies.TryGetValue(targetId,out var enemy))return false;
             if(Ability.ApplyShieldDamage(enemy.Id,enemy.ConfigId,damage))damage=0;
             enemy.Health=Math.Max(0,enemy.Health-damage);
-            if(damage>0&&enemy.Health>0&&source.HasValue)view.PlaySurvivorEnemyHit(enemy.Id,enemy.Position-source.Value);
+            if(damage>0&&enemy.Health>0&&source.HasValue)enemyView.PlaySurvivorEnemyHit(enemy.Id,enemy.Position-source.Value);
             if(enemy.Health>0)return true;
             int birthHealth=EnchantBirthHealth(enemy);
             if(!enemies.Remove(enemy.Id))return false;
@@ -186,7 +189,7 @@ namespace Game
             this.GetSystem<SurvivorEnemyAuraSystem>().RemoveSource(enemy.Id);
             Ability.RemoveEnemy(enemy.Id);
             presentedEnemies.Remove(enemy.Id);
-            view.RemoveEnemy(enemy.Id,true);
+            enemyView.RemoveEnemy(enemy.Id,true);
             Model.Kills++;
             StatusEffectOwner.RemoveTarget(enemy.Id);
             this.SendEvent(new SurvivorEnemyDefeatedEvent(enemy.Id,enemy.Position,birthHealth,enemy.Damage));
@@ -217,7 +220,7 @@ namespace Game
             Entry.Remove(targetId);
             this.GetSystem<SurvivorEnemyAuraSystem>().RemoveSource(targetId);
             presentedEnemies.Remove(targetId);Ability.RemoveEnemy(targetId);StatusEffectOwner.RemoveTarget(targetId);
-            view.RemoveEnemy(targetId,false);return true;
+            enemyView.RemoveEnemy(targetId,false);return true;
         }
 
         /// <summary>返回敌人状态的只读副本，武器不能持有或直接修改权威实体对象。</summary>
@@ -280,7 +283,7 @@ namespace Game
 
         /// <summary>光环系统只请求播放已经结算的效果范围表现。</summary>
         internal void PlayEnchantPulse(int sourceId,string displayKind,Vector2 position,float radius)
-            =>view?.PlaySurvivorEnchantPulse(sourceId,displayKind,position,radius);
+            =>enemyView?.PlaySurvivorEnchantPulse(sourceId,displayKind,position,radius);
 
         /// <summary>清理敌人本局状态；配置与随机流保留以支持再次开局。</summary>
         public void Stop(){State.Stop();Entry.Stop();}
@@ -449,7 +452,7 @@ namespace Game
                 enemy.Health=(int)Math.Min(state.MaxHealth,(long)enemy.Health+delta);
             }
             enemy.Speed=state.Speed;
-            view.SetSurvivorEnemyEnchantment(enemy.Id,new SurvivorEnchantSnapshot(state.HealthStacks,state.SpeedStacks,state.ShieldRemaining,state.BaseMaxHealth,state.BaseSpeed));
+            enemyView.SetSurvivorEnemyEnchantment(enemy.Id,new SurvivorEnchantSnapshot(state.HealthStacks,state.SpeedStacks,state.ShieldRemaining,state.BaseMaxHealth,state.BaseSpeed));
         }
 
         /// <summary>兼容恢复入口，重放当前状态但不额外授予效果。</summary>
@@ -467,17 +470,17 @@ namespace Game
         private bool WakeHordeEnemy(ArcadeEnemyRuntime enemy)
         {
             using var sample=HordeWakeMarker.Auto();
-            if(!WantsEnemyPresentation(enemy,view.TryGetSurvivorViewBounds(out var bounds),bounds))
+            if(!WantsEnemyPresentation(enemy,arenaView.TryGetSurvivorViewBounds(out var bounds),bounds))
             {enemies.Add(enemy.Id,enemy);TrackStatusTarget(enemy);return true;}
-            if(!view.TryWakeSurvivorEnemy(enemy.Id,enemy.ConfigId,enemy.Position,enemy.Health,enemy.MaxHealth,enemy.AttackSequence,out var error))
+            if(!enemyView.TryWakeSurvivorEnemy(enemy.Id,enemy.ConfigId,enemy.Position,enemy.Health,enemy.MaxHealth,enemy.AttackSequence,out var error))
             {ReportBattleFailure(error??"尸潮角色展开失败");return false;}
-            enemies.Add(enemy.Id,enemy);TrackStatusTarget(enemy);presentedEnemies.Add(enemy.Id);view.SetEnemyScale(enemy.Id,Shape(enemy.ConfigId)?.VisualScale??Vector3.one);return true;
+            enemies.Add(enemy.Id,enemy);TrackStatusTarget(enemy);presentedEnemies.Add(enemy.Id);enemyView.SetEnemyScale(enemy.Id,Shape(enemy.ConfigId)?.VisualScale??Vector3.one);return true;
         }
 
         /// <summary>相机不可用时保守显示；退出范围增加回收余量，避免边缘反复借还。</summary>
         private bool WantsEnemyPresentation(ArcadeEnemyRuntime enemy,bool hasBounds,Rect bounds)
         {
-            if(!view.IsSurvivorPointVisible(enemy.Position))return false;
+            if(!arenaView.IsSurvivorPointVisible(enemy.Position))return false;
             if(!hasBounds)return true;
             float margin=(presentedEnemies.Contains(enemy.Id)?6f:3f)+EnemyRadius(enemy)+Mathf.Max(0,enemy.Speed)*.25f;
             return enemy.Position.x>=bounds.xMin-margin&&enemy.Position.x<=bounds.xMax+margin&&
@@ -487,31 +490,31 @@ namespace Game
         /// <summary>只同步近场表现；远处保持完整战斗规则，恢复失败保留权威状态并暂停。</summary>
         internal bool SyncEnemyPresentations()
         {
-            bool hasBounds=view.TryGetSurvivorViewBounds(out var bounds);
+            bool hasBounds=arenaView.TryGetSurvivorViewBounds(out var bounds);
             foreach(var enemy in enemies.Values)
             {
                 if(!WantsEnemyPresentation(enemy,hasBounds,bounds))
                 {
-                    if(presentedEnemies.Remove(enemy.Id))view.SuspendSurvivorEnemy(enemy.Id);
+                    if(presentedEnemies.Remove(enemy.Id))enemyView.SuspendSurvivorEnemy(enemy.Id);
                     continue;
                 }
                 if(!presentedEnemies.Contains(enemy.Id))
                 {
-                    if(hasBounds&&!view.TryWakeSurvivorEnemy(enemy.Id,enemy.ConfigId,enemy.Position,enemy.Health,enemy.MaxHealth,enemy.AttackSequence,out var error))
+                    if(hasBounds&&!enemyView.TryWakeSurvivorEnemy(enemy.Id,enemy.ConfigId,enemy.Position,enemy.Health,enemy.MaxHealth,enemy.AttackSequence,out var error))
                     {ReportBattleFailure(error??"敌人显示恢复失败");return false;}
                     presentedEnemies.Add(enemy.Id);
                 }
                 ProjectStatusEffects(enemy);
-                view.SetEnemy(enemy.Id,enemy.ConfigId,enemy.Position,enemy.Health,enemy.MaxHealth,false,enemy.AttackSequence);
-                view.SetEnemyScale(enemy.Id,Shape(enemy.ConfigId)?.VisualScale??Vector3.one);
+                enemyView.SetEnemy(enemy.Id,enemy.ConfigId,enemy.Position,enemy.Health,enemy.MaxHealth,false,enemy.AttackSequence);
+                enemyView.SetEnemyScale(enemy.Id,Shape(enemy.ConfigId)?.VisualScale??Vector3.one);
                 Entry.TryGetState(enemy.Id,out var entryState);
-                view.SetEnemyGroundEntry(enemy.Id,entryState);
+                enemyView.SetEnemyGroundEntry(enemy.Id,entryState);
                 bool hasEffects=StatusEffectOwner.TryGetSnapshot(enemy.Id,out var effects);
-                view.SetEnemyElementState(enemy.Id,hasEffects&&effects.BurnRemaining>0,hasEffects&&effects.FrostRemaining>0);
+                enemyView.SetEnemyElementState(enemy.Id,hasEffects&&effects.BurnRemaining>0,hasEffects&&effects.FrostRemaining>0);
                 if(!Entry.IsActive(enemy.Id)&&FirepowerLoop.Arcade.ArcadeMeleeRules.IsZombie(enemy.ConfigId))
                 {
                     TryGetTarget(enemy.Id,out var snapshot);
-                    view.SetEnemyMelee(enemy.Id,enemy.MeleeWindupSeconds,enemy.MeleeWindupRemaining,enemy.MeleeRecoveryRemaining,Ability.Facing(snapshot));
+                    enemyView.SetEnemyMelee(enemy.Id,enemy.MeleeWindupSeconds,enemy.MeleeWindupRemaining,enemy.MeleeRecoveryRemaining,Ability.Facing(snapshot));
                 }
                 TryGetTarget(enemy.Id,out var specialSnapshot);Ability.ProjectEnemy(specialSnapshot);
             }

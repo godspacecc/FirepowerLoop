@@ -89,7 +89,7 @@ namespace Game.Tests
         [TestCase(float.NaN)] [TestCase(float.PositiveInfinity)] [TestCase(-1f)] [TestCase(0f)]
         public void BadPulseConfigurationIsRejected(float interval)
         {Assert.Throws<ArgumentException>(()=>new SurvivorEnemyDefinition("a","b",0,120,new[]{100},1,1,1,Vector3.one,1,specialKind:"StatusAura",enchantInterval:interval,enchantRadius:6));}
-        private sealed class View:ISurvivorCombatViewPort
+        private sealed class View:ISurvivorTestCombatViewPort
         {
             public bool Hidden=true,Visible=true;
             public bool ShieldIntact;

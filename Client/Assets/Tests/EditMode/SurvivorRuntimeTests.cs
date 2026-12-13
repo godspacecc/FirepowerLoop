@@ -639,7 +639,7 @@ namespace Game.Tests
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);view=new TestView();input=new PlayerInputCtrl();root=Path.Combine(Path.GetTempPath(),"SurvivorRuntimeTests-"+Guid.NewGuid().ToString("N"));
             var support=catalog.SupportVisuals.Single(x=>x.ProductId=="arcade.support.drone");
             var droneVisual=new ArcadePowerupDefinition("survivor.drone",global::ArcadePowerupBehavior.Drone,support.ActiveVisualPrefabAddress,false,new Vector3(0,1.6f,0),0,0,0,0,0,0);
-            weaponSystem.Configure(config,catalog,catalog.Weapons.Single(x=>x.Id==config.WeaponId),droneVisual,Array.Empty<ArcadeObstacleDefinition>(),view);
+            weaponSystem.Configure(config,catalog,catalog.Weapons.Single(x=>x.Id==config.WeaponId),droneVisual,Array.Empty<ArcadeObstacleDefinition>(),view,view,view);
             upgradeSystem.Configure(config);weaponUpgradeSystem.Configure(config);draftSystem.Configure(config);upgradeSystem.BeginRun();weaponUpgradeSystem.BeginRun();draftSystem.BeginRun(config.UpgradeRefreshes,123);magazineSystem.Configure(config);
             Set("config",config);Set("catalog",catalog);Set("layout",config.Layout);Set("weapon",catalog.Weapons.Single(x=>x.Id==config.WeaponId));Set("enemyConfig",enemy);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());Set("view",view);Set("input",input);Set("store",new SurvivorResultFileStore(1,root));Set("runId",123L);
             model.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);weaponSystem.BeginRun(config.WeaponSlots);magazineSystem.BeginRun();model.Active=true;playerModel.Health=playerModel.MaximumHealth=config.PlayerMaxHealth;
@@ -883,7 +883,7 @@ namespace Game.Tests
                 var camera=cameraObject.AddComponent<Camera>();camera.enabled=true;camera.orthographic=orthographic;
                 camera.orthographicSize=10;camera.fieldOfView=90;camera.aspect=1;
                 camera.transform.position=new Vector3(0,10,0);camera.transform.rotation=Quaternion.Euler(90,0,0);
-                var method=typeof(SurvivorCombatViewController).GetMethod("IsSpawnHiddenByCamera",BindingFlags.Static|BindingFlags.NonPublic);
+                var method=typeof(SurvivorArenaPresentationController).GetMethod("IsSpawnHiddenByCamera",BindingFlags.Static|BindingFlags.NonPublic);
                 bool Hidden(Vector2 p)=>(bool)method.Invoke(null,new object[]{camera,map.transform,p,.5f,new Plane[6]});
                 Assert.That(Hidden(Vector2.zero),Is.False);
                 Assert.That(Hidden(new Vector2(10.6f,0)),Is.False,"画面边缘外仍保留身体与镜头移动余量");
@@ -1166,12 +1166,12 @@ namespace Game.Tests
             var rootObject=new GameObject("ExperienceNameTest");
             try
             {
-                var port=new ExperienceLootSpy();var presentation=new SurvivorCombatViewController();
-                typeof(SurvivorCombatViewController).GetField("mapRoot",Flags).SetValue(presentation,rootObject.transform);
-                typeof(SurvivorCombatViewController).GetField("lootPresentation",Flags).SetValue(presentation,port);
+                var port=new ExperienceLootSpy();var presentation=new SurvivorPickupFeedbackPresentationController();
+                presentation.Begin(rootObject.transform,null,port);
                 presentation.SetExperienceDrop(1,config.ExperienceVisualPrefabAddress,Vector2.zero,3);
                 Assert.That(port.Name,Is.Empty);Assert.That(port.Amount,Is.EqualTo(3));
                 Assert.That(port.Address,Is.EqualTo(config.ExperienceVisualPrefabAddress));
+                presentation.End();
             }
             finally{UnityEngine.Object.DestroyImmediate(rootObject);}
         }
@@ -1357,7 +1357,7 @@ namespace Game.Tests
             Assert.IsEmpty(Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies"));
             Assert.AreEqual(new Vector2(12,8),Get<Dictionary<int,(Vector2 Position,long Experience)>>("drops").Values.Single().Position);
         }
-        private sealed class TestView:ISurvivorCombatViewPort
+        private sealed class TestView:ISurvivorTestCombatViewPort
         {
             public int PlayerHitCount,EnemyHitCount;
             public Vector2 PlayerHitPush,EnemyHitPush;

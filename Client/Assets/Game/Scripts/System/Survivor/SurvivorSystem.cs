@@ -17,6 +17,13 @@ namespace Game
         private EnemyConfigDefinition enemyConfig;
         private ArcadeObstacleDefinition[] obstacles;
         private ISurvivorCombatViewPort view;
+        private ISurvivorArenaPresentationPort arenaView;
+        private ISurvivorPlayerPresentationPort playerView;
+        private ISurvivorEnemyPresentationPort enemyView;
+        private ISurvivorProjectilePresentationPort projectileView;
+        private ISurvivorThrowablePresentationPort throwableView;
+        private ISurvivorSupportWeaponPresentationPort supportView;
+        private ISurvivorPickupFeedbackPresentationPort pickupView;
         private PlayerInputCtrl input;
         private SurvivorResultFileStore store;
         /// <summary>玩家战斗状态委托给独立的玩家领域 System。</summary>
@@ -83,7 +90,19 @@ namespace Game
         /// <summary>保留既有 UI 查询入口，结果直接来自状态效果系统。</summary>
         public bool TryGetEnchantSnapshot(int id,out SurvivorEnchantSnapshot snapshot)
             =>EnemySystem.TryGetEnchantSnapshot(id,out snapshot);
-        protected override void OnInit(){input=new PlayerInputCtrl();view=this.GetUtility<ISurvivorCombatViewPort>();LifeCycle.RegisterUpdate(Tick);}
+        protected override void OnInit()
+        {
+            input=new PlayerInputCtrl();
+            view=this.GetUtility<ISurvivorCombatViewPort>();
+            arenaView=this.GetUtility<ISurvivorArenaPresentationPort>();
+            playerView=this.GetUtility<ISurvivorPlayerPresentationPort>();
+            enemyView=this.GetUtility<ISurvivorEnemyPresentationPort>();
+            projectileView=this.GetUtility<ISurvivorProjectilePresentationPort>();
+            throwableView=this.GetUtility<ISurvivorThrowablePresentationPort>();
+            supportView=this.GetUtility<ISurvivorSupportWeaponPresentationPort>();
+            pickupView=this.GetUtility<ISurvivorPickupFeedbackPresentationPort>();
+            LifeCycle.RegisterUpdate(Tick);
+        }
         protected override void OnDeinit(){LifeCycle.UnregisterUpdate(Tick);Stop();input?.Dispose();}
         /// <summary>准备配置和独立结果文件；错误发生时拒绝进入地图。</summary>
         public bool TryPrepare(out string error)
@@ -100,20 +119,21 @@ namespace Game
                 obstacles=layout.Obstacles.Select(o=>new ArcadeObstacleDefinition(o.X,o.Y,o.HalfWidth,o.HalfHeight,o.BlocksProjectiles)).ToArray();
                 StatusEffectOwner.Configure(config);
                 UpgradeSystem.Configure(config);
-                Player.Configure(config,catalog,layout,obstacles,view);
+                Player.Configure(config,catalog,layout,obstacles,playerView);
                 Recovery.Configure(config);
                 WeaponUpgradeSystem.Configure(config);
                 DraftSystem.Configure(config);
                 Magazine.Configure(config);
-                Throwable.Configure(config,obstacles,view);
-                Drone.Configure(config,catalog,droneVisual,obstacles,view);
-                Support.Configure(config,obstacles,view);
-                Modifier.Configure(config,obstacles,view);
+                Throwable.Configure(config,obstacles,throwableView,arenaView);
+                Drone.Configure(config,catalog,droneVisual,obstacles,supportView,arenaView);
+                Support.Configure(config,obstacles,supportView,projectileView,arenaView);
+                Modifier.Configure(config,obstacles,projectileView);
                 Pickup.Configure(config,catalog);
-                WeaponSystem.Configure(config,catalog,primaryWeapon,droneVisual,obstacles,view);
-                EnemyAbility.Configure(config,catalog,obstacles,view);
+                WeaponSystem.Configure(config,catalog,primaryWeapon,droneVisual,obstacles,
+                    projectileView,playerView,arenaView);
+                EnemyAbility.Configure(config,catalog,obstacles,enemyView);
                 Horde.Configure(config);
-                if(!EnemySystem.Configure(config,catalog,layout,obstacles,view,
+                if(!EnemySystem.Configure(config,catalog,layout,obstacles,enemyView,arenaView,
                     Throwable.MovementFraction,
                     ReportEnemySystemFailure,out error))return false;
                 EnemyAura.Configure(config);
@@ -154,7 +174,7 @@ namespace Game
             var playerPosition=Player.Position;
             EnemyAbility.BeginRun();EnemySystem.BeginRun();Horde.BeginRun();
             Drone.BeginRun(playerPosition,Player.Facing);
-            try{this.SendEvent<SurvivorCharacterApplyEvent>();ownsView=true;view.Begin(layout.ArenaConfigNumber,HalfWidth,HalfHeight,obstacles);view.BeginSurvivorDayNight();view.SetSurvivorEnvironment(config.EnvironmentPrefabAddress);view.SetRoundLayout(layout);view.SetPlayerWeapon(WeaponSystem.PrimaryWeapon);input.Enable();Publish();return true;}
+            try{this.SendEvent<SurvivorCharacterApplyEvent>();ownsView=true;view.Begin(layout.ArenaConfigNumber,HalfWidth,HalfHeight,obstacles);playerView.SetSurvivorHitFeedbackActive(true);arenaView.BeginSurvivorDayNight();arenaView.SetSurvivorEnvironment(config.EnvironmentPrefabAddress);arenaView.SetRoundLayout(layout);playerView.SetPlayerWeapon(WeaponSystem.PrimaryWeapon);input.Enable();Publish();return true;}
             catch(Exception ex){Stop();error=ex.Message;return false;}
         }
         /// <summary>释放现场，不修改闯关进度；正常退出必须先结算。</summary>
@@ -192,7 +212,7 @@ namespace Game
             if (config != null && view != null)
             {
                 Player.SetElapsedSeconds(Model.State.ElapsedSeconds);
-                view.SetSurvivorTime(Model.State.ElapsedSeconds + dayNightTimeOffset);
+                arenaView.SetSurvivorTime(Model.State.ElapsedSeconds + dayNightTimeOffset);
                 ProjectVisibility();
             }
             message = $"昼夜画面时间已调整到 {seconds} 秒；生存计时与玩法规则未改变。";
@@ -201,13 +221,13 @@ namespace Game
         /// <summary>加载页释放之前复核完整战场；未准备好的现场不得交给玩家。</summary>
         public void ConfirmBattlePrepared()
         {
-            if(!Model.Active||view==null||!view.IsActive||!view.IsRoundLayoutReady||!view.IsSurvivorMolotovReady||!string.IsNullOrEmpty(view.RoundLayoutLoadError??view.SurvivorMolotovLoadError))
-                throw new InvalidOperationException(view?.RoundLayoutLoadError??view?.SurvivorMolotovLoadError??"幸存者战场尚未准备完成");
-            view.SetPlayer(Player.Position,Player.Facing,true,false);
+            if(!Model.Active||view==null||!view.IsActive||!arenaView.IsRoundLayoutReady||!throwableView.IsSurvivorMolotovReady||!throwableView.IsSurvivorSlimeBottleReady||!string.IsNullOrEmpty(arenaView.RoundLayoutLoadError??throwableView.SurvivorMolotovLoadError??throwableView.SurvivorSlimeBottleLoadError))
+                throw new InvalidOperationException(arenaView.RoundLayoutLoadError??throwableView.SurvivorMolotovLoadError??throwableView.SurvivorSlimeBottleLoadError??"幸存者战场尚未准备完成");
+            playerView.SetPlayer(Player.Position,Player.Facing,true,false);
             Player.SyncPositionFromView();
             EnemySystem.UpdateNavigationTargets();
             ProjectVisibility();
-            view.TickSurvivorBuildingVisibility(0f);
+            arenaView.TickSurvivorBuildingVisibility(0f);
             battlePrepared=true;
         }
         /// <summary>失败可以用同一结果重试，不覆盖本局统计。</summary>
@@ -314,9 +334,9 @@ namespace Game
             m.SlimeBottleCooldownRemaining=Throwable.SlimeBottleCooldownRemaining;m.SlimeBottleCooldownDuration=Throwable.SlimeBottleCooldownDuration;
             m.RocketCooldownRemaining=Support.CooldownRemaining;m.RocketCooldownDuration=Support.CooldownDuration;
             bool reloading=m.Active&&m.State!=null&&!m.State.Finished&&magazine.ReloadRemaining>0&&magazine.ReloadDuration>0;
-            view?.SetPlayerReload(reloading,reloading?magazine.ReloadProgress:0f);
+            playerView?.SetPlayerReload(reloading,reloading?magazine.ReloadProgress:0f);
             // 余弹改由底部武器图标外圈显示，隐藏重复的头顶数字；换弹动作与进度仍保留。
-            view?.SetPlayerAmmo(false,magazine.Rounds,magazine.Capacity);
+            playerView?.SetPlayerAmmo(false,magazine.Rounds,magazine.Capacity);
             this.SendEvent<SurvivorChangedEvent>();
         }
         /// <summary>暂停时不推进敌人、子弹、刷怪或升级时钟。</summary>
@@ -328,29 +348,29 @@ namespace Game
         {
             using var sample=SurvivorFrameMarker.Auto();
             var m=Model;if(!m.Active||m.State.Finished)return;
-            if(battlePrepared&&(!view.IsActive||!view.IsRoundLayoutReady||!view.IsSurvivorMolotovReady||!string.IsNullOrEmpty(view.RoundLayoutLoadError??view.SurvivorMolotovLoadError)))
+            if(battlePrepared&&(!view.IsActive||!arenaView.IsRoundLayoutReady||!throwableView.IsSurvivorMolotovReady||!throwableView.IsSurvivorSlimeBottleReady||!string.IsNullOrEmpty(arenaView.RoundLayoutLoadError??throwableView.SurvivorMolotovLoadError??throwableView.SurvivorSlimeBottleLoadError)))
             {
                 // 已交接场地失效不能永久静默等待，也不把加载故障保存为一局结算。
                 if(string.IsNullOrEmpty(LastError))
                 {
-                    LastError=view.RoundLayoutLoadError??view.SurvivorMolotovLoadError??"幸存者战场已失效，请返回主菜单重新进入";
+                    LastError=arenaView.RoundLayoutLoadError??throwableView.SurvivorMolotovLoadError??throwableView.SurvivorSlimeBottleLoadError??"幸存者战场已失效，请返回主菜单重新进入";
                     m.Paused=true;input.Disable();Publish();
                 }
                 return;
             }
-            if(!string.IsNullOrEmpty(view.RoundLayoutLoadError)){if(LastError!=view.RoundLayoutLoadError){LastError=view.RoundLayoutLoadError;m.Paused=true;Publish();}return;}
-            if(!view.IsRoundLayoutReady||!view.IsSurvivorMolotovReady||m.Paused||this.GetModel<AppStateModel>().CurrentState.Value!=AppState.Playing||UIHelper.HasUIOpen)return;
+            if(!string.IsNullOrEmpty(arenaView.RoundLayoutLoadError)){if(LastError!=arenaView.RoundLayoutLoadError){LastError=arenaView.RoundLayoutLoadError;m.Paused=true;Publish();}return;}
+            if(!arenaView.IsRoundLayoutReady||!throwableView.IsSurvivorMolotovReady||!throwableView.IsSurvivorSlimeBottleReady||m.Paused||this.GetModel<AppStateModel>().CurrentState.Value!=AppState.Playing||UIHelper.HasUIOpen)return;
             if(frameSeconds<=0)return;
             Recovery.BeginFrame();
             float dt=Mathf.Min(frameSeconds,.05f);
-            Player.TickFeedback(dt);
+            view.TickPresentationFeedback(dt);
             m.State.Advance(dt,false);
             Player.SetElapsedSeconds(m.State.ElapsedSeconds);
-            view.SetSurvivorTime(m.State.ElapsedSeconds+dayNightTimeOffset);WeaponSystem.AdvanceFrameClock(dt);Player.AdvanceHurtClock(dt);
+            arenaView.SetSurvivorTime(m.State.ElapsedSeconds+dayNightTimeOffset);WeaponSystem.AdvanceFrameClock(dt);Player.AdvanceHurtClock(dt);
             if (spawningEnabled) spawnClock -= dt;
             Player.Advance(dt,input.MoveInput,EnemySystem.ContactMoveMultiplier());
             ProjectVisibility();
-            view.TickSurvivorBuildingVisibility(dt);
+            arenaView.TickSurvivorBuildingVisibility(dt);
             EnemySystem.UpdateNavigationTargets();
             if (spawningEnabled)
             {
@@ -380,7 +400,7 @@ namespace Game
             TickGold(dt);Offer();Player.PresentCombatState();
             if(!EnemySystem.SyncEnemyPresentations())return;
             WeaponSystem.PresentProjectiles();
-            Pickup.PresentExperienceDrops(view,config.ExperienceVisualPrefabAddress);
+            Pickup.PresentExperienceDrops(pickupView,arenaView,config.ExperienceVisualPrefabAddress);
             if(Player.Health<=0)TryFinish(out _);else Publish();
         }
 
@@ -394,7 +414,7 @@ namespace Game
         private void TickExperienceDrops(bool collectAll)
         {
             EnsurePickupSystemConfigured();
-            Pickup.TickExperienceDrops(collectAll,Player.Position,config.PickupRadius+Bonus("Pickup"),Model.State,view);
+            Pickup.TickExperienceDrops(collectAll,Player.Position,config.PickupRadius+Bonus("Pickup"),Model.State,pickupView);
         }
 
         /// <summary>保持金币结算在经验拾取之后；失败提示仍由战斗系统限频。</summary>
@@ -402,7 +422,7 @@ namespace Game
         {
             EnsurePickupSystemConfigured();
             bool collected=Pickup.TickGold(dt,Player.Position,config.PickupRadius+Bonus("Pickup"),
-                Economy,view,out var error);
+                Economy,pickupView,arenaView,out var error);
             if(error!=null)
             {
                 if(LastError!=error)Notify.ShowFloatTips(error);
@@ -420,7 +440,7 @@ namespace Game
         /// <summary>使用投影后的实际玩家位置同步照明中心。</summary>
         private void ProjectVisibility()
         {
-            view?.SetSurvivorVisibility(SurvivorDayNightRules.NightWeight(Model.State.ElapsedSeconds+dayNightTimeOffset),Player.CurrentAimRange,Player.Position);
+            arenaView?.SetSurvivorVisibility(SurvivorDayNightRules.NightWeight(Model.State.ElapsedSeconds+dayNightTimeOffset),Player.CurrentAimRange,Player.Position);
         }
     }
 }

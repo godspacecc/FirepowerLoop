@@ -17,7 +17,7 @@ namespace Game
         /// <summary>位置解析使用的障碍快照。</summary>
         private ArcadeObstacleDefinition[] obstacles = Array.Empty<ArcadeObstacleDefinition>();
         /// <summary>玩家移动与战斗状态的表现端口。</summary>
-        private ISurvivorCombatViewPort view;
+        private ISurvivorPlayerPresentationPort view;
         /// <summary>昼夜视距查询使用的本局经过时间。</summary>
         private double elapsedSeconds;
         /// <summary>当前地图的半场地尺寸。</summary>
@@ -52,7 +52,7 @@ namespace Game
         /// <summary>绑定本局战场约束、昼夜范围配置与玩家表现端口。</summary>
         public void Configure(SurvivorConfiguration survivor, ArcadeConfigCatalogDefinition arcade,
             ArcadeRoundLayoutParameters round, ArcadeObstacleDefinition[] arenaObstacles,
-            ISurvivorCombatViewPort combatView)
+            ISurvivorPlayerPresentationPort combatView)
         {
             config = survivor ?? throw new ArgumentNullException(nameof(survivor));
             catalog = arcade ?? throw new ArgumentNullException(nameof(arcade));
@@ -103,9 +103,6 @@ namespace Game
             SyncPositionFromView();
             MovedForRecovery |= (Position - previousPosition).sqrMagnitude > .000001f;
         }
-
-        /// <summary>推进角色已有受击反馈表现时钟，不创建独立 Update。</summary>
-        public void TickFeedback(float deltaTime) => view?.TickPlayerFeedback(deltaTime);
 
         /// <summary>按战斗帧时间推进玩家受击保护时钟。</summary>
         public void AdvanceHurtClock(float deltaTime) => Model.AdvanceHurtClock(deltaTime);

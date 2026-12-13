@@ -1,7 +1,7 @@
 # Survivor 战斗表现控制器拆分设计
 
 **设计日期：** 2026-12-11
-**状态：** 用户要求继续到实施；书面设计和实施计划待审阅。产品代码尚未修改。
+**状态：** Native 实施完成；七个独立表现 Controller 已注册，静态审计和 Unity 刷新完成，未运行测试、Player Build 或资源打包。
 
 ## 目标与验收
 
@@ -36,12 +36,16 @@ flowchart TD
     Facade --> Throw[SurvivorThrowablePresentationController]
     Facade --> Support[SurvivorSupportWeaponPresentationController]
     Facade --> PickupFx[SurvivorPickupFeedbackPresentationController]
-    EnemySystem[Survivor Enemy Systems] --> EnemyPort[IEnemyPresentationPort]
-    Enemy --> EnemyPort
+    EnemySystem[Survivor Enemy Systems] --> EnemyViewPort[ISurvivorEnemyPresentationPort]
+    Enemy --> EnemyViewPort
+    EnemyViewPort --> EnemyPort[IEnemyPresentationPort]
     EnemyPort --> EnemyCtrl[EnemyCtrl]
-    WeaponSystem[Survivor Weapon Systems] --> ProjectilePort[IProjectilePresentationPort]
-    Fx --> ProjectilePort
-    ProjectilePort --> ProjectileCtrl[ProjectileCtrl]
+    EnemyViewPort --> HostileProjectilePort[IProjectilePresentationPort]
+    HostileProjectilePort --> ProjectileCtrl[ProjectileCtrl]
+    WeaponSystem[Survivor Weapon Systems] --> ProjectileViewPort[ISurvivorProjectilePresentationPort]
+    Fx --> ProjectileViewPort
+    ProjectileViewPort --> ProjectilePort[IProjectilePresentationPort]
+    ProjectilePort --> ProjectileCtrl
     PickupSystem[SurvivorPickupSystem] --> LootPort[ILootPresentationPort]
     PickupFx --> LootPort
     LootPort --> LootCtrl[LootCtrl]
@@ -58,26 +62,26 @@ flowchart TD
 | `SurvivorArenaPresentationController` | 当前轮场地布局与采用环境、日夜/可见范围、场地遮挡/过场及仍在用的场地表现 | 只接管当前 Survivor 生产路径；退出/旧闯关表现不因搬文件而恢复 |
 | `SurvivorPlayerPresentationController` | Survivor 玩家投影、受击/存活反馈、冲刺、武器动作与弹药 HUD 的表现适配 | 正式玩家动画和位移仍通过 `PlayerViewCtrl` 提供的 `ICharacterMotorPort` |
 | `SurvivorEnemyPresentationController` | Survivor 地图坐标与 `EnemyCtrl` 世界坐标的转换、敌人投影命令的窄适配 | `EnemyCtrl` 继续拥有敌人表现池、创建/回收和尸体预算；本控制器不拥有敌人规则或实例池 |
-| `SurvivorProjectileEffectsPresentationController` | Survivor 弹丸坐标转换、枪口起步过渡、武器专用命中/爆炸/进化视觉与相关音效状态 | 弹丸及权威爆炸实例仍由 `ProjectileCtrl` 持有；规则伤害不进入表现控制器 |
+| `SurvivorProjectileEffectsPresentationController` | Survivor 玩家/支援弹丸坐标转换、枪口起步过渡、当前使用的爆炸视觉与相关音效状态 | 弹丸及权威爆炸实例仍由 `ProjectileCtrl` 持有；规则伤害不进入表现控制器 |
 | `SurvivorThrowablePresentationController` | 燃烧瓶与粘液瓶的投掷物、区域对象及各自有界池 | 两者作为同类投掷物放在同一个独立模块；不处理敌人燃烧/冰冻规则状态 |
 | `SurvivorSupportWeaponPresentationController` | 无人机、导弹预警/打击、支援武器/强化外观的投影 | 不持有选敌、计时或伤害权威；由对应 Weapon System 提供快照 |
 | `SurvivorPickupFeedbackPresentationController` | Survivor 掉落本地坐标适配、金币/经验掉落投影及成功后的专属反馈 | 普通掉落实例仍由 `LootCtrl` 创建、显示和回收；此模块不裁决拾取或奖励 |
 
-常用的 `SurvivorBombBlastPresentation`、`SurvivorDashPresentation`、`SurvivorHazardPresentation`、`SurvivorElectricTowerPresentation`、`SurvivorVortexBarrelPresentation` 等小型表现对象留在所属模块内部，不再反过来让主入口拥有它们的细节状态。普通敌人及其已有状态表现继续由 `EnemyCtrl`/`IEnemyPresentationPort` 承担，不新建重复敌人控制器。
+Dash、场地危险、塔等仍在用的小型表现对象留在所属模块内部，不再让主入口拥有细节状态。静态生产调用审计确认 Survivor 当前不使用 Bomb Blast、Vortex Barrel、进化投射物、Bullet Impact 和旧空投反馈入口；对应运行时代码及失效夹具已移除，Prefab/美术资源保留。普通敌人及其已有状态表现继续由 `EnemyCtrl`/`IEnemyPresentationPort` 承担，不新建重复敌人控制器。
 
 ## 接口与调用关系
 
-把现有大接口按消费方拆成场地、玩家、投射物特效、投掷物、支援武器和拾取反馈窄接口。各表现模块实现自己的接口；`SurvivorCombatViewController` 仅保留本场表现的组合生命周期/必要就绪查询。`Game` 注册各窄 Utility，组合入口持有模块并统一调用生命周期。
+把现有大接口按消费方拆成场地、玩家、敌人、投射物特效、投掷物、支援武器和拾取反馈窄接口。各表现模块实现自己的接口并由 `Game` 直接注册为 Utility；`SurvivorCombatViewController` 仅保留本场表现的组合生命周期。`SurvivorEnemyAbilitySystem` 通过敌人表现端口投影敌方特殊弹丸，避免依赖玩家武器弹丸端口。
 
 将普通敌人/弹丸/掉落代理调用改为由对应 Survivor 表现适配器转交现有表现端口。`SurvivorEnemyPresentationController`、`SurvivorProjectileEffectsPresentationController`、`SurvivorPickupFeedbackPresentationController` 分别处理本地/世界坐标转换并调用 `EnemyCtrl`、`ProjectileCtrl`、`LootCtrl` 的稳定端口；不把池、尸体预算或掉落实例所有权复制进 Survivor。需要跨模块查询的场地可见范围等能力由场地窄接口提供；不新增通用可变 context，也不让各模块直接查找其他模块或持有全部系统实例。若某个 `SurvivorSystem` 只需一个端口，就只注入该端口。
 
 ## 生命周期与资源失败
 
-- 组合入口创建当前战斗的动态根，并将明确的父 Transform、玩家端口、场地快照和各模块所需模板传入对应控制器；不创建承载全部可变字段的 `SurvivorRuntimeContext`。
-- 保留现有共享视觉资源地址和单一资源句柄所有者，避免相同动态资源重复加载/释放。资源加载完成后由各模块只校验自己的模板子集，并独立报告就绪状态和错误。
-- 异步加载仍校验场次代次和动态根身份；停止或重开时先销毁各模块的实例/对象池，再释放共享资源句柄和动态根，晚到回调不得重新创建对象。
+- 组合入口创建当前战斗的动态根，并向各模块注入明确的父 Transform 与现有 Controller 端口；每个模块自行请求和校验自己所需模板，不创建承载全部可变字段的 `SurvivorRuntimeContext`。
+- 每个异步资源句柄由发起它的控制器独立持有和释放；不同控制器可以请求同一 YooAsset 地址，但不能共享跨模块生命周期的句柄。各模块只校验自己的模板子集，并独立报告就绪状态和错误。
+- 异步加载仍校验场次代次和动态根身份；停止或重开时先销毁各模块的实例/对象池，再分别释放其句柄和动态根，晚到回调不得重新创建对象。
 - 场地布局和当前开局必需的投掷物资源仍按当前规则阻止战斗开始。无人机、导弹等可选视觉资源故障只影响所属视觉能力，不把场地、玩家及其他模块标记成加载失败。
-- 计划阶段按 `resource-load-check` 核实当前实际请求地址在 YooAsset 源收集中的条目、标签和预加载链路；源收集结果与运行包结果分开记录，不触发打包。
+- 按 `resource-load-check` 核实动态请求 `Prefabs/SceneObjects/Arcade/ArcadeObstacleVisualSet` 对应 YooAsset 源收集路径与 `arcade` 标签；`Boot.ResourceBoot.GetStartupResourceTags()` 与运行更新检查器的下载标签入口一致。源收集证据写入实施记录；运行/发布包未验证，不触发打包。
 
 ## 旧接口清理边界
 
@@ -87,16 +91,16 @@ flowchart TD
 
 - 战斗系统仍是唯一业务帧驱动者；表现反馈有需要时由当前战斗帧显式调用，不新增 `LifeCycle.RegisterUpdate`。
 - 表现模块不能判断伤害、命中、投掷物命中或拾取资格；只能按 System 给出的权威快照显示。
-- 主要风险是生命周期顺序、共享资源句柄重复释放、跨场地重开后残留对象，以及把可选视觉资源错误纳入开局门禁。每一步需确认旧端口语义和失败状态仍一致。
+- 主要风险是生命周期顺序、资源句柄重复释放、跨场地重开后残留对象，以及把可选视觉资源错误纳入开局门禁。每一步需确认旧端口语义和失败状态仍一致。
 - 本次不改正式视觉资源，故无需视觉预览；代码重构不会改变游戏画面目标。
 
 ## 实施验收
 
 - `SurvivorCombatViewController` 不再是 `partial`，仅组合和调度职责；七个表现模块各自在独立文件中持有其功能状态，敌人/弹丸/掉落实例池仍归现有全局 Controller。
-- 生产 System 按职责注入窄端口；普通敌人/投射物/掉落使用已存在的端口与 Controller。
+- 生产 System 按职责注入窄端口；普通敌人/投射物/掉落使用现有 Controller 的端口。敌人能力系统只依赖敌人表现端口。
 - 逐一搜索确认没有 `SurvivorCombatViewController.*.cs` partial 声明遗留，也没有由重复 facade 继续转发已移交的方法。
 - 对照基线保持 begin/end、暂停/stop、重新开局和地图切换行为，检查资源加载失败只影响对应模块。
-- 只运行有具体名称、范围和最大数量的定向 EditMode 检查；不运行全套、不做 Unity Player Build。实际是否运行测试由实施计划列明。
+- 本次按当前执行约束未运行测试；Unity 刷新/编译观察与静态检查通过。未做 Unity Player Build 或资源打包。
 - 没有 YooAsset 动态地址或正式资源变化；若实现意外要求改变资源路径/收集，停止该部分并重新确认设计。
 
 ## 方案比较

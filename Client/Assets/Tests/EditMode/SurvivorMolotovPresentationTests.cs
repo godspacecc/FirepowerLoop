@@ -23,9 +23,9 @@ namespace Game.Tests
             Assert.That(((IEnumerable)Read(entry,"AssetTags")).Cast<string>(),Does.Contain("arcade"));
             var deps=((IEnumerable)entry.GetType().GetField("DependAssets").GetValue(entry)).Cast<object>().Select(x=>(string)x.GetType().GetField("AssetPath").GetValue(x)).ToArray();
             foreach(var name in new[]{"SurvivorSlimeBottle.prefab","Slime.mat","BottleGreen.mat","BottleCap.mat","SlimePool.asset"})Assert.That(deps,Does.Contain(path.Replace("SurvivorSlimeBottle.prefab",name)));
-            var root=new GameObject("SlimePresentationTest");var view=new SurvivorCombatViewController();typeof(SurvivorCombatViewController).GetField("root",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(view,root);
+            var root=new GameObject("SlimePresentationTest");var view=new SurvivorThrowablePresentationController();typeof(SurvivorThrowablePresentationController).GetField("combatRoot",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(view,root.transform);
             try {
-                Call(view,"BindSlimeBottleVisuals",AssetDatabase.LoadAssetAtPath<GameObject>(path).transform);
+                Call(view,"BindTemplates",null,AssetDatabase.LoadAssetAtPath<GameObject>(path).transform);
                 for(int i=0;i<12;i++){view.SetSurvivorSlimeBottle(i,Vector2.zero,1,90,true);view.SetSurvivorSlimeZone(i,Vector2.zero,1.2f,.2f,true);}
                 var bottles=(IDictionary)Field(view,"slimeBottleBottles");var zones=(IDictionary)Field(view,"slimeBottleZones");
                 Assert.That(bottles.Count,Is.EqualTo(2));Assert.That(zones.Count,Is.EqualTo(4));var zone=(SurvivorSlimeZoneVisual)zones[0];Assert.That(zone.IsValid,Is.True);
@@ -35,7 +35,7 @@ namespace Game.Tests
         }
         private const string Template="Assets/Game/Art/Arcade/VFX/SurvivorMolotov/SurvivorMolotov.prefab";
         private static object Read(object value,string name)=>value.GetType().GetProperty(name).GetValue(value);
-        private static void Call(object value,string name,params object[] args)=>value.GetType().GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(value,args);
+        private static void Call(object value,string name,params object[] args)=>value.GetType().GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public).Invoke(value,args);
         private static object Field(object value,string name)=>value.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic).GetValue(value);
 
         /// <summary>检查真实收集地址、下载标签与递归依赖；不打包、不重建模拟清单。</summary>
@@ -61,21 +61,22 @@ namespace Game.Tests
         /// <summary>实际模板的火焰随权威年龄采样；多次复用不突破容量，离场释放全部实例。</summary>
         [Test] public void MolotovPresentationIsBoundedReusableAndManuallySampled()
         {
-            var root=new GameObject("MolotovPresentationTest");var view=new SurvivorCombatViewController();
-            typeof(SurvivorCombatViewController).GetField("root",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(view,root);
+            var root=new GameObject("MolotovPresentationTest");var view=new SurvivorThrowablePresentationController();
+            typeof(SurvivorThrowablePresentationController).GetField("combatRoot",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(view,root.transform);
             try
             {
-                Call(view,"BindMolotovVisuals",AssetDatabase.LoadAssetAtPath<GameObject>(Template).transform);
-                Call(view,"BindSlimeBottleVisuals",AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Arcade/VFX/SurvivorSlimeBottle/SurvivorSlimeBottle.prefab").transform);
+                Call(view,"BindTemplates",AssetDatabase.LoadAssetAtPath<GameObject>(Template).transform,
+                    AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Arcade/VFX/SurvivorSlimeBottle/SurvivorSlimeBottle.prefab").transform);
                 Assert.That(view.IsSurvivorMolotovReady,Is.True);
                 for(int i=0;i<12;i++){view.SetSurvivorMolotov(i,Vector2.zero,1,90,true);view.SetSurvivorFireZone(i,Vector2.zero,1.2f,.3f,true);}
                 var bottles=(IDictionary)Field(view,"molotovBottles");var zones=(IDictionary)Field(view,"molotovZones");Assert.That(bottles.Count,Is.EqualTo(2));Assert.That(zones.Count,Is.EqualTo(4));
                 var zone=(SurvivorFireZoneVisual)zones[0];Assert.That(zone.Flames.particleCount,Is.GreaterThan(0));Assert.That(zone.Flames.isPaused,Is.True);Assert.That(zone.Scorch.localScale.x,Is.EqualTo(2.4f));
                 foreach(var particle in zone.GetComponentsInChildren<ParticleSystem>(true)){Assert.That(particle.main.playOnAwake,Is.False);Assert.That(particle.main.maxParticles,Is.LessThanOrEqualTo(180));}
                 view.SetSurvivorFireZone(0,Vector2.zero,1.2f,3,false);view.SetSurvivorFireZone(20,Vector2.one,2.1f,.2f,true);Assert.That(zones[20],Is.SameAs(zone));Assert.That(zone.Scorch.localScale.x,Is.EqualTo(4.2f));Assert.That(root.transform.childCount,Is.EqualTo(6));
-                Call(view,"ClearMolotovVisuals");Assert.That(root.transform.childCount,Is.Zero);Assert.That(view.IsSurvivorMolotovReady,Is.False);
+                Call(view,"ClearMolotovVisuals");Assert.That(root.transform.childCount,Is.Zero);Assert.That(view.IsSurvivorMolotovReady,Is.True);
+                view.End();Assert.That(view.IsSurvivorMolotovReady,Is.False);
             }
-            finally{Call(view,"ClearMolotovVisuals");Object.DestroyImmediate(root);}
+            finally{view.End();Object.DestroyImmediate(root);}
         }
 
         /// <summary>正式槽位图标必须由生成器绑定，投掷武器就绪时显示满圈。</summary>

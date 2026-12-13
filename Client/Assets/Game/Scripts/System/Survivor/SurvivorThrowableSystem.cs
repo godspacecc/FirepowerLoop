@@ -13,7 +13,8 @@ namespace Game
         private const string Molotov="Molotov",SlimeBottle="SlimeBottle";
         private SurvivorConfiguration config;
         private ArcadeObstacleDefinition[] obstacles=Array.Empty<ArcadeObstacleDefinition>();
-        private ISurvivorCombatViewPort view;
+        private ISurvivorThrowablePresentationPort view;
+        private ISurvivorArenaPresentationPort arenaView;
         private SurvivorThrowableModel Model=>this.GetModel<SurvivorThrowableModel>();
         private SurvivorEnemySystem Enemies=>this.GetSystem<SurvivorEnemySystem>();
         private SurvivorSystem Battle=>this.GetSystem<SurvivorSystem>();
@@ -27,11 +28,13 @@ namespace Game
         protected override void OnInit() { }
         protected override void OnDeinit()=>Stop();
 
-        public void Configure(SurvivorConfiguration survivor,ArcadeObstacleDefinition[] arenaObstacles,ISurvivorCombatViewPort combatView)
+        public void Configure(SurvivorConfiguration survivor,ArcadeObstacleDefinition[] arenaObstacles,
+            ISurvivorThrowablePresentationPort throwablePresentation,ISurvivorArenaPresentationPort arenaPresentation)
         {
             config=survivor??throw new ArgumentNullException(nameof(survivor));
             obstacles=arenaObstacles??Array.Empty<ArcadeObstacleDefinition>();
-            view=combatView??throw new ArgumentNullException(nameof(combatView));
+            view=throwablePresentation??throw new ArgumentNullException(nameof(throwablePresentation));
+            arenaView=arenaPresentation??throw new ArgumentNullException(nameof(arenaPresentation));
         }
 
         public void BeginRun()=>Model.Clear();
@@ -164,6 +167,6 @@ namespace Game
         private float SlimeStrength(int level)
             =>level<=0?0:config.WeaponLevel(SlimeBottle,level).AreaSlowFraction;
 
-        private bool CanSeeTarget(Vector2 position)=>view.IsArenaTargetVisible(position)&&view.IsSurvivorPointVisible(position);
+        private bool CanSeeTarget(Vector2 position)=>arenaView.IsArenaTargetVisible(position)&&arenaView.IsSurvivorPointVisible(position);
     }
 }

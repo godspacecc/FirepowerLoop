@@ -76,42 +76,5 @@ namespace Game.Tests
             finally{Object.DestroyImmediate(instance);}
         }
 
-        [Test]
-        public void DedicatedEnemyFlameDeathUsesSameTemplateAndReleasesWithMap()
-        {
-            var owner=new GameObject("DedicatedEnemyFlameTest");var controller=new SurvivorCombatViewController();
-            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
-            void Set(string name,object value)=>typeof(SurvivorCombatViewController).GetField(name,flags).SetValue(controller,value);
-            try
-            {
-                Set("root",owner);Set("roundEnemyRoot",owner);Set("roundLayoutReady",true);
-                Set("enemyPresentation",new FlameTemplatePort());
-                // 类型1已改为正式载桶敌人，不再属于本测试验证的专属轮廓路径。
-                controller.SetEnemyContent(10,2,0,false);controller.SetEnemyBurning(10,.65f);
-                var feedback=owner.GetComponentInChildren<EnemyFlameFeedback>();Assert.That(feedback,Is.Not.Null);Assert.That(feedback.IsBurning,Is.True);
-                controller.RemoveEnemy(10,true,Vector2.up,false,true);
-                Assert.That(controller.HasRoundEnemyContent(10),Is.False);Assert.That(feedback.IsBurning,Is.True);
-                controller.TickPlayerFeedback(3);
-                Assert.That(feedback==null,Is.True,"专属尸体和火焰必须在既有保留时长后释放");
-            }
-            finally
-            {
-                typeof(SurvivorCombatViewController).GetMethod("ReleaseRoundContent",flags).Invoke(controller,null);
-                Object.DestroyImmediate(owner);
-            }
-        }
-
-        private sealed class FlameTemplatePort:IEnemyPresentationPort
-        {
-            public bool TryCreateFlameFeedback(Transform parent,out EnemyFlameFeedback feedback)
-            {
-                var source=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Characters/EnemyBasic.prefab").GetComponentInChildren<EnemyFlameFeedback>(true);
-                feedback=Object.Instantiate(source,parent,false);feedback.ResetForReuse();return true;
-            }
-            public bool TrySetEnemy(int id,string config,Vector3 position,Vector3 facing,int health,int maximum,out string error,bool telegraph=false,int sequence=0,bool persistentHealthBar=false)
-            {error=null;return true;}
-            public void RemoveEnemy(int id,bool playDeath=false){}
-            public void ClearArcadeEnemies(){}
-        }
     }
 }

@@ -12,7 +12,9 @@ namespace Game
         private const int MissileSampleBudget=12;
         private SurvivorConfiguration config;
         private ArcadeObstacleDefinition[] obstacles=Array.Empty<ArcadeObstacleDefinition>();
-        private ISurvivorCombatViewPort view;
+        private ISurvivorSupportWeaponPresentationPort supportView;
+        private ISurvivorProjectilePresentationPort projectileView;
+        private ISurvivorArenaPresentationPort arenaView;
         private SurvivorSupportWeaponModel Model=>this.GetModel<SurvivorSupportWeaponModel>();
         private SurvivorEnemySystem Enemies=>this.GetSystem<SurvivorEnemySystem>();
         private SurvivorSystem Battle=>this.GetSystem<SurvivorSystem>();
@@ -22,10 +24,15 @@ namespace Game
         protected override void OnInit() { }
         protected override void OnDeinit()=>Stop();
 
-        public void Configure(SurvivorConfiguration survivor,ArcadeObstacleDefinition[] arenaObstacles,ISurvivorCombatViewPort combatView)
+        public void Configure(SurvivorConfiguration survivor,ArcadeObstacleDefinition[] arenaObstacles,
+            ISurvivorSupportWeaponPresentationPort supportPresentation,ISurvivorProjectilePresentationPort projectilePresentation,
+            ISurvivorArenaPresentationPort arenaPresentation)
         {
             config=survivor??throw new ArgumentNullException(nameof(survivor));
-            obstacles=arenaObstacles??Array.Empty<ArcadeObstacleDefinition>();view=combatView??throw new ArgumentNullException(nameof(combatView));
+            obstacles=arenaObstacles??Array.Empty<ArcadeObstacleDefinition>();
+            supportView=supportPresentation??throw new ArgumentNullException(nameof(supportPresentation));
+            projectileView=projectilePresentation??throw new ArgumentNullException(nameof(projectilePresentation));
+            arenaView=arenaPresentation??throw new ArgumentNullException(nameof(arenaPresentation));
         }
         public void BeginRun()=>Model.Clear();
 
@@ -38,7 +45,7 @@ namespace Game
             {
                 Model.Age+=dt;
                 if(Model.Age>=MissileWarningSeconds+MissileDescentSeconds)Explode();
-                else view.SetMissileStrike(Model.Impact,Model.ArmedMissile.AreaRadius,Model.Age,true);
+                else supportView.SetMissileStrike(Model.Impact,Model.ArmedMissile.AreaRadius,Model.Age,true);
             }
             int level=Battle.WeaponLevel("RocketSupport");
             if(level<=0||Model.ArmedMissile!=null||Model.CooldownRemaining>0||Model.Retry>0)return;
@@ -46,12 +53,12 @@ namespace Game
             if(!TryLock(definition,out var impact))return;
             Model.Impact=impact;Model.ArmedMissile=definition;Model.Age=0;
             Model.CooldownRemaining=Model.CooldownDuration=definition.FireIntervalSeconds;
-            view.SetMissileStrike(Model.Impact,definition.AreaRadius,0,true);
+            supportView.SetMissileStrike(Model.Impact,definition.AreaRadius,0,true);
         }
 
         public void Stop()
         {
-            if(Model.ArmedMissile!=null)view?.SetMissileStrike(Model.Impact,Model.ArmedMissile.AreaRadius,Model.Age,false);
+            if(Model.ArmedMissile!=null)supportView?.SetMissileStrike(Model.Impact,Model.ArmedMissile.AreaRadius,Model.Age,false);
             Model.Clear();
         }
 
@@ -84,12 +91,12 @@ namespace Game
         private void Explode()
         {
             var level=Model.ArmedMissile;Model.ArmedMissile=null;
-            view.SetMissileStrike(Model.Impact,level.AreaRadius,MissileWarningSeconds+MissileDescentSeconds,false);
+            supportView.SetMissileStrike(Model.Impact,level.AreaRadius,MissileWarningSeconds+MissileDescentSeconds,false);
             Enemies.EnsureHordeSpatial();Enemies.QueryTargets(Model.Impact,level.AreaRadius,Model.Neighbors);
             foreach(int id in Model.Neighbors)if(CanHit(id,Model.Impact,out var enemy))Enemies.ApplyDamage(enemy.Id,level.Damage,Model.Impact);
-            view.PlayProjectileExplosion(Model.Impact,level.AreaRadius);
+            projectileView.PlayProjectileExplosion(Model.Impact,level.AreaRadius);
         }
 
-        private bool CanSeeTarget(Vector2 position)=>view.IsArenaTargetVisible(position)&&view.IsSurvivorPointVisible(position);
+        private bool CanSeeTarget(Vector2 position)=>arenaView.IsArenaTargetVisible(position)&&arenaView.IsSurvivorPointVisible(position);
     }
 }

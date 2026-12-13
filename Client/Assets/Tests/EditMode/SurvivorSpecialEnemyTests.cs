@@ -38,13 +38,13 @@ namespace Game.Tests
             Set("input",input);Set("view",new View());Set("config",config);Set("catalog",catalog);
             Set("layout",config.Layout);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());
             model.State=new SurvivorRunState(10,5);model.Active=true;playerModel.Health=playerModel.MaximumHealth=100;
-            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,Get<ISurvivorCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>());
-            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,Get<ISurvivorCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>(),model);
+            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,Get<ISurvivorTestCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>());
+            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,Get<ISurvivorTestCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>(),model);
         }
         [TearDown] public void Cleanup(){system.Stop();input.Dispose();}
         private void Prepare()
         {
-            var catalog=Get<ArcadeConfigCatalogDefinition>("catalog");var view=Get<ISurvivorCombatViewPort>("view");var obstacles=Get<ArcadeObstacleDefinition[]>("obstacles");
+            var catalog=Get<ArcadeConfigCatalogDefinition>("catalog");var view=Get<ISurvivorTestCombatViewPort>("view");var obstacles=Get<ArcadeObstacleDefinition[]>("obstacles");
             SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,view,obstacles);
             SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,view,obstacles,model);
         }
@@ -205,9 +205,9 @@ namespace Game.Tests
             Prepare();var e=new ArcadeEnemyRuntime{Id=901,ConfigId="enemy.arcade.zombie.shield",Health=200,MaxHealth=200,Speed=1};
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);
             Call("ApplyModifierDamage",e,100,null);Call("ProjectSpecialEnemy",e);Call("ProjectSpecialEnemy",e);
-            Assert.That(((View)Get<ISurvivorCombatViewPort>("view")).ShieldIntact,Is.False);
+            Assert.That(((View)Get<ISurvivorTestCombatViewPort>("view")).ShieldIntact,Is.False);
             system.Stop();Prepare();Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(e.Id,e);Call("ProjectSpecialEnemy",e);
-            Assert.That(((View)Get<ISurvivorCombatViewPort>("view")).ShieldIntact,Is.True);
+            Assert.That(((View)Get<ISurvivorTestCombatViewPort>("view")).ShieldIntact,Is.True);
             Call("ApplyModifierDamage",e,99,null);Call("ApplyModifierDamage",e,1,null);Assert.That(e.Health,Is.EqualTo(200));
             Call("ApplyModifierDamage",e,10,null);Assert.That(e.Health,Is.EqualTo(190));
         }
@@ -244,7 +244,7 @@ namespace Game.Tests
             Assert.That(e.Health,Is.EqualTo(200));var state=Call("SpecialState",e);
             Assert.That((int)state.GetType().GetField("ShieldRemaining").GetValue(state),Is.LessThan(100).And.GreaterThan(0));
         }
-        private sealed class View:ISurvivorCombatViewPort
+        private sealed class View:ISurvivorTestCombatViewPort
         {
             public bool Hidden=true,Visible=true;
             public bool ShieldIntact;

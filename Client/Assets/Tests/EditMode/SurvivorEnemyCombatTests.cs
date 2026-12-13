@@ -39,14 +39,14 @@ namespace Game.Tests
             Set("input",input);Set("view",new View());Set("config",config);Set("catalog",catalog);
             Set("layout",config.Layout);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());
             model.State=new SurvivorRunState(10,5);model.Active=true;playerModel.Health=playerModel.MaximumHealth=100;
-            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,Get<ISurvivorCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>());
-            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,Get<ISurvivorCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>(),model);
+            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,Get<ISurvivorTestCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>());
+            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,Get<ISurvivorTestCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>(),model);
         }
         [TearDown] public void Cleanup(){system.Stop();input.Dispose();}
         private void Prepare()
         {
-            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,Get<ArcadeConfigCatalogDefinition>("catalog"),Get<ISurvivorCombatViewPort>("view"),Get<ArcadeObstacleDefinition[]>("obstacles"));
-            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,Get<ArcadeConfigCatalogDefinition>("catalog"),Get<ISurvivorCombatViewPort>("view"),Get<ArcadeObstacleDefinition[]>("obstacles"),model);
+            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,Get<ArcadeConfigCatalogDefinition>("catalog"),Get<ISurvivorTestCombatViewPort>("view"),Get<ArcadeObstacleDefinition[]>("obstacles"));
+            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,Get<ArcadeConfigCatalogDefinition>("catalog"),Get<ISurvivorTestCombatViewPort>("view"),Get<ArcadeObstacleDefinition[]>("obstacles"),model);
         }
         [Test]
         public void SpawnSwitchPausesBothSpawnPathsAndExistingEnemiesKeepMoving()
@@ -209,7 +209,7 @@ namespace Game.Tests
             for(int i=0;i<200;i++){a=small.Move(a,target,.1f);b=large.Move(b,target,.1f);}
             Assert.That(a.x,Is.GreaterThan(4));Assert.That(b.x,Is.LessThan(-1.5f));
         }
-        private sealed class View:ISurvivorCombatViewPort
+        private sealed class View:ISurvivorTestCombatViewPort
         {
             public bool Hidden=true,Visible=true,HasBounds;
             public bool TryGetSurvivorViewBounds(out Rect bounds){bounds=new Rect(-20f,-20f,40f,40f);return HasBounds;}

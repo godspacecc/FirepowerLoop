@@ -9,8 +9,6 @@ namespace Game.Tests
     /// <summary>核对已采用九项候选的正式资源及混合爆炸池，不改变战斗现场。</summary>
     public sealed class ArcadeExplosionAdoptionTests
     {
-        [TestCase("Assets/Game/Prefabs/SceneObjects/Arcade/ArcadeObstacleVisualSet.prefab","Content/VortexBarrelBlast","Sparks,BarrelFragments","Burst,PurpleResidualSmoke")]
-        [TestCase("Assets/Game/Prefabs/SceneObjects/Arcade/ArcadeObstacleVisualSet.prefab","Content/BombBlast","Sparks,Shards,Rays","Flash,Shockwave,ShockwaveHalo,Dust")]
         [TestCase("Assets/Game/Prefabs/SceneObjects/ArcadeDroneExplosion.prefab","","Sparks","Burst,Smoke")]
         [TestCase("Assets/Game/Prefabs/SceneObjects/ArcadeWeaponGrenadePrimaryBlast.prefab","","blast-sparks","blast-fire,blast-smoke,blast-ring0")]
         [TestCase("Assets/Game/Prefabs/SceneObjects/ArcadeWeaponGrenadeChildBlast.prefab","","blast-sparks","blast-fire,blast-smoke,blast-ring0")]
@@ -29,7 +27,8 @@ namespace Game.Tests
             try
             {
                 const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
-                var view=new SurvivorCombatViewController();var type=view.GetType();type.GetField("root",flags).SetValue(view,root);
+                var view=new SurvivorProjectileEffectsPresentationController();var type=view.GetType();
+                type.GetField("combatRoot",flags).SetValue(view,root);type.GetField("mapRoot",flags).SetValue(view,root.transform);
                 var template=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/SceneObjects/Arcade/ArcadeObstacleVisualSet.prefab").transform.Find("Content/ProjectileBlast");
                 type.GetField("projectileBlastTemplate",flags).SetValue(view,template);var play=type.GetMethod("PlayProjectileBlast",flags);
                 var original=template.Find("ImpactFlash").GetComponent<ParticleSystem>().main;

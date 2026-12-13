@@ -14,7 +14,9 @@ namespace Game
         private ArcadeWeaponDefinition weapon;
         private ArcadePowerupDefinition droneVisual;
         private ArcadeObstacleDefinition[] obstacles;
-        private ISurvivorCombatViewPort view;
+        private ISurvivorProjectilePresentationPort projectileView;
+        private ISurvivorPlayerPresentationPort playerView;
+        private ISurvivorArenaPresentationPort arenaView;
 
         private SurvivorModel Model=>this.GetModel<SurvivorModel>();
         private SurvivorPlayerSystem Player=>this.GetSystem<SurvivorPlayerSystem>();
@@ -41,14 +43,17 @@ namespace Game
         /// <summary>绑定本局已校验武器配置、障碍与表现端口；武器系统不自行注册帧回调。</summary>
         public void Configure(SurvivorConfiguration survivor,ArcadeConfigCatalogDefinition arcade,
             ArcadeWeaponDefinition primaryWeapon,ArcadePowerupDefinition dronePresentation,
-            ArcadeObstacleDefinition[] arenaObstacles,ISurvivorCombatViewPort combatView)
+            ArcadeObstacleDefinition[] arenaObstacles,ISurvivorProjectilePresentationPort projectilePresentation,
+            ISurvivorPlayerPresentationPort playerPresentation,ISurvivorArenaPresentationPort arenaPresentation)
         {
             config=survivor;
             catalog=arcade;
             weapon=primaryWeapon;
             droneVisual=dronePresentation;
             obstacles=arenaObstacles??System.Array.Empty<ArcadeObstacleDefinition>();
-            view=combatView;
+            projectileView=projectilePresentation??throw new ArgumentNullException(nameof(projectilePresentation));
+            playerView=playerPresentation??throw new ArgumentNullException(nameof(playerPresentation));
+            arenaView=arenaPresentation??throw new ArgumentNullException(nameof(arenaPresentation));
         }
 
         /// <summary>新局由武器系统建立槽位集合，初始主武器占用第一槽。</summary>
@@ -123,8 +128,8 @@ namespace Game
             foreach(var bullet in bullets.Values)
             {
                 if(bullet.SourceWeaponId=="survivor.drone")
-                    view.SetDroneProjectile(bullet.Id,bullet.Position,bullet.Velocity.normalized,weapon.ProjectileVisualResourceName,droneVisual.VisualOffset.y);
-                else view.SetProjectile(bullet.Id,false,bullet.Position,bullet.Velocity.normalized,weapon.ProjectileVisualResourceName,!Modifiers.IsSplitProjectile(bullet.Id));
+                    projectileView.SetDroneProjectile(bullet.Id,bullet.Position,bullet.Velocity.normalized,weapon.ProjectileVisualResourceName,droneVisual.VisualOffset.y);
+                else projectileView.SetProjectile(bullet.Id,false,bullet.Position,bullet.Velocity.normalized,weapon.ProjectileVisualResourceName,!Modifiers.IsSplitProjectile(bullet.Id));
             }
         }
 
@@ -160,7 +165,7 @@ namespace Game
             var aim=selected.Position-player;
             if(aim.sqrMagnitude>.0001f)facing=aim.normalized;
             fireClock=level.FireIntervalSeconds/(float)(1+Bonus("FireRate"));
-            ShootRifleVolley(level);view.SetPlayerFireSequence(++fireSequence,fireClock);
+            ShootRifleVolley(level);playerView.SetPlayerFireSequence(++fireSequence,fireClock);
         }
 
         /// <summary>冷却中只检查上次目标；失效后立即恢复移动朝向。</summary>
@@ -241,14 +246,14 @@ namespace Game
         private void RemoveProjectile(int id)
         {
             if(!bullets.Remove(id))return;
-            Modifiers.OnProjectileRemoved(id);view?.RemoveProjectile(id);
+            Modifiers.OnProjectileRemoved(id);projectileView?.RemoveProjectile(id);
         }
 
         /// <summary>沿用既有逐点扫描与包含端点的墙体阻挡规则。</summary>
         private bool Blocked(Vector2 from,Vector2 to)=>SurvivorCombatGeometryUtility.IsBlocked(from,to,obstacles);
 
         /// <summary>自动索敌需同时满足视锥与人物视线可达。</summary>
-        private bool CanSeeTarget(Vector2 position)=>view.IsArenaTargetVisible(position)&&view.IsSurvivorPointVisible(position);
+        private bool CanSeeTarget(Vector2 position)=>arenaView.IsArenaTargetVisible(position)&&arenaView.IsSurvivorPointVisible(position);
         /// <summary>敌人和在途弹丸需留在玩家当前亮区。</summary>
         private bool InsidePlayerVisibility(Vector2 position)=>Player.IsInsideVisibility(position);
         /// <summary>弹丸推进延续改装命中事务。</summary>

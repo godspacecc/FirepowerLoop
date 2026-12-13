@@ -85,7 +85,7 @@ namespace Game
 
         /// <summary>按旧字典顺序复制经验 ID 后拾取，安全处理移除操作。</summary>
         public void TickExperienceDrops(bool collectAll,Vector2 player,double pickupRadius,
-            SurvivorRunState state,ISurvivorCombatViewPort view)
+            SurvivorRunState state,ISurvivorPickupFeedbackPresentationPort view)
         {
             Model.ExperienceDropIds.Clear();
             foreach(var id in Model.Drops.Keys)Model.ExperienceDropIds.Add(id);
@@ -100,7 +100,8 @@ namespace Game
 
         /// <summary>保存成功才移除金币；失败保留现场并按原冷却重试。</summary>
         public bool TickGold(float dt,Vector2 player,double pickupRadius,
-            SurvivorEconomySystem economy,ISurvivorCombatViewPort view,out string error)
+            SurvivorEconomySystem economy,ISurvivorPickupFeedbackPresentationPort view,
+            ISurvivorArenaPresentationPort arenaView,out string error)
         {
             error=null;
             bool collected=false;
@@ -111,10 +112,10 @@ namespace Game
             {
                 int id=Model.GoldDropIds[i];
                 if(!Model.GoldDrops.TryGetValue(id,out var position))continue;
-                if(view.IsSurvivorPointVisible(position))view.SetDrop(id,goldVisual,position);
+                if(arenaView.IsSurvivorPointVisible(position))view.SetDrop(id,goldVisual,position);
                 else view.RemoveDrop(id);
                 if(Model.GoldRetryRemaining>0||(id>Model.GlobalGoldThroughId&&Vector2.Distance(player,position)>pickupRadius))continue;
-                if(!economy.TryCollectRunGold(out _,out error)){Model.GoldRetryRemaining=2;return collected;}
+                if(!economy.TryCollectRunGold(out _,out _,out _)){Model.GoldRetryRemaining=2;return collected;}
                 collected=true;Model.GoldDrops.Remove(id);view.RemoveDrop(id);view.PlaySurvivorGoldPickup(1,position);
             }
             return collected;
@@ -136,10 +137,11 @@ namespace Game
         }
 
         /// <summary>将仍存活的经验实体投影到可见区域。</summary>
-        public void PresentExperienceDrops(ISurvivorCombatViewPort view,string visualAddress)
+        public void PresentExperienceDrops(ISurvivorPickupFeedbackPresentationPort view,
+            ISurvivorArenaPresentationPort arenaView,string visualAddress)
         {
             foreach(var drop in Model.Drops)
-                if(view.IsSurvivorPointVisible(drop.Value.Position))
+                if(arenaView.IsSurvivorPointVisible(drop.Value.Position))
                     view.SetExperienceDrop(drop.Key,visualAddress,drop.Value.Position,drop.Value.Experience);
                 else view.RemoveDrop(drop.Key);
         }

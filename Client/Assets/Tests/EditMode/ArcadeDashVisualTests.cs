@@ -15,7 +15,7 @@ namespace Game.Tests
         private Type type;
         [SetUp] public void Setup()
         {
-            type=typeof(SurvivorCombatViewController).Assembly.GetType("Game.SurvivorDashPresentation");
+            type=typeof(SurvivorPlayerPresentationController).Assembly.GetType("Game.SurvivorDashPresentation");
             Assert.NotNull(type,"缺少独立冲刺表现");
             var prefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Arcade/VFX/Dash/Dash.prefab");
             Assert.NotNull(prefab);

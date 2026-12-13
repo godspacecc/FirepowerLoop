@@ -55,11 +55,11 @@ namespace Game.Tests
         }
         [Test] public void LocalInitialDeadSnapshotDoesNotReplayAndLaterDeathStillPlays()
         {
-            var controller=new SurvivorCombatViewController();const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var controller=new SurvivorPlayerPresentationController();const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
             using var motor=new PlayerViewCtrl(view,1,1,new ViewCtrlRegistry(),new UnityViewInstanceProvider());
             var map=new GameObject("LocalDamageTestMap");
-            typeof(SurvivorCombatViewController).GetField("playerMotor",flags).SetValue(controller,motor);
-            typeof(SurvivorCombatViewController).GetField("mapRoot",flags).SetValue(controller,map.transform);
+            typeof(SurvivorPlayerPresentationController).GetField("playerMotor",flags).SetValue(controller,motor);
+            typeof(SurvivorPlayerPresentationController).GetField("mapRoot",flags).SetValue(controller,map.transform);
             try
             {
             controller.SetPlayer(new Vector2(3,4),Vector2.up,false,false);

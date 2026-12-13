@@ -97,12 +97,6 @@ namespace Game.Tests
                 Assert.That(Longest(visual.gameObject),Is.EqualTo(coinSize).Within(.001f));
             });
         }
-        [Test] public void AllGroundDropNamesAreEmptyAtTheArcadeProjectionSource()
-        {
-            var resolve=typeof(SurvivorCombatViewController).GetMethod("ResolveDropDisplayName",BindingFlags.Static|BindingFlags.NonPublic);
-            foreach(var drop in catalog.Drops)
-                Assert.That(resolve.Invoke(null,new object[]{drop}),Is.EqualTo(string.Empty),drop.Id);
-        }
         [Test] public void DeliveryRestoresOrdinaryRotationWhenPooled()
         {
             WithPickup("ArcadeFlamethrower",(go,pickup)=>

@@ -12,7 +12,7 @@ namespace Game
         private SurvivorConfiguration config;
         private ArcadeConfigCatalogDefinition catalog;
         private ArcadeObstacleDefinition[] obstacles=Array.Empty<ArcadeObstacleDefinition>();
-        private ISurvivorCombatViewPort view;
+        private ISurvivorEnemyPresentationPort enemyView;
         private SurvivorEnemyAbilityModel Model=>this.GetModel<SurvivorEnemyAbilityModel>();
         private SurvivorEnemySystem Enemies=>this.GetSystem<SurvivorEnemySystem>();
         private SurvivorSystem Battle=>this.GetSystem<SurvivorSystem>();
@@ -22,10 +22,11 @@ namespace Game
         protected override void OnDeinit()=>Stop();
 
         public void Configure(SurvivorConfiguration survivor,ArcadeConfigCatalogDefinition arcade,
-            ArcadeObstacleDefinition[] arenaObstacles,ISurvivorCombatViewPort combatView)
+            ArcadeObstacleDefinition[] arenaObstacles,ISurvivorEnemyPresentationPort enemyPresentation)
         {
             config=survivor??throw new ArgumentNullException(nameof(survivor));catalog=arcade??throw new ArgumentNullException(nameof(arcade));
-            obstacles=arenaObstacles??Array.Empty<ArcadeObstacleDefinition>();view=combatView??throw new ArgumentNullException(nameof(combatView));
+            obstacles=arenaObstacles??Array.Empty<ArcadeObstacleDefinition>();
+            enemyView=enemyPresentation??throw new ArgumentNullException(nameof(enemyPresentation));
         }
 
         public void BeginRun()=>Model.Clear();
@@ -65,7 +66,7 @@ namespace Game
                     if(Model.Blasts.Count<config.MaxBlastEffects)
                     {
                         var blast=new SurvivorEnemyAbilityModel.Blast{Id=Battle.NextEntityId(),Position=enemy.Position,Radius=shape.BlastRadius};
-                        Model.Blasts.Add(blast);view.SetSurvivorEnemyBlast(blast.Id,blast.Position,blast.Radius,0,config.MaxBlastEffects);
+                        Model.Blasts.Add(blast);enemyView.SetSurvivorEnemyBlast(blast.Id,blast.Position,blast.Radius,0,config.MaxBlastEffects);
                     }
                     Model.Deaths.Add(enemy.Id);return true;
                 }
@@ -100,7 +101,7 @@ namespace Game
             if(Enemies.TryAbsorbStatusShield(enemyId,damage))return true;
             if(!Enemies.TryGetEnemyShape(configId,out var shape)||shape.SpecialKind!="Shield")return false;
             var state=State(enemyId,shape);if(state.ShieldRemaining<=0)return false;
-            state.ShieldRemaining=Math.Max(0,state.ShieldRemaining-damage);view.SetSurvivorEnemyShield(enemyId,state.ShieldRemaining>0);return true;
+            state.ShieldRemaining=Math.Max(0,state.ShieldRemaining-damage);enemyView.SetSurvivorEnemyShield(enemyId,state.ShieldRemaining>0);return true;
         }
 
         internal void ProjectEnemy(SurvivorEnemySnapshot enemy)
@@ -109,8 +110,8 @@ namespace Game
             var state=State(enemy.Id,shape);var direction=state.Facing;
             if(shape.SpecialKind!="Shield"&&!state.Warning&&(Player.Position-enemy.Position).sqrMagnitude>.000001f)
                 direction=(Player.Position-enemy.Position).normalized;
-            if(shape.SpecialKind=="Shield")view.SetSurvivorEnemyShield(enemy.Id,state.ShieldRemaining>0);
-            view.SetSurvivorEnemySpecial(enemy.Id,shape.SpecialKind,direction,state.Warning,
+            if(shape.SpecialKind=="Shield")enemyView.SetSurvivorEnemyShield(enemy.Id,state.ShieldRemaining>0);
+            enemyView.SetSurvivorEnemySpecial(enemy.Id,shape.SpecialKind,direction,state.Warning,
                 state.Warning?Mathf.Clamp01(1-state.Remaining/shape.WindupSeconds):0,state.Target,shape.BlastRadius);
         }
 
@@ -127,8 +128,8 @@ namespace Game
             for(int i=Model.Blasts.Count-1;i>=0;i--)
             {
                 var blast=Model.Blasts[i];blast.Age+=dt;
-                if(blast.Age>=BlastSeconds){view.RemoveSurvivorEnemyBlast(blast.Id);Model.Blasts.RemoveAt(i);}
-                else view.SetSurvivorEnemyBlast(blast.Id,blast.Position,blast.Radius,blast.Age/BlastSeconds,config.MaxBlastEffects);
+                if(blast.Age>=BlastSeconds){enemyView.RemoveSurvivorEnemyBlast(blast.Id);Model.Blasts.RemoveAt(i);}
+                else enemyView.SetSurvivorEnemyBlast(blast.Id,blast.Position,blast.Radius,blast.Age/BlastSeconds,config.MaxBlastEffects);
             }
             Model.ExpiredProjectiles.Clear();
             foreach(var projectile in Model.Projectiles.Values)
@@ -140,15 +141,15 @@ namespace Game
                 {Player.TryApplyDamage(projectile.Damage,projectile.Position-projectile.Velocity);Model.ExpiredProjectiles.Add(projectile.Id);continue;}
                 projectile.Position+=segment;projectile.RemainingSeconds-=dt;
                 if(wall<=1||projectile.RemainingSeconds<=0){Model.ExpiredProjectiles.Add(projectile.Id);continue;}
-                view.SetSurvivorHostileProjectile(projectile.Id,projectile.Position,projectile.Velocity.normalized);
+                enemyView.SetSurvivorHostileProjectile(projectile.Id,projectile.Position,projectile.Velocity.normalized);
             }
-            foreach(int id in Model.ExpiredProjectiles){Model.Projectiles.Remove(id);view.RemoveSurvivorHostileProjectile(id);}
+            foreach(int id in Model.ExpiredProjectiles){Model.Projectiles.Remove(id);enemyView.RemoveSurvivorHostileProjectile(id);}
         }
 
         public void Stop()
         {
-            foreach(int id in Model.Projectiles.Keys)view?.RemoveSurvivorHostileProjectile(id);
-            foreach(var blast in Model.Blasts)view?.RemoveSurvivorEnemyBlast(blast.Id);
+            foreach(int id in Model.Projectiles.Keys)enemyView?.RemoveSurvivorHostileProjectile(id);
+            foreach(var blast in Model.Blasts)enemyView?.RemoveSurvivorEnemyBlast(blast.Id);
             Model.Clear();
         }
 

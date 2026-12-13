@@ -111,11 +111,10 @@ namespace Tests.EditMode
             map.transform.position = new Vector3(0, 1000, 0);
             try
             {
-                var controller = new SurvivorCombatViewController();
+                var playerPresentation = new SurvivorPlayerPresentationController();
                 var motor = new PlayerViewCtrl(view, 1, 1, new ViewCtrlRegistry(), new UnityViewInstanceProvider());
                 const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-                typeof(SurvivorCombatViewController).GetField("mapRoot", flags).SetValue(controller, map.transform);
-                typeof(SurvivorCombatViewController).GetField("playerMotor", flags).SetValue(controller, motor);
+                playerPresentation.Bind(null, map.transform, motor);
                 var playable = BindClip("HumanM@Idle01");
                 foreach (var teleport in new[] { false, true })
                 foreach (var spawnHeight in new[] { .1f, .6f })
@@ -123,17 +122,17 @@ namespace Tests.EditMode
                     view.CharacterController.enabled = false;
                     player.transform.position = new Vector3(0, 1000f + spawnHeight, 0);
                     view.CharacterController.enabled = true;
-                    typeof(SurvivorCombatViewController).GetField("pendingRegionPosition", flags).SetValue(controller, teleport);
+                    typeof(SurvivorPlayerPresentationController).GetField("pendingRegionPosition", flags).SetValue(playerPresentation, teleport);
                     for (int frame = 0; frame < 8; frame++)
                     {
-                        controller.SetPlayer(new Vector2(frame * .02f, 0), Vector2.up, true, false);
+                        playerPresentation.SetPlayer(new Vector2(frame * .02f, 0), Vector2.up, true, false);
                         playable.SetTime(.4f); graph.Evaluate(0); Present();
                         Assert.That(view.CharacterController.isGrounded, Is.True, "正式街机快照必须落地，不能保留出生高度");
                         AssertSoleOnFloor("Base_Feet");
                         Assert.That(player.transform.position.x, Is.EqualTo(frame * .02f).Within(.001f));
                     }
-                    controller.SetPlayer(Vector2.zero, Vector2.up, false, false);
-                    controller.SetPlayer(Vector2.zero, Vector2.up, true, false);
+                    playerPresentation.SetPlayer(Vector2.zero, Vector2.up, false, false);
+                    playerPresentation.SetPlayer(Vector2.zero, Vector2.up, true, false);
                     graph.Evaluate(0); Present();
                     Assert.That(view.CharacterController.isGrounded, Is.True, "复活后同样恢复落地");
                     AssertSoleOnFloor("Base_Feet");

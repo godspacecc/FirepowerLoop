@@ -16,6 +16,13 @@ namespace Game
         private OnlineAccountLifecycleController networkLifecycle;
         private OnlineAccountSystem onlineAccountSystem;
         private SurvivorCombatViewController survivorCombatView;
+        private SurvivorArenaPresentationController survivorArenaPresentation;
+        private SurvivorPlayerPresentationController survivorPlayerPresentation;
+        private SurvivorEnemyPresentationController survivorEnemyPresentation;
+        private SurvivorProjectileEffectsPresentationController survivorProjectileEffectsPresentation;
+        private SurvivorSupportWeaponPresentationController survivorSupportWeaponPresentation;
+        private SurvivorThrowablePresentationController survivorThrowablePresentation;
+        private SurvivorPickupFeedbackPresentationController survivorPickupPresentation;
 
         protected override void Init()
         {
@@ -106,6 +113,16 @@ namespace Game
             enemyCtrl = new EnemyCtrl(this);
             lootCtrl = new LootCtrl(this);
             survivorCombatView = new SurvivorCombatViewController();
+            survivorArenaPresentation = new SurvivorArenaPresentationController();
+            survivorPlayerPresentation = new SurvivorPlayerPresentationController();
+            survivorEnemyPresentation = new SurvivorEnemyPresentationController();
+            survivorProjectileEffectsPresentation = new SurvivorProjectileEffectsPresentationController();
+            survivorSupportWeaponPresentation = new SurvivorSupportWeaponPresentationController();
+            survivorThrowablePresentation = new SurvivorThrowablePresentationController();
+            survivorPickupPresentation = new SurvivorPickupFeedbackPresentationController();
+            survivorCombatView.BindPresentationControllers(survivorArenaPresentation, survivorPlayerPresentation,
+                survivorEnemyPresentation, survivorProjectileEffectsPresentation,
+                survivorSupportWeaponPresentation, survivorThrowablePresentation, survivorPickupPresentation);
         }
 
         private void RegisterControllerPorts()
@@ -115,6 +132,13 @@ namespace Game
             RegisterUtility<IEnemyPresentationPort>(enemyCtrl);
             RegisterUtility<ILootPresentationPort>(lootCtrl);
             RegisterUtility<ISurvivorCombatViewPort>(survivorCombatView);
+            RegisterUtility<ISurvivorArenaPresentationPort>(survivorArenaPresentation);
+            RegisterUtility<ISurvivorPlayerPresentationPort>(survivorPlayerPresentation);
+            RegisterUtility<ISurvivorEnemyPresentationPort>(survivorEnemyPresentation);
+            RegisterUtility<ISurvivorProjectilePresentationPort>(survivorProjectileEffectsPresentation);
+            RegisterUtility<ISurvivorThrowablePresentationPort>(survivorThrowablePresentation);
+            RegisterUtility<ISurvivorSupportWeaponPresentationPort>(survivorSupportWeaponPresentation);
+            RegisterUtility<ISurvivorPickupFeedbackPresentationPort>(survivorPickupPresentation);
         }
 
         private void RegisterSystems()
@@ -183,6 +207,13 @@ namespace Game
             playerCtrl?.ReleaseAll(); playerCtrl = null;
             projectileCtrl?.ReleaseAll(); projectileCtrl = null;
             survivorCombatView?.Dispose(); survivorCombatView = null;
+            survivorArenaPresentation = null;
+            survivorPlayerPresentation = null;
+            survivorEnemyPresentation = null;
+            survivorProjectileEffectsPresentation = null;
+            survivorSupportWeaponPresentation = null;
+            survivorThrowablePresentation = null;
+            survivorPickupPresentation = null;
             GetUtility<ViewCtrlRegistry>()?.DisposeAll();
         }
     }
