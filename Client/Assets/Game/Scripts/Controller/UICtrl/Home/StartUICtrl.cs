@@ -20,14 +20,10 @@ namespace Game
         private bool manualChecking;
         /// <summary>界面隐藏或卸载时递增；旧请求不得向已离开的界面弹出更新提示。</summary>
         private int updatePresentationGeneration;
-        /// <summary>单人开局资源准备的当前请求；隐藏和重开菜单后旧请求不能创建存档。</summary>
+        /// <summary>菜单会话编号；隐藏并重开后，旧选角回调不得再触发开局。</summary>
         private int startGeneration;
-        /// <summary>开局准备到地图事务结束期间拒绝重复提交。</summary>
+        /// <summary>开局请求期间锁定菜单交互。</summary>
         private bool startingRun;
-        /// <summary>当前开局的加载表现请求；离开菜单时释放，旧回调不得关闭新请求。</summary>
-        private LoadingUICtrl startLoading;
-        /// <summary>与当前加载控制器配对，只释放该次开局持有的表现请求。</summary>
-        private int startLoadingRequestId;
         private StartUI UI => BaseUI as StartUI;
 
         public override UILayer Layer()
@@ -101,7 +97,6 @@ namespace Game
 
         protected override void OnHide()
         {
-            ReleaseStartLoading();
             startGeneration++;
             startingRun = false;
             manualChecking = false;
@@ -110,7 +105,6 @@ namespace Game
 
         protected override void OnUnload()
         {
-            ReleaseStartLoading();
             startGeneration++;
             startingRun = false;
             manualChecking = false;
@@ -188,15 +182,10 @@ namespace Game
             bool IsCurrent() => generation == startGeneration && owner != null && ReferenceEquals(owner, BaseUI) && IsShow();
             try
             {
-                var preparation = this.GetUtility<IGameplayResourcePreparation>();
-                if (preparation != null && !await preparation.PrepareAsync(OptionalGameplayResourceSystem.SurvivorScope, IsCurrent)) return;
-                startLoading = UIHelper.ShowUI<LoadingUICtrl>();
-                startLoadingRequestId = startLoading.BeginSurvivorEntryPreparation();
-                await UniTask.NextFrame();
-                if (!IsCurrent()) return;
                 var flow = this.GetSystem<SurvivorSceneFlowSystem>();
-                var result = await flow.StartAsync();
-                if (!result.Success) Notify.ShowFloatTips(SurvivorErrorText.Format(result.ErrorCode,result.ErrorDetail));
+                var result = await flow.StartFromMenuAsync(IsCurrent);
+                if (!result.Success && result.ErrorCode != SurvivorErrorCode.EntryCancelled)
+                    Notify.ShowFloatTips(SurvivorErrorText.Format(result.ErrorCode,result.ErrorDetail));
             }
             catch (Exception exception)
             {
@@ -207,18 +196,10 @@ namespace Game
             {
                 if (IsCurrent())
                 {
-                    ReleaseStartLoading();
                     startingRun = false;
                     RefreshMenuButtons();
                 }
             }
-        }
-        /// <summary>取消等待或入口结束时恢复加载显示；失败地图仍保留错误和返回按钮。</summary>
-        private void ReleaseStartLoading()
-        {
-            startLoading?.EndEntryPreparation(startLoadingRequestId);
-            startLoading = null;
-            startLoadingRequestId = 0;
         }
 
         /// <summary>Start 按钮和启动流程共用的恢复闸门；只有完整活动世界可以解除暂停。</summary>
