@@ -121,8 +121,7 @@ namespace Game
             UI.BtnContinue.interactable = !startingRun;
             UI.BtnSetting.interactable = !startingRun;
             // 开始页统一显示模式名，继续与结算操作留在进入后的详情界面。
-            UI.BtnContinue.GetComponentInChildren<TMPro.TextMeshProUGUI>(true).text =
-                Texts.SurvivorArcade;
+            UI.BtnContinueText.text = Texts.SurvivorArcade;
         }
 
         private void RefreshUpdateText()

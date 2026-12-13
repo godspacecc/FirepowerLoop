@@ -1120,7 +1120,8 @@ namespace Game.Tests
             startUi.VersionText = (TextMeshProUGUI)CreateText(root.transform, "Version");
             startUi.UpdateStatusText = (TextMeshProUGUI)CreateText(root.transform, "UpdateStatus");
             startUi.BtnNewGame = CreateButton(root.transform, "BtnNewGame", out _);
-            startUi.BtnContinue = CreateButton(root.transform, "BtnContinue", out _);
+            startUi.BtnContinue = CreateButton(root.transform, "BtnContinue", out var continueText);
+            startUi.BtnContinueText = (TextMeshProUGUI)continueText;
             startUi.BtnShop = CreateButton(root.transform, "BtnShop", out _);
             startUi.BtnCheckUpdate = CreateButton(root.transform, "BtnCheckUpdate", out _);
             startUi.BtnSetting = CreateButton(root.transform, "BtnSetting", out _);
