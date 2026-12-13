@@ -499,8 +499,10 @@ namespace Game
             return BaseUI != null && target.transform.IsChildOf(BaseUI.transform);
         }
 
+        /// <summary>保存窗口对应的背景对象、点击处理组件和背景设置。</summary>
         private sealed class BackgroundRuntime
         {
+            /// <summary>记录窗口、背景对象、点击处理组件和设置。</summary>
             public BackgroundRuntime(BaseUI owner, GameObject gameObject, BackgroundClickRelay relay, BackgroundConfig config)
             {
                 Owner = owner;
@@ -509,30 +511,40 @@ namespace Game
                 Config = config;
             }
 
+            /// <summary>背景所属的窗口实例。</summary>
             public BaseUI Owner { get; }
+            /// <summary>窗口背景对应的对象。</summary>
             public GameObject GameObject { get; }
             public Transform Transform => GameObject != null ? GameObject.transform : null;
+            /// <summary>处理背景点击的组件。</summary>
             public BackgroundClickRelay Relay { get; }
+            /// <summary>窗口背景的颜色和点击设置。</summary>
             public BackgroundConfig Config { get; }
         }
 
+        /// <summary>接收背景点击，并交给所属窗口处理。</summary>
         private sealed class BackgroundClickRelay : MonoBehaviour, IPointerClickHandler
         {
+            /// <summary>收到点击后负责处理的界面控制器。</summary>
             private BaseUICtrl owner;
+            /// <summary>背景所属的窗口实例。</summary>
             private BaseUI ui;
 
+            /// <summary>指定接收背景点击的界面和窗口。</summary>
             public void Init(BaseUICtrl owner, BaseUI ui)
             {
                 this.owner = owner;
                 this.ui = ui;
             }
 
+            /// <summary>解除与窗口的关联，避免旧背景继续响应。</summary>
             public void Clear()
             {
                 owner = null;
                 ui = null;
             }
 
+            /// <summary>窗口仍有效时，把点击交给它处理。</summary>
             public void OnPointerClick(PointerEventData eventData)
             {
                 if (owner == null || ui == null || !ReferenceEquals(owner.BaseUI, ui))
