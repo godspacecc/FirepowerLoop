@@ -171,30 +171,28 @@ namespace Game
             });
         }
 
-        /// <summary>幸存者入口先准备资源；失败恢复菜单，不读取或覆盖闯关存档。</summary>
+        /// <summary>提交开局意图并呈现失败结果；加载界面与菜单切换由场景流接管。</summary>
         private async UniTask StartSurvivorAsync()
         {
             if (startingRun) return;
             startingRun = true;
             RefreshMenuButtons();
             var owner = BaseUI;
-            int generation = ++startGeneration;
-            bool IsCurrent() => generation == startGeneration && owner != null && ReferenceEquals(owner, BaseUI) && IsShow();
             try
             {
                 var flow = this.GetSystem<SurvivorSceneFlowSystem>();
-                var result = await flow.StartFromMenuAsync(IsCurrent);
+                var result = await flow.StartAsync();
                 if (!result.Success && result.ErrorCode != SurvivorErrorCode.EntryCancelled)
                     Notify.ShowFloatTips(SurvivorErrorText.Format(result.ErrorCode,result.ErrorDetail));
             }
             catch (Exception exception)
             {
                 Log.Error($"[StartUICtrl] 幸存者开局失败：{exception}");
-                if (IsCurrent()) Notify.ShowFloatTips(Texts.SurvivorErrorOpen);
+                if (owner != null && ReferenceEquals(owner, BaseUI) && IsShow()) Notify.ShowFloatTips(Texts.SurvivorErrorOpen);
             }
             finally
             {
-                if (IsCurrent())
+                if (owner != null && ReferenceEquals(owner, BaseUI) && IsShow())
                 {
                     startingRun = false;
                     RefreshMenuButtons();

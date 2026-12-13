@@ -25,6 +25,8 @@ namespace Game
         /// <summary>场景之外的实际入场步骤进度与提示；只接受当前入口令牌。</summary>
         private float entryProgress;
         private string entryStageKey;
+        /// <summary>幸存者资源预检使用通用加载标题，避免显示远征专属文案。</summary>
+        private bool entryUsesLoadingTitle;
         /// <summary>入口准备期固定幸存者身份，不能借用残留闯关或联机存档选图。</summary>
         private bool survivorEntryArtwork;
         /// <summary>最近地图请求是否为基地；下载覆盖显示期间仍保留，结束后恢复。</summary>
@@ -104,8 +106,12 @@ namespace Game
 
         private void RenderMapStage()
         {
-            if (entryPreparing && !mapLoadingActive && !string.IsNullOrEmpty(entryStageKey))
-            { UI.MessageText.text = Loc.T(entryStageKey); return; }
+            if (entryPreparing && !mapLoadingActive)
+            {
+                UI.MessageText.text = entryUsesLoadingTitle ? Texts.LoadingTitle :
+                    string.IsNullOrEmpty(entryStageKey) ? Texts.LoadingSceneStatus : Loc.T(entryStageKey);
+                return;
+            }
             if(!mapStage.HasValue){UI.MessageText.text=Texts.LoadingSceneStatus;return;}
             UI.MessageText.text=Loc.T("ui.loading.stage."+mapStage.Value);
         }
@@ -142,10 +148,12 @@ namespace Game
             survivorEntryArtwork=survivor;
             entryPreparing = true;
             entryProgress = 0f;
-            entryStageKey = "ui.optional.expedition.preparing";
+            entryUsesLoadingTitle = survivor;
+            entryStageKey = survivor ? null : "ui.optional.expedition.preparing";
             int requestId = ++entryRequestId;
             OnLoadingStarted(new MapLoadingStartedEvent(mapId));
             mapLoadingActive = false;
+            if (UI != null) RefreshPresentation();
             return requestId;
         }
 
@@ -155,6 +163,7 @@ namespace Game
             if (!entryPreparing || requestId != entryRequestId || float.IsNaN(progress) || float.IsInfinity(progress)) return;
             entryProgress = Mathf.Max(entryProgress, Mathf.Clamp(progress, 0f, .99f));
             entryStageKey = stageKey;
+            entryUsesLoadingTitle = false;
             if (UI != null) RefreshPresentation();
         }
 

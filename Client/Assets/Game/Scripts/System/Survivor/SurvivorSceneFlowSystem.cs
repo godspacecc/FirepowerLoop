@@ -27,36 +27,45 @@ namespace Game
 
         /// <summary>完整入口流程：资源预检、配置验证、地图加载及对局启动由场景流统一串行化。</summary>
         public UniTask<SurvivorSceneFlowResult> StartAsync(CancellationToken cancellationToken = default) =>
-            StartSurvivorAsync(null, cancellationToken);
+            StartSurvivorAsync(cancellationToken);
 
-        /// <summary>开始界面委托入口事务；请求有效性仅用于资源预检，地图事务开始后由系统接管。</summary>
-        public UniTask<SurvivorSceneFlowResult> StartFromMenuAsync(Func<bool> isRequestCurrent) =>
-            StartSurvivorAsync(isRequestCurrent, default);
-
-        /// <summary>系统持有完整开局互斥，准备失败或取消时不触碰地图和对局状态。</summary>
-        private async UniTask<SurvivorSceneFlowResult> StartSurvivorAsync(
-            Func<bool> isRequestCurrent,
-            CancellationToken cancellationToken)
+        /// <summary>系统持有完整开局互斥、加载界面及资源准备，不依赖菜单界面的存活状态。</summary>
+        private async UniTask<SurvivorSceneFlowResult> StartSurvivorAsync(CancellationToken cancellationToken)
         {
-            if (cancellationToken.IsCancellationRequested || lifetime.IsCancellationRequested ||
-                isRequestCurrent != null && !isRequestCurrent())
+            if (cancellationToken.IsCancellationRequested || lifetime.IsCancellationRequested)
                 return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled, "幸存者开局已取消");
             if (busy) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneBusy, "幸存者场景正在切换");
 
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lifetime.Token);
+            var startUI = UIHelper.GetUICtrl<StartUICtrl>();
+            bool restoreStartUI = startUI != null && startUI.IsShow();
+            LoadingUICtrl loading = null;
+            int loadingRequest = 0;
+            bool ready = false;
             busy = true;
             try
             {
+                if (restoreStartUI)
+                {
+                    // 先由场景流接管入口遮罩，再退出菜单；资源准备和地图加载共用该入口事务。
+                    loading = UIHelper.ShowUI<LoadingUICtrl>();
+                    if (loading == null || !loading.IsShow())
+                        return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.ResourcePreparationFailed, "无法显示开局加载界面");
+                    loadingRequest = loading.BeginSurvivorEntryPreparation();
+                    UIHelper.HideUI<StartUICtrl>();
+                    await UniTask.NextFrame(linked.Token);
+                }
+
                 // 资源查询、下载确认与下载进度属于同一开局事务，不由开始界面编排。
                 var preparation = this.GetUtility<IGameplayResourcePreparation>();
                 if (preparation != null && !await preparation.PrepareAsync(
-                        OptionalGameplayResourceSystem.SurvivorScope, isRequestCurrent, linked.Token))
+                        OptionalGameplayResourceSystem.SurvivorScope, cancellationToken: linked.Token))
                     return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled, "开局资源未准备完成");
                 linked.Token.ThrowIfCancellationRequested();
-                if (isRequestCurrent != null && !isRequestCurrent())
-                    return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled, "幸存者开局已取消");
 
-                return await StartSurvivorSceneAsync(linked.Token);
+                var result = await StartSurvivorSceneAsync(linked.Token, loading, loadingRequest);
+                ready = result.Success;
+                return result;
             }
             catch (OperationCanceledException)
             {
@@ -68,12 +77,17 @@ namespace Game
             }
             finally
             {
+                loading?.EndEntryPreparation(loadingRequest, ready);
                 busy = false;
+                // 资源准备取消或入场失败时回到开始页；成功则由对局接管界面。
+                if (!ready && restoreStartUI && !lifetime.IsCancellationRequested)
+                    UIHelper.ShowUI<StartUICtrl>();
             }
         }
 
         /// <summary>资源准备通过后才验证运行配置并进入地图事务；失败清理本次现场。</summary>
-        private async UniTask<SurvivorSceneFlowResult> StartSurvivorSceneAsync(CancellationToken cancellationToken)
+        private async UniTask<SurvivorSceneFlowResult> StartSurvivorSceneAsync(
+            CancellationToken cancellationToken, LoadingUICtrl loading, int loadingRequest)
         {
             if (cancellationToken.IsCancellationRequested || lifetime.IsCancellationRequested)
                 return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled, "幸存者开局已取消");
@@ -88,24 +102,16 @@ namespace Game
                 return SurvivorSceneFlowResult.Fail(errorCode,errorDetail);
             shownBattleError = null;
             bool entered = false;
-            bool ready = false;
-            LoadingUICtrl loading=null;
-            int loadingRequest=0;
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lifetime.Token);
             try
             {
-                // 同时覆盖菜单入口和结算后的再来一局；接管入口令牌，防止旧回调提前隐藏。
-                loading=UIHelper.ShowUI<LoadingUICtrl>();
-                loadingRequest=loading.BeginSurvivorEntryPreparation();
-                await UniTask.NextFrame(linked.Token);
-                var result = await LoadBattlefieldAsync(linked.Token);
+                var result = await LoadBattlefieldAsync(cancellationToken);
                 if (!result.Success) return result;
                 entered = true;
-                linked.Token.ThrowIfCancellationRequested();
-                loading.ReportEntryPreparation(loadingRequest, .82f, "ui.loading.stage.Players");
+                cancellationToken.ThrowIfCancellationRequested();
+                loading?.ReportEntryPreparation(loadingRequest, .82f, "ui.loading.stage.Players");
                 if (!system.TryStart(out errorCode,out errorDetail)) throw new SurvivorErrorException(errorCode,errorDetail);
                 // 场景句柄就绪并不等于农场资源就绪；错误仍属于这次入场事务。
-                loading.ReportEntryPreparation(loadingRequest, .85f, "ui.arcade.island.loading");
+                loading?.ReportEntryPreparation(loadingRequest, .85f, "ui.arcade.island.loading");
                 var arenaView = this.GetUtility<ISurvivorArenaPresentationPort>();
                 var throwableView = this.GetUtility<ISurvivorThrowablePresentationPort>();
                 float deadline = UnityEngine.Time.realtimeSinceStartup + 30f;
@@ -116,25 +122,24 @@ namespace Game
                             arenaView.RoundLayoutLoadError ?? throwableView.SurvivorMolotovLoadError ?? throwableView.SurvivorSlimeBottleLoadError);
                     if (UnityEngine.Time.realtimeSinceStartup >= deadline)
                         throw new SurvivorErrorException(SurvivorErrorCode.ResourcePreparationFailed,"草地战场准备超时，请重试");
-                    await UniTask.NextFrame(linked.Token);
+                    await UniTask.NextFrame(cancellationToken);
                 }
-                loading.ReportEntryPreparation(loadingRequest, .95f, "ui.loading.stage.Activate");
+                loading?.ReportEntryPreparation(loadingRequest, .95f, "ui.loading.stage.Activate");
                 float warmDeadline=UnityEngine.Time.realtimeSinceStartup+30f;
                 while(true)
                 {
-                    linked.Token.ThrowIfCancellationRequested();
+                    cancellationToken.ThrowIfCancellationRequested();
                     if(!system.TryPrepareHordePresentation(out bool warmed,out error))
                         throw new SurvivorErrorException(SurvivorErrorCode.ResourcePreparationFailed,error);
                     if(warmed)break;
                     if(UnityEngine.Time.realtimeSinceStartup>=warmDeadline)
                         throw new SurvivorErrorException(SurvivorErrorCode.ResourcePreparationFailed,"尸潮角色准备超时，请重试");
-                    await UniTask.NextFrame(linked.Token);
+                    await UniTask.NextFrame(cancellationToken);
                 }
                 system.ConfirmBattlePrepared();
                 if (!this.GetSystem<AppStateSystem>().TryTransition(AppState.Playing))
                     throw new SurvivorErrorException(SurvivorErrorCode.Unexpected,"幸存者战场无法进入可操作状态");
                 UIHelper.ShowUI<SurvivorHudUICtrl>();
-                ready = true;
                 return SurvivorSceneFlowResult.Ok();
             }
             catch (Exception exception)
@@ -148,7 +153,6 @@ namespace Game
                     return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled,"幸存者开局已取消");
                 return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.Unexpected,exception.Message);
             }
-            finally { loading?.EndEntryPreparation(loadingRequest, ready); }
         }
 
         /// <summary>加载幸存者地图前确保加载界面已订阅，失败由原入口处理。</summary>
@@ -161,7 +165,6 @@ namespace Game
 
             var result = await this.GetSystem<MapSceneSystem>().LoadSurvivorMapAsync(cancellationToken);
             if (!result.Success) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneLoadFailed,result.Error);
-            UIHelper.HideUI<StartUICtrl>();
             return SurvivorSceneFlowResult.Ok();
         }
 
