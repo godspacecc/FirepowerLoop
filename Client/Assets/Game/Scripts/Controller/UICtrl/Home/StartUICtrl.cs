@@ -10,14 +10,13 @@ using UnityEngine.UI;
 namespace Game
 {
     /// <summary>
-    /// 开始页控制器，绑定菜单意图、点击反馈与当前存档/更新展示；布局由 Prefab 保存，
-    /// 不负责存档规则、联机状态或音频资源生命周期。
+    /// 处理开始界面的按钮、点击音效和更新提示。
     /// </summary>
     public sealed class StartUICtrl : BaseUICtrl
     {
-        /// <summary>覆盖资源检查结束后的 APK 探测阶段，避免重复点击和按钮过早恢复。</summary>
+        /// <summary>手动检查未结束时，保持检查按钮不可点。</summary>
         private bool manualChecking;
-        /// <summary>每段开始页显示周期共享的检查令牌；隐藏或切服时取消。</summary>
+        /// <summary>开始界面关闭后，取消它发起的版本检查。</summary>
         private UpdateCheckCancellationScope updateCheckScope;
         private StartUI UI => BaseUI as StartUI;
 
@@ -47,14 +46,14 @@ namespace Game
                 .UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
 
-        /// <summary>每个 View 初始化时绑定一次；先请求点击声，再执行业务，隐藏/重显不重复绑定。</summary>
+        /// <summary>按钮只绑定一次；点击时先播放音效，再执行对应操作。</summary>
         private void BindMenuButton(Button button, UnityAction action)
         {
             button.onClick.AddListener(PlayMenuClick);
             button.onClick.AddListener(action);
         }
 
-        /// <summary>只在有效点击事件触发时播放二维 UI 音效，悬停与状态刷新保持安静。</summary>
+        /// <summary>按钮点击时播放音效。</summary>
         private void PlayMenuClick()
         {
             this.GetSystem<AudioSystem>().PlayUiSound(SoundNames.FoundationClick);
@@ -72,7 +71,7 @@ namespace Game
             }
 
             RefreshUpdateText();
-            // 每次返回开始页都重新查询版本；在途请求由更新系统复用，不触发提示或安装。
+            // 每次回到开始界面时检查版本；检查尚未结束时沿用结果，不弹窗也不安装。
             CheckUpdate(false).Forget();
         }
 
@@ -110,13 +109,13 @@ namespace Game
             UI.BtnCheckUpdate.interactable = !manualChecking && snapshot.Status != ResourceUpdateStatus.Checking;
         }
 
-        /// <summary>打开测试指令请求的联机登录界面。</summary>
+        /// <summary>收到测试命令时打开在线登录界面。</summary>
         internal void OpenOnlineForTests()
         {
             OnlineLoginUICtrl.ShowForArcadeLobby();
         }
 
-        /// <summary>每次从菜单进入都先选角；提交前确认开始界面仍在显示。</summary>
+        /// <summary>新局开始前先选择角色；提交开局前确认开始界面仍在显示。</summary>
         private void OpenCharacterSelection()
         {
             if (!IsShow()) return;
@@ -126,7 +125,7 @@ namespace Game
             });
         }
 
-        /// <summary>提交开局意图并呈现失败结果；加载界面与菜单切换由场景流接管。</summary>
+        /// <summary>请求开始本局；如果失败，向玩家显示原因。</summary>
         private async UniTask StartSurvivorAsync()
         {
             var owner = BaseUI;
@@ -144,7 +143,7 @@ namespace Game
             }
         }
 
-        /// <summary>Start 按钮和启动流程共用的恢复闸门；只有完整活动世界可以解除暂停。</summary>
+        /// <summary>只有当前本局可以继续时才解除暂停。</summary>
         internal static bool TryResumeCurrentWorld(MapSceneSystem mapSceneSystem, AppStateSystem appStateSystem)
         {
             return mapSceneSystem != null && appStateSystem != null &&
@@ -156,7 +155,7 @@ namespace Game
             CheckUpdate(true).Forget();
         }
 
-        /// <summary>只在开始页显示时打开角色商店。</summary>
+        /// <summary>开始界面显示时才打开角色商店。</summary>
         private void OnShopClick()
         {
             if (!IsShow()) return;
@@ -182,7 +181,7 @@ namespace Game
         {
             if (evt.Snapshot.Status == ResourceUpdateStatus.NotChecked)
             {
-                // 设置切服会重置检查上下文；旧服晚到的公告或安装包结果不得在首页弹出。
+                // 切换资源服务器后，不再显示旧服务器迟到的公告或更新结果。
                 CancelUpdateCheckScope();
                 if (IsShow()) EnsureUpdateCheckScope();
                 manualChecking = false;
@@ -191,13 +190,13 @@ namespace Game
         }
 
 
-        /// <summary>联机账号失效或被替换时沿用现有提示。</summary>
+        /// <summary>在线账号失效或更换时显示提示。</summary>
         private void OnOnlineAccountAttention(OnlineAccountAttentionEvent evt)
         {
             Notify.ShowFloatTips(OnlineAccountText.Result(evt.Code));
         }
 
-        /// <summary>主动检查优先展示 APK 候选；隐藏后丢弃展示结果，检查期间拒绝重复点击。</summary>
+        /// <summary>手动检查时优先提示应用更新；页面关闭后不显示旧结果，检查期间不能重复点击。</summary>
         private async UniTask CheckUpdate(bool userInitiated)
         {
             if (userInitiated && manualChecking) return;
@@ -219,7 +218,7 @@ namespace Game
                     return;
                 }
 
-                // 安装包版本独立于资源版本；资源已最新时仍必须优先呈现 APK 候选。
+                // 即使游戏内容已是最新，也要先提示应用本身有更新。
                 if (result.ApplicationUpdate != null)
                 {
                     ShowApplicationUpdate(result.ApplicationUpdate);
@@ -260,7 +259,7 @@ namespace Game
             }
             catch (OperationCanceledException)
             {
-                // 隐藏界面、切换资源服务器或系统销毁会结束本次展示请求。
+                // 页面关闭或切换服务器时，结束这次检查。
             }
             finally
             {
@@ -286,7 +285,7 @@ namespace Game
             scope?.Cancel();
         }
 
-        /// <summary>取消界面已离开的检查；等本界面的等待者退出后再释放取消源。</summary>
+        /// <summary>页面关闭或切换服务器时，取消正在进行的检查。</summary>
         private sealed class UpdateCheckCancellationScope
         {
             private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
@@ -320,7 +319,7 @@ namespace Game
             }
         }
 
-        /// <summary>只呈现安装包候选并提交重启意图，复用 Boot 的下载、校验与系统安装流程。</summary>
+        /// <summary>显示应用更新提示；玩家确认后继续下载安装并重启。</summary>
         private void ShowApplicationUpdate(ApkUpdateManifest manifest)
         {
             UIHelper.ShowUI<ResourceUpdateMessageUICtrl>().SetContent(
@@ -365,7 +364,7 @@ namespace Game
             string title = notice.HasNotice && !string.IsNullOrWhiteSpace(notice.Content.Title)
                 ? notice.Content.Title
                 : standardTitle;
-            // 零下载只表示文件齐全，仍须说明当前运行版本尚未切换；公告不能遮蔽这项提示。
+            // 即使无需下载，也要说明新版本还没有生效；公告不能替代这条提示。
             bool cachedUpdate = snapshot.HasKnownDownloadSize && snapshot.TotalDownloadCount == 0;
             string standardContent = cachedUpdate
                 ? Texts.StartUpdateCachedContent(snapshot.CurrentVersion, snapshot.TargetVersion)
