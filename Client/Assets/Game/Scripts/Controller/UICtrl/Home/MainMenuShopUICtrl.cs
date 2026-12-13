@@ -69,7 +69,7 @@ namespace Game
             var owner = args.GetArg<BaseUI>(1);
             if (!IsShow() || owner == null || !ReferenceEquals(owner, BaseUI)) return;
             // 购买失败使用现有自动消失提示，商店保持打开，不遗留页面错误。
-            if (!this.GetSystem<SurvivorEconomySystem>().TryPurchaseCharacter(args.GetArg<int>(0), out var errorCode,out var errorDetail))
+            if (!this.GetSystem<SurvivorEconomySystem>().TryPurchaseCharacter(args.GetArg<string>(0), out var errorCode,out var errorDetail))
                 Notify.ShowFloatTips(SurvivorErrorText.Format(errorCode,errorDetail));
             Refresh();
         }

@@ -1,5 +1,6 @@
 using System;
 using FirepowerLoop.Arcade;
+using QFramework;
 using UnityEngine;
 namespace Game
 {
