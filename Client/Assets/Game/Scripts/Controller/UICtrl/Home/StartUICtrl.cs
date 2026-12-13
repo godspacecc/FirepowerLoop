@@ -20,8 +20,6 @@ namespace Game
         private bool manualChecking;
         /// <summary>界面隐藏或卸载时递增；旧请求不得向已离开的界面弹出更新提示。</summary>
         private int updatePresentationGeneration;
-        /// <summary>开局请求期间锁定菜单交互。</summary>
-        private bool startingRun;
         private StartUI UI => BaseUI as StartUI;
 
         public override UILayer Layer()
@@ -76,7 +74,6 @@ namespace Game
 
         protected override void OnShow()
         {
-            startingRun = false;
             ApplyReleaseVisibility(UI);
             var appState = this.GetModel<AppStateModel>().CurrentState.Value;
             if (appState != AppState.Paused)
@@ -94,27 +91,24 @@ namespace Game
 
         protected override void OnHide()
         {
-            startingRun = false;
             manualChecking = false;
             updatePresentationGeneration++;
         }
 
         protected override void OnUnload()
         {
-            startingRun = false;
             manualChecking = false;
             updatePresentationGeneration++;
         }
 
-        /// <summary>开局准备期间禁用可能打断当前入场的菜单操作。</summary>
         private void RefreshMenuButtons()
         {
             UI.BtnNewGame.gameObject.SetActive(true);
             UI.BtnContinue.gameObject.SetActive(false);
-            UI.BtnShop.interactable = !startingRun;
-            UI.BtnNewGame.interactable = !startingRun;
-            UI.BtnContinue.interactable = !startingRun;
-            UI.BtnSetting.interactable = !startingRun;
+            UI.BtnShop.interactable = true;
+            UI.BtnNewGame.interactable = true;
+            UI.BtnContinue.interactable = true;
+            UI.BtnSetting.interactable = true;
             // 开始页统一显示模式名，继续与结算操作留在进入后的详情界面。
             UI.BtnContinueText.text = Texts.SurvivorArcade;
         }
@@ -141,9 +135,8 @@ namespace Game
             UI.BtnCheckUpdate.interactable = !manualChecking && snapshot.Status != ResourceUpdateStatus.Checking;
         }
 
-        /// <summary>隐藏模式只接受当前主菜单会话，准备期间拒绝重复请求。</summary>
-        /// <summary>联机诊断入口只打开登录和大厅；开局或选角期间不可切换入口。</summary>
-        internal bool CanOpenTestMode => IsShow() && BaseUI != null && !startingRun &&
+        /// <summary>联机诊断入口只在主菜单且没有其他入口窗口时开放。</summary>
+        internal bool CanOpenTestMode => IsShow() && BaseUI != null &&
             UIHelper.GetUICtrl<SurvivorEntryUICtrl>()?.IsShow() != true &&
             UIHelper.GetUICtrl<OnlineLoginUICtrl>()?.IsShow() != true &&
             UIHelper.GetUICtrl<OnlineRoomUICtrl>()?.IsShow() != true;
@@ -153,12 +146,12 @@ namespace Game
             if (CanOpenTestMode) OnlineLoginUICtrl.ShowForArcadeLobby();
         }
 
-        /// <summary>每次从菜单进入都先选角；旧菜单会话的回调不能开局。</summary>
+        /// <summary>每次从菜单进入都先选角；提交前确认开始界面仍在显示。</summary>
         private void OpenCharacterSelection()
         {
-            if (startingRun || !IsShow()) return;
+            if (!IsShow()) return;
             UIHelper.ShowUI<SurvivorEntryUICtrl>().Configure(() => {
-                if (!IsShow() || startingRun) return;
+                if (!IsShow()) return;
                 StartSurvivorAsync().Forget();
             });
         }
@@ -166,9 +159,6 @@ namespace Game
         /// <summary>提交开局意图并呈现失败结果；加载界面与菜单切换由场景流接管。</summary>
         private async UniTask StartSurvivorAsync()
         {
-            if (startingRun) return;
-            startingRun = true;
-            RefreshMenuButtons();
             var owner = BaseUI;
             try
             {
@@ -181,14 +171,6 @@ namespace Game
             {
                 Log.Error($"[StartUICtrl] 幸存者开局失败：{exception}");
                 if (owner != null && ReferenceEquals(owner, BaseUI) && IsShow()) Notify.ShowFloatTips(Texts.SurvivorErrorOpen);
-            }
-            finally
-            {
-                if (owner != null && ReferenceEquals(owner, BaseUI) && IsShow())
-                {
-                    startingRun = false;
-                    RefreshMenuButtons();
-                }
             }
         }
 
@@ -204,10 +186,10 @@ namespace Game
             CheckUpdate(true).Forget();
         }
 
-        /// <summary>只在开始页有效且未开局时打开角色商店。</summary>
+        /// <summary>只在开始页显示时打开角色商店。</summary>
         private void OnShopClick()
         {
-            if (startingRun || !IsShow()) return;
+            if (!IsShow()) return;
             UIHelper.ShowUI<MainMenuShopUICtrl>().RefreshContent();
         }
 
