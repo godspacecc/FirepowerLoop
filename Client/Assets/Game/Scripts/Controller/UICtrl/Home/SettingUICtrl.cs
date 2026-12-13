@@ -44,17 +44,23 @@ namespace Game
             audio.SetUI(UI.SettingAudioRoot.GetComponent<SettingAudioPageUI>());
             controls.SetUI(UI.SettingControlsRoot.GetComponent<SettingControlsPageUI>());
             network.SetUI(UI.SettingNetworkRoot.GetComponent<SettingNetworkPageUI>());
-            this.RegisterEvent<MobileInputModeChangedEvent>(_ =>
-            {
-                if (IsShow()) RefreshNavigation();
-            }).UnRegisterWhenGameObjectDestroyed(BaseUI);
+            this.RegisterEvent<MobileInputModeChangedEvent>(OnMobileInputModeChanged)
+                .UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
 
         protected override void OnShow() => RefreshNavigation();
 
-        /// <summary>手机只在通用页提供布局按钮；模式切换时重绘当前页，避免保留桌面列表或空白内容。</summary>
+        /// <summary>输入模式变化时刷新分页；界面隐藏时不处理。</summary>
+        private void OnMobileInputModeChanged(MobileInputModeChangedEvent _)
+        {
+            RefreshNavigation();
+        }
+
+        /// <summary>界面显示时刷新分页，并按手机输入模式调整布局入口。</summary>
         private void RefreshNavigation()
         {
+            if (!IsShow()) return;
+
             var mobile = this.GetSystem<MobileInputSystem>().IsMobileInputMode;
             UI.ControlsTabButton.gameObject.SetActive(!mobile);
             current?.Hide();
