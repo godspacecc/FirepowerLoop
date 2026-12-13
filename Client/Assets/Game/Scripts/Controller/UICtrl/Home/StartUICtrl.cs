@@ -35,6 +35,7 @@ namespace Game
 
         protected override void OnInit()
         {
+            UI.BtnContinue.gameObject.SetActive(false);
             BindMenuButton(UI.BtnNewGame, OpenCharacterSelection);
             BindMenuButton(UI.BtnShop, OnShopClick);
             BindMenuButton(UI.BtnCheckUpdate, OnCheckUpdateClick);
@@ -46,7 +47,6 @@ namespace Game
                 .UnRegisterWhenGameObjectDestroyed(BaseUI);
             this.RegisterEvent<OnlineAccountAttentionEvent>(OnOnlineAccountAttention)
                 .UnRegisterWhenGameObjectDestroyed(BaseUI);
-            RefreshMenuButtons();
         }
 
         /// <summary>每个 View 初始化时绑定一次；先请求点击声，再执行业务，隐藏/重显不重复绑定。</summary>
@@ -73,7 +73,6 @@ namespace Game
                 return;
             }
 
-            RefreshMenuButtons();
             RefreshUpdateText();
             // 每次返回开始页都重新查询版本；在途请求由更新系统复用，不触发提示或安装。
             CheckUpdate(false).Forget();
@@ -89,15 +88,6 @@ namespace Game
         {
             manualChecking = false;
             CancelUpdateCheckScope();
-        }
-
-        private void RefreshMenuButtons()
-        {
-            UI.BtnNewGame.gameObject.SetActive(true);
-            UI.BtnContinue.gameObject.SetActive(false);
-            UI.BtnShop.interactable = true;
-            UI.BtnNewGame.interactable = true;
-            UI.BtnSetting.interactable = true;
         }
 
         private void RefreshUpdateText()
@@ -192,7 +182,6 @@ namespace Game
 
         private void OnLanguageChanged(LanguageChangedEvent evt)
         {
-            RefreshMenuButtons();
             RefreshUpdateText();
         }
 
