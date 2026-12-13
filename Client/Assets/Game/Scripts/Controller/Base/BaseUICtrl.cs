@@ -8,31 +8,48 @@ using Object = UnityEngine.Object;
 
 namespace Game
 {
+    /// <summary>点击界面背景时执行的操作。</summary>
     public enum BackgroundClickEffect
     {
+        /// <summary>忽略点击。</summary>
         None,
+        /// <summary>只关闭当前界面。</summary>
         CloseOnly,
+        /// <summary>关闭当前界面，并把这次点击交给背景后面的可点击内容。</summary>
         CloseThrough,
+        /// <summary>把这次点击交给背景后面的可点击内容，当前界面保持打开。</summary>
         ThroughOnly
     }
 
+    /// <summary>界面背景使用的颜色样式。</summary>
     public enum BackgroundColorType
     {
+        /// <summary>背景透明。</summary>
         Transparent,
+        /// <summary>灰色背景。</summary>
         Gray,
+        /// <summary>深灰色背景。</summary>
         DarkGray,
+        /// <summary>黑色背景。</summary>
         Black,
+        /// <summary>使用自定义颜色。</summary>
         Custom
     }
 
+    /// <summary>描述窗口背景的颜色、透明度和点击后的操作。</summary>
     [Serializable]
     public sealed class BackgroundConfig
     {
+        /// <summary>选择背景颜色样式。</summary>
         public BackgroundColorType ColorType = BackgroundColorType.Transparent;
+        /// <summary>自定义颜色样式下使用的颜色。</summary>
         public Color CustomColor = Color.clear;
+        /// <summary>点击背景时执行的操作。</summary>
         public BackgroundClickEffect ClickEffect = BackgroundClickEffect.CloseOnly;
+        /// <summary>背景透明度，0 为透明，1 为不透明。</summary>
         public float Alpha = 0.5f;
 
+        /// <summary>根据设置生成背景颜色。</summary>
         public Color GetBackgroundColor()
         {
             var alpha = Mathf.Clamp01(Alpha);
@@ -54,7 +71,7 @@ namespace Game
         }
     }
 
-    /// <summary>管理独立界面的加载、显隐和同层背景配对；服从固定绘制层及浮层门禁，不裁决玩法业务。</summary>
+    /// <summary>负责加载、显示和关闭界面，也处理背景点击；不处理游戏规则。</summary>
     public abstract class BaseUICtrl : IController
     {
         protected BaseUI BaseUI;
@@ -64,14 +81,21 @@ namespace Game
         private bool _isQuitCallbackRegistered;
         private readonly Dictionary<BaseUI, BackgroundRuntime> _backgroundsByUi = new Dictionary<BaseUI, BackgroundRuntime>();
 
+        /// <summary>返回界面的资源路径。</summary>
         protected abstract string Path();
+        /// <summary>界面首次加载时调用。</summary>
         protected abstract void OnInit();
+        /// <summary>每次显示界面时调用。</summary>
         protected abstract void OnShow();
+        /// <summary>界面关闭时调用。</summary>
         protected abstract void OnHide();
+        /// <summary>界面销毁时调用。</summary>
         protected virtual void OnUnload() { }
-        /// <summary>普通关闭入口的门禁；默认允许，仅由需要独占显示的界面覆盖。</summary>
+        /// <summary>判断普通关闭操作能否关闭界面；默认允许。</summary>
         protected virtual bool CanHide() { return true; }
+        /// <summary>返回背景设置；留空表示不显示背景。</summary>
         protected virtual BackgroundConfig GetBackgroundConfig() { return null; }
+        /// <summary>玩家点击界面背景时调用。</summary>
         protected virtual void OnBackgroundClick(PointerEventData eventData)
         {
             var runtime = TryGetCurrentBackground();
@@ -95,6 +119,7 @@ namespace Game
             }
         }
 
+        /// <summary>把这次点击交给背景后面的可点击内容。</summary>
         protected virtual void PerformClickThrough(PointerEventData eventData)
         {
             var eventSystem = ResolveEventSystem(eventData);
@@ -139,18 +164,22 @@ namespace Game
             return (field?.GetValue(eventData) as EventSystem) ?? EventSystem.current;
         }
 
+        /// <summary>返回界面所在的显示层。</summary>
         public abstract UILayer Layer();
 
+        /// <summary>界面显示时是否挡住游戏操作。</summary>
         public virtual bool BlocksGame => true;
 
-        /// <summary>临时菜单随 Top 窗口关闭且不能重开；持久进度和工具入口保留，由 Top 自然遮挡。</summary>
+        /// <summary>临时弹窗遇到阻挡游戏操作的窗口时会关闭，也不能再次打开。</summary>
         public virtual bool IsTransientPopup => true;
 
+        /// <summary>检查界面当前是否正在显示。</summary>
         public bool IsShow()
         {
             return BaseUI != null && _isActive;
         }
 
+        /// <summary>显示界面；当前不允许打开时不执行。</summary>
         public void Show()
         {
             if (Layer() == UILayer.Popup && IsTransientPopup && !UIHelper.CanShowPopup()) return;
@@ -180,10 +209,10 @@ namespace Game
             OnShow();
         }
 
-        /// <summary>提前装载并初始化隐藏窗口；不执行显示生命周期，也不改变输入阻断或窗口顺序。</summary>
+        /// <summary>提前加载并准备界面，但不显示。</summary>
         internal void Preload() => EnsureLoaded(true);
 
-        /// <summary>显示和预加载共用实例及初始化路径；已有窗口的显隐状态不受预加载影响。</summary>
+        /// <summary>显示或提前准备界面时共用加载和初始化步骤；已有界面的显示状态不受影响。</summary>
         private void EnsureLoaded(bool hideOnLoad)
         {
             if (BaseUI == null)
@@ -215,11 +244,12 @@ namespace Game
             }
             finally
             {
-                // 先让初始化新增的销毁注销组件完成激活，再于同一调用内隐藏，保证未显示就销毁也能注销。
+                // 先启用初始化时添加的清理组件，再立即隐藏界面，确保提前准备的界面也能正确清理。
                 if (hideOnLoad && BaseUI != null && !_isActive) BaseUI.gameObject.SetActive(false);
             }
         }
 
+        /// <summary>关闭界面；不允许关闭时保持显示。</summary>
         public void Hide()
         {
             if (BaseUI == null || !_isActive || !CanHide())
@@ -239,6 +269,7 @@ namespace Game
             UIHelper.NotifyHidden(this);
         }
 
+        /// <summary>将界面移到同层最上方，不会再次执行显示处理。</summary>
         public void MoveToTop()
         {
             if (Layer() == UILayer.Popup && IsTransientPopup && !UIHelper.CanShowPopup()) return;
@@ -293,7 +324,7 @@ namespace Game
                 return;
             }
 
-            // 安全区只约束可交互内容；UI 根、Prefab 全屏背景和运行时背景继续覆盖物理屏幕。
+            // 可操作内容避开屏幕边缘；背景仍铺满屏幕。
             var safeAreaFitter = gameObject.GetComponent<SafeAreaFitter>() ?? gameObject.AddComponent<SafeAreaFitter>();
             safeAreaFitter.ApplyNow();
 
@@ -302,7 +333,7 @@ namespace Game
             loadedUI.OnTriggerDestroyEvent.Register(() => OnBaseUIDestroyed(loadedUI));
         }
 
-        /// <summary>默认沿用 UI 加载器，按需窗口可使用其事务已持有的预制件。</summary>
+        /// <summary>默认按资源路径加载界面；特殊情况下可以复用已加载的界面资源。</summary>
         protected virtual GameObject LoadPrefab(string address) => UIHelper.LoadPrefab(address);
 
         private void OnBaseUIDestroyed(BaseUI destroyedUI)
