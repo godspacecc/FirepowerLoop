@@ -97,21 +97,21 @@ namespace Boot
     }
 
     /// <summary>
-    /// 保存一次启动失败的原因、可用操作、玩家提示和技术诊断。
-    /// 玩家提示按保存语言生成；诊断内容不使用本地化后的玩家文案。
+    /// 记录启动失败原因和错误页可用操作。
+    /// 错误标题和建议按玩家保存的语言显示，诊断详情保持原格式。
     /// </summary>
     public sealed class BootFailure
     {
-        /// <summary>屏幕诊断摘要的最大长度。</summary>
+        /// <summary>错误页详情最多显示的字符数。</summary>
         private const int MaxDiagnosticLength = 2048;
-        /// <summary>复制给支持人员的诊断内容最大长度。</summary>
+        /// <summary>复制的错误详情最多保留的字符数。</summary>
         private const int MaxCopyDetailsLength = 16384;
-        /// <summary>需要安装完整安装包的失败使用的固定诊断建议。</summary>
+        /// <summary>安装包错误写入详情的处理建议。</summary>
         private const string PackageGuidance = "请使用正确的完整安装包后重新启动游戏。";
-        /// <summary>可重试的资源错误使用的固定诊断建议。</summary>
+        /// <summary>资源错误写入详情的重试建议。</summary>
         private const string RetryGuidance = "请检查网络连接或稍后重新尝试；如果问题持续，请复制错误信息后联系支持。";
 
-        /// <summary>建立不可变的失败结果，并确保重试操作与重试阶段一致。</summary>
+        /// <summary>创建启动失败信息，并确保重试操作有对应的重试阶段。</summary>
         private BootFailure(
             BootFailureCode code,
             BootFailureStage stage,
@@ -138,29 +138,24 @@ namespace Boot
             CopyDetails = copyDetails ?? throw new ArgumentNullException(nameof(copyDetails));
         }
 
-        /// <summary>启动失败的稳定错误码。</summary>
+        /// <summary>启动失败原因。</summary>
         public BootFailureCode Code { get; }
-        /// <summary>发生失败的启动阶段。</summary>
+        /// <summary>失败发生的启动阶段。</summary>
         public BootFailureStage Stage { get; }
-        /// <summary>错误页允许玩家执行的操作。</summary>
+        /// <summary>错误页显示的可用操作。</summary>
         public BootFailureAction Actions { get; }
-        /// <summary>重试时重新执行的启动阶段；不支持重试时为 None。</summary>
+        /// <summary>重试时重新执行的阶段；不支持重试时不设置阶段。</summary>
         public BootRetryScope RetryScope { get; }
-        /// <summary>按保存语言生成、显示在错误页上的标题。</summary>
+        /// <summary>按玩家保存的语言显示的错误标题。</summary>
         public string PlayerTitle { get; }
-        /// <summary>按保存语言生成、显示在错误页上的处理建议。</summary>
+        /// <summary>按玩家保存的语言显示的处理建议。</summary>
         public string PlayerGuidance { get; }
-        /// <summary>供界面展示的脱敏诊断摘要，不包含异常消息、路径或调用栈。</summary>
+        /// <summary>错误页显示的详情，不包含异常消息、文件路径或调用堆栈。</summary>
         public string DiagnosticDetails { get; }
-        /// <summary>仅在玩家主动点击复制时导出的支持信息；意外异常会包含完整异常链与调用栈。</summary>
+        /// <summary>玩家选择复制时提供给支持人员的详情；意外异常会附带异常信息和调用堆栈。</summary>
         public string CopyDetails { get; }
 
-        /// <summary>按错误码创建失败结果；玩家提示按保存语言读取，诊断建议保持原格式。</summary>
-        /// <param name="code">启动失败原因。</param>
-        /// <param name="stage">发生失败的启动阶段。</param>
-        /// <param name="retryScope">可选的重试阶段；未指定时按错误码选择。</param>
-        /// <param name="diagnosticFields">加入诊断摘要的附加字段。</param>
-        /// <returns>包含玩家提示、可用操作和诊断内容的失败结果。</returns>
+        /// <summary>根据失败原因准备错误页提示、可用操作和诊断详情；玩家提示使用保存的语言。</summary>
         public static BootFailure Create(
             BootFailureCode code,
             BootFailureStage stage,
@@ -185,11 +180,8 @@ namespace Boot
         }
 
         /// <summary>
-        /// 将意外异常保留为简洁的诊断摘要，同时生成由玩家主动复制的完整支持信息。
+        /// 将意外异常保留为简短的错误详情；玩家复制时附上异常信息和调用堆栈。
         /// </summary>
-        /// <param name="exception">启动过程中捕获的异常。</param>
-        /// <param name="stage">发生异常的启动阶段。</param>
-        /// <returns>包含稳定错误码、诊断摘要和完整复制详情的失败结果。</returns>
         public static BootFailure Unexpected(Exception exception, BootFailureStage stage)
         {
             var fields = new Dictionary<string, string>
@@ -210,13 +202,13 @@ namespace Boot
                 copyDetails);
         }
 
-        /// <summary>检查当前错误是否提供指定操作。</summary>
+        /// <summary>判断错误页是否提供指定操作。</summary>
         public bool Allows(BootFailureAction action)
         {
             return (Actions & action) != 0;
         }
 
-        /// <summary>根据错误原因决定错误页显示哪些操作。</summary>
+        /// <summary>确定错误页要显示哪些操作。</summary>
         private static BootFailureAction GetActions(BootFailureCode code)
         {
             switch (code)
@@ -232,7 +224,7 @@ namespace Boot
             }
         }
 
-        /// <summary>为支持重试的错误选择默认重试阶段。</summary>
+        /// <summary>确定重试时要重新执行的阶段。</summary>
         private static BootRetryScope GetDefaultRetryScope(BootFailureCode code)
         {
             return code == BootFailureCode.MainSceneLoadFailed
@@ -240,19 +232,19 @@ namespace Boot
                 : BootRetryScope.ResourceInitialization;
         }
 
-        /// <summary>按保存的启动语言读取玩家可见的错误标题。</summary>
+        /// <summary>读取对应语言的错误标题。</summary>
         private static string GetTitle(BootFailureCode code)
         {
             return FoundationText.Get($"boot.failure.{code}.title");
         }
 
-        /// <summary>按保存的启动语言读取玩家可见的处理建议。</summary>
+        /// <summary>读取对应语言的处理建议。</summary>
         private static string GetGuidance(BootFailureCode code)
         {
             return FoundationText.Get($"boot.failure.{code}.guidance");
         }
 
-        /// <summary>保留原中文诊断说明，避免本地化影响屏幕诊断与复制内容。</summary>
+        /// <summary>为详情保留原有的中文建议，不随错误页语言改变。</summary>
         private static string GetDiagnosticGuidance(BootFailureCode code)
         {
             switch (code)
@@ -278,7 +270,7 @@ namespace Boot
             }
         }
 
-        /// <summary>按固定字段顺序生成诊断摘要，超长时保留错误码、阶段和建议。</summary>
+        /// <summary>整理错误码、阶段、重试阶段、附加信息和建议；过长时仍保留错误码、阶段、重试阶段和建议。</summary>
         private static string BuildDiagnostic(
             BootFailureCode code,
             BootFailureStage stage,
@@ -318,7 +310,7 @@ namespace Boot
             return optional + required;
         }
 
-        /// <summary>向诊断摘要追加一行固定格式的键值内容。</summary>
+        /// <summary>在错误详情中添加一行信息。</summary>
         private static void AppendLine(StringBuilder builder, string key, string value)
         {
             builder.Append(key);
@@ -327,7 +319,7 @@ namespace Boot
             builder.Append('\n');
         }
 
-        /// <summary>将诊断字段名中的特殊字符替换为下划线。</summary>
+        /// <summary>整理附加信息的字段名，替换不支持的字符。</summary>
         private static string SanitizeKey(string key)
         {
             var builder = new StringBuilder(key.Length);
@@ -339,7 +331,7 @@ namespace Boot
             return builder.ToString();
         }
 
-        /// <summary>清理诊断字段值中的换行和路径，只保留可安全显示的短文本。</summary>
+        /// <summary>清理附加信息中的换行和路径，并限制文字长度。</summary>
         private static string SanitizeValue(string value)
         {
             string text = value.Replace('\\', '/').Replace("\r", " ").Replace("\n", " ");
@@ -353,7 +345,7 @@ namespace Boot
             return DiagnosticArtifact.BoundedLine(text, MaxFieldLength);
         }
 
-        /// <summary>把异常链追加到诊断摘要，并限制复制内容长度。</summary>
+        /// <summary>把异常信息加到可复制详情中，并限制总长度。</summary>
         private static string BuildUnexpectedCopyDetails(string summary, Exception exception)
         {
             var builder = new StringBuilder(summary);
