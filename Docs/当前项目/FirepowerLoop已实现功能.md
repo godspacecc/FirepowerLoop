@@ -162,7 +162,7 @@
 - 支援跨图保留剩余和已耗次数，购物／加载冻结；轮级保存整体提交。保存失败不发布半份新状态，不因恢复重复发现金、支援或加命。
 - 正式16卡UI、中英文文案、价格／限购／前置、个人余额／券／截止、购买／重抽／完成及队友状态已接入；旧逐场交易没有恢复。
 
-详细规则和用例边界：[正式设计第14—16节](../superpowers/specs/2026-10-16-arcade-slayermart-design.md)、[逐条验收映射](../Plans/SlayerMart正式设计验收映射-20261017.md)、[实施记录](../Plans/SlayerMart实施验证记录-20261016.md)。本次资料整理没有重跑这些产品检查。
+详细规则和用例边界：[正式设计第14—16节](../superpowers/specs/2026-10-16-arcade-slayermart-design.md)、[逐条验收映射](../Plans/SlayerMart正式设计验收映射-20261017.md)、[实施记录](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/SlayerMart实施验证记录-20261016.md)。本次资料整理没有重跑这些产品检查。
 
 ## 单人保存与双人联机
 
@@ -186,7 +186,7 @@
 | 商店界面 | 正式Controller／Prefab生成中英1280×720及2160×1080模拟安全区图，16卡可读 | 离屏预览不代替实体移动触屏／刘海屏 |
 | 新局发布门禁 | 客户端7／7、原开局14／14，服务端6／6、原检查点8／8 | 规则版本切换检查不等于实际开放或全功能实玩 |
 
-证据入口：[实际路线／主题／Barrage观察](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/后续全路线关卡实施验证记录-20261016.md)、[主题实景索引](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Backup/Artifacts/FullRoute-20261017/ActualThemeFirstMaps/实景索引.md)、[商店门禁红绿与回归](../../Backup/Artifacts/SlayerMart-20261017/release-gate-results.json)。不同阶段相同用例不累计为新增数量。
+证据入口：[实际路线／主题／Barrage观察](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/后续全路线关卡实施验证记录-20261016.md)、[主题实景索引](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Backup/Artifacts/FullRoute-20261017/ActualThemeFirstMaps/实景索引.md)、[商店门禁红绿与回归](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Backup/Artifacts/SlayerMart-20261017/release-gate-results.json)。不同阶段相同用例不累计为新增数量。
 
 ## Slayer首版Guardian：完整流程已接入，待实际验收
 
