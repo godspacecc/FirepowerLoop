@@ -72,7 +72,7 @@ namespace Boot.UI
             _retryButton.onClick.AddListener(() => { if (_apkActions) _apkPrimary?.Invoke(); else OnRetryClicked?.Invoke(); });
             _copyDetailsButton.onClick.AddListener(() => { if (_apkActions) _apkSecondary?.Invoke(); else OnCopyDetailsClicked?.Invoke(); });
             _quitButton.onClick.AddListener(() => { if (_apkActions) _apkCopy?.Invoke(); else OnQuitClicked?.Invoke(); });
-            RenderBusy("正在准备启动...");
+            RenderBusy(BootTexts.BootStatusPreparinglaunch);
             SetVersion(string.Empty, string.Empty);
             _initialized = true;
         }
@@ -86,16 +86,16 @@ namespace Boot.UI
         {
             if (string.IsNullOrWhiteSpace(localVersion))
             {
-                _versionText.text = "资源版本：检测中";
+                _versionText.text = BootTexts.BootVersionChecking;
             }
             else if (string.IsNullOrWhiteSpace(remoteVersion) ||
                 string.Equals(localVersion, remoteVersion, StringComparison.Ordinal))
             {
-                _versionText.text = $"资源版本：{localVersion}";
+                _versionText.text = BootTexts.BootVersionCurrent(localVersion);
             }
             else
             {
-                _versionText.text = $"当前 {localVersion}（目标 {remoteVersion} 未应用）";
+                _versionText.text = BootTexts.BootVersionTargetPending(localVersion, remoteVersion);
             }
         }
 
@@ -182,7 +182,7 @@ namespace Boot.UI
         {
             string downloaded = FormatFileSize(downloadedBytes);
             string total = FormatFileSize(totalBytes);
-            _sizeText.text = $"大小: {downloaded} / {total}";
+            _sizeText.text = BootTexts.BootDownloadSize(downloaded, total);
         }
 
         public void SetFileCount(int downloadedCount, int totalCount)
@@ -200,8 +200,8 @@ namespace Boot.UI
         {
             string estimate = remainingSeconds.HasValue
                 ? FormatRemainingTime(remainingSeconds.Value)
-                : "计算中";
-            _speedText.text = $"速度: {FormatFileSize(bytesPerSecond)}/s  预计剩余: {estimate}";
+                : BootTexts.BootDownloadEtaCalculating;
+            _speedText.text = BootTexts.BootDownloadSpeedandeta(FormatFileSize(bytesPerSecond), estimate);
         }
 
         public void ShowRetryButton(bool show)
@@ -239,7 +239,7 @@ namespace Boot.UI
         {
             EnsureButtonLabels();
             RenderNormal(string.Empty);
-            _titleText.text = "有新版本可下载";
+            _titleText.text = BootTexts.BootUpdateTitleAvailable;
             _titleText.gameObject.SetActive(true);
             _guidanceText.text = message;
             _guidanceText.gameObject.SetActive(true);
@@ -258,10 +258,10 @@ namespace Boot.UI
         public void RenderApkDownload(Action cancel)
         {
             EnsureButtonLabels();
-            RenderDownloading("正在下载安装包……");
+            RenderDownloading(BootTexts.BootUpdateStatusDownloadingpackage);
             _apkActions = true;
             _apkPrimary = cancel;
-            _primaryLabel.text = "取消下载";
+            _primaryLabel.text = BootTexts.BootUpdateActionCanceldownload;
             _buttonArea.SetActive(true);
             ShowRetryButton(true);
         }
@@ -269,26 +269,30 @@ namespace Boot.UI
         /// <summary>异步安装交接中禁用重复安装，稍后入口取消本次请求，避免按钮指向已完成选择。</summary>
         public void RenderApkInstalling(Action defer)
         {
-            RenderApkChoice("正在校验安装包并打开系统安装界面...", "安装处理中", () => { }, "稍后更新", defer);
-            _titleText.text = "正在安装更新";
+            RenderApkChoice(BootTexts.BootUpdateInstallingMessage, BootTexts.BootUpdateActionProcessing,
+                () => { }, BootTexts.BootUpdateActionLater, defer);
+            _titleText.text = BootTexts.BootUpdateTitleInstalling;
             ShowRetryButton(false);
         }
 
         /// <summary>复用现有三个按钮分别重试、稍后与复制；复制不会触发 Launcher 的退出或资源失败动作。</summary>
         public void RenderApkInstallFailure(string message, string details, Action retry, Action defer, Action copy)
         {
-            RenderApkChoice(message, "重试安装", retry, "稍后更新", defer);
-            _titleText.text = "安装更新失败";
+            RenderApkChoice(message, BootTexts.BootUpdateActionRetryinstall, retry,
+                BootTexts.BootUpdateActionLater, defer);
+            _titleText.text = BootTexts.BootUpdateTitleInstallfailed;
             // 原生异常堆栈和本地路径仅进入剪贴板；屏幕保留阶段与错误码摘要。
             int summaryEnd = details.IndexOf("\n包名：", StringComparison.Ordinal);
-            _detailsText.text = summaryEnd >= 0 ? details.Substring(0, Math.Min(summaryEnd, 512)) : "错误详情已记录，可复制给开发者排查。";
+            _detailsText.text = summaryEnd >= 0
+                ? details.Substring(0, Math.Min(summaryEnd, 512))
+                : BootTexts.BootUpdateInstallerrorFallback;
             _detailsText.gameObject.SetActive(true);
             _apkCopy = copy;
-            _quitLabel.text = "复制错误详情";
+            _quitLabel.text = BootTexts.BootUpdateActionCopyerrordetails;
             ShowQuitButton(true);
         }
 
-        public void ShowApkDetailsCopied() { _quitLabel.text = "错误详情已复制"; }
+        public void ShowApkDetailsCopied() { _quitLabel.text = BootTexts.BootUpdateNoticeErrordetailscopied; }
 
         private void EnsureButtonLabels()
         {
@@ -377,16 +381,16 @@ namespace Boot.UI
         private static string FormatRemainingTime(double seconds)
         {
             if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds < 0d)
-                return "计算中";
+                return BootTexts.BootDownloadEtaCalculating;
             if (seconds < 1d)
-                return "即将完成";
+                return BootTexts.BootDownloadEtaAlmostdone;
 
             var duration = TimeSpan.FromSeconds(Math.Ceiling(seconds));
             if (duration.TotalHours >= 1d)
-                return $"约 {(int)duration.TotalHours}小时 {duration.Minutes}分钟";
+                return BootTexts.BootDownloadEtaHoursminutes((int)duration.TotalHours, duration.Minutes);
             if (duration.TotalMinutes >= 1d)
-                return $"约 {(int)duration.TotalMinutes}分 {duration.Seconds}秒";
-            return $"约 {duration.Seconds}秒";
+                return BootTexts.BootDownloadEtaMinutesseconds((int)duration.TotalMinutes, duration.Seconds);
+            return BootTexts.BootDownloadEtaSeconds(duration.Seconds);
         }
     }
 }

@@ -26,6 +26,13 @@ namespace Boot.UI
         private bool _opened;
         /// <summary>失败页资源服务器入口的文字，用于显示当前启动语言。</summary>
         private Text _entryButtonLabel;
+        /// <summary>资源服务器编辑面板的标题与输入提示。</summary>
+        private Text _headingText;
+        private Text _placeholderText;
+        /// <summary>资源服务器编辑面板三个操作按钮的文字。</summary>
+        private Text _saveButtonLabel;
+        private Text _resetButtonLabel;
+        private Text _cancelButtonLabel;
         /// <summary>界面请求代次；关闭、销毁或重新打开后，异步读取不得回写旧界面。</summary>
         private int _generation;
 
@@ -50,6 +57,21 @@ namespace Boot.UI
             Require(_saveButton, nameof(_saveButton));
             Require(_resetButton, nameof(_resetButton));
             Require(_cancelButton, nameof(_cancelButton));
+            _headingText = FindEditorText("Dialog/Heading");
+            _placeholderText = _addressInput.placeholder as Text;
+            _saveButtonLabel = _saveButton.GetComponentInChildren<Text>(true);
+            _resetButtonLabel = _resetButton.GetComponentInChildren<Text>(true);
+            _cancelButtonLabel = _cancelButton.GetComponentInChildren<Text>(true);
+            Require(_headingText, nameof(_headingText));
+            Require(_placeholderText, nameof(_placeholderText));
+            Require(_saveButtonLabel, nameof(_saveButtonLabel));
+            Require(_resetButtonLabel, nameof(_resetButtonLabel));
+            Require(_cancelButtonLabel, nameof(_cancelButtonLabel));
+            _headingText.text = BootTexts.BootResourceserverTitle;
+            _placeholderText.text = BootTexts.BootResourceserverInputPlaceholder;
+            _saveButtonLabel.text = BootTexts.BootResourceserverActionSaveandretry;
+            _resetButtonLabel.text = BootTexts.BootResourceserverActionUsedefaultandretry;
+            _cancelButtonLabel.text = BootTexts.BootResourceserverActionCancel;
             _entryButton.onClick.AddListener(OpenClicked);
             _saveButton.onClick.AddListener(SaveClicked);
             _resetButton.onClick.AddListener(ResetClicked);
@@ -72,8 +94,8 @@ namespace Boot.UI
             int generation = ++_generation;
             _editorPanel.SetActive(true);
             _addressInput.text = string.Empty;
-            _currentAddressText.text = "当前地址：读取中";
-            _feedbackText.text = "正在读取地址...";
+            _currentAddressText.text = BootTexts.BootResourceserverAddressReading;
+            _feedbackText.text = BootTexts.BootResourceserverFeedbackReading;
             SetReading(true);
             try
             {
@@ -81,14 +103,14 @@ namespace Boot.UI
                     ? saved : await ReadDefaultAsync();
                 if (!IsCurrent(generation)) return;
                 _addressInput.text = address;
-                _currentAddressText.text = $"当前地址：{address}";
-                _feedbackText.text = "请输入完整 HTTP/HTTPS 地址和端口，例如 http://192.168.2.100:8000";
+                _currentAddressText.text = BootTexts.BootResourceserverAddressValue(address);
+                _feedbackText.text = BootTexts.BootResourceserverFeedbackEnteraddress;
             }
             catch (Exception)
             {
                 if (!IsCurrent(generation)) return;
-                _currentAddressText.text = "当前地址：无法读取";
-                _feedbackText.text = "默认地址读取失败，请手动输入资源服务器地址。";
+                _currentAddressText.text = BootTexts.BootResourceserverAddressUnavailable;
+                _feedbackText.text = BootTexts.BootResourceserverFeedbackDefaultaddressreadfailed;
             }
             finally
             {
@@ -103,8 +125,8 @@ namespace Boot.UI
             if (!ResourceServerPreference.TrySave(_addressInput.text, PersistenceRoot, out _, out string diagnostic))
             {
                 _feedbackText.text = diagnostic == "resource-server"
-                    ? "地址无效，请以 http:// 或 https:// 开头，并填写正确的服务器和端口。"
-                    : "地址保存失败，请检查设备存储空间后重试。";
+                    ? BootTexts.BootResourceserverFeedbackInvalidaddress
+                    : BootTexts.BootResourceserverFeedbackSavefailed;
                 return;
             }
             CloseEditor(true);
@@ -116,7 +138,7 @@ namespace Boot.UI
             if (!_opened || !_resetButton.interactable) return;
             int generation = _generation;
             SetReading(true);
-            _feedbackText.text = "正在恢复包内默认地址...";
+            _feedbackText.text = BootTexts.BootResourceserverFeedbackRestoringdefault;
             try
             {
                 string address = await ReadDefaultAsync();
@@ -124,14 +146,15 @@ namespace Boot.UI
                 if (!ResourceServerPreference.TryNormalize(address, out _) ||
                     !ResourceServerPreference.TryReset(PersistenceRoot, out _))
                 {
-                    _feedbackText.text = "恢复默认地址失败，已保留当前设置。";
+                    _feedbackText.text = BootTexts.BootResourceserverFeedbackRestoredefaultfailed;
                     return;
                 }
                 CloseEditor(true);
             }
             catch (Exception)
             {
-                if (IsCurrent(generation)) _feedbackText.text = "默认地址读取失败，已保留当前设置。";
+                if (IsCurrent(generation))
+                    _feedbackText.text = BootTexts.BootResourceserverFeedbackDefaultaddressreadfailedkept;
             }
             finally
             {
@@ -204,6 +227,13 @@ namespace Boot.UI
             _saveButton.onClick.RemoveListener(SaveClicked);
             _resetButton.onClick.RemoveListener(ResetClicked);
             _cancelButton.onClick.RemoveListener(CancelClicked);
+        }
+
+        /// <summary>按现有场景层级找到资源服务器面板中的文字组件。</summary>
+        private Text FindEditorText(string path)
+        {
+            Transform target = _editorPanel.transform.Find(path);
+            return target ? target.GetComponent<Text>() : null;
         }
 
         private void Require(UnityEngine.Object value, string field)

@@ -316,7 +316,7 @@ namespace Boot
         {
             // 只读取本地配置，不联网、不切换资源来源；更新检查沿用设置页保存的服务器地址。
             await LoadBootstrapConfigAsync();
-            SetStatus("离线模式...");
+            SetStatus(BootTexts.BootStatusModeOffline);
 
             var parameters = new OfflinePlayModeParameters();
             parameters.BuildinFileSystemParameters = FileSystemParameters.CreateDefaultBuildinFileSystemParameters();
@@ -416,7 +416,7 @@ namespace Boot
             string lastSuccessVersion = _versionActivation.LastGoodVersion;
             bool hasCachedVersion = !string.IsNullOrEmpty(lastSuccessVersion);
 
-            SetStatus("正在初始化资源系统...");
+            SetStatus(BootTexts.BootStatusResourcesSystemInitializing);
 
             var remoteServices = new RemoteServices(_resourceServer);
             var parameters = new HostPlayModeParameters();
@@ -436,7 +436,7 @@ namespace Boot
             if (operation.Status == EOperationStatus.Succeed)
             {
                 if (_serverChangeRequested) return hostFailure;
-                SetStatus("正在获取资源版本...");
+                SetStatus(BootTexts.BootStatusResourcesVersionFetching);
                 var versionOp = _package.RequestPackageVersionAsync(true, REMOTE_VERSION_TIMEOUT_SECONDS);
                 await versionOp.WaitAsync();
                 if (_serverChangeRequested) return hostFailure;
@@ -445,7 +445,7 @@ namespace Boot
                 _detectedHostVersion = remoteVersion ?? string.Empty;
                 if (versionOp.Status == EOperationStatus.Succeed && _versionActivation.CanTry(remoteVersion))
                 {
-                    SetStatus("正在加载资源清单...");
+                    SetStatus(BootTexts.BootStatusResourcesManifestLoading);
                     var manifestOp = _package.UpdatePackageManifestAsync(
                         remoteVersion,
                         REMOTE_MANIFEST_TIMEOUT_SECONDS);
@@ -480,14 +480,14 @@ namespace Boot
             if (_serverChangeRequested) return hostFailure;
             if (hasCachedVersion)
             {
-                SetStatus($"在线资源不可用，正在切换到缓存版本 {lastSuccessVersion}...");
+                SetStatus(BootTexts.BootStatusResourcesSwitchingCached(lastSuccessVersion));
                 BootOperationResult cachedResult = await FallbackToCachedVersion(lastSuccessVersion);
                 if (cachedResult.Succeeded)
                     return cachedResult;
             }
 
             if (_serverChangeRequested) return hostFailure;
-            SetStatus("在线资源不可用，正在切换到内置资源...");
+            SetStatus(BootTexts.BootStatusResourcesSwitchingBuiltin);
             BootOperationResult builtinResult = await FallbackToBuiltin();
             return ResolveHostFallbackResult(builtinResult, hostFailure);
         }
@@ -542,7 +542,7 @@ namespace Boot
 
         private async UniTask<BootOperationResult> DownloadResources(string version)
         {
-            SetStatus("正在检查资源...");
+            SetStatus(BootTexts.BootStatusResourcesChecking);
 
             _downloader = CreateStartupResourceDownloader();
             if (_downloader.TotalDownloadCount == 0)
@@ -554,12 +554,12 @@ namespace Boot
                 if (!TrySelectHostVersion(version))
                     return FailUnavailableHostVersion(version);
                 _pendingResourceSource = BootResourceSource.HostLatest;
-                SetStatus("资源已是最新版本");
+                SetStatus(BootTexts.BootStatusResourcesUpToDate);
                 RefreshVersion();
                 return Success();
             }
 
-            _updateView.RenderDownloading("正在下载资源...");
+            _updateView.RenderDownloading(BootTexts.BootStatusResourcesDownloading);
             _updateView.SetProgress(0f);
             _updateView.SetSize(0, (ulong)_downloader.TotalDownloadBytes);
             _updateView.SetFileCount(0, _downloader.TotalDownloadCount);
@@ -592,7 +592,7 @@ namespace Boot
             if (!TrySelectHostVersion(version))
                 return FailUnavailableHostVersion(version);
             _pendingResourceSource = BootResourceSource.HostLatest;
-            _updateView.RenderBusy("资源下载完成");
+            _updateView.RenderBusy(BootTexts.BootStatusResourcesDownloadComplete);
             RefreshVersion();
             return Success();
         }
@@ -625,7 +625,7 @@ namespace Boot
             _downloader = CreateStartupResourceDownloader();
             if (_downloader.TotalDownloadCount > 0)
             {
-                SetStatus($"缓存版本不完整，缺少 {_downloader.TotalDownloadCount} 个文件");
+                SetStatus(BootTexts.BootStatusCacheIncomplete(_downloader.TotalDownloadCount));
                 return Fail(BootFailureCode.ResourceDownloadFailed,
                     BootFailureStage.ResourceDownload, BootRetryScope.ResourceInitialization,
                     ("resourceStage", "缓存资源"), ("missingFileCount", _downloader.TotalDownloadCount.ToString()));
@@ -639,7 +639,7 @@ namespace Boot
                 return FailUnavailableHostVersion(version);
             _pendingResourceSource = BootResourceSource.HostCached;
             _detectedHostVersion = _detectedHostVersion ?? string.Empty;
-            SetStatus($"已使用缓存版本 {version}");
+            SetStatus(BootTexts.BootStatusCacheUsing(version));
             RefreshVersion();
             return Success();
         }
@@ -670,7 +670,7 @@ namespace Boot
                 return manifestResult;
 
             _pendingResourceSource = BootResourceSource.BuiltinFallback;
-            SetStatus("已使用内置资源");
+            SetStatus(BootTexts.BootStatusBuiltinUsing);
             RefreshVersion();
             return Success();
         }

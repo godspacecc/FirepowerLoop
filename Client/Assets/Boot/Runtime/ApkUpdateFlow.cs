@@ -37,21 +37,22 @@ namespace Boot
                 string root = AndroidApkInstaller.UpdateDirectory;
                 Directory.CreateDirectory(root);
                 string path = Path.Combine(root, manifest.sha256.ToLowerInvariant() + ".apk");
-                string message = "新版游戏安装包已发布，是否下载更新？你也可以稍后更新，继续游戏。" +
-                    $"\n当前 {Application.version} → 新版 {manifest.versionName}\n大小：{ByteSizeUtility.ToMiB(manifest.sizeBytes):F1} MB";
+                string message = BootTexts.BootUpdatePrompt(Application.version, manifest.versionName,
+                    ByteSizeUtility.ToMiB(manifest.sizeBytes));
                 bool ready = await VerifyAsync(manifest, path, cancellation);
                 while (true)
                 {
                     cancellation.ThrowIfCancellationRequested();
-                    bool primary = await ChooseAsync(message, ready ? "安装更新" : "下载更新", cancellation);
+                    bool primary = await ChooseAsync(message,
+                        ready ? BootTexts.BootUpdateActionInstall : BootTexts.BootUpdateActionDownload, cancellation);
                     if (!primary) return;
                     if (!ready)
                     {
                         bool? downloaded = await DownloadAsync(server, manifest, path, cancellation);
                         ready = downloaded == true;
-                        message = ready ? "安装包已下载，点击安装更新，由系统引导完成安装。" :
-                            downloaded == null ? "下载已取消，你可以重新下载或稍后更新。" :
-                            "下载失败或文件校验未通过，请检查网络和存储空间后重新下载。";
+                        message = ready ? BootTexts.BootUpdateMessageDownloadedandroid :
+                            downloaded == null ? BootTexts.BootUpdateMessageDownloadcanceled :
+                            BootTexts.BootUpdateMessageDownloadfailed;
                         continue;
                     }
                     // 复用文件与系统交接前再次验证，损坏文件永远不能进入安装入口。
@@ -59,14 +60,14 @@ namespace Boot
                     {
                         installationDetails = null;
                         ready = false;
-                        message = "安装包校验未通过，请重新下载。";
+                        message = BootTexts.BootUpdateMessageVerificationfailed;
                         continue;
                     }
                     var result = await InstallAsync(path, manifest, cancellation);
                     if (result == null) return;
                     installationDetails = result.result < 0 ? result.ToCopyDetails(manifest) : null;
-                    message = result.result == 0 ? "已打开系统安装界面。若取消安装，可以稍后更新并继续游戏。" :
-                        result.result == 1 ? "请在系统设置中允许安装此来源的应用，返回游戏后再次点击安装更新。" : result.PlayerMessage;
+                    message = result.result == 0 ? BootTexts.BootUpdateMessageAndroidinstalleropened :
+                        result.result == 1 ? BootTexts.BootUpdateMessageAndroidpermissionrequired : result.PlayerMessage;
                     // 交接成功不等于安装成功；恢复新选择，不等待焦点或缩放时间。
                 }
             }
@@ -77,7 +78,7 @@ namespace Boot
             }
             finally
             {
-                if (view) view.RenderNormal("正在检查资源更新...");
+                if (view) view.RenderNormal(BootTexts.BootUpdateStatusCheckingresources);
             }
         }
 
@@ -111,13 +112,17 @@ namespace Boot
             void Complete(bool accepted)
             {
                 // 点击当帧清除旧标题、正文与已完成回调，不等待下一次资源状态渲染。
-                view.RenderNormal(accepted ? "正在处理安装包..." : "正在检查资源更新...");
+                view.RenderNormal(accepted
+                    ? BootTexts.BootUpdateStatusProcessingpackage
+                    : BootTexts.BootUpdateStatusCheckingresources);
                 completion.TrySetResult(accepted);
             }
             if (string.IsNullOrEmpty(installationDetails))
-                view.RenderApkChoice(message, primary, () => Complete(true), "稍后更新", () => Complete(false));
+                view.RenderApkChoice(message, primary, () => Complete(true),
+                    BootTexts.BootUpdateActionLater, () => Complete(false));
             else
-                view.RenderApkInstallFailure(message, installationDetails, () => Complete(true), () => Complete(false), () =>
+                view.RenderApkInstallFailure(message, installationDetails, () => Complete(true),
+                    () => Complete(false), () =>
                 {
 #if UNITY_INCLUDE_TESTS
                     if (TestClipboardWriter != null) TestClipboardWriter(installationDetails);
@@ -139,7 +144,7 @@ namespace Boot
                 view.RenderApkInstalling(() =>
                 {
                     deferred = true;
-                    view.RenderNormal("正在检查资源更新...");
+                    view.RenderNormal(BootTexts.BootUpdateStatusCheckingresources);
                     request.Cancel();
                 });
                 try
@@ -186,7 +191,7 @@ namespace Boot
                     view.SetSize(progress.Bytes, progress.Total);
                     view.SetDownloadEstimate(progress.Speed, progress.RemainingSeconds);
                 }, cancellation.Token);
-                view.RenderBusy("正在校验安装包……");
+                view.RenderBusy(BootTexts.BootUpdateStatusVerifyingpackage);
                 if (!await UniTask.RunOnThreadPool(() => InstallerTransfer.Publish(temporary, path,
                         manifest.sizeBytes, manifest.sha256, owner), cancellationToken: owner))
                     return false;

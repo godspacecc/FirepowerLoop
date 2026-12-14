@@ -8,6 +8,34 @@ namespace Game
         /// </summary>
         public static string BootConfigLoading => Loc.T("boot.config.loading");
         /// <summary>
+        /// 即将完成
+        /// </summary>
+        public static string BootDownloadEtaAlmostdone => Loc.T("boot.download.eta.almostDone");
+        /// <summary>
+        /// 计算中
+        /// </summary>
+        public static string BootDownloadEtaCalculating => Loc.T("boot.download.eta.calculating");
+        /// <summary>
+        /// 约 {0}小时 {1}分钟
+        /// </summary>
+        public static string BootDownloadEtaHoursminutes(object arg0, object arg1) => Loc.T("boot.download.eta.hoursMinutes", arg0, arg1);
+        /// <summary>
+        /// 约 {0}分 {1}秒
+        /// </summary>
+        public static string BootDownloadEtaMinutesseconds(object arg0, object arg1) => Loc.T("boot.download.eta.minutesSeconds", arg0, arg1);
+        /// <summary>
+        /// 约 {0}秒
+        /// </summary>
+        public static string BootDownloadEtaSeconds(object arg0) => Loc.T("boot.download.eta.seconds", arg0);
+        /// <summary>
+        /// 大小: {0} / {1}
+        /// </summary>
+        public static string BootDownloadSize(object arg0, object arg1) => Loc.T("boot.download.size", arg0, arg1);
+        /// <summary>
+        /// 速度: {0}/s  预计剩余: {1}
+        /// </summary>
+        public static string BootDownloadSpeedandeta(object arg0, object arg1) => Loc.T("boot.download.speedAndEta", arg0, arg1);
+        /// <summary>
         /// 请使用正确的完整安装包后重新启动游戏。
         /// </summary>
         public static string BootFailureAotdllmissingGuidance => Loc.T("boot.failure.AotDllMissing.guidance");
@@ -159,6 +187,265 @@ namespace Game
         /// 正在初始化游戏……
         /// </summary>
         public static string BootMainInitializing => Loc.T("boot.main.initializing");
+        /// <summary>
+        /// 取消
+        /// </summary>
+        public static string BootResourceserverActionCancel => Loc.T("boot.resourceServer.action.cancel");
+        /// <summary>
+        /// 保存并重试
+        /// </summary>
+        public static string BootResourceserverActionSaveandretry => Loc.T("boot.resourceServer.action.saveAndRetry");
+        /// <summary>
+        /// 恢复默认并重试
+        /// </summary>
+        public static string BootResourceserverActionUsedefaultandretry => Loc.T("boot.resourceServer.action.useDefaultAndRetry");
+        /// <summary>
+        /// 当前地址：读取中
+        /// </summary>
+        public static string BootResourceserverAddressReading => Loc.T("boot.resourceServer.address.reading");
+        /// <summary>
+        /// 当前地址：无法读取
+        /// </summary>
+        public static string BootResourceserverAddressUnavailable => Loc.T("boot.resourceServer.address.unavailable");
+        /// <summary>
+        /// 当前地址：{0}
+        /// </summary>
+        public static string BootResourceserverAddressValue(object arg0) => Loc.T("boot.resourceServer.address.value", arg0);
+        /// <summary>
+        /// 默认地址读取失败，请手动输入资源服务器地址。
+        /// </summary>
+        public static string BootResourceserverFeedbackDefaultaddressreadfailed => Loc.T("boot.resourceServer.feedback.defaultAddressReadFailed");
+        /// <summary>
+        /// 默认地址读取失败，已保留当前设置。
+        /// </summary>
+        public static string BootResourceserverFeedbackDefaultaddressreadfailedkept => Loc.T("boot.resourceServer.feedback.defaultAddressReadFailedKept");
+        /// <summary>
+        /// 请输入完整 HTTP/HTTPS 地址和端口，例如 http://192.168.2.100:8000
+        /// </summary>
+        public static string BootResourceserverFeedbackEnteraddress => Loc.T("boot.resourceServer.feedback.enterAddress");
+        /// <summary>
+        /// 地址无效，请以 http:// 或 https:// 开头，并填写正确的服务器和端口。
+        /// </summary>
+        public static string BootResourceserverFeedbackInvalidaddress => Loc.T("boot.resourceServer.feedback.invalidAddress");
+        /// <summary>
+        /// 正在读取地址...
+        /// </summary>
+        public static string BootResourceserverFeedbackReading => Loc.T("boot.resourceServer.feedback.reading");
+        /// <summary>
+        /// 恢复默认地址失败，已保留当前设置。
+        /// </summary>
+        public static string BootResourceserverFeedbackRestoredefaultfailed => Loc.T("boot.resourceServer.feedback.restoreDefaultFailed");
+        /// <summary>
+        /// 正在恢复包内默认地址...
+        /// </summary>
+        public static string BootResourceserverFeedbackRestoringdefault => Loc.T("boot.resourceServer.feedback.restoringDefault");
+        /// <summary>
+        /// 地址保存失败，请检查设备存储空间后重试。
+        /// </summary>
+        public static string BootResourceserverFeedbackSavefailed => Loc.T("boot.resourceServer.feedback.saveFailed");
+        /// <summary>
+        /// http://服务器地址:端口
+        /// </summary>
+        public static string BootResourceserverInputPlaceholder => Loc.T("boot.resourceServer.input.placeholder");
+        /// <summary>
+        /// 资源服务器
+        /// </summary>
+        public static string BootResourceserverTitle => Loc.T("boot.resourceServer.title");
+        /// <summary>
+        /// 已使用内置资源
+        /// </summary>
+        public static string BootStatusBuiltinUsing => Loc.T("boot.status.builtin.using");
+        /// <summary>
+        /// 缓存版本不完整，缺少 {0} 个文件
+        /// </summary>
+        public static string BootStatusCacheIncomplete(object arg0) => Loc.T("boot.status.cache.incomplete", arg0);
+        /// <summary>
+        /// 已使用缓存版本 {0}
+        /// </summary>
+        public static string BootStatusCacheUsing(object arg0) => Loc.T("boot.status.cache.using", arg0);
+        /// <summary>
+        /// 正在进入游戏……
+        /// </summary>
+        public static string BootStatusGameEntering => Loc.T("boot.status.game.entering");
+        /// <summary>
+        /// 正在重新进入游戏……
+        /// </summary>
+        public static string BootStatusGameRestarting => Loc.T("boot.status.game.restarting");
+        /// <summary>
+        /// 正在退出游戏并打开安装器……
+        /// </summary>
+        public static string BootStatusInstallerExit => Loc.T("boot.status.installer.exit");
+        /// <summary>
+        /// 离线模式...
+        /// </summary>
+        public static string BootStatusModeOffline => Loc.T("boot.status.mode.offline");
+        /// <summary>
+        /// 正在准备启动...
+        /// </summary>
+        public static string BootStatusPreparinglaunch => Loc.T("boot.status.preparingLaunch");
+        /// <summary>
+        /// 地址已保存，正在重新连接资源服务器...
+        /// </summary>
+        public static string BootStatusResourceserverReconnecting => Loc.T("boot.status.resourceServer.reconnecting");
+        /// <summary>
+        /// 正在检查资源...
+        /// </summary>
+        public static string BootStatusResourcesChecking => Loc.T("boot.status.resources.checking");
+        /// <summary>
+        /// 资源下载完成
+        /// </summary>
+        public static string BootStatusResourcesDownloadComplete => Loc.T("boot.status.resources.download.complete");
+        /// <summary>
+        /// 正在下载资源...
+        /// </summary>
+        public static string BootStatusResourcesDownloading => Loc.T("boot.status.resources.downloading");
+        /// <summary>
+        /// 正在初始化资源...
+        /// </summary>
+        public static string BootStatusResourcesInitializing => Loc.T("boot.status.resources.initializing");
+        /// <summary>
+        /// 正在加载资源清单...
+        /// </summary>
+        public static string BootStatusResourcesManifestLoading => Loc.T("boot.status.resources.manifest.loading");
+        /// <summary>
+        /// 在线资源不可用，正在切换到内置资源...
+        /// </summary>
+        public static string BootStatusResourcesSwitchingBuiltin => Loc.T("boot.status.resources.switching.builtin");
+        /// <summary>
+        /// 在线资源不可用，正在切换到缓存版本 {0}...
+        /// </summary>
+        public static string BootStatusResourcesSwitchingCached(object arg0) => Loc.T("boot.status.resources.switching.cached", arg0);
+        /// <summary>
+        /// 正在初始化资源系统...
+        /// </summary>
+        public static string BootStatusResourcesSystemInitializing => Loc.T("boot.status.resources.system.initializing");
+        /// <summary>
+        /// 资源已是最新版本
+        /// </summary>
+        public static string BootStatusResourcesUpToDate => Loc.T("boot.status.resources.up.to.date");
+        /// <summary>
+        /// 正在获取资源版本...
+        /// </summary>
+        public static string BootStatusResourcesVersionFetching => Loc.T("boot.status.resources.version.fetching");
+        /// <summary>
+        /// 取消下载
+        /// </summary>
+        public static string BootUpdateActionCanceldownload => Loc.T("boot.update.action.cancelDownload");
+        /// <summary>
+        /// 复制错误详情
+        /// </summary>
+        public static string BootUpdateActionCopyerrordetails => Loc.T("boot.update.action.copyErrorDetails");
+        /// <summary>
+        /// 下载更新
+        /// </summary>
+        public static string BootUpdateActionDownload => Loc.T("boot.update.action.download");
+        /// <summary>
+        /// 安装更新
+        /// </summary>
+        public static string BootUpdateActionInstall => Loc.T("boot.update.action.install");
+        /// <summary>
+        /// 稍后更新
+        /// </summary>
+        public static string BootUpdateActionLater => Loc.T("boot.update.action.later");
+        /// <summary>
+        /// 安装处理中
+        /// </summary>
+        public static string BootUpdateActionProcessing => Loc.T("boot.update.action.processing");
+        /// <summary>
+        /// 重试安装
+        /// </summary>
+        public static string BootUpdateActionRetryinstall => Loc.T("boot.update.action.retryInstall");
+        /// <summary>
+        /// 错误详情已记录，可复制给开发者排查。
+        /// </summary>
+        public static string BootUpdateInstallerrorFallback => Loc.T("boot.update.installError.fallback");
+        /// <summary>
+        /// 正在校验安装包并打开系统安装界面...
+        /// </summary>
+        public static string BootUpdateInstallingMessage => Loc.T("boot.update.installing.message");
+        /// <summary>
+        /// 已打开系统安装界面。若取消安装，可以稍后更新并继续游戏。
+        /// </summary>
+        public static string BootUpdateMessageAndroidinstalleropened => Loc.T("boot.update.message.androidInstallerOpened");
+        /// <summary>
+        /// 请在系统设置中允许安装此来源的应用，返回游戏后再次点击安装更新。
+        /// </summary>
+        public static string BootUpdateMessageAndroidpermissionrequired => Loc.T("boot.update.message.androidPermissionRequired");
+        /// <summary>
+        /// 下载已取消，你可以重新下载或稍后更新。
+        /// </summary>
+        public static string BootUpdateMessageDownloadcanceled => Loc.T("boot.update.message.downloadCanceled");
+        /// <summary>
+        /// 下载失败或文件校验未通过，请检查网络和存储空间后重新下载。
+        /// </summary>
+        public static string BootUpdateMessageDownloadfailed => Loc.T("boot.update.message.downloadFailed");
+        /// <summary>
+        /// 安装包已下载，点击安装更新，由系统引导完成安装。
+        /// </summary>
+        public static string BootUpdateMessageDownloadedandroid => Loc.T("boot.update.message.downloadedAndroid");
+        /// <summary>
+        /// 安装包已下载。点击安装更新将退出游戏并打开安装向导。
+        /// </summary>
+        public static string BootUpdateMessageDownloadedwindows => Loc.T("boot.update.message.downloadedWindows");
+        /// <summary>
+        /// 安装包校验未通过，请重新下载。
+        /// </summary>
+        public static string BootUpdateMessageVerificationfailed => Loc.T("boot.update.message.verificationFailed");
+        /// <summary>
+        /// 安装器未能启动，可以重试或稍后更新。
+        /// {0}
+        /// </summary>
+        public static string BootUpdateMessageWindowsinstallerlaunchfailed(object arg0) => Loc.T("boot.update.message.windowsInstallerLaunchFailed", arg0);
+        /// <summary>
+        /// 错误详情已复制
+        /// </summary>
+        public static string BootUpdateNoticeErrordetailscopied => Loc.T("boot.update.notice.errorDetailsCopied");
+        /// <summary>
+        /// 新版游戏安装包已发布，是否下载更新？你也可以稍后更新，继续游戏。
+        /// 当前 {0} → 新版 {1}
+        /// 大小：{2:F1} MB
+        /// </summary>
+        public static string BootUpdatePrompt(object arg0, object arg1, object arg2) => Loc.T("boot.update.prompt", arg0, arg1, arg2);
+        /// <summary>
+        /// 正在检查资源更新...
+        /// </summary>
+        public static string BootUpdateStatusCheckingresources => Loc.T("boot.update.status.checkingResources");
+        /// <summary>
+        /// 正在下载安装包……
+        /// </summary>
+        public static string BootUpdateStatusDownloadingpackage => Loc.T("boot.update.status.downloadingPackage");
+        /// <summary>
+        /// 正在处理安装包...
+        /// </summary>
+        public static string BootUpdateStatusProcessingpackage => Loc.T("boot.update.status.processingPackage");
+        /// <summary>
+        /// 正在校验安装包……
+        /// </summary>
+        public static string BootUpdateStatusVerifyingpackage => Loc.T("boot.update.status.verifyingPackage");
+        /// <summary>
+        /// 有新版本可下载
+        /// </summary>
+        public static string BootUpdateTitleAvailable => Loc.T("boot.update.title.available");
+        /// <summary>
+        /// 安装更新失败
+        /// </summary>
+        public static string BootUpdateTitleInstallfailed => Loc.T("boot.update.title.installFailed");
+        /// <summary>
+        /// 正在安装更新
+        /// </summary>
+        public static string BootUpdateTitleInstalling => Loc.T("boot.update.title.installing");
+        /// <summary>
+        /// 资源版本：检测中
+        /// </summary>
+        public static string BootVersionChecking => Loc.T("boot.version.checking");
+        /// <summary>
+        /// 资源版本：{0}
+        /// </summary>
+        public static string BootVersionCurrent(object arg0) => Loc.T("boot.version.current", arg0);
+        /// <summary>
+        /// 当前 {0}（目标 {1} 未应用）
+        /// </summary>
+        public static string BootVersionTargetPending(object arg0, object arg1) => Loc.T("boot.version.target.pending", arg0, arg1);
         /// <summary>
         /// 弓使用的弹药
         /// </summary>

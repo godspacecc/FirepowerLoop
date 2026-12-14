@@ -5,6 +5,34 @@
             "text": "正在加载游戏配置……"
         },
         {
+            "key": "boot.download.eta.almostDone",
+            "text": "即将完成"
+        },
+        {
+            "key": "boot.download.eta.calculating",
+            "text": "计算中"
+        },
+        {
+            "key": "boot.download.eta.hoursMinutes",
+            "text": "约 {0}小时 {1}分钟"
+        },
+        {
+            "key": "boot.download.eta.minutesSeconds",
+            "text": "约 {0}分 {1}秒"
+        },
+        {
+            "key": "boot.download.eta.seconds",
+            "text": "约 {0}秒"
+        },
+        {
+            "key": "boot.download.size",
+            "text": "大小: {0} / {1}"
+        },
+        {
+            "key": "boot.download.speedAndEta",
+            "text": "速度: {0}/s  预计剩余: {1}"
+        },
+        {
             "key": "boot.failure.AotDllMissing.guidance",
             "text": "请使用正确的完整安装包后重新启动游戏。"
         },
@@ -155,6 +183,262 @@
         {
             "key": "boot.main.initializing",
             "text": "正在初始化游戏……"
+        },
+        {
+            "key": "boot.resourceServer.action.cancel",
+            "text": "取消"
+        },
+        {
+            "key": "boot.resourceServer.action.saveAndRetry",
+            "text": "保存并重试"
+        },
+        {
+            "key": "boot.resourceServer.action.useDefaultAndRetry",
+            "text": "恢复默认并重试"
+        },
+        {
+            "key": "boot.resourceServer.address.reading",
+            "text": "当前地址：读取中"
+        },
+        {
+            "key": "boot.resourceServer.address.unavailable",
+            "text": "当前地址：无法读取"
+        },
+        {
+            "key": "boot.resourceServer.address.value",
+            "text": "当前地址：{0}"
+        },
+        {
+            "key": "boot.resourceServer.feedback.defaultAddressReadFailed",
+            "text": "默认地址读取失败，请手动输入资源服务器地址。"
+        },
+        {
+            "key": "boot.resourceServer.feedback.defaultAddressReadFailedKept",
+            "text": "默认地址读取失败，已保留当前设置。"
+        },
+        {
+            "key": "boot.resourceServer.feedback.enterAddress",
+            "text": "请输入完整 HTTP/HTTPS 地址和端口，例如 http://192.168.2.100:8000"
+        },
+        {
+            "key": "boot.resourceServer.feedback.invalidAddress",
+            "text": "地址无效，请以 http:// 或 https:// 开头，并填写正确的服务器和端口。"
+        },
+        {
+            "key": "boot.resourceServer.feedback.reading",
+            "text": "正在读取地址..."
+        },
+        {
+            "key": "boot.resourceServer.feedback.restoreDefaultFailed",
+            "text": "恢复默认地址失败，已保留当前设置。"
+        },
+        {
+            "key": "boot.resourceServer.feedback.restoringDefault",
+            "text": "正在恢复包内默认地址..."
+        },
+        {
+            "key": "boot.resourceServer.feedback.saveFailed",
+            "text": "地址保存失败，请检查设备存储空间后重试。"
+        },
+        {
+            "key": "boot.resourceServer.input.placeholder",
+            "text": "http://服务器地址:端口"
+        },
+        {
+            "key": "boot.resourceServer.title",
+            "text": "资源服务器"
+        },
+        {
+            "key": "boot.status.builtin.using",
+            "text": "已使用内置资源"
+        },
+        {
+            "key": "boot.status.cache.incomplete",
+            "text": "缓存版本不完整，缺少 {0} 个文件"
+        },
+        {
+            "key": "boot.status.cache.using",
+            "text": "已使用缓存版本 {0}"
+        },
+        {
+            "key": "boot.status.game.entering",
+            "text": "正在进入游戏……"
+        },
+        {
+            "key": "boot.status.game.restarting",
+            "text": "正在重新进入游戏……"
+        },
+        {
+            "key": "boot.status.installer.exit",
+            "text": "正在退出游戏并打开安装器……"
+        },
+        {
+            "key": "boot.status.mode.offline",
+            "text": "离线模式..."
+        },
+        {
+            "key": "boot.status.preparingLaunch",
+            "text": "正在准备启动..."
+        },
+        {
+            "key": "boot.status.resourceServer.reconnecting",
+            "text": "地址已保存，正在重新连接资源服务器..."
+        },
+        {
+            "key": "boot.status.resources.checking",
+            "text": "正在检查资源..."
+        },
+        {
+            "key": "boot.status.resources.download.complete",
+            "text": "资源下载完成"
+        },
+        {
+            "key": "boot.status.resources.downloading",
+            "text": "正在下载资源..."
+        },
+        {
+            "key": "boot.status.resources.initializing",
+            "text": "正在初始化资源..."
+        },
+        {
+            "key": "boot.status.resources.manifest.loading",
+            "text": "正在加载资源清单..."
+        },
+        {
+            "key": "boot.status.resources.switching.builtin",
+            "text": "在线资源不可用，正在切换到内置资源..."
+        },
+        {
+            "key": "boot.status.resources.switching.cached",
+            "text": "在线资源不可用，正在切换到缓存版本 {0}..."
+        },
+        {
+            "key": "boot.status.resources.system.initializing",
+            "text": "正在初始化资源系统..."
+        },
+        {
+            "key": "boot.status.resources.up.to.date",
+            "text": "资源已是最新版本"
+        },
+        {
+            "key": "boot.status.resources.version.fetching",
+            "text": "正在获取资源版本..."
+        },
+        {
+            "key": "boot.update.action.cancelDownload",
+            "text": "取消下载"
+        },
+        {
+            "key": "boot.update.action.copyErrorDetails",
+            "text": "复制错误详情"
+        },
+        {
+            "key": "boot.update.action.download",
+            "text": "下载更新"
+        },
+        {
+            "key": "boot.update.action.install",
+            "text": "安装更新"
+        },
+        {
+            "key": "boot.update.action.later",
+            "text": "稍后更新"
+        },
+        {
+            "key": "boot.update.action.processing",
+            "text": "安装处理中"
+        },
+        {
+            "key": "boot.update.action.retryInstall",
+            "text": "重试安装"
+        },
+        {
+            "key": "boot.update.installError.fallback",
+            "text": "错误详情已记录，可复制给开发者排查。"
+        },
+        {
+            "key": "boot.update.installing.message",
+            "text": "正在校验安装包并打开系统安装界面..."
+        },
+        {
+            "key": "boot.update.message.androidInstallerOpened",
+            "text": "已打开系统安装界面。若取消安装，可以稍后更新并继续游戏。"
+        },
+        {
+            "key": "boot.update.message.androidPermissionRequired",
+            "text": "请在系统设置中允许安装此来源的应用，返回游戏后再次点击安装更新。"
+        },
+        {
+            "key": "boot.update.message.downloadCanceled",
+            "text": "下载已取消，你可以重新下载或稍后更新。"
+        },
+        {
+            "key": "boot.update.message.downloadFailed",
+            "text": "下载失败或文件校验未通过，请检查网络和存储空间后重新下载。"
+        },
+        {
+            "key": "boot.update.message.downloadedAndroid",
+            "text": "安装包已下载，点击安装更新，由系统引导完成安装。"
+        },
+        {
+            "key": "boot.update.message.downloadedWindows",
+            "text": "安装包已下载。点击安装更新将退出游戏并打开安装向导。"
+        },
+        {
+            "key": "boot.update.message.verificationFailed",
+            "text": "安装包校验未通过，请重新下载。"
+        },
+        {
+            "key": "boot.update.message.windowsInstallerLaunchFailed",
+            "text": "安装器未能启动，可以重试或稍后更新。\n{0}"
+        },
+        {
+            "key": "boot.update.notice.errorDetailsCopied",
+            "text": "错误详情已复制"
+        },
+        {
+            "key": "boot.update.prompt",
+            "text": "新版游戏安装包已发布，是否下载更新？你也可以稍后更新，继续游戏。\n当前 {0} → 新版 {1}\n大小：{2:F1} MB"
+        },
+        {
+            "key": "boot.update.status.checkingResources",
+            "text": "正在检查资源更新..."
+        },
+        {
+            "key": "boot.update.status.downloadingPackage",
+            "text": "正在下载安装包……"
+        },
+        {
+            "key": "boot.update.status.processingPackage",
+            "text": "正在处理安装包..."
+        },
+        {
+            "key": "boot.update.status.verifyingPackage",
+            "text": "正在校验安装包……"
+        },
+        {
+            "key": "boot.update.title.available",
+            "text": "有新版本可下载"
+        },
+        {
+            "key": "boot.update.title.installFailed",
+            "text": "安装更新失败"
+        },
+        {
+            "key": "boot.update.title.installing",
+            "text": "正在安装更新"
+        },
+        {
+            "key": "boot.version.checking",
+            "text": "资源版本：检测中"
+        },
+        {
+            "key": "boot.version.current",
+            "text": "资源版本：{0}"
+        },
+        {
+            "key": "boot.version.target.pending",
+            "text": "当前 {0}（目标 {1} 未应用）"
         }
     ]
 }

@@ -296,7 +296,7 @@ namespace Boot
                 _currentFailure = null;
                 _startupLog?.RecordEvent(BootStartupEvent.ResourcesStarted);
                 _updateView.gameObject.SetActive(true);
-                _updateView.RenderBusy("正在初始化资源...");
+                _updateView.RenderBusy(BootTexts.BootStatusResourcesInitializing);
 
                 _resourceBoot.Configure(_updateView);
                 BindViewEvents();
@@ -324,7 +324,7 @@ namespace Boot
                     _terminalState = StartupTerminalState.InstallerExitPending;
                     _resourceServerAvailable = false;
                     ResourceServerAvailabilityChanged?.Invoke(false);
-                    _updateView.RenderBusy("正在退出游戏并打开安装器……");
+                    _updateView.RenderBusy(BootTexts.BootStatusInstallerExit);
                     OnQuitClicked();
                     return;
                 }
@@ -360,7 +360,7 @@ namespace Boot
                 }
 
                 _startupLog?.RecordEvent(BootStartupEvent.AssembliesCompleted);
-                _updateView.RenderNormal("正在进入游戏……");
+                _updateView.RenderNormal(BootTexts.BootStatusGameEntering);
 
                 bool sceneLoaded = await GetMainSceneLoader()();
                 _startupLog?.RecordEvent(BootStartupEvent.MainSceneResult, "Loaded=" + sceneLoaded);
@@ -400,7 +400,7 @@ namespace Boot
             _isStarting = true;
             _currentFailure = null;
             _startupLog?.RecordEvent(BootStartupEvent.MainSceneRetry);
-            _updateView.RenderBusy("正在重新进入游戏……");
+            _updateView.RenderBusy(BootTexts.BootStatusGameRestarting);
 
             try
             {
@@ -496,7 +496,7 @@ namespace Boot
             {
                 _resourceServerRestartRequested = true;
                 _resourceBoot.RequestServerChange();
-                _updateView.RenderBusy("地址已保存，正在重新连接资源服务器...");
+                _updateView.RenderBusy(BootTexts.BootStatusResourceserverReconnecting);
                 ResourceServerAvailabilityChanged?.Invoke(false);
             }
             _resourceServerEditGate.TrySetResult();

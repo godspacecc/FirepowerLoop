@@ -67,6 +67,20 @@ namespace Boot
 
         public static string BootConfigLoading => FoundationText.Get("boot.config.loading");
 
+        public static string BootDownloadEtaAlmostdone => FoundationText.Get("boot.download.eta.almostDone");
+
+        public static string BootDownloadEtaCalculating => FoundationText.Get("boot.download.eta.calculating");
+
+        public static string BootDownloadEtaHoursminutes(object arg0, object arg1) => FoundationText.Get("boot.download.eta.hoursMinutes", arg0, arg1);
+
+        public static string BootDownloadEtaMinutesseconds(object arg0, object arg1) => FoundationText.Get("boot.download.eta.minutesSeconds", arg0, arg1);
+
+        public static string BootDownloadEtaSeconds(object arg0) => FoundationText.Get("boot.download.eta.seconds", arg0);
+
+        public static string BootDownloadSize(object arg0, object arg1) => FoundationText.Get("boot.download.size", arg0, arg1);
+
+        public static string BootDownloadSpeedandeta(object arg0, object arg1) => FoundationText.Get("boot.download.speedAndEta", arg0, arg1);
+
         public static string BootFailureAotdllmissingGuidance => FoundationText.Get("boot.failure.AotDllMissing.guidance");
 
         public static string BootFailureAotdllmissingTitle => FoundationText.Get("boot.failure.AotDllMissing.title");
@@ -142,5 +156,133 @@ namespace Boot
         public static string BootHomeLoading => FoundationText.Get("boot.home.loading");
 
         public static string BootMainInitializing => FoundationText.Get("boot.main.initializing");
+
+        public static string BootResourceserverActionCancel => FoundationText.Get("boot.resourceServer.action.cancel");
+
+        public static string BootResourceserverActionSaveandretry => FoundationText.Get("boot.resourceServer.action.saveAndRetry");
+
+        public static string BootResourceserverActionUsedefaultandretry => FoundationText.Get("boot.resourceServer.action.useDefaultAndRetry");
+
+        public static string BootResourceserverAddressReading => FoundationText.Get("boot.resourceServer.address.reading");
+
+        public static string BootResourceserverAddressUnavailable => FoundationText.Get("boot.resourceServer.address.unavailable");
+
+        public static string BootResourceserverAddressValue(object arg0) => FoundationText.Get("boot.resourceServer.address.value", arg0);
+
+        public static string BootResourceserverFeedbackDefaultaddressreadfailed => FoundationText.Get("boot.resourceServer.feedback.defaultAddressReadFailed");
+
+        public static string BootResourceserverFeedbackDefaultaddressreadfailedkept => FoundationText.Get("boot.resourceServer.feedback.defaultAddressReadFailedKept");
+
+        public static string BootResourceserverFeedbackEnteraddress => FoundationText.Get("boot.resourceServer.feedback.enterAddress");
+
+        public static string BootResourceserverFeedbackInvalidaddress => FoundationText.Get("boot.resourceServer.feedback.invalidAddress");
+
+        public static string BootResourceserverFeedbackReading => FoundationText.Get("boot.resourceServer.feedback.reading");
+
+        public static string BootResourceserverFeedbackRestoredefaultfailed => FoundationText.Get("boot.resourceServer.feedback.restoreDefaultFailed");
+
+        public static string BootResourceserverFeedbackRestoringdefault => FoundationText.Get("boot.resourceServer.feedback.restoringDefault");
+
+        public static string BootResourceserverFeedbackSavefailed => FoundationText.Get("boot.resourceServer.feedback.saveFailed");
+
+        public static string BootResourceserverInputPlaceholder => FoundationText.Get("boot.resourceServer.input.placeholder");
+
+        public static string BootResourceserverTitle => FoundationText.Get("boot.resourceServer.title");
+
+        public static string BootStatusBuiltinUsing => FoundationText.Get("boot.status.builtin.using");
+
+        public static string BootStatusCacheIncomplete(object arg0) => FoundationText.Get("boot.status.cache.incomplete", arg0);
+
+        public static string BootStatusCacheUsing(object arg0) => FoundationText.Get("boot.status.cache.using", arg0);
+
+        public static string BootStatusGameEntering => FoundationText.Get("boot.status.game.entering");
+
+        public static string BootStatusGameRestarting => FoundationText.Get("boot.status.game.restarting");
+
+        public static string BootStatusInstallerExit => FoundationText.Get("boot.status.installer.exit");
+
+        public static string BootStatusModeOffline => FoundationText.Get("boot.status.mode.offline");
+
+        public static string BootStatusPreparinglaunch => FoundationText.Get("boot.status.preparingLaunch");
+
+        public static string BootStatusResourceserverReconnecting => FoundationText.Get("boot.status.resourceServer.reconnecting");
+
+        public static string BootStatusResourcesChecking => FoundationText.Get("boot.status.resources.checking");
+
+        public static string BootStatusResourcesDownloadComplete => FoundationText.Get("boot.status.resources.download.complete");
+
+        public static string BootStatusResourcesDownloading => FoundationText.Get("boot.status.resources.downloading");
+
+        public static string BootStatusResourcesInitializing => FoundationText.Get("boot.status.resources.initializing");
+
+        public static string BootStatusResourcesManifestLoading => FoundationText.Get("boot.status.resources.manifest.loading");
+
+        public static string BootStatusResourcesSwitchingBuiltin => FoundationText.Get("boot.status.resources.switching.builtin");
+
+        public static string BootStatusResourcesSwitchingCached(object arg0) => FoundationText.Get("boot.status.resources.switching.cached", arg0);
+
+        public static string BootStatusResourcesSystemInitializing => FoundationText.Get("boot.status.resources.system.initializing");
+
+        public static string BootStatusResourcesUpToDate => FoundationText.Get("boot.status.resources.up.to.date");
+
+        public static string BootStatusResourcesVersionFetching => FoundationText.Get("boot.status.resources.version.fetching");
+
+        public static string BootUpdateActionCanceldownload => FoundationText.Get("boot.update.action.cancelDownload");
+
+        public static string BootUpdateActionCopyerrordetails => FoundationText.Get("boot.update.action.copyErrorDetails");
+
+        public static string BootUpdateActionDownload => FoundationText.Get("boot.update.action.download");
+
+        public static string BootUpdateActionInstall => FoundationText.Get("boot.update.action.install");
+
+        public static string BootUpdateActionLater => FoundationText.Get("boot.update.action.later");
+
+        public static string BootUpdateActionProcessing => FoundationText.Get("boot.update.action.processing");
+
+        public static string BootUpdateActionRetryinstall => FoundationText.Get("boot.update.action.retryInstall");
+
+        public static string BootUpdateInstallerrorFallback => FoundationText.Get("boot.update.installError.fallback");
+
+        public static string BootUpdateInstallingMessage => FoundationText.Get("boot.update.installing.message");
+
+        public static string BootUpdateMessageAndroidinstalleropened => FoundationText.Get("boot.update.message.androidInstallerOpened");
+
+        public static string BootUpdateMessageAndroidpermissionrequired => FoundationText.Get("boot.update.message.androidPermissionRequired");
+
+        public static string BootUpdateMessageDownloadcanceled => FoundationText.Get("boot.update.message.downloadCanceled");
+
+        public static string BootUpdateMessageDownloadfailed => FoundationText.Get("boot.update.message.downloadFailed");
+
+        public static string BootUpdateMessageDownloadedandroid => FoundationText.Get("boot.update.message.downloadedAndroid");
+
+        public static string BootUpdateMessageDownloadedwindows => FoundationText.Get("boot.update.message.downloadedWindows");
+
+        public static string BootUpdateMessageVerificationfailed => FoundationText.Get("boot.update.message.verificationFailed");
+
+        public static string BootUpdateMessageWindowsinstallerlaunchfailed(object arg0) => FoundationText.Get("boot.update.message.windowsInstallerLaunchFailed", arg0);
+
+        public static string BootUpdateNoticeErrordetailscopied => FoundationText.Get("boot.update.notice.errorDetailsCopied");
+
+        public static string BootUpdatePrompt(object arg0, object arg1, object arg2) => FoundationText.Get("boot.update.prompt", arg0, arg1, arg2);
+
+        public static string BootUpdateStatusCheckingresources => FoundationText.Get("boot.update.status.checkingResources");
+
+        public static string BootUpdateStatusDownloadingpackage => FoundationText.Get("boot.update.status.downloadingPackage");
+
+        public static string BootUpdateStatusProcessingpackage => FoundationText.Get("boot.update.status.processingPackage");
+
+        public static string BootUpdateStatusVerifyingpackage => FoundationText.Get("boot.update.status.verifyingPackage");
+
+        public static string BootUpdateTitleAvailable => FoundationText.Get("boot.update.title.available");
+
+        public static string BootUpdateTitleInstallfailed => FoundationText.Get("boot.update.title.installFailed");
+
+        public static string BootUpdateTitleInstalling => FoundationText.Get("boot.update.title.installing");
+
+        public static string BootVersionChecking => FoundationText.Get("boot.version.checking");
+
+        public static string BootVersionCurrent(object arg0) => FoundationText.Get("boot.version.current", arg0);
+
+        public static string BootVersionTargetPending(object arg0, object arg1) => FoundationText.Get("boot.version.target.pending", arg0, arg1);
     }
 }

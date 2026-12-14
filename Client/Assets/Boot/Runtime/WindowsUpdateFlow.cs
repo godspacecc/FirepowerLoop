@@ -34,33 +34,34 @@ namespace Boot
                 string root = WindowsInstaller.UpdateDirectory;
                 Directory.CreateDirectory(root);
                 string path = Path.Combine(root, manifest.sha256.ToLowerInvariant() + ".exe");
-                string message = "新版游戏安装包已发布，是否下载更新？你也可以稍后更新，继续游戏。" +
-                    $"\n当前 {installed.versionName} → 新版 {manifest.versionName}\n大小：{ByteSizeUtility.ToMiB(manifest.sizeBytes):F1} MB";
+                string message = BootTexts.BootUpdatePrompt(installed.versionName, manifest.versionName,
+                    ByteSizeUtility.ToMiB(manifest.sizeBytes));
                 bool ready = await VerifyAsync(manifest, path, cancellation);
                 while (true)
                 {
                     cancellation.ThrowIfCancellationRequested();
-                    bool primary = await ChooseAsync(message, ready ? "安装更新" : "下载更新", cancellation);
+                    bool primary = await ChooseAsync(message,
+                        ready ? BootTexts.BootUpdateActionInstall : BootTexts.BootUpdateActionDownload, cancellation);
                     if (!primary) return false;
                     if (!ready)
                     {
                         bool? downloaded = await DownloadAsync(server, manifest, path, cancellation);
                         ready = downloaded == true;
-                        message = ready ? "安装包已下载。点击安装更新将退出游戏并打开安装向导。" :
-                            downloaded == null ? "下载已取消，你可以重新下载或稍后更新。" :
-                            "下载失败或文件校验未通过，请检查网络和存储空间后重新下载。";
+                        message = ready ? BootTexts.BootUpdateMessageDownloadedwindows :
+                            downloaded == null ? BootTexts.BootUpdateMessageDownloadcanceled :
+                            BootTexts.BootUpdateMessageDownloadfailed;
                         continue;
                     }
                     // 复用文件与系统交接前再次验证，损坏文件永远不能进入安装入口。
                     if (!await VerifyAsync(manifest, path, cancellation))
                     {
                         ready = false;
-                        message = "安装包校验未通过，请重新下载。";
+                        message = BootTexts.BootUpdateMessageVerificationfailed;
                         continue;
                     }
                     cancellation.ThrowIfCancellationRequested();
                     if (WindowsInstaller.TryStart(path, out string failure)) return true;
-                    message = "安装器未能启动，可以重试或稍后更新。\n" + failure;
+                    message = BootTexts.BootUpdateMessageWindowsinstallerlaunchfailed(failure);
                 }
             }
             catch (OperationCanceledException) { throw; }
@@ -70,7 +71,7 @@ namespace Boot
             }
             finally
             {
-                if (view) view.RenderNormal("正在检查资源更新...");
+                if (view) view.RenderNormal(BootTexts.BootUpdateStatusCheckingresources);
             }
             return false;
         }
@@ -104,10 +105,13 @@ namespace Boot
             void Complete(bool accepted)
             {
                 // 点击当帧清除旧标题、正文与已完成回调，不等待下一次资源状态渲染。
-                view.RenderNormal(accepted ? "正在处理安装包..." : "正在检查资源更新...");
+                view.RenderNormal(accepted
+                    ? BootTexts.BootUpdateStatusProcessingpackage
+                    : BootTexts.BootUpdateStatusCheckingresources);
                 completion.TrySetResult(accepted);
             }
-            view.RenderApkChoice(message, primary, () => Complete(true), "稍后更新", () => Complete(false));
+            view.RenderApkChoice(message, primary, () => Complete(true),
+                BootTexts.BootUpdateActionLater, () => Complete(false));
             using (cancellation.Register(() => completion.TrySetCanceled(cancellation)))
                 return await completion.Task;
         }
@@ -140,7 +144,7 @@ namespace Boot
                     view.SetSize(progress.Bytes, progress.Total);
                     view.SetDownloadEstimate(progress.Speed, progress.RemainingSeconds);
                 }, cancellation.Token);
-                view.RenderBusy("正在校验安装包……");
+                view.RenderBusy(BootTexts.BootUpdateStatusVerifyingpackage);
                 if (!await UniTask.RunOnThreadPool(() => InstallerTransfer.Publish(temporary, path,
                         manifest.sizeBytes, manifest.sha256, owner), cancellationToken: owner))
                     return false;
