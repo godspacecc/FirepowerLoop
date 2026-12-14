@@ -145,7 +145,7 @@ Papaback会追击、冲锋、跳跃并使用Ray Gun，同时有杂兵干扰。�
 
 | 已有研究结论 | 原始出处与仓库记录 | 本次状态 |
 | --- | --- | --- |
-| Island四轮、水域减速、第4轮营火、休闲下一场Babylon或Barrage | [Island正文v1.45](https://gamefaqs.gamespot.com/pc/539641-call-of-duty-black-ops-7/faqs/82246/the-island-1-4)；[2026-10-11研究](../Plans/街机开场四轮复刻研究-20261011.md) | 10月19日已取得正文，确认上述玩法；精确几何与减速系数仍未核定 |
+| Island四轮、水域减速、第4轮营火、休闲下一场Babylon或Barrage | [Island正文v1.45](https://gamefaqs.gamespot.com/pc/539641-call-of-duty-black-ops-7/faqs/82246/the-island-1-4)；[2026-10-11研究](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/街机开场四轮复刻研究-20261011.md) | 10月19日已取得正文，确认上述玩法；精确几何与减速系数仍未核定 |
 | 可留在场上择机射爆的地面桶 | [敌人与机关来源](https://gamefaqs.gamespot.com/pc/539641-call-of-duty-black-ops-7/faqs/82246/enemies-and-hazards)；仓库2026-10-16爆桶缺口清单已记录此结论 | 本次未重新取得敌人条目全文；不据此推断载体必定留桶 |
 | 特殊区域购物窗口与价格参考 | [危险区](https://gamefaqs.gamespot.com/pc/539641-call-of-duty-black-ops-7/faqs/82246/hazard-zones)、[商品价格](https://gamefaqs.gamespot.com/pc/539641-call-of-duty-black-ops-7/faqs/82246/slayermart-items-prices)；[正式设计参考表](../superpowers/specs/2026-10-16-arcade-slayermart-design.md) | 2026-10-17访问失败记录保留；10月19日已取得危险区v1.4与商品页v1.45。危险区明确5分钟；商品页小节日期“2/5/25”却称包含Season 2 Reloaded，时间标记矛盾，不用它证明价格截止日。项目11／31轮仍不是新核实原作参数 |
 
