@@ -109,7 +109,7 @@
 - 屋顶有可见桶体下落，受权威活动时钟与冻结控制，撞地结算并移除；不是只显示落点警告。
 - 修复单人浮点边界造成落点回退到出生点的问题。实际观察取得两个地面桶依次销毁、落桶进入正式相机画面的证据；低位桶靠近HUD或边缘等可读性仍待持续检查。
 
-证据：[漩涡桶与电塔验证](../Plans/漩涡桶与电塔验证-20261020.md)、[全路线记录中的预置桶、落点修复及实际Barrage观察](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/后续全路线关卡实施验证记录-20261016.md)。当前伤害、半径、周期均是项目配置值，不写成原作确定数值。新增规则已通过定向逻辑与表现检查，真实双客户端完整战斗仍待验收。
+证据：[漩涡桶与电塔验证](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/漩涡桶与电塔验证-20261020.md)、[全路线记录中的预置桶、落点修复及实际Barrage观察](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/后续全路线关卡实施验证记录-20261016.md)。当前伤害、半径、周期均是项目配置值，不写成原作确定数值。新增规则已通过定向逻辑与表现检查，真实双客户端完整战斗仍待验收。
 
 ## SlayerMart：已接入，正式新局默认关闭
 
