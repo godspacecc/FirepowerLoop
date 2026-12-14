@@ -136,15 +136,15 @@ namespace Game.Tests.Flow
             {
                 FoundationText.UseLanguage("zh-CN");
                 string source = File.ReadAllText(LauncherPath);
-                Assert.That(source.IndexOf("_bootScreen.ShowNormal(BootTexts.BootStatusGameEntering)", StringComparison.Ordinal),
+                Assert.That(source.IndexOf("PublishScreenUpdate(BootScreenUpdate.Normal(BootScreenStatus.GameEntering))", StringComparison.Ordinal),
                     Is.LessThan(source.IndexOf("ResourceSceneLoader.LoadMainAsync()", StringComparison.Ordinal)));
                 Assert.That(source, Does.Not.Contain("_bootScreen.gameObject.SetActive(false);"));
                 Assert.That(source, Does.Contain("BootFailureCode.MainSceneLoadFailed"));
                 Assert.That(source, Does.Contain("BootRetryScope.MainScene"));
-                Assert.That(source, Does.Contain("_bootScreen.Show();"));
+                Assert.That(source, Does.Contain("BootScreenUpdate.ShowFailure(_currentFailure)"));
                 Assert.That(source, Does.Contain("_isStarting = false;"));
                 Assert.That(source, Does.Contain("await UniTask.NextFrame();"));
-                Assert.That(source, Does.Contain("_bootScreen.Release();"));
+                Assert.That(source, Does.Contain("PublishScreenUpdate(BootScreenUpdate.Release())"));
                 Assert.That(source, Does.Contain("DestroyOwnedObject(gameObject);"));
                 Assert.That(source, Does.Not.Contain("Boot Camera"));
                 Assert.That(source, Does.Not.Contain("Boot Light"));

@@ -179,4 +179,122 @@ namespace Boot
         /// <summary>显示安装错误详情已复制后的提示。</summary>
         void ShowInstallerDetailsCopiedNotice();
     }
+
+    /// <summary>启动页需要显示的阶段提示。</summary>
+    public enum BootScreenStatus
+    {
+        /// <summary>启动资源正在准备。</summary>
+        ResourcesInitializing,
+        /// <summary>安装器已启动，启动器即将退出。</summary>
+        InstallerExit,
+        /// <summary>资源和代码就绪，正在进入主场景。</summary>
+        GameEntering,
+        /// <summary>正在重新准备资源。</summary>
+        GameRestarting,
+        /// <summary>正在使用新资源服务器地址重新连接。</summary>
+        ResourceserverReconnecting,
+        /// <summary>正在初始化游戏。</summary>
+        MainInitializing,
+        /// <summary>正在加载游戏配置。</summary>
+        ConfigLoading,
+        /// <summary>正在准备开始界面。</summary>
+        HomeLoading
+    }
+
+    /// <summary>启动流程发给界面的呈现更新类别。</summary>
+    public enum BootScreenUpdateMode
+    {
+        /// <summary>显示等待中的状态提示。</summary>
+        Busy,
+        /// <summary>显示普通状态提示。</summary>
+        Normal,
+        /// <summary>显示启动流程提供的自定义文字。</summary>
+        NormalText,
+        /// <summary>显示启动失败和可执行操作。</summary>
+        Failure,
+        /// <summary>显示诊断信息已复制的提示。</summary>
+        CopiedNotice,
+        /// <summary>重新读取资源服务器入口状态。</summary>
+        ResourceServerAvailability,
+        /// <summary>释放启动界面。</summary>
+        Release
+    }
+
+    /// <summary>启动流程交给启动界面的状态或操作结果。</summary>
+    public readonly struct BootScreenUpdate
+    {
+        /// <summary>本次呈现更新的类型。</summary>
+        public BootScreenUpdateMode Mode { get; }
+        /// <summary>状态提示的类别。</summary>
+        public BootScreenStatus Status { get; }
+        /// <summary>启动流程提供的自定义状态文字。</summary>
+        public string Text { get; }
+        /// <summary>要显示的启动失败信息。</summary>
+        public BootFailure Failure { get; }
+
+        private BootScreenUpdate(
+            BootScreenUpdateMode mode,
+            BootScreenStatus status = default,
+            string text = null,
+            BootFailure failure = null)
+        {
+            Mode = mode;
+            Status = status;
+            Text = text;
+            Failure = failure;
+        }
+
+        /// <summary>创建等待状态更新。</summary>
+        public static BootScreenUpdate Busy(BootScreenStatus status) =>
+            new BootScreenUpdate(BootScreenUpdateMode.Busy, status);
+
+        /// <summary>创建普通状态更新。</summary>
+        public static BootScreenUpdate Normal(BootScreenStatus status) =>
+            new BootScreenUpdate(BootScreenUpdateMode.Normal, status);
+
+        /// <summary>创建自定义文字更新。</summary>
+        public static BootScreenUpdate NormalText(string text) =>
+            new BootScreenUpdate(BootScreenUpdateMode.NormalText, text: text);
+
+        /// <summary>创建失败信息更新。</summary>
+        public static BootScreenUpdate ShowFailure(BootFailure failure) =>
+            new BootScreenUpdate(BootScreenUpdateMode.Failure, failure: failure);
+
+        /// <summary>创建诊断信息复制成功提示。</summary>
+        public static BootScreenUpdate CopiedNotice() =>
+            new BootScreenUpdate(BootScreenUpdateMode.CopiedNotice);
+
+        /// <summary>创建资源服务器入口状态更新。</summary>
+        public static BootScreenUpdate ResourceServerAvailability() =>
+            new BootScreenUpdate(BootScreenUpdateMode.ResourceServerAvailability);
+
+        /// <summary>创建启动界面释放请求。</summary>
+        public static BootScreenUpdate Release() =>
+            new BootScreenUpdate(BootScreenUpdateMode.Release);
+    }
+
+    /// <summary>启动页接收的启动状态和玩家操作入口。</summary>
+    public interface IBootScreenHost
+    {
+        /// <summary>启动流程更新界面内容时触发。</summary>
+        event Action<BootScreenUpdate> PresentationChanged;
+        /// <summary>启动流程销毁时触发，界面应解除订阅。</summary>
+        event Action Destroying;
+
+        /// <summary>当前是否允许编辑资源服务器地址。</summary>
+        bool CanEditResourceServer { get; }
+        /// <summary>当前是否显示资源服务器编辑入口。</summary>
+        bool ShouldShowResourceServer { get; }
+
+        /// <summary>处理玩家的重试请求。</summary>
+        void RetryStartup();
+        /// <summary>处理玩家的诊断信息复制请求。</summary>
+        void CopyDiagnostics();
+        /// <summary>处理玩家的退出请求。</summary>
+        void Quit();
+        /// <summary>尝试开始编辑资源服务器地址；当前流程不允许时返回 false。</summary>
+        bool TryBeginResourceServerEdit();
+        /// <summary>结束资源服务器地址编辑，并按需重新启动资源流程。</summary>
+        void FinishResourceServerEdit(bool restart);
+    }
 }
