@@ -25,8 +25,7 @@ namespace Boot
     public class Launcher : MonoBehaviour
     {
         [Header("界面引用")]
-        [SerializeField] private HotUpdateView _updateView;
-        [SerializeField] private Canvas _updateCanvas;
+        [SerializeField] private BootScreenView _bootScreen;
 
         /// <summary>当前负责推进启动流程的 Launcher；重复对象不能接管当前启动。</summary>
         private static Launcher current;
@@ -37,7 +36,7 @@ namespace Boot
         /// <summary>标记启动或重试是否正在执行，用来阻止重复操作。</summary>
         private bool _isStarting;
         /// <summary>标记失败页按钮事件是否已绑定，避免重复订阅。</summary>
-        private bool _viewEventsBound;
+        private bool _screenEventsBound;
         /// <summary>标记 Launcher 是否正在销毁，防止异步流程继续访问已销毁的界面。</summary>
         private bool _destroying;
         /// <summary>当前展示给玩家的启动失败，用于显示详情和决定可执行的重试方式。</summary>
@@ -62,7 +61,6 @@ namespace Boot
              _currentFailure.Code == BootFailureCode.PackageManifestUpdateFailed ||
              _currentFailure.Code == BootFailureCode.ResourceDownloadFailed);
         /// <summary>资源服务器地址的编辑权限变化时通知失败页，以更新入口显示状态。</summary>
-        public event Action<bool> ResourceServerAvailabilityChanged;
         /// <summary>当前启动流程的状态，用来拒绝启动结束后的重复上报和操作。</summary>
         private StartupTerminalState _terminalState = StartupTerminalState.Running;
 
@@ -86,7 +84,7 @@ namespace Boot
 
         public void InitializeForTests()
         {
-            _updateView.InitializeForTests();
+            _bootScreen.InitializeForTests();
             InitializeOwner();
         }
 
@@ -137,7 +135,7 @@ namespace Boot
                 return false;
 
             string text = message.Length <= 160 ? message : message.Substring(0, 160);
-            owner._updateView.RenderNormal(text);
+            owner._bootScreen.ShowNormal(text);
             owner._startupLog?.RecordProgress(text);
             return true;
         }
@@ -177,7 +175,7 @@ namespace Boot
 
             owner._resourceBoot.RejectHostVersionActivation();
             owner._terminalState = StartupTerminalState.Failed;
-            owner._updateView.gameObject.SetActive(true);
+            owner._bootScreen.Show();
             owner.ShowFailure(BootFailure.Create(
                 BootFailureCode.MainInitializationFailed,
                 BootFailureStage.MainInitialization,
@@ -214,11 +212,7 @@ namespace Boot
             {
                 Debug.LogWarning(
                     $"[Launcher] Boot 覆盖层所有者重复：当前={GetHierarchyPath(current.transform)}，拒绝覆盖={GetHierarchyPath(transform)}");
-                if (_updateCanvas)
-                {
-                    _updateCanvas.gameObject.SetActive(false);
-                    DestroyOwnedObject(_updateCanvas.gameObject);
-                }
+                _bootScreen.DiscardDuplicate();
 
                 enabled = false;
                 return;
@@ -229,7 +223,7 @@ namespace Boot
             if (Application.isPlaying)
             {
                 DontDestroyOnLoad(gameObject);
-                DontDestroyOnLoad(_updateCanvas.gameObject);
+                _bootScreen.KeepAlive();
             }
 
             _resourceBoot = GetComponent<ResourceBoot>();
@@ -237,8 +231,12 @@ namespace Boot
             {
                 throw MissingReference(nameof(_resourceBoot));
             }
+            _bootScreen.BindResourceBoot(_resourceBoot);
+            _resourceBoot.Configure(_bootScreen);
             _resourceBoot.ApkUpdateActivityChanged -= OnApkUpdateActivityChanged;
             _resourceBoot.ApkUpdateActivityChanged += OnApkUpdateActivityChanged;
+            BindViewEvents();
+            RefreshResourceServerEntry();
         }
 
         /// <summary>启动资源准备、程序集加载和主场景进入流程。</summary>
@@ -268,17 +266,14 @@ namespace Boot
 
             current = null;
             DiagnosticReportSender.EndBoot();
-            if (_viewEventsBound)
-            {
-                _updateView.OnRetryClicked -= OnRetryClicked;
-                _updateView.OnCopyDetailsClicked -= OnCopyDetailsClicked;
-                _updateView.OnQuitClicked -= OnQuitClicked;
-                _viewEventsBound = false;
-            }
+            UnbindViewEvents();
         }
 
         /// <summary>安装器更新状态变化时重新计算资源服务器地址入口的可用性。</summary>
-        private void OnApkUpdateActivityChanged() => ResourceServerAvailabilityChanged?.Invoke(CanEditResourceServer);
+        private void OnApkUpdateActivityChanged() => RefreshResourceServerEntry();
+
+        private void RefreshResourceServerEntry() =>
+            _bootScreen.SetResourceServerAvailability(CanEditResourceServer, ShouldShowResourceServer);
 
         /// <summary>依次准备资源、加载游戏程序集并进入主场景；任一阶段失败时显示启动失败页。</summary>
         private async UniTask RunStartupAsync()
@@ -295,11 +290,8 @@ namespace Boot
             {
                 _currentFailure = null;
                 _startupLog?.RecordEvent(BootStartupEvent.ResourcesStarted);
-                _updateView.gameObject.SetActive(true);
-                _updateView.RenderBusy(BootTexts.BootStatusResourcesInitializing);
-
-                _resourceBoot.Configure(_updateView);
-                BindViewEvents();
+                _bootScreen.Show();
+                _bootScreen.ShowBusy(BootTexts.BootStatusResourcesInitializing);
 
                 bool restartResources = _resourceServerRestartRequested;
                 _resourceServerRestartRequested = false;
@@ -307,7 +299,7 @@ namespace Boot
                 do
                 {
                     _resourceServerAvailable = true;
-                    ResourceServerAvailabilityChanged?.Invoke(CanEditResourceServer);
+                    RefreshResourceServerEntry();
                     resourceResult = restartResources
                         ? await _resourceBoot.ReinitializeForRetryAsync()
                         : await _resourceBoot.InitializeAsync();
@@ -323,8 +315,8 @@ namespace Boot
                 {
                     _terminalState = StartupTerminalState.InstallerExitPending;
                     _resourceServerAvailable = false;
-                    ResourceServerAvailabilityChanged?.Invoke(false);
-                    _updateView.RenderBusy(BootTexts.BootStatusInstallerExit);
+                    RefreshResourceServerEntry();
+                    _bootScreen.ShowBusy(BootTexts.BootStatusInstallerExit);
                     OnQuitClicked();
                     return;
                 }
@@ -340,7 +332,7 @@ namespace Boot
                 }
 
                 _resourceServerAvailable = false;
-                ResourceServerAvailabilityChanged?.Invoke(false);
+                RefreshResourceServerEntry();
                 var package = ResolveDefaultPackage();
                 _startupLog?.RecordEvent(BootStartupEvent.ResourcesCompleted,
                     "ResourceVersion=" + package?.GetPackageVersion());
@@ -360,7 +352,7 @@ namespace Boot
                 }
 
                 _startupLog?.RecordEvent(BootStartupEvent.AssembliesCompleted);
-                _updateView.RenderNormal(BootTexts.BootStatusGameEntering);
+                _bootScreen.ShowNormal(BootTexts.BootStatusGameEntering);
 
                 bool sceneLoaded = await GetMainSceneLoader()();
                 _startupLog?.RecordEvent(BootStartupEvent.MainSceneResult, "Loaded=" + sceneLoaded);
@@ -400,7 +392,7 @@ namespace Boot
             _isStarting = true;
             _currentFailure = null;
             _startupLog?.RecordEvent(BootStartupEvent.MainSceneRetry);
-            _updateView.RenderBusy(BootTexts.BootStatusGameRestarting);
+            _bootScreen.ShowBusy(BootTexts.BootStatusGameRestarting);
 
             try
             {
@@ -435,9 +427,9 @@ namespace Boot
             PersistBootFailure(_currentFailure);
             DiagnosticReportSender.RecordBoot(_currentFailure);
             Debug.LogWarning($"[Launcher] 启动失败：{_currentFailure.Code}");
-            _updateView.gameObject.SetActive(true);
-            _updateView.RenderFailure(_currentFailure);
-            ResourceServerAvailabilityChanged?.Invoke(CanEditResourceServer);
+            _bootScreen.Show();
+            _bootScreen.ShowFailure(_currentFailure);
+            RefreshResourceServerEntry();
         }
 
         /// <summary>把失败详情写入本机启动错误日志，供后续排查；写入失败不影响失败页显示。</summary>
@@ -496,8 +488,8 @@ namespace Boot
             {
                 _resourceServerRestartRequested = true;
                 _resourceBoot.RequestServerChange();
-                _updateView.RenderBusy(BootTexts.BootStatusResourceserverReconnecting);
-                ResourceServerAvailabilityChanged?.Invoke(false);
+                _bootScreen.ShowBusy(BootTexts.BootStatusResourceserverReconnecting);
+                RefreshResourceServerEntry();
             }
             _resourceServerEditGate.TrySetResult();
             if (restart && !_isStarting)
@@ -523,7 +515,7 @@ namespace Boot
                 GUIUtility.systemCopyBuffer = _currentFailure.CopyDetails;
             }
 
-            _updateView.ShowCopiedNotice();
+            _bootScreen.ShowCopiedNotice();
         }
 
         /// <summary>退出游戏。</summary>
@@ -543,15 +535,28 @@ namespace Boot
         /// <summary>将失败页的重试、复制和退出按钮连接到 Launcher 处理方法。</summary>
         private void BindViewEvents()
         {
-            if (_viewEventsBound)
+            if (_screenEventsBound)
             {
                 return;
             }
 
-            _updateView.OnRetryClicked += OnRetryClicked;
-            _updateView.OnCopyDetailsClicked += OnCopyDetailsClicked;
-            _updateView.OnQuitClicked += OnQuitClicked;
-            _viewEventsBound = true;
+            _bootScreen.RetryRequested += OnRetryClicked;
+            _bootScreen.CopyDetailsRequested += OnCopyDetailsClicked;
+            _bootScreen.QuitRequested += OnQuitClicked;
+            _bootScreen.ResourceServerEditStarting += TryBeginResourceServerEdit;
+            _bootScreen.ResourceServerEditFinished += FinishResourceServerEdit;
+            _screenEventsBound = true;
+        }
+
+        private void UnbindViewEvents()
+        {
+            if (!_screenEventsBound) return;
+            _bootScreen.RetryRequested -= OnRetryClicked;
+            _bootScreen.CopyDetailsRequested -= OnCopyDetailsClicked;
+            _bootScreen.QuitRequested -= OnQuitClicked;
+            _bootScreen.ResourceServerEditStarting -= TryBeginResourceServerEdit;
+            _bootScreen.ResourceServerEditFinished -= FinishResourceServerEdit;
+            _screenEventsBound = false;
         }
 
         /// <summary>检查启动操作是否返回结果；缺少结果时转换为启动失败并显示失败页。</summary>
@@ -609,17 +614,7 @@ namespace Boot
         /// <summary>检查启动页和画布是否已配置，且层级关系符合启动场景要求。</summary>
         private void ValidateRequiredReferences()
         {
-            RequireAssigned(_updateView, nameof(_updateView));
-            RequireAssigned(_updateCanvas, nameof(_updateCanvas));
-            if (_updateCanvas.transform.parent)
-            {
-                throw MissingReference(nameof(_updateCanvas));
-            }
-
-            if (!_updateView.transform.IsChildOf(_updateCanvas.transform))
-            {
-                throw MissingReference(nameof(_updateView));
-            }
+            RequireAssigned(_bootScreen, nameof(_bootScreen));
         }
 
         private void RequireAssigned(UnityEngine.Object value, string fieldName)
@@ -657,13 +652,13 @@ namespace Boot
             switch (stage)
             {
                 case BootMainStartupStage.InitializingGame:
-                    _updateView.RenderNormal(BootTexts.BootMainInitializing);
+                    _bootScreen.ShowNormal(BootTexts.BootMainInitializing);
                     break;
                 case BootMainStartupStage.LoadingGameConfig:
-                    _updateView.RenderNormal(BootTexts.BootConfigLoading);
+                    _bootScreen.ShowNormal(BootTexts.BootConfigLoading);
                     break;
                 case BootMainStartupStage.PreparingStartUI:
-                    _updateView.RenderNormal(BootTexts.BootHomeLoading);
+                    _bootScreen.ShowNormal(BootTexts.BootHomeLoading);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(stage), stage, null);
@@ -681,10 +676,7 @@ namespace Boot
             }
 
             _terminalState = StartupTerminalState.Released;
-            if (_updateCanvas)
-            {
-                DestroyOwnedObject(_updateCanvas.gameObject);
-            }
+            if (_bootScreen) _bootScreen.Release();
 
             if (this)
             {

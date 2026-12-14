@@ -111,7 +111,12 @@ namespace Game.Tests
                     .SelectMany(root => root.GetComponentsInChildren<Launcher>(true))
                     .Single();
                 var launcherObject = new SerializedObject(launcher);
-                var updateViewProperty = launcherObject.FindProperty("_updateView");
+                var screenProperty = launcherObject.FindProperty("_bootScreen");
+                Assert.That(screenProperty, Is.Not.Null);
+                Assert.That(screenProperty.objectReferenceValue, Is.Not.Null);
+                var screen = (BootScreenView)screenProperty.objectReferenceValue;
+                var screenObject = new SerializedObject(screen);
+                var updateViewProperty = screenObject.FindProperty("_updateView");
                 Assert.That(updateViewProperty, Is.Not.Null);
                 Assert.That(updateViewProperty.objectReferenceValue, Is.Not.Null);
 
@@ -351,7 +356,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void LauncherMissingUpdateViewFailsWithContext()
+        public void LauncherMissingBootScreenFailsWithContext()
         {
             var root = new GameObject("BootSafetyLauncher");
             try
@@ -364,7 +369,7 @@ namespace Game.Tests
                 Assert.That(error, Is.TypeOf<InvalidOperationException>());
                 Assert.That(error.Message, Does.Contain("BootSafetyLauncher"));
                 Assert.That(error.Message, Does.Contain("Launcher"));
-                Assert.That(error.Message, Does.Contain("_updateView"));
+                Assert.That(error.Message, Does.Contain("_bootScreen"));
             }
             finally
             {
@@ -427,9 +432,9 @@ namespace Game.Tests
             string resourceBoot = File.ReadAllText("Assets/Boot/Res/ResourceBoot.cs");
             string view = File.ReadAllText("Assets/Boot/UI/HotUpdateView.cs");
 
-            Assert.That(launcher, Does.Not.Contain("_updateView?."));
-            Assert.That(launcher, Does.Not.Contain("_updateView != null"));
-            Assert.That(resourceBoot, Does.Not.Contain("_updateView?."));
+            Assert.That(launcher, Does.Not.Contain("_bootScreen?."));
+            Assert.That(launcher, Does.Not.Contain("_bootScreen != null"));
+            Assert.That(resourceBoot, Does.Not.Contain("HotUpdateView"));
 
             foreach (string field in HotUpdateViewFields)
             {

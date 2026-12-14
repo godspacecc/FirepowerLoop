@@ -12,7 +12,6 @@ namespace Boot.UI
     /// </summary>
     public sealed class BootResourceServerView : MonoBehaviour
     {
-        [SerializeField] private Launcher _launcher;
         [SerializeField] private Button _entryButton;
         [SerializeField] private GameObject _editorPanel;
         [SerializeField] private Text _currentAddressText;
@@ -24,6 +23,8 @@ namespace Boot.UI
 
         private bool _initialized;
         private bool _opened;
+        public event Action EditRequested;
+        public event Action<bool> EditFinished;
         /// <summary>失败页资源服务器入口的文字，用于显示当前启动语言。</summary>
         private Text _entryButtonLabel;
         /// <summary>资源服务器编辑面板的标题与输入提示。</summary>
@@ -48,7 +49,6 @@ namespace Boot.UI
         private void InitializeOnce()
         {
             if (_initialized) return;
-            Require(_launcher, nameof(_launcher));
             Require(_entryButton, nameof(_entryButton));
             Require(_editorPanel, nameof(_editorPanel));
             Require(_currentAddressText, nameof(_currentAddressText));
@@ -76,20 +76,19 @@ namespace Boot.UI
             _saveButton.onClick.AddListener(SaveClicked);
             _resetButton.onClick.AddListener(ResetClicked);
             _cancelButton.onClick.AddListener(CancelClicked);
-            _launcher.ResourceServerAvailabilityChanged += SetAvailability;
             _editorPanel.SetActive(false);
-            SetAvailability(_launcher.CanEditResourceServer);
+            SetAvailability(true, false);
             _initialized = true;
         }
 
-        private void OpenClicked() => OpenEditorAsync().Forget();
+        private void OpenClicked() => EditRequested?.Invoke();
         private void ResetClicked() => RestoreDefaultAsync().Forget();
         private void CancelClicked() => CloseEditor(false);
 
         /// <summary>打开时读取真实覆盖地址或包内默认地址；读取失败仍保留手动输入和取消入口。</summary>
         public async UniTask OpenEditorAsync()
         {
-            if (_opened || !_launcher.TryBeginResourceServerEdit()) return;
+            if (_opened) return;
             _opened = true;
             int generation = ++_generation;
             _editorPanel.SetActive(true);
@@ -183,7 +182,7 @@ namespace Boot.UI
 
         private bool IsCurrent(int generation) => this && _opened && generation == _generation;
         /// <summary>只有资源启动失败且可编辑时显示入口；正常加载、重试和纯离线模式隐藏。</summary>
-        private void SetAvailability(bool available)
+        public void SetAvailability(bool available, bool showEntry)
         {
             if (!_entryButtonLabel)
             {
@@ -193,7 +192,7 @@ namespace Boot.UI
             {
                 _entryButtonLabel.text = BootTexts.BootFailureActionResourceserver;
             }
-            _entryButton.gameObject.SetActive(available && _launcher.ShouldShowResourceServer);
+            _entryButton.gameObject.SetActive(available && showEntry);
             _entryButton.interactable = available;
         }
         private void SetReading(bool reading)
@@ -213,7 +212,7 @@ namespace Boot.UI
                 EventSystem.current.currentSelectedGameObject.transform.IsChildOf(_editorPanel.transform))
                 EventSystem.current.SetSelectedGameObject(null);
             _editorPanel.SetActive(false);
-            if (_launcher) _launcher.FinishResourceServerEdit(restart);
+            EditFinished?.Invoke(restart);
         }
 
         private void OnDisable() { if (_initialized) CloseEditor(false); }
@@ -222,11 +221,15 @@ namespace Boot.UI
             ++_generation;
             if (!_initialized) return;
             CloseEditor(false);
-            if (_launcher) _launcher.ResourceServerAvailabilityChanged -= SetAvailability;
             _entryButton.onClick.RemoveListener(OpenClicked);
             _saveButton.onClick.RemoveListener(SaveClicked);
             _resetButton.onClick.RemoveListener(ResetClicked);
             _cancelButton.onClick.RemoveListener(CancelClicked);
+        }
+
+        private void Require(UnityEngine.Object value, string field)
+        {
+            if (!value) throw new InvalidOperationException($"Boot 地址界面必需引用缺失：{name}.{field}");
         }
 
         /// <summary>按现有场景层级找到资源服务器面板中的文字组件。</summary>
@@ -234,11 +237,6 @@ namespace Boot.UI
         {
             Transform target = _editorPanel.transform.Find(path);
             return target ? target.GetComponent<Text>() : null;
-        }
-
-        private void Require(UnityEngine.Object value, string field)
-        {
-            if (!value) throw new InvalidOperationException($"Boot 地址界面必需引用缺失：{name}.{field}");
         }
     }
 }

@@ -65,7 +65,7 @@ namespace Game.Tests.Flow
                     BootFailureStage.ResourceVersion) });
             Assert.That(Get<Button>("_entryButton").gameObject.activeInHierarchy, Is.True);
             Assert.That(Get<Button>("_entryButton").transform.parent.name, Is.EqualTo("ButtonArea"));
-            Assert.That(Get<Button>("_entryButton").GetComponentInChildren<Text>().text, Is.EqualTo("重设服务器"));
+            Assert.That(Get<Button>("_entryButton").GetComponentInChildren<Text>().text,
             Assert.That(Get<Button>("_entryButton").interactable, Is.True);
             Open();
             Assert.That(Get<GameObject>("_editorPanel").activeSelf, Is.True);
@@ -143,6 +143,7 @@ namespace Game.Tests.Flow
             var gate = new UniTaskCompletionSource<string>();
             _type.GetProperty("TestDefaultAddress").SetValue(null,
                 (Func<UniTask<string>>)(() => gate.Task));
+            Assert.That(_launcher.TryBeginResourceServerEdit(), Is.True);
             var open = (UniTask)Call("OpenEditorAsync");
             Get<Button>("_cancelButton").onClick.Invoke();
             gate.TrySetResult("http://192.168.2.120:8000");
@@ -176,7 +177,11 @@ namespace Game.Tests.Flow
             Assert.That(Get<Button>("_entryButton").gameObject.activeInHierarchy, Is.False);
         }
 
-        private void Open() => ((UniTask)Call("OpenEditorAsync")).GetAwaiter().GetResult();
+        private void Open()
+        {
+            Assert.That(_launcher.TryBeginResourceServerEdit(), Is.True);
+            ((UniTask)Call("OpenEditorAsync")).GetAwaiter().GetResult();
+        }
         private object Call(string name) => _type.GetMethod(name,
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Invoke(_editor, null);
         private T Get<T>(string name) => (T)_type.GetField(name,

@@ -217,7 +217,7 @@ namespace Game.Tests
     }
 
     [Test]
-    public void BootCopyPreservesLauncherViewReferenceAndLeavesSourceClean()
+    public void BootCopyPreservesLauncherScreenReferenceAndLeavesSourceClean()
     {
         Scene copy = EditModeSceneIsolation.OpenBootSceneCopy(BootScenePath, out _, out var tempScenePath);
         try
@@ -225,12 +225,16 @@ namespace Game.Tests
             var launcher = copy.GetRootGameObjects()
                 .SelectMany(root => root.GetComponentsInChildren<Launcher>(true))
                 .Single();
+            var screen = copy.GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<BootScreenView>(true))
+                .Single();
             var view = copy.GetRootGameObjects()
                 .SelectMany(root => root.GetComponentsInChildren<HotUpdateView>(true))
                 .Single();
             var serialized = new SerializedObject(launcher);
 
-            Assert.That(serialized.FindProperty("_updateView").objectReferenceValue, Is.SameAs(view));
+            Assert.That(serialized.FindProperty("_bootScreen").objectReferenceValue, Is.SameAs(screen));
+            Assert.That(new SerializedObject(screen).FindProperty("_updateView").objectReferenceValue, Is.SameAs(view));
             Assert.That(copy.path, Is.EqualTo(tempScenePath));
             Assert.That(File.Exists(Path.Combine(Application.dataPath, "..", tempScenePath)), Is.True);
             Assert.That(string.Join("|", EditModeSceneIsolation.LoadedProductionSceneStatesForReport()), Does.Not.Contain("isDirty=True"));

@@ -90,14 +90,16 @@ namespace Game.Tests.Flow
                 Assert.That(canvas.sortingOrder, Is.GreaterThan(0));
 
                 var serialized = new SerializedObject(launcher);
-                var canvasProperty = serialized.FindProperty("_updateCanvas");
-                var viewProperty = serialized.FindProperty("_updateView");
-                Assert.NotNull(canvasProperty);
+                var screenProperty = serialized.FindProperty("_bootScreen");
+                Assert.NotNull(screenProperty);
+                var screen = (BootScreenView)screenProperty.objectReferenceValue;
+                Assert.That(screen, Is.SameAs(canvasObject.GetComponent<BootScreenView>()));
+                var screenSerialized = new SerializedObject(screen);
+                var viewProperty = screenSerialized.FindProperty("_updateView");
                 Assert.NotNull(viewProperty);
-                Assert.That(canvasProperty.objectReferenceValue, Is.SameAs(canvas));
                 var view = (HotUpdateView)viewProperty.objectReferenceValue;
                 Assert.NotNull(view);
-                Assert.That(view.transform.IsChildOf(canvas.transform), Is.True);
+                Assert.That(view.transform.IsChildOf(screen.transform), Is.True);
                 Assert.That(canvas.transform.parent, Is.Null);
             }
             finally
@@ -120,10 +122,10 @@ namespace Game.Tests.Flow
                 "PreparingStartUI"
             }));
 
-            AssertStaticBoolMethod(nameof(Launcher.TryReportMainStage), typeof(BootMainStartupStage));
-            AssertStaticBoolMethod(nameof(BootHost.ReportMainStage), typeof(BootMainStartupStage));
-            AssertStaticBoolMethod(nameof(Launcher.TryReportMainReady));
-            AssertStaticBoolMethod(nameof(Launcher.TryReportMainFailure));
+            AssertStaticBoolMethod(typeof(Launcher), nameof(Launcher.TryReportMainStage), typeof(BootMainStartupStage));
+            AssertStaticBoolMethod(typeof(BootHost), nameof(BootHost.ReportMainStage), typeof(BootMainStartupStage));
+            AssertStaticBoolMethod(typeof(Launcher), nameof(Launcher.TryReportMainReady));
+            AssertStaticBoolMethod(typeof(Launcher), nameof(Launcher.TryReportMainFailure));
         }
 
         [Test]
@@ -134,15 +136,15 @@ namespace Game.Tests.Flow
             {
                 FoundationText.UseLanguage("zh-CN");
                 string source = File.ReadAllText(LauncherPath);
-                Assert.That(source.IndexOf("_updateView.RenderNormal(\"正在进入游戏……\")", StringComparison.Ordinal),
+                Assert.That(source.IndexOf("_bootScreen.ShowNormal(BootTexts.BootStatusGameEntering)", StringComparison.Ordinal),
                     Is.LessThan(source.IndexOf("ResourceSceneLoader.LoadMainAsync()", StringComparison.Ordinal)));
-                Assert.That(source, Does.Not.Contain("_updateView.gameObject.SetActive(false);"));
+                Assert.That(source, Does.Not.Contain("_bootScreen.gameObject.SetActive(false);"));
                 Assert.That(source, Does.Contain("BootFailureCode.MainSceneLoadFailed"));
                 Assert.That(source, Does.Contain("BootRetryScope.MainScene"));
-                Assert.That(source, Does.Contain("_updateView.gameObject.SetActive(true);"));
+                Assert.That(source, Does.Contain("_bootScreen.Show();"));
                 Assert.That(source, Does.Contain("_isStarting = false;"));
                 Assert.That(source, Does.Contain("await UniTask.NextFrame();"));
-                Assert.That(source, Does.Contain("DestroyOwnedObject(_updateCanvas.gameObject);"));
+                Assert.That(source, Does.Contain("_bootScreen.Release();"));
                 Assert.That(source, Does.Contain("DestroyOwnedObject(gameObject);"));
                 Assert.That(source, Does.Not.Contain("Boot Camera"));
                 Assert.That(source, Does.Not.Contain("Boot Light"));
@@ -398,7 +400,7 @@ namespace Game.Tests.Flow
                     InvokePrivate(fixture.Launcher, "ValidateRequiredReferences"));
                 Assert.That(error.InnerException, Is.TypeOf<InvalidOperationException>());
                 Assert.That(error.InnerException.Message, Does.Contain("Launcher"));
-                Assert.That(error.InnerException.Message, Does.Contain("_updateCanvas"));
+                Assert.That(error.InnerException.Message, Does.Contain("_bootScreen"));
                 Assert.That(error.InnerException.Message, Does.Contain("Stage9Launcher"));
             }
             finally
@@ -436,9 +438,9 @@ namespace Game.Tests.Flow
             Assert.That((string)type.Attribute("preserve"), Is.EqualTo("all"), semanticRequirement);
         }
 
-        private static void AssertStaticBoolMethod(string name, params Type[] parameterTypes)
+        private static void AssertStaticBoolMethod(Type type, string name, params Type[] parameterTypes)
         {
-            var method = typeof(Launcher).GetMethod(name, BindingFlags.Public | BindingFlags.Static, null, parameterTypes, null);
+            var method = type.GetMethod(name, BindingFlags.Public | BindingFlags.Static, null, parameterTypes, null);
             Assert.NotNull(method, name);
             Assert.That(method.ReturnType, Is.EqualTo(typeof(bool)));
         }
@@ -505,6 +507,10 @@ namespace Game.Tests.Flow
             var launcher = root.AddComponent<Launcher>();
             root.AddComponent<ResourceBoot>();
             var view = viewObject.AddComponent<HotUpdateView>();
+            var resourceServerObject = new GameObject("ResourceServerSettings");
+            resourceServerObject.transform.SetParent(canvasObject.transform, false);
+            var resourceServerView = resourceServerObject.AddComponent<BootResourceServerView>();
+            var screen = canvasObject.AddComponent<BootScreenView>();
 
             var status = AddText(viewObject.transform, "_statusText");
             var version = AddText(viewObject.transform, "_versionText");
@@ -524,6 +530,9 @@ namespace Game.Tests.Flow
             copy.transform.SetParent(buttonArea.transform, false);
             var quit = new GameObject("_quitButton").AddComponent<Button>();
             quit.transform.SetParent(buttonArea.transform, false);
+            AddText(retry.transform, "Text");
+            AddText(copy.transform, "Text");
+            AddText(quit.transform, "Text");
 
             var viewSerialized = new SerializedObject(view);
             viewSerialized.FindProperty("_statusText").objectReferenceValue = status;
@@ -544,15 +553,55 @@ namespace Game.Tests.Flow
             viewSerialized.FindProperty("_quitButton").objectReferenceValue = quit;
             viewSerialized.ApplyModifiedPropertiesWithoutUndo();
 
+            var screenSerialized = new SerializedObject(screen);
+            screenSerialized.FindProperty("_updateView").objectReferenceValue = view;
+            screenSerialized.FindProperty("_resourceServerView").objectReferenceValue = resourceServerView;
+            screenSerialized.ApplyModifiedPropertiesWithoutUndo();
+            BindResourceServerView(resourceServerView, resourceServerObject.transform);
+
             var launcherSerialized = new SerializedObject(launcher);
-            launcherSerialized.FindProperty("_updateView").objectReferenceValue = view;
             if (withCanvas)
             {
-                launcherSerialized.FindProperty("_updateCanvas").objectReferenceValue = canvasObject.GetComponent<Canvas>();
+                launcherSerialized.FindProperty("_bootScreen").objectReferenceValue = screen;
             }
             launcherSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             return new LauncherFixture(root, canvasObject, launcher, view, status, progressText, retry, copy, quit);
+        }
+
+        private static void BindResourceServerView(BootResourceServerView view, Transform root)
+        {
+            var entryButton = CreateButton(root, "EntryButton");
+            AddText(entryButton.transform, "Text");
+            var editorPanel = new GameObject("EditorPanel");
+            editorPanel.transform.SetParent(root, false);
+            var dialog = new GameObject("Dialog");
+            dialog.transform.SetParent(editorPanel.transform, false);
+            AddText(dialog.transform, "Heading");
+            var currentAddress = AddText(dialog.transform, "CurrentAddress");
+            var inputObject = new GameObject("AddressInput", typeof(RectTransform), typeof(Image), typeof(InputField));
+            inputObject.transform.SetParent(dialog.transform, false);
+            var addressInput = inputObject.GetComponent<InputField>();
+            addressInput.textComponent = AddText(inputObject.transform, "Text");
+            addressInput.placeholder = AddText(inputObject.transform, "Placeholder");
+            var feedback = AddText(dialog.transform, "Feedback");
+            var saveButton = CreateButton(dialog.transform, "SaveButton");
+            AddText(saveButton.transform, "Text");
+            var resetButton = CreateButton(dialog.transform, "ResetButton");
+            AddText(resetButton.transform, "Text");
+            var cancelButton = CreateButton(dialog.transform, "CancelButton");
+            AddText(cancelButton.transform, "Text");
+
+            var serialized = new SerializedObject(view);
+            serialized.FindProperty("_entryButton").objectReferenceValue = entryButton;
+            serialized.FindProperty("_editorPanel").objectReferenceValue = editorPanel;
+            serialized.FindProperty("_currentAddressText").objectReferenceValue = currentAddress;
+            serialized.FindProperty("_addressInput").objectReferenceValue = addressInput;
+            serialized.FindProperty("_feedbackText").objectReferenceValue = feedback;
+            serialized.FindProperty("_saveButton").objectReferenceValue = saveButton;
+            serialized.FindProperty("_resetButton").objectReferenceValue = resetButton;
+            serialized.FindProperty("_cancelButton").objectReferenceValue = cancelButton;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static Text AddText(Transform parent, string name)
@@ -560,6 +609,17 @@ namespace Game.Tests.Flow
             var text = new GameObject(name).AddComponent<Text>();
             text.transform.SetParent(parent, false);
             return text;
+        }
+
+        private static Button CreateButton(Transform parent, string name)
+        {
+            var buttonObject = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            buttonObject.transform.SetParent(parent, false);
+            var image = buttonObject.GetComponent<Image>();
+            image.raycastTarget = true;
+            var button = buttonObject.GetComponent<Button>();
+            button.targetGraphic = image;
+            return button;
         }
 
         private readonly struct LauncherFixture

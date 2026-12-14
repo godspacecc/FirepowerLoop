@@ -62,7 +62,7 @@ namespace Game.Tests
                     // SHA-256 是固定字节 01 02 03 的独立已知值。
                     string json = validHash ? Valid.Replace(new string('a', 64), "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81") : Valid;
                     var manifest = WindowsUpdateManifest.ParseAvailable(json, 1);
-                    var flow = new WindowsUpdateFlow(view);
+                    var flow = new WindowsUpdateFlow(view.Apply, view);
                     var task = (UniTask<bool?>)typeof(WindowsUpdateFlow).GetMethod("DownloadAsync", BindingFlags.Instance | BindingFlags.NonPublic)
                         .Invoke(flow, new object[] { server.Url, manifest, path, CancellationToken.None });
                     if (cancel) Button(view, "_retryButton").onClick.Invoke();

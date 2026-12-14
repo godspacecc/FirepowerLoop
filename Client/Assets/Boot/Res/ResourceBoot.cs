@@ -5,7 +5,6 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using YooAsset;
 using SharedBoot;
-using Boot.UI;
 
 namespace Boot
 {
@@ -44,6 +43,7 @@ namespace Boot
         private ResourcePackage _package;
         private ResourceDownloaderOperation _downloader;
         private HotUpdateView _updateView;
+        private IBootUpdateInteraction _updateInteraction;
         private string _resourceServer;
         private bool _isInitializing;
         /// <summary>当前轮次结束后废弃结果；仅在安全的操作完成边界停止推进，并由 Launcher 串行重启。</summary>
@@ -52,6 +52,7 @@ namespace Boot
         private float _lastDownloadTime;
         /// <summary>指数平滑后的下载速度，单位为字节/秒；0 表示尚无可用样本。</summary>
         private double _smoothedDownloadBytesPerSecond;
+        private double? _remainingSecondsEstimate;
         private readonly ResourceVersionActivation _versionActivation = CreateVersionActivation();
         private string _pendingHostVersion;
         private BootResourceSource _pendingResourceSource;
@@ -63,6 +64,7 @@ namespace Boot
         private CancellationTokenSource _apkCancellation;
         public bool IsApkUpdateActive { get; private set; }
         public event Action ApkUpdateActivityChanged;
+        public event Action<BootPresentationUpdate> PresentationChanged;
 
         public ResourcePlayMode PlayMode => _actualPlayMode;
         public bool IsReady => _isReady;
@@ -89,10 +91,10 @@ namespace Boot
 
         public async UniTask<BootOperationResult> InitializeAsync()
         {
-            if (_updateView == null)
+            if (_updateInteraction == null)
             {
                 throw new InvalidOperationException(
-                    "ResourceBoot 尚未配置 HotUpdateView，不能启动资源流程。");
+                    "ResourceBoot 尚未配置启动界面交互，不能启动资源流程。");
             }
 
             if (_isInitializing)
@@ -176,10 +178,10 @@ namespace Boot
 
         private void RefreshVersion()
         {
-            if (_updateView == null || _package == null)
+            if (_package == null)
                 return;
 
-            _updateView.SetVersion(_package.GetPackageVersion(), _detectedHostVersion);
+            PublishPresentation(BootPresentationUpdate.Version(_package.GetPackageVersion(), _detectedHostVersion));
         }
 
         private static IReadOnlyDictionary<string, string> DiagnosticFields(params (string key, string value)[] fields)
@@ -559,14 +561,13 @@ namespace Boot
                 return Success();
             }
 
-            _updateView.RenderDownloading(BootTexts.BootStatusResourcesDownloading);
-            _updateView.SetProgress(0f);
-            _updateView.SetSize(0, (ulong)_downloader.TotalDownloadBytes);
-            _updateView.SetFileCount(0, _downloader.TotalDownloadCount);
-            _updateView.SetDownloadEstimate(0, null);
+            PublishPresentation(BootPresentationUpdate.Downloading(
+                BootTexts.BootStatusResourcesDownloading, 0f, 0,
+                (ulong)_downloader.TotalDownloadBytes, 0, _downloader.TotalDownloadCount, 0, null));
             _lastDownloadTime = Time.realtimeSinceStartup;
             _lastDownloadBytes = 0;
             _smoothedDownloadBytesPerSecond = 0d;
+            _remainingSecondsEstimate = null;
 
             _downloader.DownloadUpdateCallback = OnDownloadUpdate;
             _downloader.DownloadErrorCallback = OnDownloadError;
@@ -592,7 +593,7 @@ namespace Boot
             if (!TrySelectHostVersion(version))
                 return FailUnavailableHostVersion(version);
             _pendingResourceSource = BootResourceSource.HostLatest;
-            _updateView.RenderBusy(BootTexts.BootStatusResourcesDownloadComplete);
+            PublishPresentation(BootPresentationUpdate.Busy(BootTexts.BootStatusResourcesDownloadComplete));
             RefreshVersion();
             return Success();
         }
@@ -853,9 +854,6 @@ namespace Boot
         private void OnDownloadUpdate(DownloadUpdateData data)
         {
             float progress = data.Progress;
-            _updateView.SetProgress(progress);
-            _updateView.SetFileCount(data.CurrentDownloadCount, data.TotalDownloadCount);
-            _updateView.SetSize((ulong)data.CurrentDownloadBytes, (ulong)data.TotalDownloadBytes);
 
             float currentTime = Time.realtimeSinceStartup;
             float deltaTime = currentTime - _lastDownloadTime;
@@ -872,16 +870,19 @@ namespace Boot
                 }
 
                 long remainingBytes = Math.Max(0L, data.TotalDownloadBytes - data.CurrentDownloadBytes);
-                double? remainingSeconds = _smoothedDownloadBytesPerSecond > 0d
+                _remainingSecondsEstimate = _smoothedDownloadBytesPerSecond > 0d
                     ? remainingBytes / _smoothedDownloadBytesPerSecond
                     : (double?)null;
-                _updateView.SetDownloadEstimate(
-                    (ulong)Math.Max(0d, _smoothedDownloadBytesPerSecond),
-                    remainingSeconds);
 
                 _lastDownloadBytes = data.CurrentDownloadBytes;
                 _lastDownloadTime = currentTime;
             }
+
+            PublishPresentation(BootPresentationUpdate.Downloading(
+                BootTexts.BootStatusResourcesDownloading, progress,
+                (ulong)data.CurrentDownloadBytes, (ulong)data.TotalDownloadBytes,
+                data.CurrentDownloadCount, data.TotalDownloadCount,
+                (ulong)Math.Max(0d, _smoothedDownloadBytesPerSecond), _remainingSecondsEstimate));
         }
 
         /// <summary>
@@ -899,18 +900,19 @@ namespace Boot
 
         private void SetStatus(string status)
         {
-            _updateView.SetStatus(status);
+            PublishPresentation(BootPresentationUpdate.StatusOnly(status));
         }
 
         public void Configure(HotUpdateView updateView)
+        public void Configure(IBootUpdateInteraction updateInteraction)
         {
-            _updateView = updateView != null
-                ? updateView
-                : throw new ArgumentNullException(nameof(updateView),
-                    "ResourceBoot 必须配置 HotUpdateView 后才能启动。");
-            if (_apkUpdate == null) _apkUpdate = new ApkUpdateFlow(_updateView);
-            if (_windowsUpdate == null) _windowsUpdate = new WindowsUpdateFlow(_updateView);
+            _updateInteraction = updateInteraction ??
+                throw new ArgumentNullException(nameof(updateInteraction), "ResourceBoot 必须配置启动界面交互后才能启动。");
+            if (_apkUpdate == null) _apkUpdate = new ApkUpdateFlow(PublishPresentation, _updateInteraction);
+            if (_windowsUpdate == null) _windowsUpdate = new WindowsUpdateFlow(PublishPresentation, _updateInteraction);
         }
+
+        private void PublishPresentation(BootPresentationUpdate update) => PresentationChanged?.Invoke(update);
 
         private class RemoteServices : IRemoteServices
         {

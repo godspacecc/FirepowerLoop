@@ -22,7 +22,7 @@ namespace Game.Tests
             var view = CloneView();
             try
             {
-                var flow = new ApkUpdateFlow(view);
+                var flow = new ApkUpdateFlow(view.Apply, view);
                 var choice = Choose(flow);
                 Button(view, "_copyDetailsButton").onClick.Invoke();
                 Assert.That(choice.GetAwaiter().GetResult(), Is.False);
@@ -39,7 +39,7 @@ namespace Game.Tests
             var view = CloneView();
             try
             {
-                var choice = Choose(new ApkUpdateFlow(view));
+                var choice = Choose(new ApkUpdateFlow(view.Apply, view));
                 Button(view, "_retryButton").onClick.Invoke();
                 Assert.That(choice.GetAwaiter().GetResult(), Is.True);
                 Assert.That(Button(view, "_retryButton").gameObject.activeSelf, Is.False);
@@ -55,7 +55,7 @@ namespace Game.Tests
             var gate = new UniTaskCompletionSource<ApkInstallResult>();
             try
             {
-                var flow = new ApkUpdateFlow(view);
+                var flow = new ApkUpdateFlow(view.Apply, view);
                 var hook = typeof(ApkUpdateFlow).GetField("TestInstallRequest");
                 Assert.That(hook, Is.Not.Null, "安装交接缺少可验证端口");
                 hook.SetValue(flow, (Func<string, ApkUpdateManifest, CancellationToken, UniTask<ApkInstallResult>>)((p,m,c) => gate.Task));
@@ -105,7 +105,7 @@ namespace Game.Tests
             var view = CloneView();
             try
             {
-                var flow = new ApkUpdateFlow(view);
+                var flow = new ApkUpdateFlow(view.Apply, view);
                 string details = ApkInstallResult.Failure("SIGNATURE_MISMATCH", "signature_validation", "native exception details")
                     .ToCopyDetails(new ApkUpdateManifest { versionName = "0.1.16", versionCode = 6 });
                 typeof(ApkUpdateFlow).GetField("installationDetails", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(flow, details);

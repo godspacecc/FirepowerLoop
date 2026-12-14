@@ -511,6 +511,8 @@ namespace Game.Tests.Flow
             var launcher = root.AddComponent<Launcher>();
             var resourceBoot = root.AddComponent<ResourceBoot>();
             var view = viewObject.AddComponent<HotUpdateView>();
+            var resourceServerView = CreateResourceServerView(canvasObject.transform);
+            var screen = canvasObject.AddComponent<BootScreenView>();
 
             var status = AddText(viewObject.transform, "_statusText");
             var version = AddText(viewObject.transform, "_versionText");
@@ -532,6 +534,9 @@ namespace Game.Tests.Flow
             var retry = CreateButton(buttonArea.transform, "_retryButton");
             var copy = CreateButton(buttonArea.transform, "_copyDetailsButton");
             var quit = CreateButton(buttonArea.transform, "_quitButton");
+            AddText(retry.transform, "Text");
+            AddText(copy.transform, "Text");
+            AddText(quit.transform, "Text");
 
             var viewSerialized = new SerializedObject(view);
             viewSerialized.FindProperty("_statusText").objectReferenceValue = status;
@@ -552,9 +557,13 @@ namespace Game.Tests.Flow
             viewSerialized.FindProperty("_quitButton").objectReferenceValue = quit;
             viewSerialized.ApplyModifiedPropertiesWithoutUndo();
 
+            var screenSerialized = new SerializedObject(screen);
+            screenSerialized.FindProperty("_updateView").objectReferenceValue = view;
+            screenSerialized.FindProperty("_resourceServerView").objectReferenceValue = resourceServerView;
+            screenSerialized.ApplyModifiedPropertiesWithoutUndo();
+
             var launcherSerialized = new SerializedObject(launcher);
-            launcherSerialized.FindProperty("_updateView").objectReferenceValue = view;
-            launcherSerialized.FindProperty("_updateCanvas").objectReferenceValue = canvasObject.GetComponent<Canvas>();
+            launcherSerialized.FindProperty("_bootScreen").objectReferenceValue = screen;
             launcherSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             SetNullPackageResolver();
@@ -602,6 +611,45 @@ namespace Game.Tests.Flow
             var button = buttonObject.GetComponent<Button>();
             button.targetGraphic = image;
             return button;
+        }
+
+        private static BootResourceServerView CreateResourceServerView(Transform parent)
+        {
+            var root = new GameObject("ResourceServerSettings");
+            root.transform.SetParent(parent, false);
+            var view = root.AddComponent<BootResourceServerView>();
+            var entryButton = CreateButton(root.transform, "_entryButton");
+            AddText(entryButton.transform, "Text");
+            var editorPanel = new GameObject("_editorPanel");
+            editorPanel.transform.SetParent(root.transform, false);
+            var dialog = new GameObject("Dialog");
+            dialog.transform.SetParent(editorPanel.transform, false);
+            AddText(dialog.transform, "Heading");
+            var currentAddress = AddText(dialog.transform, "_currentAddressText");
+            var inputObject = new GameObject("_addressInput", typeof(RectTransform), typeof(Image), typeof(InputField));
+            inputObject.transform.SetParent(dialog.transform, false);
+            var addressInput = inputObject.GetComponent<InputField>();
+            addressInput.textComponent = AddText(inputObject.transform, "Text");
+            addressInput.placeholder = AddText(inputObject.transform, "Placeholder");
+            var feedback = AddText(dialog.transform, "_feedbackText");
+            var saveButton = CreateButton(dialog.transform, "_saveButton");
+            AddText(saveButton.transform, "Text");
+            var resetButton = CreateButton(dialog.transform, "_resetButton");
+            AddText(resetButton.transform, "Text");
+            var cancelButton = CreateButton(dialog.transform, "_cancelButton");
+            AddText(cancelButton.transform, "Text");
+
+            var serialized = new SerializedObject(view);
+            serialized.FindProperty("_entryButton").objectReferenceValue = entryButton;
+            serialized.FindProperty("_editorPanel").objectReferenceValue = editorPanel;
+            serialized.FindProperty("_currentAddressText").objectReferenceValue = currentAddress;
+            serialized.FindProperty("_addressInput").objectReferenceValue = addressInput;
+            serialized.FindProperty("_feedbackText").objectReferenceValue = feedback;
+            serialized.FindProperty("_saveButton").objectReferenceValue = saveButton;
+            serialized.FindProperty("_resetButton").objectReferenceValue = resetButton;
+            serialized.FindProperty("_cancelButton").objectReferenceValue = cancelButton;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return view;
         }
 
         private static void DestroyFixture(LauncherFixture fixture)

@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Text;
 using System.Threading;
-using Boot.UI;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -13,11 +12,18 @@ namespace Boot
     /// <summary>启动前可选整包更新事务；拥有请求和临时文件，失败放行，不管理 YooAsset 或游戏存档。</summary>
     public sealed class WindowsUpdateFlow
     {
-        private readonly HotUpdateView view;
+        private readonly Action<BootPresentationUpdate> publishPresentation;
+        private readonly IBootUpdateInteraction interaction;
         /// <summary>本次启动已提示的服务器与版本组合；资源重试不得重复弹出同一提示。</summary>
         private string offered;
 
-        public WindowsUpdateFlow(HotUpdateView view) { this.view = view; }
+        public WindowsUpdateFlow(
+            Action<BootPresentationUpdate> publishPresentation,
+            IBootUpdateInteraction interaction)
+        {
+            this.publishPresentation = publishPresentation ?? throw new ArgumentNullException(nameof(publishPresentation));
+            this.interaction = interaction ?? throw new ArgumentNullException(nameof(interaction));
+        }
 
         public async UniTask<bool> RunAsync(string server, CancellationToken cancellation)
         {
@@ -71,7 +77,7 @@ namespace Boot
             }
             finally
             {
-                if (view) view.RenderNormal(BootTexts.BootUpdateStatusCheckingresources);
+                publishPresentation(BootPresentationUpdate.Normal(BootTexts.BootUpdateStatusCheckingresources));
             }
             return false;
         }
@@ -101,19 +107,10 @@ namespace Boot
 
         private async UniTask<bool> ChooseAsync(string message, string primary, CancellationToken cancellation)
         {
-            var completion = new UniTaskCompletionSource<bool>();
-            void Complete(bool accepted)
-            {
+            BootUpdateAction action = await interaction.RequestActionAsync(
+                BootUpdatePrompt.Choice(message, primary, BootTexts.BootUpdateActionLater), cancellation);
+            return action == BootUpdateAction.Primary;
                 // 点击当帧清除旧标题、正文与已完成回调，不等待下一次资源状态渲染。
-                view.RenderNormal(accepted
-                    ? BootTexts.BootUpdateStatusProcessingpackage
-                    : BootTexts.BootUpdateStatusCheckingresources);
-                completion.TrySetResult(accepted);
-            }
-            view.RenderApkChoice(message, primary, () => Complete(true),
-                BootTexts.BootUpdateActionLater, () => Complete(false));
-            using (cancellation.Register(() => completion.TrySetCanceled(cancellation)))
-                return await completion.Task;
         }
 
         private static async UniTask<bool> VerifyAsync(WindowsUpdateManifest manifest, string path, CancellationToken cancellation)
@@ -131,20 +128,20 @@ namespace Boot
         {
             string temporary = InstallerTransfer.TemporaryPath(path);
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(owner);
-            view.RenderApkDownload(() => cancellation.Cancel());
-            view.SetProgress(0);
-            view.SetSize(0, (ulong)manifest.sizeBytes);
-            view.SetSpeed(0);
+            publishPresentation(BootPresentationUpdate.Downloading(
+                BootTexts.BootUpdateStatusDownloadingpackage, 0f, 0, (ulong)manifest.sizeBytes,
+                0, 0, 0, null));
+            interaction.ShowDownload(() => cancellation.Cancel());
             try
             {
                 string url = server.TrimEnd('/') + "/app-updates/windows/" + manifest.installerFileName;
                 await InstallerTransfer.DownloadAsync(url, temporary, manifest.sizeBytes, progress =>
                 {
-                    view.SetProgress(progress.Fraction);
-                    view.SetSize(progress.Bytes, progress.Total);
-                    view.SetDownloadEstimate(progress.Speed, progress.RemainingSeconds);
+                    publishPresentation(BootPresentationUpdate.Downloading(
+                        BootTexts.BootUpdateStatusDownloadingpackage, progress.Fraction,
+                        progress.Bytes, progress.Total, 0, 0, progress.Speed, progress.RemainingSeconds));
                 }, cancellation.Token);
-                view.RenderBusy(BootTexts.BootUpdateStatusVerifyingpackage);
+                publishPresentation(BootPresentationUpdate.Busy(BootTexts.BootUpdateStatusVerifyingpackage));
                 if (!await UniTask.RunOnThreadPool(() => InstallerTransfer.Publish(temporary, path,
                         manifest.sizeBytes, manifest.sha256, owner), cancellationToken: owner))
                     return false;

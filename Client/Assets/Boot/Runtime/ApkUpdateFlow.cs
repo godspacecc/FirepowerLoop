@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Text;
 using System.Threading;
-using Boot.UI;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -13,7 +12,8 @@ namespace Boot
     /// <summary>启动前可选整包更新事务；拥有请求和临时文件，失败放行，不管理 YooAsset 或游戏存档。</summary>
     public sealed class ApkUpdateFlow
     {
-        private readonly HotUpdateView view;
+        private readonly Action<BootPresentationUpdate> publishPresentation;
+        private readonly IBootUpdateInteraction interaction;
         /// <summary>本次启动已提示的服务器与版本组合；资源重试不得重复弹出同一提示。</summary>
         private string offered;
         private string installationDetails;
@@ -21,7 +21,13 @@ namespace Boot
         public Func<string, ApkUpdateManifest, CancellationToken, UniTask<ApkInstallResult>> TestInstallRequest;
         public Action<string> TestClipboardWriter;
 #endif
-        public ApkUpdateFlow(HotUpdateView view) { this.view = view; }
+        public ApkUpdateFlow(
+            Action<BootPresentationUpdate> publishPresentation,
+            IBootUpdateInteraction interaction)
+        {
+            this.publishPresentation = publishPresentation ?? throw new ArgumentNullException(nameof(publishPresentation));
+            this.interaction = interaction ?? throw new ArgumentNullException(nameof(interaction));
+        }
 
         public async UniTask RunAsync(string server, CancellationToken cancellation)
         {
@@ -78,7 +84,7 @@ namespace Boot
             }
             finally
             {
-                if (view) view.RenderNormal(BootTexts.BootUpdateStatusCheckingresources);
+                publishPresentation(BootPresentationUpdate.Normal(BootTexts.BootUpdateStatusCheckingresources));
             }
         }
 
@@ -108,31 +114,37 @@ namespace Boot
 
         private async UniTask<bool> ChooseAsync(string message, string primary, CancellationToken cancellation)
         {
-            var completion = new UniTaskCompletionSource<bool>();
-            void Complete(bool accepted)
+            BootUpdatePrompt prompt;
+            Action copyDetails = null;
+            if (string.IsNullOrEmpty(installationDetails))
             {
                 // 点击当帧清除旧标题、正文与已完成回调，不等待下一次资源状态渲染。
-                view.RenderNormal(accepted
-                    ? BootTexts.BootUpdateStatusProcessingpackage
-                    : BootTexts.BootUpdateStatusCheckingresources);
-                completion.TrySetResult(accepted);
             }
-            if (string.IsNullOrEmpty(installationDetails))
-                view.RenderApkChoice(message, primary, () => Complete(true),
-                    BootTexts.BootUpdateActionLater, () => Complete(false));
             else
-                view.RenderApkInstallFailure(message, installationDetails, () => Complete(true),
-                    () => Complete(false), () =>
-                {
+            {
+                prompt = BootUpdatePrompt.InstallFailure(message, installationDetails, primary,
+                    BootTexts.BootUpdateActionLater);
+                copyDetails = CopyInstallationDetails;
+            }
+
+            BootUpdateAction action = await interaction.RequestActionAsync(prompt, cancellation, copyDetails);
+            return action == BootUpdateAction.Primary;
+        }
+
+        private void CopyInstallationDetails()
+        {
 #if UNITY_INCLUDE_TESTS
-                    if (TestClipboardWriter != null) TestClipboardWriter(installationDetails);
-                    else
+            if (TestClipboardWriter != null)
+            {
+                TestClipboardWriter(installationDetails);
+            }
+            else
 #endif
-                    GUIUtility.systemCopyBuffer = installationDetails;
-                    view.ShowApkDetailsCopied();
-                });
-            using (cancellation.Register(() => completion.TrySetCanceled(cancellation)))
-                return await completion.Task;
+            {
+                GUIUtility.systemCopyBuffer = installationDetails;
+            }
+
+            interaction.ShowInstallerDetailsCopiedNotice();
         }
 
         /// <summary>安装交接期间提供独立稍后入口；取消立即释放选择，原生排队请求也随之失效。</summary>
@@ -141,10 +153,10 @@ namespace Boot
             using (var request = CancellationTokenSource.CreateLinkedTokenSource(owner))
             {
                 bool deferred = false;
-                view.RenderApkInstalling(() =>
+                interaction.ShowInstalling(() =>
                 {
                     deferred = true;
-                    view.RenderNormal(BootTexts.BootUpdateStatusCheckingresources);
+                    publishPresentation(BootPresentationUpdate.Normal(BootTexts.BootUpdateStatusCheckingresources));
                     request.Cancel();
                 });
                 try
@@ -178,20 +190,20 @@ namespace Boot
         {
             string temporary = InstallerTransfer.TemporaryPath(path);
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(owner);
-            view.RenderApkDownload(() => cancellation.Cancel());
-            view.SetProgress(0);
-            view.SetSize(0, (ulong)manifest.sizeBytes);
-            view.SetSpeed(0);
+            publishPresentation(BootPresentationUpdate.Downloading(
+                BootTexts.BootUpdateStatusDownloadingpackage, 0f, 0, (ulong)manifest.sizeBytes,
+                0, 0, 0, null));
+            interaction.ShowDownload(() => cancellation.Cancel());
             try
             {
                 string url = server.TrimEnd('/') + "/app-updates/android/" + manifest.apkFileName;
                 await InstallerTransfer.DownloadAsync(url, temporary, manifest.sizeBytes, progress =>
                 {
-                    view.SetProgress(progress.Fraction);
-                    view.SetSize(progress.Bytes, progress.Total);
-                    view.SetDownloadEstimate(progress.Speed, progress.RemainingSeconds);
+                    publishPresentation(BootPresentationUpdate.Downloading(
+                        BootTexts.BootUpdateStatusDownloadingpackage, progress.Fraction,
+                        progress.Bytes, progress.Total, 0, 0, progress.Speed, progress.RemainingSeconds));
                 }, cancellation.Token);
-                view.RenderBusy(BootTexts.BootUpdateStatusVerifyingpackage);
+                publishPresentation(BootPresentationUpdate.Busy(BootTexts.BootUpdateStatusVerifyingpackage));
                 if (!await UniTask.RunOnThreadPool(() => InstallerTransfer.Publish(temporary, path,
                         manifest.sizeBytes, manifest.sha256, owner), cancellationToken: owner))
                     return false;

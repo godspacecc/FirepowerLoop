@@ -57,19 +57,25 @@ namespace Game.Tests
             string path = Path.Combine(root, hash + ".apk");
             try
             {
-                using (var server = new OneReplyServer(200, "\u0001\u0002\u0003"))
+                using (var server = new OneReplyServer(200, "\u0001\u0002\u0003", pauseAfterFirstByte: cancel))
                 {
                     // SHA-256 是固定字节 01 02 03 的独立已知值。
                     string json = validHash ? Valid.Replace(new string('a', 64), "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81") : Valid;
                     var manifest = ApkUpdateManifest.ParseAvailable(json, "com.firepowerloop.game", "0.1.9", 1);
-                    var flow = new ApkUpdateFlow(view);
+                    var flow = new ApkUpdateFlow(view.Apply, view);
                     var task = (UniTask<bool?>)typeof(ApkUpdateFlow).GetMethod("DownloadAsync", BindingFlags.Instance | BindingFlags.NonPublic)
                         .Invoke(flow, new object[] { server.Url, manifest, path, CancellationToken.None });
-                    if (cancel) Button(view, "_retryButton").onClick.Invoke();
+                    if (cancel)
+                    {
+                        string partial = await WaitForPartialFileAsync(root, path);
+                        Assert.That(partial, Is.Not.Null, "取消前应已收到部分安装包内容。");
+                        Button(view, "_retryButton").onClick.Invoke();
+                        server.ReleaseResponse();
+                    }
                     bool? result = await task;
                     Assert.That(result, Is.EqualTo(cancel ? (bool?)null : validHash));
                     Assert.That(File.Exists(path), Is.EqualTo(validHash && !cancel));
-                    Assert.That(File.Exists(path + ".part"), Is.False);
+                    Assert.That(Directory.GetFiles(root, Path.GetFileName(path) + ".part-*"), Is.Empty);
                     Assert.That(File.Exists(path + ".receipt.json"), Is.EqualTo(validHash && !cancel));
                     if (File.Exists(path)) Assert.That(File.ReadAllBytes(path), Is.EqualTo(new byte[] { 1, 2, 3 }));
                     if (validHash && !cancel)
@@ -180,13 +186,28 @@ namespace Game.Tests
         private static Button Button(HotUpdateView view, string field) =>
             (Button)typeof(HotUpdateView).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(view);
 
+        private static async UniTask<string> WaitForPartialFileAsync(string directory, string path)
+        {
+            for (int frame = 0; frame < 120; frame++)
+            {
+                string partial = Directory.GetFiles(directory, Path.GetFileName(path) + ".part-*")
+                    .FirstOrDefault(file => new FileInfo(file).Length > 0);
+                if (partial != null) return partial;
+                await UniTask.Yield(PlayerLoopTiming.Update);
+            }
+
+            return null;
+        }
+
         private sealed class OneReplyServer : IDisposable
         {
             private readonly TcpListener listener = new TcpListener(IPAddress.Loopback, 0);
             private readonly Thread thread;
+            private readonly ManualResetEventSlim responseGate;
             public string Url { get; }
-            public OneReplyServer(int status, string body)
+            public OneReplyServer(int status, string body, bool pauseAfterFirstByte = false)
             {
+                if (pauseAfterFirstByte) responseGate = new ManualResetEventSlim(false);
                 listener.Start(); Url = "http://127.0.0.1:" + ((IPEndPoint)listener.LocalEndpoint).Port;
                 thread = new Thread(() =>
                 {
@@ -200,7 +221,18 @@ namespace Game.Tests
                                 while (!string.IsNullOrEmpty(reader.ReadLine())) { }
                             byte[] content = Encoding.UTF8.GetBytes(body);
                             byte[] header = Encoding.ASCII.GetBytes($"HTTP/1.1 {status} Test\r\nContent-Type: application/json\r\nContent-Length: {content.Length}\r\nConnection: close\r\n\r\n");
-                            stream.Write(header, 0, header.Length); stream.Write(content, 0, content.Length);
+                            stream.Write(header, 0, header.Length);
+                            if (responseGate != null && content.Length > 0)
+                            {
+                                stream.Write(content, 0, 1);
+                                stream.Flush();
+                                responseGate.Wait(3000);
+                                if (content.Length > 1) stream.Write(content, 1, content.Length - 1);
+                            }
+                            else
+                            {
+                                stream.Write(content, 0, content.Length);
+                            }
                         }
                     }
                     catch (SocketException) { }
@@ -209,7 +241,14 @@ namespace Game.Tests
                 }) { IsBackground = true };
                 thread.Start();
             }
-            public void Dispose() { listener.Stop(); thread.Join(3500); }
+            public void ReleaseResponse() => responseGate?.Set();
+            public void Dispose()
+            {
+                ReleaseResponse();
+                listener.Stop();
+                thread.Join(3500);
+                responseGate?.Dispose();
+            }
         }
     }
 }

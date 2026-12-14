@@ -1,5 +1,7 @@
 using System;
+using System.Threading;
 using Boot;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 using SharedBoot;
@@ -9,7 +11,7 @@ namespace Boot.UI
     /// <summary>
     /// Boot 热更新界面，显示资源初始化、下载进度和重试入口；所有序列化字段都是场景必需引用。
     /// </summary>
-    public class HotUpdateView : MonoBehaviour
+    public class HotUpdateView : MonoBehaviour, IBootUpdateInteraction
     {
         [Header("状态显示")]
         [SerializeField] private Text _statusText;
@@ -82,6 +84,34 @@ namespace Boot.UI
             _statusText.text = status;
         }
 
+        public void Apply(BootPresentationUpdate update)
+        {
+            switch (update.Mode)
+            {
+                case BootPresentationMode.Status:
+                    SetStatus(update.Status);
+                    break;
+                case BootPresentationMode.Busy:
+                    RenderBusy(update.Status);
+                    break;
+                case BootPresentationMode.Normal:
+                    RenderNormal(update.Status);
+                    break;
+                case BootPresentationMode.Downloading:
+                    RenderDownloading(update.Status);
+                    SetProgress(update.Progress);
+                    SetSize(update.DownloadedBytes, update.TotalBytes);
+                    SetFileCount(update.DownloadedFiles, update.TotalFiles);
+                    SetDownloadEstimate(update.BytesPerSecond, update.RemainingSeconds);
+                    break;
+                case BootPresentationMode.Version:
+                    SetVersion(update.LocalVersion, update.RemoteVersion);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(update), update.Mode, null);
+            }
+        }
+
         public void SetVersion(string localVersion, string remoteVersion)
         {
             if (string.IsNullOrWhiteSpace(localVersion))
@@ -139,7 +169,10 @@ namespace Boot.UI
             _progressArea.SetActive(true);
             _downloadStatsArea.SetActive(true);
             _fileCountText.gameObject.SetActive(false);
-            HideAllButtons();
+            if (!_apkActions)
+            {
+                HideAllButtons();
+            }
         }
 
         public void RenderFailure(BootFailure failure)
@@ -293,6 +326,48 @@ namespace Boot.UI
         }
 
         public void ShowApkDetailsCopied() { _quitLabel.text = BootTexts.BootUpdateNoticeErrordetailscopied; }
+
+        public async UniTask<BootUpdateAction> RequestActionAsync(
+            BootUpdatePrompt prompt,
+            CancellationToken cancellationToken,
+            Action copyDetails = null)
+        {
+            var completion = new UniTaskCompletionSource<BootUpdateAction>();
+            void Complete(BootUpdateAction action)
+            {
+                RenderNormal(action == BootUpdateAction.Primary
+                    ? BootTexts.BootUpdateStatusProcessingpackage
+                    : BootTexts.BootUpdateStatusCheckingresources);
+                completion.TrySetResult(action);
+            }
+
+            switch (prompt.Kind)
+            {
+                case BootUpdatePromptKind.Choice:
+                    RenderApkChoice(prompt.Message, prompt.PrimaryLabel,
+                        () => Complete(BootUpdateAction.Primary), prompt.SecondaryLabel,
+                        () => Complete(BootUpdateAction.Secondary));
+                    break;
+                case BootUpdatePromptKind.InstallFailure:
+                    RenderApkInstallFailure(prompt.Message, prompt.Details,
+                        () => Complete(BootUpdateAction.Primary),
+                        () => Complete(BootUpdateAction.Secondary), copyDetails);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(prompt), prompt.Kind, null);
+            }
+
+            using (cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken)))
+            {
+                return await completion.Task;
+            }
+        }
+
+        public void ShowDownload(Action cancel) => RenderApkDownload(cancel);
+
+        public void ShowInstalling(Action defer) => RenderApkInstalling(defer);
+
+        public void ShowInstallerDetailsCopiedNotice() => ShowApkDetailsCopied();
 
         private void EnsureButtonLabels()
         {
