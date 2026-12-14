@@ -35,9 +35,9 @@
     { "key": "boot.failure.MainInitializationFailed.guidance", "text": "游戏初始化未能完成，请复制错误信息后联系支持，或退出后重新启动。" },
     { "key": "boot.failure.UnexpectedException.title", "text": "启动流程异常" },
     { "key": "boot.failure.UnexpectedException.guidance", "text": "启动流程无法继续，请复制错误信息后联系支持，或退出后重新启动。" },
-    { "key": "boot.failure.action.retry", "text": "重试" },
+    { "key": "boot.failure.action.retry", "text": "重新尝试" },
     { "key": "boot.failure.action.resourceServer", "text": "资源服务器" },
-    { "key": "boot.failure.action.copyDetails", "text": "复制详情" },
+    { "key": "boot.failure.action.copyDetails", "text": "复制错误" },
     { "key": "boot.failure.action.quitGame", "text": "退出游戏" }
   ]
 }
