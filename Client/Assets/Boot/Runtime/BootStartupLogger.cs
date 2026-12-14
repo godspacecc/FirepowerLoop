@@ -6,10 +6,11 @@ using UnityEngine;
 namespace Boot
 {
     /// <summary>
-    /// 保存最近一次 Boot 会话的阶段和 Unity 异常；由 Launcher 持有并释放订阅。
-    /// 不负责资源状态、超时判断、Game 运行日志或原生崩溃采集，落盘失败不得阻断启动。
+    /// 为启动故障保留排查记录：启动经过的阶段，以及 Unity 在启动期间报告的警告、错误和异常。
+    /// 日志写入 Application.persistentDataPath/Logs/boot-startup.log；启动完成或 Launcher 销毁时停止监听。
+    /// 写入失败不会影响游戏启动。
     /// </summary>
-    public sealed class BootStartupLogStore : IDisposable
+    public sealed class BootStartupLogger : IDisposable
     {
         public const string FileName = "boot-startup.log";
         /// <summary>单次启动日志的字节上限；错误最多占用四分之三，剩余容量用于阶段标记。</summary>
@@ -23,8 +24,8 @@ namespace Boot
         private int errorBytes;
         private bool active;
 
-        /// <summary>创建新会话并覆盖旧文件；应用信息须由 Unity 主线程传入，回调不读取 Unity 状态。</summary>
-        public BootStartupLogStore(string persistentRoot, string applicationVersion, string platform,
+        /// <summary>准备本次启动日志并开始监听 Unity 的警告、错误和异常；准备失败时停用记录。</summary>
+        public BootStartupLogger(string persistentRoot, string applicationVersion, string platform,
             int maxBytes = DefaultMaxBytes)
         {
             this.maxBytes = Math.Max(256, maxBytes);
@@ -45,7 +46,7 @@ namespace Boot
             }
         }
 
-        /// <summary>在真实状态转换处立即落盘；不依赖下一帧更新，满额或已释放时忽略。</summary>
+        /// <summary>记录启动流程进入的新阶段，方便定位启动停在哪一步。</summary>
         public void RecordStage(string stage) => Append("Stage", stage, false);
 
         private void OnLogReceived(string message, string stack, LogType type)
@@ -89,7 +90,7 @@ namespace Boot
             }
         }
 
-        /// <summary>主场景就绪或 Launcher 销毁时结束会话；允许重复释放，迟到回调不再写入。</summary>
+        /// <summary>停止监听 Unity 日志；之后不再记录，重复调用也安全。</summary>
         public void Dispose()
         {
             lock (writeLock) active = false;

@@ -31,7 +31,7 @@ namespace Boot
         private static Launcher current;
         private ResourceBoot _resourceBoot;
         /// <summary>仅在真实启动时创建，跨主场景加载保留；就绪或销毁时释放 Unity 日志订阅。</summary>
-        private BootStartupLogStore _startupLog;
+        private BootStartupLogger _startupLog;
         private bool _isStarting;
         private bool _viewEventsBound;
         private bool _destroying;
@@ -174,7 +174,7 @@ namespace Boot
         {
             if (!current)
             {
-                _startupLog = new BootStartupLogStore(Application.persistentDataPath, Application.version,
+                _startupLog = new BootStartupLogger(Application.persistentDataPath, Application.version,
                     Application.platform.ToString());
                 _startupLog.RecordStage("Boot:Awake; UnityVersion=" + Application.unityVersion);
                 UpdatePackageCache.CleanCurrentInstallation();

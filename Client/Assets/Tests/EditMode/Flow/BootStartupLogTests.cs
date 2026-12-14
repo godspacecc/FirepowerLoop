@@ -12,33 +12,33 @@ namespace Game.Tests.Flow
     public sealed class BootStartupLogTests
     {
         private string root;
-        private IDisposable store;
-        private Type storeType;
+        private IDisposable logger;
+        private Type loggerType;
         private string LogPath => Path.Combine(root, "Logs", "boot-startup.log");
 
         [SetUp]
         public void SetUp()
         {
             root = Path.Combine(Path.GetTempPath(), "FirepowerLoopBootLog-" + Guid.NewGuid().ToString("N"));
-            storeType = Type.GetType("Boot.BootStartupLogStore, Boot");
-            Assert.That(storeType, Is.Not.Null, "缺少 Boot 阶段日志采集器。");
+            loggerType = Type.GetType("Boot.BootStartupLogger, Boot");
+            Assert.That(loggerType, Is.Not.Null, "缺少 Boot 启动日志记录器。");
         }
 
         [TearDown]
         public void TearDown()
         {
-            store?.Dispose();
+            logger?.Dispose();
             if (Directory.Exists(root)) Directory.Delete(root, true);
         }
 
         private void Begin(int maxBytes = 262144)
         {
-            store = (IDisposable)Activator.CreateInstance(storeType, root, "0.1.18", "Android", maxBytes);
+            logger = (IDisposable)Activator.CreateInstance(loggerType, root, "0.1.18", "Android", maxBytes);
         }
 
         private void Record(string stage)
         {
-            storeType.GetMethod("RecordStage").Invoke(store, new object[] { stage });
+            loggerType.GetMethod("RecordStage").Invoke(logger, new object[] { stage });
         }
 
         [Test]
@@ -46,7 +46,7 @@ namespace Game.Tests.Flow
         {
             Begin();
             Record("old-run");
-            store.Dispose();
+            logger.Dispose();
             Begin();
             Record("MainScene:Started; ResourceVersion=20261009133000");
             string text = File.ReadAllText(LogPath);
@@ -70,7 +70,7 @@ namespace Game.Tests.Flow
             Debug.LogWarning("boot-log-missing-script-warning");
             text = File.ReadAllText(LogPath);
             Assert.That(text, Does.Contain("boot-log-missing-script-warning"));
-            store.Dispose();
+            logger.Dispose();
             LogAssert.Expect(LogType.Error, "boot-log-after-dispose");
             Debug.LogError("boot-log-after-dispose");
             Assert.That(File.ReadAllText(LogPath), Is.EqualTo(text));
@@ -99,7 +99,7 @@ namespace Game.Tests.Flow
             File.WriteAllText(Path.Combine(root, "Logs"), "blocking-file");
             Assert.DoesNotThrow(() => Begin());
             Assert.DoesNotThrow(() => Record("MainScene:Started"));
-            Assert.DoesNotThrow(() => store.Dispose());
+            Assert.DoesNotThrow(() => logger.Dispose());
         }
     }
 }
