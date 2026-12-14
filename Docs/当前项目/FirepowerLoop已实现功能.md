@@ -171,7 +171,7 @@
 - 联机协议包含新地图及商店状态，网络能力标识为 slayermart.v2|coop-rescue.v2；旧端／错误配置指纹在对应门禁拒绝。私有报价可独立接受更高报价版本，避免公共帧超车吞掉交易响应。
 - 双人休闲零命倒地使用独立60秒时钟；2米内无遮挡存活队友使其按2倍推进，加载／断线／切轮／商店冻结，团灭仍失败。恢复满生命与正常复起保护，保留零命；死亡已清的支援和队列不返还。这些具体数值及缺失细则为项目首版规则，可在Config调整。
 - 主动捐命：本人存活且至少2命，按可重绑R键或HUD按钮向同战场零命倒地队友捐1命并立即救起，保留本人最后一命；受益人仍为零命，不额外发补给。请求绑定对局／地图／目标与输入序号，扣命与救起一次发布，重放不重复消费。最近32条回执可重放，已淘汰旧操作拒绝。
-- HUD投影本人／队友倒地剩余量与救援倍率；战场显示青绿救援圈和十字。轮节点保留倒地／零命活动身份，准备界面接收权威资格；场内切轮不用旧开场准备位。延迟击杀加命及商店下轮加命均转回短复活，不保存矛盾倒地状态。详见[设计](../superpowers/specs/2026-10-17-coop-rescue-design.md)与[验证](../Plans/合作救援与捐命实施验证-20261017.md)。
+- HUD投影本人／队友倒地剩余量与救援倍率；战场显示青绿救援圈和十字。轮节点保留倒地／零命活动身份，准备界面接收权威资格；场内切轮不用旧开场准备位。延迟击杀加命及商店下轮加命均转回短复活，不保存矛盾倒地状态。详见[设计](../superpowers/specs/2026-10-17-coop-rescue-design.md)与[验证](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/合作救援与捐命实施验证-20261017.md)。
 - 双人逻辑与真实临时文件事务已有服务端进程检查；**不是本次真实两台客户端实连、掉线或服务器重启验收**。
 
 关键入口：[单人RunSystem](../../Client/Assets/Game/Scripts/System/Arcade/ArcadeRunSystem.cs)、[本局文件存储](../../Client/Assets/Game/Scripts/Utility/Save/ArcadeRunFileStore.cs)、[服务端RunSystem](../../Server/GameServer/Runtime/Hotfix/Server/Online/Arcade/OnlineArcadeRunSystem.cs)。
