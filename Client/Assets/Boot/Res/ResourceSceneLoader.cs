@@ -17,7 +17,8 @@ namespace Boot
 
         public static async UniTask<bool> LoadMainAsync()
         {
-            Launcher.RecordStartupStage("MainScene:Started; Address=" + MAIN_SCENE_ADDRESS);
+            Launcher.RecordStartupEvent(BootStartupEvent.MainSceneStarted,
+                "Address=" + MAIN_SCENE_ADDRESS);
             var package = YooAssets.GetPackage("DefaultPackage");
             if (package == null)
             {
@@ -35,7 +36,8 @@ namespace Boot
 
             _sceneHandle = package.LoadSceneAsync(MAIN_SCENE_ADDRESS, LoadSceneMode.Single);
             await _sceneHandle.WaitAsync();
-            Launcher.RecordStartupStage($"MainScene:Completed; Status={_sceneHandle.Status}; Error={_sceneHandle.LastError}");
+            Launcher.RecordStartupEvent(BootStartupEvent.MainSceneCompleted,
+                $"Status={_sceneHandle.Status}; Error={_sceneHandle.LastError}");
 
             if (_sceneHandle.Status != EOperationStatus.Succeed)
             {

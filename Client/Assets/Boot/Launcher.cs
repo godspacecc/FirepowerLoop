@@ -138,7 +138,7 @@ namespace Boot
 
             string text = message.Length <= 160 ? message : message.Substring(0, 160);
             owner._updateView.RenderNormal(text);
-            owner._startupLog?.RecordStage("Main:" + text);
+            owner._startupLog?.RecordProgress(text);
             return true;
         }
 
@@ -153,7 +153,7 @@ namespace Boot
 
             owner._resourceBoot.CommitSuccessfulHostVersion();
             owner._terminalState = StartupTerminalState.ReadyPendingRelease;
-            owner._startupLog?.RecordStage("Main:Ready");
+            owner._startupLog?.RecordEvent(BootStartupEvent.MainReady);
             owner._startupLog?.Dispose();
             DiagnosticReportSender.MainReady();
             owner.ReleaseAfterNextFrameAsync().Forget();
@@ -193,16 +193,17 @@ namespace Boot
             {
                 _startupLog = new BootStartupLogger(Application.persistentDataPath, Application.version,
                     Application.platform.ToString());
-                _startupLog.RecordStage("Boot:Awake; UnityVersion=" + Application.unityVersion);
+                _startupLog.RecordEvent(BootStartupEvent.BootAwake,
+                    "UnityVersion=" + Application.unityVersion);
                 UpdatePackageCache.CleanCurrentInstallation();
             }
             InitializeOwner();
         }
 
-        /// <summary>把 Boot 内部阶段写入当前启动日志，便于定位启动停在哪一步；没有当前 Launcher 时忽略。</summary>
-        public static void RecordStartupStage(string stage)
+        /// <summary>把固定启动事件及其附加信息写入当前启动日志；没有当前 Launcher 时忽略。</summary>
+        public static void RecordStartupEvent(BootStartupEvent eventType, string detail = null)
         {
-            if (current) current._startupLog?.RecordStage(stage);
+            if (current) current._startupLog?.RecordEvent(eventType, detail);
         }
 
         /// <summary>注册唯一启动负责人、保留启动界面，并订阅资源更新状态。</summary>
@@ -255,7 +256,7 @@ namespace Boot
         /// <summary>停止启动日志和事件监听，并取消等待中的资源地址编辑。</summary>
         private void OnDestroy()
         {
-            _startupLog?.RecordStage("Boot:Destroyed");
+            _startupLog?.RecordEvent(BootStartupEvent.BootDestroyed);
             _startupLog?.Dispose();
             if (_resourceBoot) _resourceBoot.ApkUpdateActivityChanged -= OnApkUpdateActivityChanged;
             _destroying = true;
@@ -293,7 +294,7 @@ namespace Boot
             try
             {
                 _currentFailure = null;
-                _startupLog?.RecordStage("Resources:Started");
+                _startupLog?.RecordEvent(BootStartupEvent.ResourcesStarted);
                 _updateView.gameObject.SetActive(true);
                 _updateView.RenderBusy("正在初始化资源...");
 
@@ -341,8 +342,9 @@ namespace Boot
                 _resourceServerAvailable = false;
                 ResourceServerAvailabilityChanged?.Invoke(false);
                 var package = ResolveDefaultPackage();
-                _startupLog?.RecordStage("Resources:Completed; ResourceVersion=" + package?.GetPackageVersion());
-                _startupLog?.RecordStage("Assemblies:Started");
+                _startupLog?.RecordEvent(BootStartupEvent.ResourcesCompleted,
+                    "ResourceVersion=" + package?.GetPackageVersion());
+                _startupLog?.RecordEvent(BootStartupEvent.AssembliesStarted);
                 BootOperationResult codeResult = await CodeLoader.LoadAsync(package);
                 if (!RequireResult(codeResult, BootFailureStage.GameAssembly, out codeResult))
                 {
@@ -357,11 +359,11 @@ namespace Boot
                     return;
                 }
 
-                _startupLog?.RecordStage("Assemblies:Completed");
+                _startupLog?.RecordEvent(BootStartupEvent.AssembliesCompleted);
                 _updateView.RenderNormal("正在进入游戏……");
 
                 bool sceneLoaded = await GetMainSceneLoader()();
-                _startupLog?.RecordStage("MainScene:Result=" + sceneLoaded);
+                _startupLog?.RecordEvent(BootStartupEvent.MainSceneResult, "Loaded=" + sceneLoaded);
                 if (!sceneLoaded)
                 {
                     ShowFailure(BootFailure.Create(
@@ -397,7 +399,7 @@ namespace Boot
 
             _isStarting = true;
             _currentFailure = null;
-            _startupLog?.RecordStage("MainScene:Retry");
+            _startupLog?.RecordEvent(BootStartupEvent.MainSceneRetry);
             _updateView.RenderBusy("正在重新进入游戏……");
 
             try
@@ -429,7 +431,7 @@ namespace Boot
             _currentFailure = failure ?? BootFailure.Create(
                 BootFailureCode.UnexpectedException,
                 BootFailureStage.Unexpected);
-            _startupLog?.RecordStage("Startup:Failed\n" + _currentFailure.CopyDetails);
+            _startupLog?.RecordFailure(_currentFailure);
             PersistBootFailure(_currentFailure);
             DiagnosticReportSender.RecordBoot(_currentFailure);
             Debug.LogWarning($"[Launcher] 启动失败：{_currentFailure.Code}");
@@ -651,7 +653,7 @@ namespace Boot
         /// <summary>将主场景上报的阶段写入日志，并显示对应的本地化启动提示。</summary>
         private void SetMainStage(BootMainStartupStage stage)
         {
-            _startupLog?.RecordStage("Main:" + stage);
+            _startupLog?.RecordEvent(BootStartupEvent.MainStageChanged, "Stage=" + stage);
             switch (stage)
             {
                 case BootMainStartupStage.InitializingGame:

@@ -14,6 +14,7 @@ namespace Game.Tests.Flow
         private string root;
         private IDisposable logger;
         private Type loggerType;
+        private Type eventType;
         private string LogPath => Path.Combine(root, "Logs", "boot-startup.log");
 
         [SetUp]
@@ -22,6 +23,8 @@ namespace Game.Tests.Flow
             root = Path.Combine(Path.GetTempPath(), "FirepowerLoopBootLog-" + Guid.NewGuid().ToString("N"));
             loggerType = Type.GetType("Boot.BootStartupLogger, Boot");
             Assert.That(loggerType, Is.Not.Null, "缺少 Boot 启动日志记录器。");
+            eventType = Type.GetType("Boot.BootStartupEvent, Boot");
+            Assert.That(eventType, Is.Not.Null, "缺少 Boot 启动日志事件类型。");
         }
 
         [TearDown]
@@ -36,19 +39,20 @@ namespace Game.Tests.Flow
             logger = (IDisposable)Activator.CreateInstance(loggerType, root, "0.1.18", "Android", maxBytes);
         }
 
-        private void Record(string stage)
+        private void Record(string eventName, string detail = null)
         {
-            loggerType.GetMethod("RecordStage").Invoke(logger, new object[] { stage });
+            object eventTypeValue = Enum.Parse(eventType, eventName);
+            loggerType.GetMethod("RecordEvent").Invoke(logger, new[] { eventTypeValue, detail });
         }
 
         [Test]
         public void NewSessionOverwritesOldRunAndKeepsVersionAndStages()
         {
             Begin();
-            Record("old-run");
+            Record("ResourcesStarted", "old-run");
             logger.Dispose();
             Begin();
-            Record("MainScene:Started; ResourceVersion=20261009133000");
+            Record("MainSceneStarted", "ResourceVersion=20261009133000");
             string text = File.ReadAllText(LogPath);
             Assert.That(text, Does.Not.Contain("old-run"));
             Assert.That(text, Does.Contain("0.1.18"));
@@ -83,7 +87,7 @@ namespace Game.Tests.Flow
             string error = new string('错', 6000);
             LogAssert.Expect(LogType.Error, error);
             Debug.LogError(error);
-            Record("MainScene:Completed");
+            Record("MainSceneCompleted");
             Assert.That(new FileInfo(LogPath).Length, Is.LessThanOrEqualTo(4096));
             string text = File.ReadAllText(LogPath);
             Assert.That(text, Does.Contain("[truncated]"));
@@ -98,7 +102,7 @@ namespace Game.Tests.Flow
             Directory.CreateDirectory(root);
             File.WriteAllText(Path.Combine(root, "Logs"), "blocking-file");
             Assert.DoesNotThrow(() => Begin());
-            Assert.DoesNotThrow(() => Record("MainScene:Started"));
+            Assert.DoesNotThrow(() => Record("MainSceneStarted"));
             Assert.DoesNotThrow(() => logger.Dispose());
         }
     }
