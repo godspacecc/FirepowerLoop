@@ -88,7 +88,7 @@
 - 炸弹和冲刺为局内资源；普通新轮的零库存补足、持有上限和临时效果继承有既有规则。Boss免疫快捷炸弹清除，不能用炸弹跳过独立终局。
 - 2026-10-19手机 HUD：正式 Prefab 接入紧凑姓名／分数／血条／生命和技能库存／竖向倍率条，双人按行显示，临时效果在信息区下方；暂停、炸弹、冲刺、已获得风暴从右上向下排列。PC 保留原布局，自定义触控位置保留，布局编辑页与实战尺寸一致。EditMode 定向70例通过，已导出中英文及双人多尺寸预览，真机操作待验。[实际预览与验证](FirepowerLoop手机横屏HUD确认布局.md)。
 - 2026-10-19财宝积分反馈：成功拾取后金币图标从财宝位置飞向本人积分栏，到达时总分增加并放大回弹，不弹出额外“+分数”文字。桌面／手机共用正式 HUD，连续拾取最多16个复用元素；单人与联机沿用真实奖励增量，过图和隐藏取消表现。EditMode定向27项、服务端7项通过，已检查隔离正式 Prefab 逐帧预览，真机和真实双客户端待验。[验证与预览](../../Backup/Artifacts/ScoreFlight-20261019/README.md)。
-- 2026-10-18敌人受击表现：四种正式人形敌人普通命中叠加胸部回弹、普通死亡先失衡0.16秒再切布娃娃，爆炸主要推动胸部和骨盆，由关节带动四肢；电球／圆锯范围伤害保留普通死亡。手机最多4具、桌面8具，普通过渡后模拟1.4秒／爆炸模拟1.8秒后冻结，2.2秒回池，清场及复用完整复位。单人与联机权威死亡来源已接入，联机不同步骨骼且不重播历史死亡；无骨架特殊外观沿用既有表现。初版含服务端来源验证，本次衔接优化EditMode定向50项及隔离8具物理观察通过，手机真机帧率与真实双客户端待验。[初版](../../Backup/Artifacts/EnemyRagdoll-20261018/README.md)、[死亡衔接优化](../../Backup/Artifacts/EnemyDeathTransition-20261018/README.md)。
+- 2026-10-18敌人受击表现：四种正式人形敌人普通命中叠加胸部回弹、普通死亡先失衡0.16秒再切布娃娃，爆炸主要推动胸部和骨盆，由关节带动四肢；电球／圆锯范围伤害保留普通死亡。手机最多4具、桌面8具，普通过渡后模拟1.4秒／爆炸模拟1.8秒后冻结，2.2秒回池，清场及复用完整复位。单人与联机权威死亡来源已接入，联机不同步骨骼且不重播历史死亡；无骨架特殊外观沿用既有表现。初版含服务端来源验证，本次衔接优化EditMode定向50项及隔离8具物理观察通过，手机真机帧率与真实双客户端待验。[初版](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Backup/Artifacts/EnemyRagdoll-20261018/README.md)、[死亡衔接优化](../../Backup/Artifacts/EnemyDeathTransition-20261018/README.md)。
 - 2026-10-18首轮涉水登陆：四侧出生后至少3米仍处浅水，持续从水面上岸，间隔保持0.45秒。移动产生轻量水花与扩散波纹；手机20组／桌面32组固定槽、单网格、镜头外不消耗额度，暂停冻结、离场清理。定向EditMode38项及服务端13项通过，隔离画面可见水中行进与波纹；手机真机帧率和真实双客户端待验。[证据](../../Backup/Artifacts/IslandWading-20261018/README.md)。
 - 2026-10-18敌人贴地修正：去掉普通人形表现根节点额外0.6米抬高，四种正式模型按脚底原点对齐地图地面；不增加运行时射线、IK或逐帧采样。外观及受击回收EditMode定向42项通过，贴地坐标下8具布娃娃落地、冻结与回池观察通过；手机与真实长局待验。[验证记录](../../Backup/Artifacts/EnemyGrounding-20261018/README.md)。
 
@@ -162,7 +162,7 @@
 - 支援跨图保留剩余和已耗次数，购物／加载冻结；轮级保存整体提交。保存失败不发布半份新状态，不因恢复重复发现金、支援或加命。
 - 正式16卡UI、中英文文案、价格／限购／前置、个人余额／券／截止、购买／重抽／完成及队友状态已接入；旧逐场交易没有恢复。
 
-详细规则和用例边界：[正式设计第14—16节](../superpowers/specs/2026-10-16-arcade-slayermart-design.md)、[逐条验收映射](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/SlayerMart正式设计验收映射-20261017.md)、[实施记录](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/SlayerMart实施验证记录-20261016.md)。本次资料整理没有重跑这些产品检查。
+详细规则和用例边界：[正式设计第14—16节](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/superpowers/specs/2026-10-16-arcade-slayermart-design.md)、[逐条验收映射](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/SlayerMart正式设计验收映射-20261017.md)、[实施记录](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/SlayerMart实施验证记录-20261016.md)。本次资料整理没有重跑这些产品检查。
 
 ## 单人保存与双人联机
 
@@ -171,7 +171,7 @@
 - 联机协议包含新地图及商店状态，网络能力标识为 slayermart.v2|coop-rescue.v2；旧端／错误配置指纹在对应门禁拒绝。私有报价可独立接受更高报价版本，避免公共帧超车吞掉交易响应。
 - 双人休闲零命倒地使用独立60秒时钟；2米内无遮挡存活队友使其按2倍推进，加载／断线／切轮／商店冻结，团灭仍失败。恢复满生命与正常复起保护，保留零命；死亡已清的支援和队列不返还。这些具体数值及缺失细则为项目首版规则，可在Config调整。
 - 主动捐命：本人存活且至少2命，按可重绑R键或HUD按钮向同战场零命倒地队友捐1命并立即救起，保留本人最后一命；受益人仍为零命，不额外发补给。请求绑定对局／地图／目标与输入序号，扣命与救起一次发布，重放不重复消费。最近32条回执可重放，已淘汰旧操作拒绝。
-- HUD投影本人／队友倒地剩余量与救援倍率；战场显示青绿救援圈和十字。轮节点保留倒地／零命活动身份，准备界面接收权威资格；场内切轮不用旧开场准备位。延迟击杀加命及商店下轮加命均转回短复活，不保存矛盾倒地状态。详见[设计](../superpowers/specs/2026-10-17-coop-rescue-design.md)与[验证](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/合作救援与捐命实施验证-20261017.md)。
+- HUD投影本人／队友倒地剩余量与救援倍率；战场显示青绿救援圈和十字。轮节点保留倒地／零命活动身份，准备界面接收权威资格；场内切轮不用旧开场准备位。延迟击杀加命及商店下轮加命均转回短复活，不保存矛盾倒地状态。详见[设计](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/superpowers/specs/2026-10-17-coop-rescue-design.md)与[验证](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/合作救援与捐命实施验证-20261017.md)。
 - 双人逻辑与真实临时文件事务已有服务端进程检查；**不是本次真实两台客户端实连、掉线或服务器重启验收**。
 
 关键入口：[单人RunSystem](../../Client/Assets/Game/Scripts/System/Arcade/ArcadeRunSystem.cs)、[本局文件存储](../../Client/Assets/Game/Scripts/Utility/Save/ArcadeRunFileStore.cs)、[服务端RunSystem](../../Server/GameServer/Runtime/Hotfix/Server/Online/Arcade/OnlineArcadeRunSystem.cs)。
