@@ -1,2 +1,0 @@
-TextArena overflow=False text=SLAYER · Saving and returning
-TextWave overflow=False text=Downs 2/4 · Cash collected 1600 · Exit 1/2

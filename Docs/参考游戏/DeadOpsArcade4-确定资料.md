@@ -160,4 +160,4 @@ Papaback会追击、冲锋、跳跃并使用Ray Gun，同时有杂兵干扰。�
 
 ## Slayer资料与项目首版的边界
 
-[官方前瞻](https://www.callofduty.com/blog/2025/09/call-of-duty-black-ops-7-zombies-deep-dive)确认三种Slayer Map及生存后购物的方向，不能据此声称每种地图的出现点、收币时长、容错次数和Guardian数值均已查明。本项目首批只补齐Guardian独立挑战完整流程；固定第12普通轮后、90秒收币、共享第四次倒地失败、3秒复起及具体Boss参数是经用户授权补齐的项目首版，不是新增核实的原作精确资料。另两种Slayer地图仍属后续扩展。项目功能和执行证据分别见[当前实现](../当前项目/FirepowerLoop已实现功能.md)与[Slayer实施验证](../Plans/完整Slayer挑战实施验证-20261017.md)。
+[官方前瞻](https://www.callofduty.com/blog/2025/09/call-of-duty-black-ops-7-zombies-deep-dive)确认三种Slayer Map及生存后购物的方向，不能据此声称每种地图的出现点、收币时长、容错次数和Guardian数值均已查明。本项目首批只补齐Guardian独立挑战完整流程；固定第12普通轮后、90秒收币、共享第四次倒地失败、3秒复起及具体Boss参数是经用户授权补齐的项目首版，不是新增核实的原作精确资料。另两种Slayer地图仍属后续扩展。项目功能和执行证据分别见[当前实现](../当前项目/FirepowerLoop已实现功能.md)与[Slayer实施验证](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/完整Slayer挑战实施验证-20261017.md)。
