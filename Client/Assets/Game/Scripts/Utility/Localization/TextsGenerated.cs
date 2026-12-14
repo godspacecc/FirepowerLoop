@@ -4,6 +4,162 @@ namespace Game
     public static class Texts
     {
         /// <summary>
+        /// 正在加载游戏配置……
+        /// </summary>
+        public static string BootConfigLoading => Loc.T("boot.config.loading");
+        /// <summary>
+        /// 请使用正确的完整安装包后重新启动游戏。
+        /// </summary>
+        public static string BootFailureAotdllmissingGuidance => Loc.T("boot.failure.AotDllMissing.guidance");
+        /// <summary>
+        /// AOT 文件缺失
+        /// </summary>
+        public static string BootFailureAotdllmissingTitle => Loc.T("boot.failure.AotDllMissing.title");
+        /// <summary>
+        /// 请使用正确的完整安装包后重新启动游戏。
+        /// </summary>
+        public static string BootFailureAotlistinvalidGuidance => Loc.T("boot.failure.AotListInvalid.guidance");
+        /// <summary>
+        /// AOT 清单无效
+        /// </summary>
+        public static string BootFailureAotlistinvalidTitle => Loc.T("boot.failure.AotListInvalid.title");
+        /// <summary>
+        /// 请使用正确的完整安装包后重新启动游戏。
+        /// </summary>
+        public static string BootFailureAotmetadataexceptionGuidance => Loc.T("boot.failure.AotMetadataException.guidance");
+        /// <summary>
+        /// AOT 元数据加载异常
+        /// </summary>
+        public static string BootFailureAotmetadataexceptionTitle => Loc.T("boot.failure.AotMetadataException.title");
+        /// <summary>
+        /// 请使用正确的完整安装包后重新启动游戏。
+        /// </summary>
+        public static string BootFailureAotmetadatarejectedGuidance => Loc.T("boot.failure.AotMetadataRejected.guidance");
+        /// <summary>
+        /// AOT 元数据不兼容
+        /// </summary>
+        public static string BootFailureAotmetadatarejectedTitle => Loc.T("boot.failure.AotMetadataRejected.title");
+        /// <summary>
+        /// 启动流程无法继续，请复制错误信息后联系支持，或退出后重新启动。
+        /// </summary>
+        public static string BootFailureBootstrapconfiginvalidGuidance => Loc.T("boot.failure.BootstrapConfigInvalid.guidance");
+        /// <summary>
+        /// 启动配置无效
+        /// </summary>
+        public static string BootFailureBootstrapconfiginvalidTitle => Loc.T("boot.failure.BootstrapConfigInvalid.title");
+        /// <summary>
+        /// 启动流程无法继续，请复制错误信息后联系支持，或退出后重新启动。
+        /// </summary>
+        public static string BootFailureBuiltinresourceinvalidGuidance => Loc.T("boot.failure.BuiltinResourceInvalid.guidance");
+        /// <summary>
+        /// 内置资源无效
+        /// </summary>
+        public static string BootFailureBuiltinresourceinvalidTitle => Loc.T("boot.failure.BuiltinResourceInvalid.title");
+        /// <summary>
+        /// 请使用正确的完整安装包后重新启动游戏。
+        /// </summary>
+        public static string BootFailureGamedllloadfailedGuidance => Loc.T("boot.failure.GameDllLoadFailed.guidance");
+        /// <summary>
+        /// Game.dll 加载失败
+        /// </summary>
+        public static string BootFailureGamedllloadfailedTitle => Loc.T("boot.failure.GameDllLoadFailed.title");
+        /// <summary>
+        /// 请使用正确的完整安装包后重新启动游戏。
+        /// </summary>
+        public static string BootFailureGamedllmissingGuidance => Loc.T("boot.failure.GameDllMissing.guidance");
+        /// <summary>
+        /// Game.dll 缺失
+        /// </summary>
+        public static string BootFailureGamedllmissingTitle => Loc.T("boot.failure.GameDllMissing.title");
+        /// <summary>
+        /// 请检查网络连接或稍后重新尝试；如果问题持续，请复制错误信息后联系支持。
+        /// </summary>
+        public static string BootFailureHostinitializationfailedGuidance => Loc.T("boot.failure.HostInitializationFailed.guidance");
+        /// <summary>
+        /// 资源服务器连接失败
+        /// </summary>
+        public static string BootFailureHostinitializationfailedTitle => Loc.T("boot.failure.HostInitializationFailed.title");
+        /// <summary>
+        /// 游戏初始化未能完成，请复制错误信息后联系支持，或退出后重新启动。
+        /// </summary>
+        public static string BootFailureMaininitializationfailedGuidance => Loc.T("boot.failure.MainInitializationFailed.guidance");
+        /// <summary>
+        /// 游戏初始化失败
+        /// </summary>
+        public static string BootFailureMaininitializationfailedTitle => Loc.T("boot.failure.MainInitializationFailed.title");
+        /// <summary>
+        /// 主场景暂时无法进入，请重新尝试；如果问题持续，请复制错误信息后联系支持。
+        /// </summary>
+        public static string BootFailureMainsceneloadfailedGuidance => Loc.T("boot.failure.MainSceneLoadFailed.guidance");
+        /// <summary>
+        /// 主场景加载失败
+        /// </summary>
+        public static string BootFailureMainsceneloadfailedTitle => Loc.T("boot.failure.MainSceneLoadFailed.title");
+        /// <summary>
+        /// 请检查网络连接或稍后重新尝试；如果问题持续，请复制错误信息后联系支持。
+        /// </summary>
+        public static string BootFailurePackagemanifestupdatefailedGuidance => Loc.T("boot.failure.PackageManifestUpdateFailed.guidance");
+        /// <summary>
+        /// 资源清单更新失败
+        /// </summary>
+        public static string BootFailurePackagemanifestupdatefailedTitle => Loc.T("boot.failure.PackageManifestUpdateFailed.title");
+        /// <summary>
+        /// 请检查网络连接或稍后重新尝试；如果问题持续，请复制错误信息后联系支持。
+        /// </summary>
+        public static string BootFailurePackageversionrequestfailedGuidance => Loc.T("boot.failure.PackageVersionRequestFailed.guidance");
+        /// <summary>
+        /// 资源版本检测失败
+        /// </summary>
+        public static string BootFailurePackageversionrequestfailedTitle => Loc.T("boot.failure.PackageVersionRequestFailed.title");
+        /// <summary>
+        /// 启动流程无法继续，请复制错误信息后联系支持，或退出后重新启动。
+        /// </summary>
+        public static string BootFailureRequiredresourcemissingGuidance => Loc.T("boot.failure.RequiredResourceMissing.guidance");
+        /// <summary>
+        /// 必需资源缺失
+        /// </summary>
+        public static string BootFailureRequiredresourcemissingTitle => Loc.T("boot.failure.RequiredResourceMissing.title");
+        /// <summary>
+        /// 请检查网络连接或稍后重新尝试；如果问题持续，请复制错误信息后联系支持。
+        /// </summary>
+        public static string BootFailureResourcedownloadfailedGuidance => Loc.T("boot.failure.ResourceDownloadFailed.guidance");
+        /// <summary>
+        /// 资源下载失败
+        /// </summary>
+        public static string BootFailureResourcedownloadfailedTitle => Loc.T("boot.failure.ResourceDownloadFailed.title");
+        /// <summary>
+        /// 启动流程无法继续，请复制错误信息后联系支持，或退出后重新启动。
+        /// </summary>
+        public static string BootFailureUnexpectedexceptionGuidance => Loc.T("boot.failure.UnexpectedException.guidance");
+        /// <summary>
+        /// 启动流程异常
+        /// </summary>
+        public static string BootFailureUnexpectedexceptionTitle => Loc.T("boot.failure.UnexpectedException.title");
+        /// <summary>
+        /// 复制错误
+        /// </summary>
+        public static string BootFailureActionCopydetails => Loc.T("boot.failure.action.copyDetails");
+        /// <summary>
+        /// 退出游戏
+        /// </summary>
+        public static string BootFailureActionQuitgame => Loc.T("boot.failure.action.quitGame");
+        /// <summary>
+        /// 资源服务器
+        /// </summary>
+        public static string BootFailureActionResourceserver => Loc.T("boot.failure.action.resourceServer");
+        /// <summary>
+        /// 重新尝试
+        /// </summary>
+        public static string BootFailureActionRetry => Loc.T("boot.failure.action.retry");
+        /// <summary>
+        /// 正在准备开始界面……
+        /// </summary>
+        public static string BootHomeLoading => Loc.T("boot.home.loading");
+        /// <summary>
+        /// 正在初始化游戏……
+        /// </summary>
+        public static string BootMainInitializing => Loc.T("boot.main.initializing");
+        /// <summary>
         /// 弓使用的弹药
         /// </summary>
         public static string ItemAmmunitionArrowDesc => Loc.T("item.ammunition.arrow.desc");

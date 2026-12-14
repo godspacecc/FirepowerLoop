@@ -235,13 +235,13 @@ namespace Boot
         /// <summary>读取对应语言的错误标题。</summary>
         private static string GetTitle(BootFailureCode code)
         {
-            return FoundationText.Get($"boot.failure.{code}.title");
+            return BootTexts.GetFailureTitle(code);
         }
 
         /// <summary>读取对应语言的处理建议。</summary>
         private static string GetGuidance(BootFailureCode code)
         {
-            return FoundationText.Get($"boot.failure.{code}.guidance");
+            return BootTexts.GetFailureGuidance(code);
         }
 
         /// <summary>为详情保留原有的中文建议，不随错误页语言改变。</summary>

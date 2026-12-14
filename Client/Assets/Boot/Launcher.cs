@@ -657,13 +657,13 @@ namespace Boot
             switch (stage)
             {
                 case BootMainStartupStage.InitializingGame:
-                    _updateView.RenderNormal(FoundationText.Get("boot.main.initializing"));
+                    _updateView.RenderNormal(BootTexts.BootMainInitializing);
                     break;
                 case BootMainStartupStage.LoadingGameConfig:
-                    _updateView.RenderNormal(FoundationText.Get("boot.config.loading"));
+                    _updateView.RenderNormal(BootTexts.BootConfigLoading);
                     break;
                 case BootMainStartupStage.PreparingStartUI:
-                    _updateView.RenderNormal(FoundationText.Get("boot.home.loading"));
+                    _updateView.RenderNormal(BootTexts.BootHomeLoading);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(stage), stage, null);

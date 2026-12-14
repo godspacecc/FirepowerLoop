@@ -168,7 +168,7 @@ namespace Boot.UI
             }
             if (_entryButtonLabel)
             {
-                _entryButtonLabel.text = FoundationText.Get("boot.failure.action.resourceServer");
+                _entryButtonLabel.text = BootTexts.BootFailureActionResourceserver;
             }
             _entryButton.gameObject.SetActive(available && _launcher.ShouldShowResourceServer);
             _entryButton.interactable = available;

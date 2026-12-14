@@ -161,9 +161,9 @@ namespace Boot.UI
             _downloadStatsArea.SetActive(false);
             EnsureButtonLabels();
             ShowButtons(failure.Actions);
-            _primaryLabel.text = FoundationText.Get("boot.failure.action.retry");
-            _secondaryLabel.text = FoundationText.Get("boot.failure.action.copyDetails");
-            _quitLabel.text = FoundationText.Get("boot.failure.action.quitGame");
+            _primaryLabel.text = BootTexts.BootFailureActionRetry;
+            _secondaryLabel.text = BootTexts.BootFailureActionCopydetails;
+            _quitLabel.text = BootTexts.BootFailureActionQuitgame;
         }
 
         public void ShowCopiedNotice()
