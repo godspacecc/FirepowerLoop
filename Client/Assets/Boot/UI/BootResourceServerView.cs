@@ -24,6 +24,8 @@ namespace Boot.UI
 
         private bool _initialized;
         private bool _opened;
+        /// <summary>失败页资源服务器入口的文字，用于显示当前启动语言。</summary>
+        private Text _entryButtonLabel;
         /// <summary>界面请求代次；关闭、销毁或重新打开后，异步读取不得回写旧界面。</summary>
         private int _generation;
 
@@ -160,6 +162,14 @@ namespace Boot.UI
         /// <summary>只有资源启动失败且可编辑时显示入口；正常加载、重试和纯离线模式隐藏。</summary>
         private void SetAvailability(bool available)
         {
+            if (!_entryButtonLabel)
+            {
+                _entryButtonLabel = _entryButton.GetComponentInChildren<Text>(true);
+            }
+            if (_entryButtonLabel)
+            {
+                _entryButtonLabel.text = FoundationText.Get("boot.failure.action.resourceServer");
+            }
             _entryButton.gameObject.SetActive(available && _launcher.ShouldShowResourceServer);
             _entryButton.interactable = available;
         }

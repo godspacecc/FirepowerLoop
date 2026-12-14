@@ -158,7 +158,8 @@ namespace Boot
 
             string title = GetTitle(code);
             string guidance = GetGuidance(code);
-            string diagnosticDetails = BuildDiagnostic(code, stage, retryScope, guidance, diagnosticFields);
+            string diagnosticGuidance = GetDiagnosticGuidance(code);
+            string diagnosticDetails = BuildDiagnostic(code, stage, retryScope, diagnosticGuidance, diagnosticFields);
             return new BootFailure(code, stage, actions, retryScope, title, guidance, diagnosticDetails, diagnosticDetails);
         }
 
@@ -212,46 +213,20 @@ namespace Boot
                 : BootRetryScope.ResourceInitialization;
         }
 
+        /// <summary>按保存的启动语言读取玩家可见的错误标题。</summary>
         private static string GetTitle(BootFailureCode code)
         {
-            switch (code)
-            {
-                case BootFailureCode.BootstrapConfigInvalid:
-                    return "启动配置无效";
-                case BootFailureCode.HostInitializationFailed:
-                    return "资源服务器连接失败";
-                case BootFailureCode.PackageVersionRequestFailed:
-                    return "资源版本检测失败";
-                case BootFailureCode.PackageManifestUpdateFailed:
-                    return "资源清单更新失败";
-                case BootFailureCode.ResourceDownloadFailed:
-                    return "资源下载失败";
-                case BootFailureCode.BuiltinResourceInvalid:
-                    return "内置资源无效";
-                case BootFailureCode.RequiredResourceMissing:
-                    return "必需资源缺失";
-                case BootFailureCode.AotListInvalid:
-                    return "AOT 清单无效";
-                case BootFailureCode.AotDllMissing:
-                    return "AOT 文件缺失";
-                case BootFailureCode.AotMetadataRejected:
-                    return "AOT 元数据不兼容";
-                case BootFailureCode.AotMetadataException:
-                    return "AOT 元数据加载异常";
-                case BootFailureCode.GameDllMissing:
-                    return "Game.dll 缺失";
-                case BootFailureCode.GameDllLoadFailed:
-                    return "Game.dll 加载失败";
-                case BootFailureCode.MainSceneLoadFailed:
-                    return "主场景加载失败";
-                case BootFailureCode.MainInitializationFailed:
-                    return "游戏初始化失败";
-                default:
-                    return "启动流程异常";
-            }
+            return FoundationText.Get($"boot.failure.{code}.title");
         }
 
+        /// <summary>按保存的启动语言读取玩家可见的处理建议。</summary>
         private static string GetGuidance(BootFailureCode code)
+        {
+            return FoundationText.Get($"boot.failure.{code}.guidance");
+        }
+
+        /// <summary>保留原中文诊断说明，避免本地化影响屏幕诊断与复制内容。</summary>
+        private static string GetDiagnosticGuidance(BootFailureCode code)
         {
             switch (code)
             {

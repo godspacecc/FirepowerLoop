@@ -159,7 +159,11 @@ namespace Boot.UI
             _statusText.gameObject.SetActive(false);
             _progressArea.SetActive(false);
             _downloadStatsArea.SetActive(false);
+            EnsureButtonLabels();
             ShowButtons(failure.Actions);
+            _primaryLabel.text = FoundationText.Get("boot.failure.action.retry");
+            _secondaryLabel.text = FoundationText.Get("boot.failure.action.copyDetails");
+            _quitLabel.text = FoundationText.Get("boot.failure.action.quitGame");
         }
 
         public void ShowCopiedNotice()
@@ -233,7 +237,7 @@ namespace Boot.UI
         /// <summary>复用场景已有按钮呈现整包意图；离开此状态恢复原启动失败按钮，不向 Launcher 发送重试。</summary>
         public void RenderApkChoice(string message, string primary, Action accept, string secondary, Action defer)
         {
-            EnsureApkLabels();
+            EnsureButtonLabels();
             RenderNormal(string.Empty);
             _titleText.text = "有新版本可下载";
             _titleText.gameObject.SetActive(true);
@@ -253,7 +257,7 @@ namespace Boot.UI
         /// <summary>下载中只提供取消入口，防止重复下载；进度继续复用既有场景引用。</summary>
         public void RenderApkDownload(Action cancel)
         {
-            EnsureApkLabels();
+            EnsureButtonLabels();
             RenderDownloading("正在下载安装包……");
             _apkActions = true;
             _apkPrimary = cancel;
@@ -286,7 +290,7 @@ namespace Boot.UI
 
         public void ShowApkDetailsCopied() { _quitLabel.text = "错误详情已复制"; }
 
-        private void EnsureApkLabels()
+        private void EnsureButtonLabels()
         {
             if (_primaryLabel) return;
             _primaryLabel = _retryButton.GetComponentInChildren<Text>(true);
