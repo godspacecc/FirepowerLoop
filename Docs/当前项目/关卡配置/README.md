@@ -10,7 +10,7 @@
 
 - [实际第2关：码头（配置21）](21-Docks.md)
 - [实际第3关：雪地农场（配置22）](22-SnowFarm.md)
-- [本次最终效果与验证范围](../../Plans/前三关已确认制作最终效果-20261022.md)
+- [本次最终效果与验证范围](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/%E5%89%8D%E4%B8%89%E5%85%B3%E5%B7%B2%E7%A1%AE%E8%AE%A4%E5%88%B6%E4%BD%9C%E6%9C%80%E7%BB%88%E6%95%88%E6%9E%9C-20261022.md)
 
 下方1—20是保留的配置身份目录；旧页历史武器/掉率描述以本次全局规则和新前三关说明为准。
 
