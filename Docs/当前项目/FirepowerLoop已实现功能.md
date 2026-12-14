@@ -162,7 +162,7 @@
 - 支援跨图保留剩余和已耗次数，购物／加载冻结；轮级保存整体提交。保存失败不发布半份新状态，不因恢复重复发现金、支援或加命。
 - 正式16卡UI、中英文文案、价格／限购／前置、个人余额／券／截止、购买／重抽／完成及队友状态已接入；旧逐场交易没有恢复。
 
-详细规则和用例边界：[正式设计第14—16节](../superpowers/specs/2026-10-16-arcade-slayermart-design.md)、[逐条验收映射](../Plans/SlayerMart正式设计验收映射-20261017.md)、[实施记录](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/SlayerMart实施验证记录-20261016.md)。本次资料整理没有重跑这些产品检查。
+详细规则和用例边界：[正式设计第14—16节](../superpowers/specs/2026-10-16-arcade-slayermart-design.md)、[逐条验收映射](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/SlayerMart正式设计验收映射-20261017.md)、[实施记录](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Docs/Plans/SlayerMart实施验证记录-20261016.md)。本次资料整理没有重跑这些产品检查。
 
 ## 单人保存与双人联机
 
