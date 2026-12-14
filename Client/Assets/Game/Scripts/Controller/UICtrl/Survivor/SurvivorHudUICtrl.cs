@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>幸存者战斗界面控制器，负责刷新本局状态和战斗操作提示。</summary>
-    public sealed partial class SurvivorHudUICtrl : BaseUICtrl
+    public sealed class SurvivorHudUICtrl : BaseUICtrl
     {
         private SurvivorHudUI UI => (SurvivorHudUI)BaseUI;
         /// <summary>可见期更新与事件订阅由同一开关成对释放。</summary>
@@ -13,14 +13,16 @@ namespace Game
         private long renderedClockMinute=long.MinValue;
         /// <summary>列表读取当前装备；空槽和已有武器使用相同的卡片布局。</summary>
         private string[] weaponKinds=System.Array.Empty<string>();
+        /// <summary>负责金币拾取飞行和余额文字表现。</summary>
+        private SurvivorGoldFlightPresenter goldFlightPresenter;
         public override bool BlocksGame => false;
         public override UILayer Layer() => UILayer.HUD;
         protected override string Path() => "Survivor/SurvivorHud";
         protected override void OnInit()
         {
-            goldTextScale=UI.ScoreText.transform.localScale;
+            goldFlightPresenter=new SurvivorGoldFlightPresenter(UI,this.GetModel<SurvivorModel>());
             this.RegisterEvent<SurvivorPlayerHurtEvent>(_=>{if(IsShow())UI.HurtEdges.Play();}).UnRegisterWhenGameObjectDestroyed(BaseUI);
-            UI.GoldFlightList.AddItemRefreshListener(RefreshGoldFlight);
+            UI.GoldFlightList.AddItemRefreshListener(goldFlightPresenter.RefreshGoldFlight);
             UI.WeaponSlots.AddItemRefreshListener((item,index)=>{
                 var box=item.GetComponent<SurvivorWeaponSlotBoxUI>();
                 RenderWeaponSlot(box,this.GetModel<SurvivorModel>(),index<weaponKinds.Length?weaponKinds[index]:null);
@@ -38,7 +40,11 @@ namespace Game
             Canvas.ForceUpdateCanvases();RefreshJoystick();Refresh();
         }
         protected override void OnHide()=>ReleaseJoystick();
-        protected override void OnUnload()=>ReleaseJoystick();
+        protected override void OnUnload()
+        {
+            ReleaseJoystick();
+            goldFlightPresenter=null;
+        }
         /// <summary>隐藏、卸载和遮挡都通过官方松手入口清零虚拟轴。</summary>
         private void ReleaseJoystick()
         {
@@ -52,7 +58,7 @@ namespace Game
         {
             if(UI==null||!IsShow())return;
             RefreshJoystick();
-            AdvanceGoldPickups(Time.unscaledDeltaTime);
+            goldFlightPresenter.Advance(Time.unscaledDeltaTime);
             var combat=this.GetSystem<SurvivorSystem>().Snapshot;
             UI.HurtEdges.Tick(combat.Active&&!combat.Paused&&!combat.Finished&&!UIHelper.HasUIOpen?Time.unscaledDeltaTime:0);
             if(Time.realtimeSinceStartup<nextClockSample)return;
@@ -69,6 +75,13 @@ namespace Game
             return true;
         }
         private void OnBlockingUiChanged(bool blocked)=>RefreshJoystick();
+        /// <summary>由拾取反馈调用；只有金币 HUD 正在显示时接收动画。</summary>
+        public bool TryPlayGoldPickup(long amount,Vector2 screenPosition)
+        {
+            return IsShow()&&goldFlightPresenter.TryPlayGoldPickup(amount,screenPosition);
+        }
+        /// <summary>清除当前金币飞行表现，供界面隐藏和地图结束复用。</summary>
+        public void ClearGoldPickupFeedback()=>goldFlightPresenter?.ClearGoldPickupFeedback();
         /// <summary>使用闯关同一份移动布局设置；仅渲染移动摇杆。</summary>
         private void RefreshJoystick()
         {
@@ -92,7 +105,7 @@ namespace Game
             if(!s.Active || s.Finished){Hide();return;}
             UI.HealthText.text=Texts.SurvivorHudHealth(s.Health,s.MaximumHealth);
             UI.TimeText.text=Texts.SurvivorTime(FormatTime(s.SurvivalSeconds));
-            RefreshGoldNumber();
+            goldFlightPresenter.RefreshGoldNumber();
             UI.HealthBar.value=s.MaximumHealth>0?Mathf.Clamp01((float)s.Health/s.MaximumHealth):0;
             UI.ExperienceBar.value=s.RequiredExperience>0?Mathf.Clamp01((float)s.Experience/s.RequiredExperience):0;
             UI.BtnPause.interactable=!s.Paused;

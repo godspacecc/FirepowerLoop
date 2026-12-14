@@ -198,10 +198,11 @@ namespace Game.Tests
                 for(int i=0;i<100;i++){model.RunGold++;Assert.That(ctrl.TryPlayGoldPickup(1,new Vector2(Screen.width/2f,Screen.height/2f)),Is.True);}
                 Assert.That(model.CollectedGold,Is.EqualTo(100));Assert.That(ui.ScoreText.text,Is.EqualTo(Loc.T("ui.survivor.hud.score","0")));
                 Assert.That(ui.GoldFlightList.totalCount,Is.EqualTo(16));Assert.That(ui.GoldFlightList.transform.childCount,Is.EqualTo(16));
-                var advance=typeof(SurvivorHudUICtrl).GetMethod("AdvanceGoldPickups",flags);
-                advance.Invoke(ctrl,new object[]{.55f});Assert.That(ui.ScoreText.text,Is.EqualTo(Loc.T("ui.survivor.hud.score","100")));Assert.That(ui.GoldFlightList.totalCount,Is.Zero);
-                advance.Invoke(ctrl,new object[]{.15f});Assert.That(ui.ScoreText.transform.localScale.x,Is.EqualTo(1.22f).Within(.001f));
-                advance.Invoke(ctrl,new object[]{.5f});Assert.That(ui.ScoreText.transform.localScale.x,Is.EqualTo(1).Within(.001f));
+                var presenter=typeof(SurvivorHudUICtrl).GetField("goldFlightPresenter",flags).GetValue(ctrl);
+                var advance=presenter.GetType().GetMethod("Advance",flags|BindingFlags.Public);
+                advance.Invoke(presenter,new object[]{.55f});Assert.That(ui.ScoreText.text,Is.EqualTo(Loc.T("ui.survivor.hud.score","100")));Assert.That(ui.GoldFlightList.totalCount,Is.Zero);
+                advance.Invoke(presenter,new object[]{.15f});Assert.That(ui.ScoreText.transform.localScale.x,Is.EqualTo(1.22f).Within(.001f));
+                advance.Invoke(presenter,new object[]{.5f});Assert.That(ui.ScoreText.transform.localScale.x,Is.EqualTo(1).Within(.001f));
                 for(int i=0;i<20;i++){model.RunGold++;ctrl.TryPlayGoldPickup(1,new Vector2(-1000,-1000));}
                 Assert.That(ui.GoldFlightList.transform.childCount,Is.EqualTo(16),"第二批复用原Box");
                 typeof(SurvivorHudUICtrl).GetMethod("OnHide",flags).Invoke(ctrl,null);
