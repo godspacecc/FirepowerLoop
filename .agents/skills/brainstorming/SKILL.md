@@ -36,48 +36,29 @@ that understanding instead of asking the same questions again. Keep the
 note concise; its accuracy and the opportunity to correct it matter.
 
 <HARD-GATE>
-Before taking any implementation action, including invoking an
-implementation skill, writing product code, scaffolding, installing
-product dependencies, or creating an external project, complete the
-selected path's prerequisites:
+Use the selected path's design steps when the requested behavior, scope, or material architectural choice is unresolved. A clear user request to implement a bounded change is authorization to work within that scope: summarize the intended effect and acceptance condition, then proceed without asking for a second approval of the technical approach. Ask one focused question when a product decision, scope boundary, or visual choice remains unclear.
 
-- Spike: the human partner approves the question and probe.
-- Bounded: the human partner approves the short in-chat design.
-- Architectural: the human partner reviews and approves the written spec,
-  then reviews the written implementation plan and selects its execution
-  method. Conversational design approval only permits writing the spec;
-  written-spec approval only permits invoking writing-plans.
+- Spike: an explicitly requested feasibility probe may proceed; ask before adding a probe the user did not request.
+- Bounded: use a concise design note when it helps clarify behavior. User approval is needed only if that note changes or extends the requested scope.
+- Architectural: present material options and get direction on unresolved product or architecture decisions before writing new specs or implementing them.
 
-A reply approves the stage actually presented. Approval of an idea or
-feature scope does not approve artifacts that do not exist yet. Resume
-at the earliest incomplete stage; do not turn one approval into permission
-to skip the rest of the selected path. Read-only project exploration is
-allowed while those prerequisites remain incomplete.
+Read-only project exploration is allowed while a decision is unresolved.
 </HARD-GATE>
 
 ## Three Paths
 
-Before your first question, classify the request and say the
-classification out loud — "this looks bounded, so I'll present a short
-design here rather than write a spec" — so your human partner can
-override it:
+For design tasks with meaningful alternatives, classify the path and state it briefly so your partner can correct it. For a straightforward, already-authorized bounded task, keep this internal and move on:
 
-- **Spike** — a feasibility question ("can we...", "is it possible...",
-  "quick and dirty is fine") whose output is an answer, not code you
-  keep. Present the question and what you'll try in 2-3 sentences, get
-  a nod, then find out as cheaply as correctness allows. No design
-  doc, no spec file. Report findings as a recommendation; anything you
-  built stays labeled throwaway.
-- **Bounded** — a well-scoped change to code that already exists in
-  this repo: a new flag, a small endpoint, a one-file fix.
-  Understanding the kind of app is not enough — bounded means the flow
-  you are changing is already here to read. If there is no existing
-  flow to change, the task is not bounded. Ask the clarifying
-  questions that matter, present a short design IN CHAT (a few
-  sentences to a few short paragraphs), and STOP. Implementation
-  starts only after your human partner says yes to that design — a
-  bounded task's approval is as hard a gate as an architectural
-  one. No spec file, no implementation plan document.
+- **Spike** — a feasibility question whose output is an answer, not code
+  you keep. If the user requested the probe, investigate as cheaply as
+  correctness allows; otherwise present the question and probe plan first.
+  No design doc or spec file. Label any throwaway code clearly.
+- **Bounded** — a clearly scoped change to an existing flow. Confirm the
+  intended behavior and relevant project constraints. If the user has
+  already asked for the change and the scope is clear, proceed after a
+  concise effect summary; ask only when a product decision or scope
+  boundary remains unresolved. No spec file or implementation plan is
+  needed for an ordinary bounded change.
 - **Architectural** — new projects, new subsystems, changes that
   restructure how components fit together or alter interfaces others
   depend on. Follow the full process: questions, approaches, sectioned
@@ -87,13 +68,12 @@ When in doubt between two paths, take the heavier one. The ratchet is
 one-way: hidden complexity discovered mid-task upgrades the path —
 stop, say so, and step up. Nothing downgrades mid-task.
 
-## Anti-Pattern: "Too Simple To Need Approval"
+## Anti-Pattern: Reopening an Authorized Scope
 
-Every path ends with your human partner approving the required design
-before implementation. A bounded change may need only two sentences in
-chat. A new todo-list project is architectural and requires the written
-spec and planning handoffs. Scale the artifact to the selected path;
-complete that path's reviews before implementation.
+Do not turn a clear implementation request into a second approval gate for
+routine technical choices. Confirm unresolved player-facing behavior,
+scope changes, and material architecture decisions. Scale written design
+and planning work to the actual change.
 
 ## Red Flags
 
@@ -101,7 +81,7 @@ complete that path's reviews before implementation.
 |---------|---------|
 | "This is too simple to need a design" | Follow the selected path: a bounded change gets a short chat design; an architectural change gets the written spec and planning handoffs. |
 | "I'll call it bounded and skip the spec" | Reaching for a label to skip work IS the doubt — take the heavier path. |
-| "It's bounded and the design is obvious — I'll start while they read it" | The gate is the approval, not the design's length. Present, then stop until you hear yes. |
+| "It's bounded and the design is obvious — I'll start while they read it" | If the user already authorized this exact scope, state the expected effect and proceed; if your design changes scope, ask first. |
 | "I understand this kind of app, so it's bounded" | Bounded measures the repo, not your familiarity. A new project has no existing flow — it is architectural. |
 | "The spike works, so I'll keep the code" | A spike's output is an answer. Keeping the code is a new request — classify it. |
 | "It grew, but I'm almost done — no need to re-classify" | Hidden complexity upgrades the path mid-task. Stop and say so. |
@@ -120,11 +100,10 @@ your path and complete them in order.
 5. **Report findings** — a recommendation; label anything built as throwaway
 
 **Bounded:**
-1. **Explore project context** — check files, docs, recent commits
-2. **Ask clarifying questions** — one at a time, the ones that matter
-3. **Present short design in chat** — approach, files touched, testing
-4. **Get approval** — STOP and wait for an explicit yes; presenting the design and starting in the same breath is skipping the gate
-5. **Implement** — proceed with the normal development workflow (TDD applies); no plan document
+1. **Explore project context** — inspect relevant files and current instructions.
+2. **Clarify only unresolved product intent or scope.**
+3. **State the expected effect and acceptance condition.** If the user already requested this bounded change, proceed within that scope; ask for confirmation only when the proposal changes it.
+4. **Implement** through the applicable development workflow; no plan document is needed.
 
 **Architectural:**
 1. **Explore project context** — check files, docs, recent commits

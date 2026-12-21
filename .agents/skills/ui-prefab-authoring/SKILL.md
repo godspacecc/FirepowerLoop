@@ -1,6 +1,6 @@
 ---
 name: ui-prefab-authoring
-description: Use when creating, modifying, reviewing, or diagnosing AnotherDay UI Prefabs that contain lists, code-managed repeated elements, Box Prefabs, CustomListView, LoopScrollRect, or other custom collection components; also use when Controller code creates, destroys, pools, or binds repeated UI items.
+description: Use when creating, modifying, reviewing, or diagnosing FirepowerLoop UI Prefabs that contain lists, code-managed repeated elements, Box Prefabs, CustomListView, LoopScrollRect, or other custom collection components; also use when Controller code creates, destroys, pools, or binds repeated UI items.
 ---
 
 # UI Prefab 编写

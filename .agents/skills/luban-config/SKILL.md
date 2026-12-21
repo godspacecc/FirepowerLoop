@@ -1,6 +1,6 @@
 ---
 name: luban-config
-description: Use when modifying, generating, reviewing, or diagnosing AnotherDay Luban schemas, CSV configuration, luban.conf, the generation entry, generated C# or bytes, runtime configuration definitions, IRuntimeConfigProvider, or LubanRuntimeConfigProvider.
+description: Use when modifying, generating, reviewing, or diagnosing FirepowerLoop Luban schemas, CSV configuration, luban.conf, the generation entry, generated C# or bytes, runtime configuration definitions, IRuntimeConfigProvider, or LubanRuntimeConfigProvider.
 ---
 
 # Luban Config
@@ -24,7 +24,7 @@ Treat configuration sources, generated outputs, and handwritten runtime boundari
 | Schema and enums | `Config/Defines/*.xml` | Source of table, bean, enum, field, type, group, and key contracts |
 | Row data | `Config/DataCsv/*.csv` | Source of configuration values and cross-table IDs |
 | Luban wiring | `Config/luban.conf` | Source of schema list, data root, targets, and groups |
-| Generation entry | `Config/gen.bat` | Unique formal entry after project naming migration |
+| Generation entry | `Config/gen.bat` | Formal client/server generation entry |
 | Generated C# | `Client/Assets/Game/Scripts/Model/Config/` | Generated output; never edit as source |
 | Generated binary data | `Client/Assets/Game/Config/*.bytes` | Generated output; do not treat unrelated assets in the same directory as generated |
 | Server generated C# | `Server/GameServer/Unity/Assets/Scripts/Model/Generate/Server/Config/` | Generated output for the server; never edit as source |
@@ -33,7 +33,7 @@ Treat configuration sources, generated outputs, and handwritten runtime boundari
 | Runtime contract | `Client/Assets/Game/Scripts/Utility/Config/IRuntimeConfigProvider.cs` and `RuntimeConfigDefinitions.cs` | Handwritten stable interface exposed to gameplay code |
 | Runtime adapter | `Client/Assets/Game/Scripts/Utility/Config/LubanRuntimeConfigProvider.cs` | Handwritten loading, conversion, reference validation, and error boundary |
 
-During first adoption, if the synchronized project still has only `Config/gen_anotherday.bat`, rename it to `Config/gen.bat`, update still-active references, and keep no compatibility stub. Do not rewrite historical results merely to change an old path mention. If multiple possible generation entries exist, stop and establish one authoritative entry before generation.
+Use `Config/gen.bat` as the formal client/server generation entry. If a future change proposes a different entry, verify all active references and confirm which path is authoritative before generation.
 
 The formal `Config/gen.bat` entry generates the configured client and server targets in one run. `Config/DataCsv/map_display.csv` is client-only display metadata; map images and their item icons are Unity Editor outputs from `Tools/地图/生成地图资料图片`, not Luban outputs. After server-side generated configuration changes, restart the server process before treating runtime verification as current.
 

@@ -1,9 +1,9 @@
 ---
 name: code-role
-description: Use when modifying, adding, reviewing, or explaining AnotherDay Unity C# runtime code, QFramework Model/System/Controller/View responsibilities, lifecycle updates, events, map-owned objects, asynchronous resources, persistence, or cross-module behavior under Client/Assets/Game/Scripts.
+description: Use when modifying, adding, reviewing, or explaining FirepowerLoop Unity C# runtime code, QFramework Model/System/Controller/View responsibilities, lifecycle updates, events, map-owned objects, asynchronous resources, persistence, or cross-module behavior under Client/Assets/Game/Scripts.
 ---
 
-# AnotherDay Code Role
+# FirepowerLoop Code Role
 
 ## Core Rule
 
@@ -11,7 +11,7 @@ Determine the current owner and transaction boundary from synchronized implement
 
 ## Context Gate
 
-1. Read `AGENTS.md` and the actual implementation in scope. When `AnotherDay后续自主开发路线图-0724-1838.md` or `Docs/README.md` is present on this device, read it for stage and knowledge-index context; its absence on an implementation device does not block a user-authorized task and does not permit inventing its contents.
+1. Read `AGENTS.md`, `Docs/README.md`, the current project topic when one exists, and the actual implementation in scope. Treat dated records according to their documented status; do not infer that historical designs describe the current main branch.
 2. Confirm whether this device may edit `Client/`. If not explicitly authorized, stop at design, plan, or review.
 3. If the request adds or changes product behavior, satisfy the design-confirmation and implementation-authorization workflow defined by this device before implementation. This Skill does not provide product authorization or replace that workflow.
 4. Read the owning `Docs/` topic when it is present, then the actual implementation, registration point, callers, consumers, and nearby tests. If that topic is not synchronized, use the authorized requirement or formal plan plus actual implementation evidence, and mark any unresolved project-history claim `待确认`.
@@ -67,7 +67,7 @@ Use `MapSceneSystem` plus the nearest `PlayerCtrl`, `EnemyCtrl`, `LootCtrl`, `Pr
 
 ## Example
 
-For continuous environmental damage: keep elapsed/rule state in a Model or System, advance it through the shared lifecycle only while the authoritative app/expedition state allows, call the existing combat damage entry, and let a View render radius or effects. Do not search the player every frame or write HP from a zone View.
+For a periodic combat effect: keep elapsed/rule state in a Model or System, advance it through the shared lifecycle only while the owning gameplay state allows, call the existing combat damage entry, and let a View render its area or effects. Do not search for a target every frame or write health from a presentation View.
 
 ## Completion Check
 

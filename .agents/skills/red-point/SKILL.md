@@ -1,6 +1,6 @@
 ---
 name: red-point
-description: Use when adding, modifying, reviewing, diagnosing, or explaining AnotherDay red points, RedPointSystem, RedPointMod, RedPointView, red-point IDs, dirty refresh, parent aggregation, or business events that drive notification indicators.
+description: Use when adding, modifying, reviewing, diagnosing, or explaining FirepowerLoop red points, RedPointSystem, RedPointMod, RedPointView, red-point IDs, dirty refresh, parent aggregation, or business events that drive notification indicators.
 ---
 
 # Red Point
@@ -13,10 +13,10 @@ Never replace this boundary with business-side `SetLeaf()` calls or by moving ev
 
 ## Evidence Gate
 
-1. Read `AGENTS.md`, the current AnotherDay implementation, registration point, event producers, Models, UI consumers, and nearby tests.
+1. Read `AGENTS.md`, the current FirepowerLoop implementation, registration point, event producers, Models, UI consumers, and nearby tests.
 2. When this device is responsible for design or architecture research, follow its project rules for consulting available reference projects. An implementation device executing an approved plan does not require another device's reference checkout.
-3. If reference projects are unavailable, do not invent reference facts. Use the current AnotherDay implementation, the approved implementation scope, and the rules in this Skill; report any unresolved conflict or unknown.
-4. Separate `AnotherDay 已确认事实`, reference facts, new design, and unknowns. Existing AnotherDay `SetLeaf()` usage proves current behavior, not the intended architecture.
+3. If reference projects are unavailable, do not invent reference facts. Use the current FirepowerLoop implementation, the approved implementation scope, and the rules in this Skill; report any unresolved conflict or unknown.
+4. Separate `FirepowerLoop 已确认事实`, reference facts, new design, and unknowns. Existing FirepowerLoop `SetLeaf()` usage proves current behavior, not the intended architecture.
 
 ## Ownership
 
@@ -114,7 +114,7 @@ Stop and return to design instead of simplifying the architecture when:
 
 | Rationalization | Required response |
 | --- | --- |
-| “Current AnotherDay code already uses `SetLeaf()`.” | Record it as current behavior and check the mature module design; do not promote the shortcut into the contract. |
+| “Current FirepowerLoop code already uses `SetLeaf()`.” | Record it as current behavior and check the mature module design; do not promote the shortcut into the contract. |
 | “There is only one leaf, so a module is unnecessary.” | A leaf's business projection is exactly the responsibility of one concrete `RedPointMod`. |
 | “Put the mapping in `RedPointSystem` to remove the business dependency.” | This turns the generic registry/aggregator into a business-rule owner; use a concrete module. |
 | “The deadline or file limit forbids a module.” | Report an incoherent scope and stop; delivery pressure does not reverse ownership. |

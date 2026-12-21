@@ -1,6 +1,6 @@
 ---
 name: unity-ui
-description: Use when creating, modifying, reviewing, or diagnosing AnotherDay Unity UI Prefabs, BaseUI or BaseBoxUI views, BaseUICtrl or BasePageCtrl controllers, UIRoot layers, lists, localization, input blocking, screen HUD, world-space HUD, serialized UI references, or UI lifecycle behavior.
+description: Use when creating, modifying, reviewing, or diagnosing FirepowerLoop Unity UI Prefabs, BaseUI or BaseBoxUI views, BaseUICtrl or BasePageCtrl controllers, UIRoot layers, lists, localization, input blocking, screen HUD, world-space HUD, serialized UI references, or UI lifecycle behavior.
 ---
 
 # Unity UI
