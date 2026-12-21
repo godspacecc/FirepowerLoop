@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>按存档版本解释路线；新局十场四十轮，旧局保持原十场或十三场及分支。</summary>
+    /// <summary>根据存档中的路线版本，决定场地数量和每场结束后的去向，确保旧对局沿用原路线。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif
@@ -18,7 +18,7 @@ namespace FirepowerLoop.Arcade
         public static bool IsValidVersion(int version) => version is 0 or ExpandedVersion or CurrentVersion;
         /// <summary>完成计数按本局已保存的版本解释，未知版本必须拒绝恢复。</summary>
         public static int ArenaCount(int version) => version switch { 0 => 10, ExpandedVersion => 13, CurrentVersion => 10, _ => throw new ArgumentOutOfRangeException(nameof(version)) };
-        /// <summary>配置只描述当前新局；显式投影被本次缩路线覆盖的旧边，保留旧局三条分支。</summary>
+        /// <summary>新对局读取配置中的路线；旧版本仍按原有出口前进，保留旧路线的分支。</summary>
         public static int[] NextArenas(int version, int arenaConfigNumber, IEnumerable<int> configuredNext)
         {
             if (!IsValidVersion(version)) throw new ArgumentOutOfRangeException(nameof(version));

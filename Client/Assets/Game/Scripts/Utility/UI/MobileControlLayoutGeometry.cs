@@ -2,10 +2,10 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>将设备布局适配到实际安全区；避免初始触摸面覆盖固定按钮，移动行程保留在屏幕内。</summary>
+    /// <summary>调整手机操作控件的显示位置，确保按钮和摇杆留在屏幕安全区域内。</summary>
     public static class MobileControlLayoutGeometry
     {
-        /// <summary>独立信息栏按保存的中心与缩放适配屏幕边界；保留 Prefab 锚点，不修改设置值。</summary>
+        /// <summary>根据保存的位置和缩放调整信息栏显示范围，不修改已保存设置。</summary>
         public static void RenderHud(RectTransform area, RectTransform target, MobileHudLayoutData data)
         {
             target.localScale = Vector3.one * data.Scale;
@@ -14,7 +14,7 @@ namespace Game
             target.position = area.TransformPoint(area.rect.min + center) - target.TransformVector(target.rect.center);
         }
 
-        /// <summary>在安全区内寻找不覆盖已有控件的最近按钮中心；适配只影响显示，不覆写保存位置。</summary>
+        /// <summary>在安全区域内寻找一个不遮挡其他控件的最近位置，只调整显示位置。</summary>
         public static Vector2 FitButton(Vector2 size, MobileButtonLayoutData data, Vector2 footprint, params Rect[] obstacles)
         {
             var half = footprint * .5f + Vector2.one * 8f;
@@ -40,7 +40,7 @@ namespace Game
             return best;
         }
 
-        /// <summary>按钮尺寸来自 Prefab；按实际父容器转换安全区坐标，支持分属不同 HUD 的入口。</summary>
+        /// <summary>按预制体中的按钮大小和父容器位置，计算按钮在安全区中的显示范围。</summary>
         public static void RenderButton(RectTransform area, RectTransform button, MobileButtonLayoutData data, params Rect[] obstacles)
         {
             var center = FitButton(area.rect.size, data, button.rect.size, obstacles);
@@ -51,8 +51,8 @@ namespace Game
         public const float StickSize = 180f;
         public const float Travel = 75f;
 
-        /// <summary>按安全区 Canvas 单位限制移动摇杆中心；触摸面避让固定按钮并留在屏幕左半区。</summary>
-        /// <returns>安全区左下为原点的中心位置；只产生显示适配值，不修改传入设置。</returns>
+        /// <summary>调整移动摇杆的位置，避免触摸范围遮住固定按钮并保持在屏幕左侧。</summary>
+        /// <returns>以安全区域左下角为原点的摇杆显示位置，不修改玩家保存的设置。</returns>
         public static Vector2 Fit(Vector2 size, MobileStickLayoutData data, params Rect[] obstacles)
         {
             var radius = (StickSize * 0.5f + Travel) * data.Scale;
@@ -64,7 +64,7 @@ namespace Game
                 Mathf.Clamp(data.Y * size.y, min.y, max.y));
             if (IsFree(desired, data.Scale, obstacles)) return desired;
 
-            // 分辨率变化可能让原布局碰到固定按钮；只适配显示，不覆写玩家保存值。
+            // 屏幕尺寸变化后重新调整控件显示位置，保留玩家保存的原始位置。
             var best = desired;
             var distance = float.PositiveInfinity;
             for (var x = 0; x <= 20; x++)
@@ -85,7 +85,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>读取任意子控件在安全区中的边界，坐标原点为安全区左下。</summary>
+        /// <summary>读取控件在安全区中的显示边界。</summary>
         public static Rect Bounds(RectTransform area, RectTransform target)
         {
             var corners = new Vector3[4];

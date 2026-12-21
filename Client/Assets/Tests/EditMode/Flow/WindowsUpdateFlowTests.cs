@@ -74,9 +74,9 @@ namespace Game.Tests
                     if (File.Exists(path)) Assert.That(File.ReadAllBytes(path), Is.EqualTo(new byte[] { 1, 2, 3 }));
                     if (validHash && !cancel)
                     {
-                        UpdatePackageCache.CleanInstalled(root, ".exe", manifest.productId, "0.1.9", 1);
+                        InstallerPackageCache.CleanInstalled(root, ".exe", manifest.productId, "0.1.9", 1);
                         Assert.That(File.Exists(path), Is.True);
-                        UpdatePackageCache.CleanInstalled(root, ".exe", manifest.productId, manifest.versionName, manifest.releaseNumber);
+                        InstallerPackageCache.CleanInstalled(root, ".exe", manifest.productId, manifest.versionName, manifest.releaseNumber);
                         Assert.That(File.Exists(path), Is.False);
                     }
                 }

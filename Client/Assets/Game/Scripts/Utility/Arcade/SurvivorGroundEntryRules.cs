@@ -2,20 +2,20 @@ using FirepowerLoop.Arcade;
 using UnityEngine;
 namespace Game
 {
-    /// <summary>幸存者场内爬出状态；仅由玩法活动时间推进，不进入闯关存档或联机协议。</summary>
+    /// <summary>记录主角从地面洞口爬出的进度和移动方向。</summary>
     public struct SurvivorGroundEntryState
     {
-        /// <summary>保留入场身份，迟到的表现投影不能重复开始动作。</summary>
+        /// <summary>是否已经开始爬出动作。</summary>
         public bool Started;
-        /// <summary>本局活动年龄、洞口位置和出生时锁定朝向。</summary>
+        /// <summary>动作经过时间、洞口位置和爬出方向。</summary>
         public float Age,StartX,StartZ,ForwardX,ForwardZ;
         public bool Active=>Started&&Age<SurvivorGroundEntryRules.TotalSeconds;
     }
-    /// <summary>采用版翻土、撑地、抬膝与站稳时间轴；表现与命中使用同一采样年龄及下沉。</summary>
+    /// <summary>计算主角从洞口爬出时的动作进度、位置和地下深度。</summary>
     public static class SurvivorGroundEntryRules
     {
         public const float WarningSeconds=.8f,TotalSeconds=5.2f;
-        /// <summary>只复用码头抓边至双脚登台段，不播放海中游近。</summary>
+        /// <summary>返回爬出动作对应的动画时间，不包含游向岸边的动作。</summary>
         public static float ClipAge(float age)
         {
             if(age<.8f)return 2.1f;
@@ -25,12 +25,12 @@ namespace Game
             if(age<3.55f)return 4.05f-Mathf.Sin((age-3.1f)*Mathf.PI/.45f)*.06f;
             return Mathf.Lerp(4.05f,5.75f,Mathf.SmoothStep(0,1,(age-3.55f)/1.65f));
         }
-        /// <summary>提示期整个身体藏在土下，随后手臂与躯干随撑身逐渐露出。</summary>
+        /// <summary>计算主角仍在地下的深度；爬出时深度逐渐归零。</summary>
         public static float ExtraDepth(float age)=>-1.1f*(1-Mathf.SmoothStep(0,1,Mathf.Clamp01((age-.6f)/1f)));
-        /// <summary>采用版爬行的平面位移；刷怪时须验证整段而非只有终点。</summary>
+        /// <summary>计算爬出动作进行到当前时间时，主角已经移动的距离。</summary>
         public static float CrawlDistance(float age)=>12.55f-ArcadeDockSeaEntryRules.Sample(ClipAge(age)).X;
         public static Vector2 Position(SurvivorGroundEntryState state)=>new Vector2(state.StartX,state.StartZ)+new Vector2(state.ForwardX,state.ForwardZ)*CrawlDistance(state.Age);
-        /// <summary>完成帧仍属于登场，下一活动帧才允许追击和近战。</summary>
+        /// <summary>推进爬出动作；动作完成前仍处于登场状态。</summary>
         public static bool Advance(ref SurvivorGroundEntryState state,float seconds)
         {
             if(!state.Active)return false;

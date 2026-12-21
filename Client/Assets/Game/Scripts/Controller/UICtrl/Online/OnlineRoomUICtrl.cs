@@ -87,7 +87,7 @@ namespace Game
                     }
                 })
                 .UnRegisterWhenGameObjectDestroyed(BaseUI);
-            this.RegisterEvent<LanguageChangedEvent>(_ => RefreshDynamicLocalizedText())
+            this.RegisterEvent<LanguageChangedEvent>(RefreshDynamicLocalizedText)
                 .UnRegisterWhenGameObjectDestroyed(BaseUI);
             this.RegisterEvent<OnlineRoomChatChangedEvent>(evt => RenderChat(evt.Snapshot))
                 .UnRegisterWhenGameObjectDestroyed(BaseUI);
@@ -684,7 +684,7 @@ namespace Game
                 : Color.white;
         }
 
-        private void RefreshDynamicLocalizedText()
+        private void RefreshDynamicLocalizedText(LanguageChangedEvent _)
         {
             if (UI == null)
             {

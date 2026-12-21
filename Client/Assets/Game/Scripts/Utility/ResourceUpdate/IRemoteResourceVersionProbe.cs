@@ -5,7 +5,7 @@ using QFramework;
 namespace Game
 {
     /// <summary>
-    /// 表示纯远端版本探测结果，成功时只携带版本，失败时携带诊断文本。
+    /// 保存远端版本查询结果；成功时包含版本号，失败时包含错误说明。
     /// </summary>
     public readonly struct RemoteResourceVersionProbeResult
     {
@@ -35,7 +35,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 定义内置资源回退模式下的远端版本文件探测能力。
+    /// 定义从资源服务器读取远端版本号的接口。
     /// </summary>
     public interface IRemoteResourceVersionProbe : IUtility
     {
@@ -44,7 +44,7 @@ namespace Game
             int timeoutSeconds);
     }
 
-    /// <summary>支持中止底层网络请求的远端版本探测器。</summary>
+    /// <summary>支持取消正在进行的远端版本查询。</summary>
     public interface ICancellableRemoteResourceVersionProbe : IRemoteResourceVersionProbe
     {
         UniTask<RemoteResourceVersionProbeResult> ProbeAsync(

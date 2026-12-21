@@ -3,7 +3,7 @@ using FirepowerLoop.MapGeometry;
 
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>敌人从场外沿指定直线接近入口的权威状态，不提供免伤或表现资格。</summary>
+    /// <summary>记录敌人沿场外路线接近入口的状态；不决定免伤或攻击资格。</summary>
     public struct ArcadeOutsideEntryState
     {
         /// <summary>是否仍在接近入口。</summary>
@@ -16,10 +16,10 @@ namespace FirepowerLoop.Arcade
         public float DistanceMoved, Distance;
     }
 
-    /// <summary>双端纯规则：只沿调用者提供的通道连续移动，不夹回地图边界。</summary>
+    /// <summary>客户端和服务端共用的入场移动计算；敌人沿给定路线前进，不会被拉回地图边界。</summary>
     public static class ArcadeOutsideEntryRules
     {
-        /// <summary>验证有限且非零线段；地图走廊可行性由调用者保证。</summary>
+        /// <summary>检查路线长度有效且不为零；调用方负责确认地图通道可以通过。</summary>
         public static bool TryStart(float startX, float startZ, float targetX, float targetZ, out ArcadeOutsideEntryState state)
         {
             state = default;
@@ -32,7 +32,7 @@ namespace FirepowerLoop.Arcade
             return true;
         }
 
-        /// <summary>返回本帧是否由入场移动占用；抵达帧仍占用，下一帧才交接常规追击。</summary>
+        /// <summary>返回这帧是否仍在入场；刚到终点的这一帧仍算入场，下一帧才开始正常追击。</summary>
         public static bool Advance(ref ArcadeOutsideEntryState state, float seconds, float speed, out MapPoint2D position)
         {
             position = Position(state);
@@ -45,7 +45,7 @@ namespace FirepowerLoop.Arcade
             return true;
         }
 
-        /// <summary>插值使用双精度中间值，终点精确返回，避免大步长越过入口。</summary>
+        /// <summary>用双精度计算移动位置并精确返回终点，避免长帧一步越过入口。</summary>
         private static MapPoint2D Position(ArcadeOutsideEntryState state)
         {
             if (state.Distance <= 0 || state.DistanceMoved >= state.Distance)

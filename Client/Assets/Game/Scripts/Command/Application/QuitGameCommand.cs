@@ -6,6 +6,7 @@ using UnityEditor;
 
 namespace Game
 {
+    /// <summary>保存当前对局后退出游戏。</summary>
     public sealed class QuitGameCommand : AbstractCommand
     {
         private static System.Action quitHandlerForTests;
@@ -21,6 +22,7 @@ namespace Game
             quitHandlerForTests = handler;
         }
 
+        /// <summary>完成退出前的对局保存，并关闭编辑器运行或游戏进程。</summary>
         protected override void OnExecute()
         {
             if (!TryPrepareQuit(((IBelongToArchitecture)this).GetArchitecture())) return;

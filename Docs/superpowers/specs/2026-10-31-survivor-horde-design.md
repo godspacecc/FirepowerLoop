@@ -48,4 +48,4 @@ SurvivorSystem 每次只 Spawn 一只，对所有敌人每帧推进并投影。T
 
 ## 实施状态（2026-10-31）
 
-用户已明确授权执行并采用动态节奏示意。三类出生与远近分层已实现；37项限定检查、实际资源收集、短程真实试玩及一万远场压力采样完成，详见[验证报告](../../../Backup/Artifacts/SurvivorHorde-20261031/README.md)。原性能验证设想中的完整矩阵与长局基准没有全部执行，报告明确实际覆盖与限制，不宣称恒定帧耗时。
+用户已明确授权执行并采用动态节奏示意。三类出生与远近分层已实现；37项限定检查、实际资源收集、短程真实试玩及一万远场压力采样完成，详见[验证报告](https://github.com/godspacecc/FirepowerLoop/blob/codex/deferred-game-modes/Backup/Artifacts/SurvivorHorde-20261031/README.md)。原性能验证设想中的完整矩阵与长局基准没有全部执行，报告明确实际覆盖与限制，不宣称恒定帧耗时。

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>
-    /// 帧驱动计时器管理器，支持回调移除和完成队列；单个回调异常不会阻塞其它计时器。
+    /// 按帧更新计时器并执行到期回调；一个回调报错不会阻止其他计时器继续运行。
     /// </summary>
     public sealed class TimerMgr
     {

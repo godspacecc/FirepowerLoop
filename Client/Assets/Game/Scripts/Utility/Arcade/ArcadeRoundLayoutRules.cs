@@ -11,7 +11,7 @@ using LayoutConfig = global::ArcadeRoundLayoutConfig;
 using FirepowerLoop.MapGeometry;
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>双端平面阻挡；和主题地标使用相同的中心与半尺寸。</summary>
+    /// <summary>地图上的矩形阻挡区域；中心和半尺寸与主题地标使用相同单位。</summary>
     public readonly struct ArcadeLayoutObstacle
     {
         public ArcadeLayoutObstacle(float x,float y,float halfWidth,float halfHeight,bool blocksProjectiles=true)
@@ -23,7 +23,7 @@ namespace FirepowerLoop.Arcade
         public float HalfWidth { get; }
         public float HalfHeight { get; }
     }
-    /// <summary>只读轮级地图及特殊内容配置；没有 Unity 依赖，不持有战斗状态。</summary>
+    /// <summary>保存每轮地图和特殊事件的配置；不引用 Unity 对象，也不保存对局状态。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif
@@ -65,11 +65,11 @@ namespace FirepowerLoop.Arcade
         public float ExitSpacing { get; }
         /// <summary>有固定入口的地图沿用入口坐标，其余主题保留四向出口。</summary>
         public int ExitCount => Entries.Count > 0 ? Entries.Count : ExitDirectionCount;
-        /// <summary>只按活动战斗时间换入场通道，由权威推进且不附带预警。</summary>
+        /// <summary>敌人进入场地所需的时间只在对局活动时减少，不显示额外预警。</summary>
         public float EntrySegmentSeconds { get; }
         /// <summary>普通敌人场外起点距场地边界的米数；特殊地图为零。</summary>
         public float OutsideEntryDistance { get; }
-        /// <summary>在真实通道外生成，保留横向车道；不把入口投影到战斗区内。</summary>
+        /// <summary>在入口通道外生成敌人，并保留通道方向；出生点不会移到场地内部。</summary>
         public MapPoint2D GetPassageSpawn(int index, int sequence, float halfWidth, float halfHeight, float approachDistance)
         {
             var entry = Entries[index];
@@ -100,12 +100,15 @@ namespace FirepowerLoop.Arcade
         }
         public IReadOnlyList<ArcadeLayoutObstacle> Obstacles { get; }
         public IReadOnlyList<MapPoint2D> Entries { get; }
-        /// <summary>预置可射桶坐标；数组索引是当前地图版本内的稳定身份。</summary>
+        /// <summary>预先配置的可射击木桶位置；列表顺序用来区分本张地图中的木桶。</summary>
         public IReadOnlyList<MapPoint2D> Barrels { get; }
-        /// <summary>载体从出生到放桶的活动秒数；落地桶吸取半径、速度和独立耐久。</summary>
+        /// <summary>敌人带桶出生后，经过多久会放下木桶，单位为秒。</summary>
         public float BarrelDropSeconds { get; }
+        /// <summary>玩家靠近到多远时，木桶开始吸取掉落物。</summary>
         public float BarrelPullRadius { get; }
+        /// <summary>木桶吸取掉落物的速度。</summary>
         public float BarrelPullSpeed { get; }
+        /// <summary>木桶被破坏前可以承受的伤害。</summary>
         public int BarrelHealth { get; }
         /// <summary>本图固定武器候选点；只在轮开始时抽取，场景表现不决定生成位置。</summary>
         public IReadOnlyList<MapPoint2D> WeaponSpawnPoints { get; }
@@ -123,7 +126,7 @@ namespace FirepowerLoop.Arcade
             ChooseWeaponSpawnPoints(WeaponSpawnCount,random.Next),WeaponSpawnFirstDelayMin,WeaponSpawnFirstDelayMax,
             WeaponSpawnDelayMin,WeaponSpawnDelayMax,random);
 
-        /// <summary>使用调用方的权威随机源，无放回抽取候选点；不修改配置或持有对局状态。</summary>
+        /// <summary>按调用方提供的随机数抽取不同的武器点位；不会修改地图配置或对局状态。</summary>
         public IReadOnlyList<MapPoint2D> ChooseWeaponSpawnPoints(int available,Func<int,int> next)
         {
             if(next==null)throw new ArgumentNullException(nameof(next));
@@ -150,7 +153,7 @@ namespace FirepowerLoop.Arcade
         public float EventRadius { get; }
         public float EventDamage { get; }
         public float EventMoveSpeed { get; }
-        /// <summary>从唯一配置源复制数值并拒绝无效身份、未知版本、枚举和非有限值。</summary>
+        /// <summary>读取地图配置并检查编号、版本、类型和值；发现无效配置时抛出错误说明。</summary>
         public static ArcadeRoundLayoutParameters FromConfig(LayoutConfig row)
         {
             if(row==null)throw new ArgumentNullException(nameof(row));
@@ -218,7 +221,7 @@ namespace FirepowerLoop.Arcade
             targets.AddRange(WeaponSpawnPoints);
             if(targets.Any(p=>!IsWalkable(p.X,p.Y,clearance,halfWidth,halfHeight)) ||
                 Obstacles.Any(o=>Math.Abs(o.X)+o.HalfWidth>=halfWidth||Math.Abs(o.Y)+o.HalfHeight>=halfHeight))return false;
-            // 半米网格比最窄的并行通路更细；只用于装载校验，不参与每帧移动。
+            // 加载地图时每半米检查一次通路是否连通；不用于角色逐帧移动。
             const float step=.5f;
             int columns=(int)(halfWidth*4)+1,rows=(int)(halfHeight*4)+1;
             int Index(float x,float y)=>(int)Math.Round((y+halfHeight)/step)*columns+(int)Math.Round((x+halfWidth)/step);
@@ -320,7 +323,7 @@ namespace FirepowerLoop.Arcade
         }
     }
 
-    /// <summary>双端共用的轮内武器刷新时钟；每次最多交付一个点位，卡顿不追赶连发。</summary>
+    /// <summary>客户端和服务端共用的武器刷新计时；每次最多生成一把，卡顿时不会连续补发。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif
@@ -328,7 +331,7 @@ namespace FirepowerLoop.Arcade
     {
         /// <summary>本轮已抽取且不重复的候选点。</summary>
         private readonly IReadOnlyList<MapPoint2D> points;
-        /// <summary>由对局权威提供的随机源，统一生成间隔和武器权重。</summary>
+        /// <summary>由对局系统提供的随机数，用于决定刷新间隔和武器种类。</summary>
         private readonly Random random;
         /// <summary>首把之后的投放间隔范围，避免两把都集中在开场。</summary>
         private readonly float delayMin,delayMax;
@@ -338,7 +341,7 @@ namespace FirepowerLoop.Arcade
         /// <summary>只由活动战斗步长推进；暂停和场景切换不调用推进。</summary>
         public float RemainingSeconds { get; private set; }
 
-        /// <summary>首次与后续间隔分别取配置范围，随机源和计时仍由原战斗权威持有。</summary>
+        /// <summary>首把和后续投放分别使用各自的等待范围；随机数和计时由创建者提供。</summary>
         internal ArcadeWeaponSpawnSchedule(IReadOnlyList<MapPoint2D> points,float firstDelayMin,float firstDelayMax,
             float delayMin,float delayMax,Random random)
         {
@@ -347,10 +350,10 @@ namespace FirepowerLoop.Arcade
         }
         /// <summary>在指定活动秒数范围内取一次随机等待，不追赶已错过的投放。</summary>
         private float NextDelay(float minimum,float maximum)=>minimum+(float)random.NextDouble()*(maximum-minimum);
-        /// <summary>沿用当前进度武器池的权重随机，不让表现端重新选择。</summary>
+        /// <summary>按当前武器池的权重抽取武器；画面代码不重新选择武器。</summary>
         public int NextWeaponRoll(int totalWeight)=>random.Next(totalWeight);
 
-        /// <summary>预算不足保留待刷点位；恢复空间后只补一把，并为下一把重新计时。</summary>
+        /// <summary>场上空间不足时保留待生成的点位；有空位后只生成一把，再重新计时。</summary>
         public bool TryAdvance(float seconds,bool hasCapacity,out MapPoint2D point)
         {
             point=default;

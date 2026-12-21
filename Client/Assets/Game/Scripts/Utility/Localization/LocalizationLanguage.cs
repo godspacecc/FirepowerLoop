@@ -5,7 +5,7 @@ using Newtonsoft.Json.Linq;
 namespace Game
 {
     /// <summary>
-    /// 描述支持语言的代码和显示名，代码用于持久化与翻译表匹配。
+    /// 记录一种语言的编号和界面显示名称；编号用于保存设置和查找翻译。
     /// </summary>
     public sealed class LocalizationLanguage
     {
@@ -31,7 +31,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 提供支持语言集合和回退查找逻辑，异常语言代码会回到默认语言。
+    /// 列出游戏支持的语言；遇到未知语言编号时使用默认语言。
     /// </summary>
     public static class LocalizationLanguages
     {

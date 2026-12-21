@@ -1,7 +1,7 @@
 namespace Game
 {
     /// <summary>
-    /// 本地化文本访问入口，只转发到 LocalizationUtility，不缓存或加载翻译表。
+    /// 获取本地化文案的快捷入口；翻译表由 LocalizationUtility 读取和管理。
     /// </summary>
     public static class Loc
     {

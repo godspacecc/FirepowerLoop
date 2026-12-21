@@ -7,13 +7,13 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>安装包版本探测端口；只返回兼容候选，不拥有下载、安装或界面状态。</summary>
+    /// <summary>查询是否有适用于当前安装包的更新，只返回查询结果。</summary>
     public interface IApplicationUpdateChecker : IUtility
     {
         UniTask<ApkUpdateManifest> CheckAsync(string resourceServer, CancellationToken cancellation);
     }
 
-    /// <summary>复用稳定 Boot 的版本兼容校验与限时请求；只在 Android 检查 APK，不修改宿主。</summary>
+    /// <summary>通过 Boot 的更新流程检查 Android 安装包版本。</summary>
     public sealed class ApplicationUpdateChecker : IApplicationUpdateChecker
     {
         public async UniTask<ApkUpdateManifest> CheckAsync(string resourceServer, CancellationToken cancellation)
@@ -23,13 +23,13 @@ namespace Game
                 AndroidApkInstaller.CurrentVersionCode, cancellation, throwOnFailure: true);
         }
     }
-    /// <summary>PC 安装包检查端口；版本来自 Player 内置身份，不使用 Android 版本号。</summary>
+    /// <summary>查询 Windows 安装包是否有更新。</summary>
     public interface IWindowsApplicationUpdateChecker : IUtility
     {
         UniTask<WindowsUpdateManifest> CheckAsync(string server, CancellationToken token);
     }
 
-    /// <summary>只查询当前 Windows 平台的发布描述；失败由更新系统保留已知结果。</summary>
+    /// <summary>读取 Windows 平台的最新安装包信息。</summary>
     public sealed class WindowsApplicationUpdateChecker : IWindowsApplicationUpdateChecker
     {
         public async UniTask<WindowsUpdateManifest> CheckAsync(string server, CancellationToken token)

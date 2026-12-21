@@ -81,9 +81,9 @@ namespace Game.Tests
                     if (validHash && !cancel)
                     {
                         // 系统交接或取消安装不代表成功；运行新版宿主后才回收完整 APK。
-                        UpdatePackageCache.CleanInstalled(root, ".apk", manifest.packageName, "0.1.9", 1);
+                        InstallerPackageCache.CleanInstalled(root, ".apk", manifest.packageName, "0.1.9", 1);
                         Assert.That(File.Exists(path), Is.True);
-                        UpdatePackageCache.CleanInstalled(root, ".apk", manifest.packageName, manifest.versionName, manifest.versionCode);
+                        InstallerPackageCache.CleanInstalled(root, ".apk", manifest.packageName, manifest.versionName, manifest.versionCode);
                         Assert.That(File.Exists(path), Is.False);
                     }
                 }

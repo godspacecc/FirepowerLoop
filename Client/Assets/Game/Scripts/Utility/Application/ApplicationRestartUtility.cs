@@ -28,6 +28,8 @@ namespace Game
     /// </summary>
     public interface IApplicationRestartUtility : IUtility
     {
+        /// <summary>请求重启应用；失败时返回原因。</summary>
+        /// <param name="error">重启请求失败时的原因。</param>
         bool TryRestart(out string error);
     }
 

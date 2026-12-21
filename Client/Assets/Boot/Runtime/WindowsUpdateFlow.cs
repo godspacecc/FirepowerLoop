@@ -110,7 +110,6 @@ namespace Boot
             BootUpdateAction action = await interaction.RequestActionAsync(
                 BootUpdatePrompt.Choice(message, primary, BootTexts.BootUpdateActionLater), cancellation);
             return action == BootUpdateAction.Primary;
-                // 点击当帧清除旧标题、正文与已完成回调，不等待下一次资源状态渲染。
         }
 
         private static async UniTask<bool> VerifyAsync(WindowsUpdateManifest manifest, string path, CancellationToken cancellation)
@@ -118,7 +117,7 @@ namespace Boot
             bool valid = await UniTask.RunOnThreadPool(() => manifest.VerifyFile(path), cancellationToken: cancellation);
             await UniTask.SwitchToMainThread(cancellation);
             if (valid && Path.GetFileName(path) == manifest.sha256.ToLowerInvariant() + ".exe")
-                UpdatePackageCache.RecordVerified(Path.GetDirectoryName(path), ".exe", manifest.sha256,
+                InstallerPackageCache.RecordVerified(Path.GetDirectoryName(path), ".exe", manifest.sha256,
                     manifest.productId, manifest.versionName, manifest.releaseNumber);
             return valid;
         }
@@ -145,7 +144,7 @@ namespace Boot
                 if (!await UniTask.RunOnThreadPool(() => InstallerTransfer.Publish(temporary, path,
                         manifest.sizeBytes, manifest.sha256, owner), cancellationToken: owner))
                     return false;
-                UpdatePackageCache.RecordVerified(Path.GetDirectoryName(path), ".exe", manifest.sha256,
+                InstallerPackageCache.RecordVerified(Path.GetDirectoryName(path), ".exe", manifest.sha256,
                     manifest.productId, manifest.versionName, manifest.releaseNumber);
                 return true;
             }

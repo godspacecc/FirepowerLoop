@@ -16,6 +16,7 @@ namespace Boot
         public string productId;
         public string platform;
         public string architecture;
+        /// <summary>玩家可见的安装包版本名称。</summary>
         public string versionName;
         /// <summary>PC 独立递增发布序号；允许跳过中间版本，禁止回退。</summary>
         public int releaseNumber;

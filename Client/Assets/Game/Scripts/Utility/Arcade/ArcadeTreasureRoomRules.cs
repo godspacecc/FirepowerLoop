@@ -24,7 +24,7 @@ namespace FirepowerLoop.Arcade
         Weapon = 5
     }
 
-    /// <summary>实例内稳定的不可变物品参数；坐标为房间米，不含 Unity 资源或领取者状态。</summary>
+    /// <summary>宝箱中一件奖励的配置，包括种类、房间内位置和奖励数值。</summary>
     public readonly struct ArcadeTreasureRewardParameters
     {
         public ArcadeTreasureRewardParameters(int id, ArcadeTreasureRewardKind kind, float x, float y,
@@ -37,11 +37,11 @@ namespace FirepowerLoop.Arcade
         public int Points { get; }
         public int Progress { get; }
         public int Amount { get; }
-        /// <summary>武器奖励引用正式临时武器掉落；不复制伤害或持续时长。</summary>
+        /// <summary>武器奖励使用的临时武器掉落编号；其他奖励为空。</summary>
         public string DropId { get; }
     }
 
-    /// <summary>双端配置转换后共享的不可变房间合同；值由 Luban 源决定，不替代局或玩家权威。</summary>
+    /// <summary>宝箱房间的配置，记录入口、场地、计时、奖励和积分规则。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif
@@ -59,9 +59,9 @@ namespace FirepowerLoop.Arcade
             Rewards = Array.AsReadOnly(row.Rewards.Select(r => new ArcadeTreasureRewardParameters(r.Id,
                 (ArcadeTreasureRewardKind)(int)r.Kind, r.X, r.Y, r.Points, r.Progress, r.Amount, r.DropId == "-" ? null : r.DropId)).ToArray());
         }
-        /// <summary>房间身份由奖励种类决定，军械库不参与火力分级。</summary>
+        /// <summary>房间是否包含武器奖励；包含时按军械库处理。</summary>
         public bool IsArmory => Rewards.Any(r => r.Kind == ArcadeTreasureRewardKind.Weapon);
-        /// <summary>只控制房间入口与进入流程；关闭后保留普通财宝使用的计分和加命参数。</summary>
+        /// <summary>是否开放该房间及其入口；积分和加命规则仍可供普通财宝使用。</summary>
         public bool Enabled { get; }
         public string Id { get; }
         public int ArenaConfigNumber { get; }
@@ -86,7 +86,7 @@ namespace FirepowerLoop.Arcade
         public int MaxLives { get; }
         public IReadOnlyList<ArcadeTreasureRewardParameters> Rewards { get; }
 
-        /// <summary>目录加载时验证入口与返回点可达，房内出生及出口留足角色半径；不执行运行时碰撞。</summary>
+        /// <summary>检查入口、返回点、出生点和出口是否都在各自场地范围内。</summary>
         public bool FitsArena(float halfWidth, float halfHeight, float playerRadius)
         {
             if (float.IsNaN(halfWidth) || float.IsInfinity(halfWidth) || float.IsNaN(halfHeight) || float.IsInfinity(halfHeight) ||
@@ -97,7 +97,7 @@ namespace FirepowerLoop.Arcade
                 Math.Abs(ExitX) + Math.Max(ExitRadius, playerRadius) <= HalfWidth && Math.Abs(ExitY) + Math.Max(ExitRadius, playerRadius) <= HalfHeight;
         }
 
-        /// <summary>启动目录时复制并验证全部参数，拒绝不完整房间而不是静默生成空奖励。</summary>
+        /// <summary>从配置表创建房间参数；配置缺失或数值、位置、奖励无效时抛出异常。</summary>
         public static ArcadeTreasureRoomParameters FromConfig(RoomConfig row)
         {
             if (row == null) throw new ArgumentNullException(nameof(row));
@@ -122,7 +122,7 @@ namespace FirepowerLoop.Arcade
         }
     }
 
-    /// <summary>只拥有本场房间的成员、共享时钟和物品账本；领域所有者负责资源事务、坐标及持久化。</summary>
+    /// <summary>记录一场宝箱房间的玩家、剩余时间和可领取奖励。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif
@@ -142,9 +142,9 @@ namespace FirepowerLoop.Arcade
         public ArcadeTreasureRoomParameters Parameters { get; }
         public bool Started { get; private set; }
         public bool Expired { get; private set; }
-        /// <summary>秒；首次进入前保留完整时限，所有成员离开后仍继续减少。</summary>
+        /// <summary>房间剩余开放时间，单位为秒；玩家离开后计时仍会继续。</summary>
         public double RemainingSeconds { get; private set; }
-        /// <summary>地面奖励从首次进入可见时开始存留30秒；到期只清理物资，不关闭出口。</summary>
+        /// <summary>地面奖励的剩余时间，单位为秒；归零后清除奖励，房间出口仍保持开放。</summary>
         public double RewardRemainingSeconds { get; private set; } = 30;
         public long[] Members => members.OrderBy(id => id).ToArray();
         public ArcadeTreasureRewardParameters[] RemainingRewards => remaining.Values.OrderBy(r => r.Id).ToArray();
@@ -165,7 +165,7 @@ namespace FirepowerLoop.Arcade
             error = null; return true;
         }
 
-        /// <summary>仅活动权威帧推进；暂停不调用，过期成员仅返回一次，调用方负责恢复竞技场位置。</summary>
+        /// <summary>推进房间计时；房间到期时返回房内玩家编号，并将房间标记为关闭。</summary>
         public long[] Advance(float seconds)
         {
             if (applying || seconds < 0 || float.IsNaN(seconds) || float.IsInfinity(seconds))
@@ -179,7 +179,7 @@ namespace FirepowerLoop.Arcade
             var result = Members; members.Clear(); return result;
         }
 
-        /// <summary>同一权威线程同步领取；apply 必须先构造资源候选，失败/异常不消耗物品，禁止异步和回调重入。</summary>
+        /// <summary>尝试领取奖励；应用奖励成功后才从房间中移除，失败时保留原奖励。</summary>
         public bool TryCollect(string instanceId, long playerId, int rewardId,
             Func<ArcadeTreasureRewardParameters, bool> apply, out string error)
         {
@@ -196,12 +196,12 @@ namespace FirepowerLoop.Arcade
         }
     }
 
-    /// <summary>个人累计分、倍率与命数的值快照；不含购物现金、基地奖励或共享队友资源。</summary>
+    /// <summary>记录一名玩家在宝箱玩法中的累计分、倍率、进度和剩余命数。</summary>
     public readonly struct ArcadeTreasureScoreState
     {
         public ArcadeTreasureScoreState(long score, int multiplier, int progress, int lives, long lifeTier = -1)
         { Score = score; Multiplier = multiplier; Progress = progress; Lives = lives; LifeTier = lifeTier; }
-        /// <summary>已处理的最高加命档位；-1兼容尚未初始化的旧调用。</summary>
+        /// <summary>已处理过的最高加命分数档位；-1 表示尚未记录过档位。</summary>
         public long LifeTier { get; }
         public long Score { get; }
         public int Multiplier { get; }
@@ -213,7 +213,7 @@ namespace FirepowerLoop.Arcade
     /// <summary>双端共用的纯积分候选计算，不修改账本、玩家记录、现金或存档。</summary>
     public static class ArcadeTreasureScoreRules
     {
-        /// <summary>本项目确认的普通击杀：100×当前倍率，只跨累计分档加命，不增长财宝进度。</summary>
+        /// <summary>计算普通击杀得分及跨过分数档位后增加的命数。</summary>
         public static bool TryAwardKill(ArcadeTreasureScoreState current, ArcadeTreasureRoomParameters rules,
             out ArcadeTreasureScoreState next)
         {
@@ -233,7 +233,7 @@ namespace FirepowerLoop.Arcade
             catch (OverflowException) { return false; }
         }
 
-        /// <summary>领取前倍率计分，再增长倍率；累计档位计命，不扣积分，满命奖励不排队，溢出整次失败。</summary>
+        /// <summary>计算领取奖励后的得分、倍率进度和命数；数值溢出或当前状态无效时返回失败。</summary>
         public static bool TryAward(ArcadeTreasureScoreState current, ArcadeTreasureRewardParameters reward,
             ArcadeTreasureRoomParameters rules, out ArcadeTreasureScoreState next)
         {

@@ -8,7 +8,7 @@ using YooAsset;
 namespace Game
 {
     /// <summary>
-    /// 通过 YooAsset 附加加载地图场景，并在返回成功句柄前完成上下文验证和 MapContentRoot 隐藏。
+    /// 使用 YooAsset 将地图场景叠加加载到当前场景；返回前会验证内容根节点并将地图隐藏。
     /// </summary>
     public sealed class AdditiveSceneMapLoader : IMapContentLoader
     {

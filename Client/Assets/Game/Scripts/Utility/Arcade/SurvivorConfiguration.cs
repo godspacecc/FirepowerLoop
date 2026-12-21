@@ -3,80 +3,83 @@ using System.Collections.Generic;
 using System.Linq;
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>幸存者局只读配置，和闯关目录独立校验，读取失败拒绝开局。</summary>
+    /// <summary>保存幸存者模式开局和战斗所需的配置；配置检查失败时不能开始对局。</summary>
     public sealed class SurvivorConfiguration
     {
-        /// <summary>来自幸存者权威规则表的 Id。</summary>
+        /// <summary>幸存者模式规则的配置编号。</summary>
         public string Id { get; private set; }
-        /// <summary>本局跨升级共用的强化刷新预算，来自权威规则表。</summary>
+        /// <summary>本局所有强化卡共用的刷新次数。</summary>
         public int UpgradeRefreshes { get; private set; }
-        /// <summary>幸存者金币最终封顶概率的独立倍率，不影响经验和闯关。</summary>
+        /// <summary>金币掉落概率的倍率；不影响经验掉落或其他模式。</summary>
         public float GoldDropMultiplier { get; private set; }
 
-        /// <summary>来自权威表的尸潮参数 HordeGridSize。</summary>
+        /// <summary>尸潮布置网格的大小，必须大于 0。</summary>
         public int HordeGridSize { get; private set; }
-        /// <summary>来自权威表的尸潮参数 HordeSeedCount。</summary>
+        /// <summary>尸潮的初始出生记录数；当前分散模式要求为 1。</summary>
         public int HordeSeedCount { get; private set; }
-        /// <summary>来自权威表的尸潮参数 HordeWaveCount。</summary>
+        /// <summary>每条尸潮出生记录包含的波次数；当前分散模式要求为 1。</summary>
         public int HordeWaveCount { get; private set; }
-        /// <summary>来自权威表的尸潮参数 HordeWaveSeconds。</summary>
+        /// <summary>两次尸潮生成之间的基准间隔，单位为秒。</summary>
         public float HordeWaveSeconds { get; private set; }
-        /// <summary>来自权威表的尸潮参数 HordeNearEvery。</summary>
+        /// <summary>每生成多少只敌人，额外安排一次靠近玩家的出生。</summary>
         public int HordeNearEvery { get; private set; }
-        /// <summary>来自权威表的尸潮参数 HordeActivationBudget。</summary>
+        /// <summary>每次更新允许激活的尸潮敌人数上限。</summary>
         public int HordeActivationBudget { get; private set; }
-        /// <summary>来自权威表的尸潮参数 HordeSpawnAttempts。</summary>
+        /// <summary>每次生成尸潮时尝试选择出生位置的次数。</summary>
         public int HordeSpawnAttempts { get; private set; }
-        /// <summary>来自幸存者权威规则表的 LayoutId。</summary>
+        /// <summary>幸存者地图布局的配置编号。</summary>
         public string LayoutId { get; private set; }
-        /// <summary>幸存者独立采用布局；不修改普通闯关的同号农场。</summary>
+        /// <summary>幸存者本局使用的地图布局；不改变普通闯关使用的同编号地图。</summary>
         public ArcadeRoundLayoutParameters Layout { get; private set; }
-        /// <summary>采用版场地由现有地图准备事务异步加载。</summary>
+        /// <summary>幸存者场景资源地址，由地图准备流程异步加载。</summary>
         public string EnvironmentPrefabAddress { get; private set; }
-        /// <summary>来自幸存者权威规则表的 EnemyId。</summary>
+        /// <summary>本局普通敌人的配置编号。</summary>
         public string EnemyId { get; private set; }
-        /// <summary>来自幸存者权威规则表的 WeaponId。</summary>
+        /// <summary>本局初始步枪的配置编号。</summary>
         public string WeaponId { get; private set; }
         /// <summary>包含初始步枪的本局总武器槽数。</summary>
         public int WeaponSlots { get; private set; }
-        /// <summary>步枪基础弹夹容量及自动换弹时长，数值来自权威规则表。</summary>
+        /// <summary>初始步枪的弹匣容量。</summary>
         public int RifleMagazineCapacity { get; private set; }
+        /// <summary>步枪自动换弹所需的时间，单位为秒。</summary>
         public float RifleReloadSeconds { get; private set; }
+        /// <summary>步枪每次换弹至少需要的时间，单位为秒。</summary>
         public float RifleMinimumReloadSeconds { get; private set; }
-        /// <summary>独立武器逐级参数；不复用闯关限时效果的计时。</summary>
+        /// <summary>各武器等级对应的伤害、射速和射程等参数。</summary>
         public IReadOnlyList<SurvivorWeaponLevelDefinition> WeaponLevels { get; private set; }
-        /// <summary>只允许读取表中真实存在的武器等级。</summary>
+        /// <summary>读取指定武器等级的参数；等级不存在时会抛出异常。</summary>
         public SurvivorWeaponLevelDefinition WeaponLevel(string kind,int level)=>WeaponLevels.Single(x=>x.Kind==kind&&x.Level==level);
-        /// <summary>最大等级由连续配置行决定。</summary>
+        /// <summary>返回指定武器在配置中的最高等级。</summary>
         public int MaximumWeaponLevel(string kind)=>WeaponLevels.Where(x=>x.Kind==kind).Max(x=>x.Level);
-        /// <summary>来自幸存者权威规则表的 PlayerMaxHealth。</summary>
+        /// <summary>玩家的初始最大生命值。</summary>
         public int PlayerMaxHealth { get; private set; }
-        /// <summary>来自幸存者权威规则表的 PlayerMoveSpeed。</summary>
+        /// <summary>玩家的基础移动速度。</summary>
         public float PlayerMoveSpeed { get; private set; }
-        /// <summary>来自幸存者权威规则表的 SpawnIntervalSeconds。</summary>
+        /// <summary>对局开始时两次敌人出生之间的间隔，单位为秒。</summary>
         public float SpawnIntervalSeconds { get; private set; }
-        /// <summary>来自幸存者权威规则表的 MinimumSpawnIntervalSeconds。</summary>
+        /// <summary>敌人出生间隔允许缩短到的最小值，单位为秒。</summary>
         public float MinimumSpawnIntervalSeconds { get; private set; }
-        /// <summary>来自幸存者权威规则表的 SpawnIntervalReductionPerMinute。</summary>
+        /// <summary>每经过一分钟，敌人出生间隔减少的秒数。</summary>
         public float SpawnIntervalReductionPerMinute { get; private set; }
-        /// <summary>来自幸存者权威规则表的 EnemyHealthGrowthPerMinute。</summary>
+        /// <summary>敌人生命值每分钟增加的比例。</summary>
         public float EnemyHealthGrowthPerMinute { get; private set; }
-        /// <summary>来自幸存者权威规则表的 EnemyDamageGrowthPerMinute。</summary>
+        /// <summary>敌人伤害每分钟增加的比例。</summary>
         public float EnemyDamageGrowthPerMinute { get; private set; }
-        /// <summary>来自幸存者权威规则表的 EnemySpeedGrowthPerMinute。</summary>
+        /// <summary>敌人移动速度每分钟增加的比例。</summary>
         public float EnemySpeedGrowthPerMinute { get; private set; }
-        /// <summary>来自幸存者权威规则表的 MaxProjectiles。</summary>
+        /// <summary>场上同时存在的投射物数量上限。</summary>
         public int MaxProjectiles { get; private set; }
-        /// <summary>分裂弹与爆炸表现的独立预算，来自幸存者权威配置。</summary>
+        /// <summary>场上同时存在的分裂弹数量上限。</summary>
         public int MaxSplitProjectiles { get; private set; }
+        /// <summary>场上同时存在的爆炸效果数量上限。</summary>
         public int MaxBlastEffects { get; private set; }
-        /// <summary>来自幸存者权威规则表的 MaxDrops。</summary>
+        /// <summary>场上掉落物数量上限。</summary>
         public int MaxDrops { get; private set; }
-        /// <summary>来自幸存者权威规则表的 InitialExperienceThreshold。</summary>
+        /// <summary>升到第二级所需的经验值。</summary>
         public int InitialExperienceThreshold { get; private set; }
-        /// <summary>来自幸存者权威规则表的 ExperienceThresholdGrowth。</summary>
+        /// <summary>每升一级，升级所需经验增加的数值。</summary>
         public int ExperienceThresholdGrowth { get; private set; }
-        /// <summary>来自幸存者权威规则表的 ExperiencePerKill。</summary>
+        /// <summary>击杀一名敌人获得的经验值。</summary>
         public int ExperiencePerKill { get; private set; }
         /// <summary>经验掉率，0不掉落、1必掉。</summary>
         public float ExperienceDropChance { get; private set; }
@@ -84,15 +87,15 @@ namespace FirepowerLoop.Arcade
         public string ExperienceVisualPrefabName { get; private set; }
         /// <summary>按场景物体资源约定解析后的经验模型逻辑地址。</summary>
         public string ExperienceVisualPrefabAddress { get; private set; }
-        /// <summary>来自幸存者权威规则表的 PickupRadius。</summary>
+        /// <summary>玩家自动拾取掉落物的距离。</summary>
         public float PickupRadius { get; private set; }
-        /// <summary>来自幸存者权威规则表的 MinimumSpawnDistance。</summary>
+        /// <summary>敌人出生位置与玩家之间允许的最小距离。</summary>
         public float MinimumSpawnDistance { get; private set; }
-        /// <summary>来自幸存者权威规则表的 AimRange。</summary>
+        /// <summary>自动瞄准敌人的最大距离。</summary>
         public float AimRange { get; private set; }
         /// <summary>深夜主角有效攻击及亮区半径。</summary>
         public float NightAimRange { get; private set; }
-        /// <summary>卡牌按稳定 CardId 排序的只读配置投影；权威数据由领域表和抽卡表组合而来。</summary>
+        /// <summary>全部可抽取强化卡的配置列表，按卡牌编号排序。</summary>
         public IReadOnlyList<SurvivorUpgradeDefinition> Upgrades { get; private set; }
         /// <summary>只包含玩家属性与玩家能力的强化定义。</summary>
         public IReadOnlyList<SurvivorUpgradeDefinition> PlayerUpgrades { get; private set; }
@@ -106,10 +109,10 @@ namespace FirepowerLoop.Arcade
         public IReadOnlyList<SurvivorStatusEffectDefinition> StatusEffects { get; private set; }
         /// <summary>把来源和触发条件映射到状态效果及展示文案。</summary>
         public IReadOnlyList<SurvivorEffectApplicationDefinition> EffectApplications { get; private set; }
-        /// <summary>按来源与触发读取已校验的效果绑定，不创建临时集合。</summary>
+        /// <summary>按来源和触发时机查找状态效果及显示文案；未配置时返回 null。</summary>
         public SurvivorEffectApplicationDefinition FindEffectApplication(string sourceKind,string sourceId,string trigger)
             =>EffectApplications.FirstOrDefault(x=>x.SourceKind==sourceKind&&x.SourceId==sourceId&&x.Trigger==trigger);
-        /// <summary>从生成表复制并完整校验基础数值与引用，不暴露可变生成行。</summary>
+        /// <summary>读取幸存者配置并检查关键数值和关联编号；配置无效时抛出错误说明。</summary>
         public static SurvivorConfiguration FromTables(global::Tables tables)
         {
             if (tables == null || tables.TbSurvivorRule.DataList.Count != 1) throw new ArgumentException("幸存者规则必须恰好一行");

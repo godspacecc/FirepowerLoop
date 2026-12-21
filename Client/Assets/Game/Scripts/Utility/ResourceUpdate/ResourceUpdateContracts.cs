@@ -27,6 +27,17 @@ namespace Game
     /// </summary>
     public readonly struct ResourceUpdateSnapshot
     {
+        /// <summary>创建一次资源版本检查快照。</summary>
+        /// <param name="status">检查状态。</param>
+        /// <param name="currentVersion">当前已加载的资源版本。</param>
+        /// <param name="targetVersion">检查到的目标资源版本。</param>
+        /// <param name="totalDownloadCount">待下载的文件数量。</param>
+        /// <param name="totalDownloadBytes">待下载文件的总大小，单位为字节。</param>
+        /// <param name="error">检查失败时的原因。</param>
+        /// <param name="resourceSource">当前已启动的资源来源。</param>
+        /// <param name="resourceServer">本次检查使用的资源服务器地址。</param>
+        /// <param name="requiresRestartToUpdate">应用是否需要重启才能启用目标版本。</param>
+        /// <param name="hasKnownDownloadSize">是否已知待下载文件数量和总大小。</param>
         public ResourceUpdateSnapshot(
             ResourceUpdateStatus status,
             string currentVersion,
@@ -51,17 +62,28 @@ namespace Game
             HasKnownDownloadSize = hasKnownDownloadSize;
         }
 
+        /// <summary>本次检查的状态。</summary>
         public ResourceUpdateStatus Status { get; }
+        /// <summary>当前已加载的资源版本。</summary>
         public string CurrentVersion { get; }
+        /// <summary>检查到的目标资源版本。</summary>
         public string TargetVersion { get; }
+        /// <summary>待下载的文件数量。</summary>
         public int TotalDownloadCount { get; }
+        /// <summary>待下载文件的总大小，单位为字节。</summary>
         public long TotalDownloadBytes { get; }
+        /// <summary>检查失败时的原因。</summary>
         public string Error { get; }
+        /// <summary>当前已启动的资源来源。</summary>
         public BootResourceSource ResourceSource { get; }
+        /// <summary>本次检查使用的资源服务器地址。</summary>
         public string ResourceServer { get; }
+        /// <summary>启用目标资源版本是否需要重启应用。</summary>
         public bool RequiresRestartToUpdate { get; }
+        /// <summary>待下载文件数量和总大小是否已知。</summary>
         public bool HasKnownDownloadSize { get; }
 
+        /// <summary>表示尚未进行资源版本检查的快照。</summary>
         public static ResourceUpdateSnapshot NotChecked =>
             new ResourceUpdateSnapshot(ResourceUpdateStatus.NotChecked, string.Empty, string.Empty, 0, 0, string.Empty);
     }
@@ -71,6 +93,10 @@ namespace Game
     /// </summary>
     public readonly struct ResourceUpdateCheckResult
     {
+        /// <summary>创建资源检查结果。</summary>
+        /// <param name="success">检查是否成功。</param>
+        /// <param name="snapshot">检查得到的资源状态。</param>
+        /// <param name="error">检查失败时的原因。</param>
         public ResourceUpdateCheckResult(bool success, ResourceUpdateSnapshot snapshot, string error)
         {
             Success = success;
@@ -78,15 +104,23 @@ namespace Game
             Error = error ?? string.Empty;
         }
 
+        /// <summary>检查是否成功。</summary>
         public bool Success { get; }
+        /// <summary>检查得到的资源状态。</summary>
         public ResourceUpdateSnapshot Snapshot { get; }
+        /// <summary>检查失败时的原因。</summary>
         public string Error { get; }
 
+        /// <summary>创建成功的检查结果。</summary>
+        /// <param name="snapshot">检查得到的资源状态。</param>
         public static ResourceUpdateCheckResult Ok(ResourceUpdateSnapshot snapshot)
         {
             return new ResourceUpdateCheckResult(true, snapshot, string.Empty);
         }
 
+        /// <summary>创建失败的检查结果。</summary>
+        /// <param name="currentVersion">当前已加载的资源版本。</param>
+        /// <param name="error">检查失败的原因。</param>
         public static ResourceUpdateCheckResult Fail(string currentVersion, string error)
         {
             return new ResourceUpdateCheckResult(false,
@@ -100,14 +134,21 @@ namespace Game
     /// </summary>
     public interface IResourceUpdateRuntimeChecker : IUtility
     {
+        /// <summary>当前是否具备查询资源版本的条件。</summary>
         bool CanCheck { get; }
-        /// <summary>versionOnly 为 true 时只读版本，不预取清单或计算下载规模。</summary>
+        /// <summary>查询资源版本；可选择只查版本，或同时计算待下载资源的数量和大小。</summary>
+        /// <param name="timeoutSeconds">单个网络操作的超时时间，单位为秒。</param>
+        /// <param name="versionOnly">是否只查询版本。</param>
         UniTask<ResourceUpdateCheckResult> CheckAsync(int timeoutSeconds, bool versionOnly = false);
     }
 
     /// <summary>支持随调用方取消的运行时资源版本检查器。</summary>
     public interface ICancellableResourceUpdateRuntimeChecker : IResourceUpdateRuntimeChecker
     {
+        /// <summary>查询资源版本，并在调用方取消时停止后续检查。</summary>
+        /// <param name="timeoutSeconds">单个网络操作的超时时间，单位为秒。</param>
+        /// <param name="versionOnly">是否只查询版本。</param>
+        /// <param name="cancellationToken">调用方的取消信号。</param>
         UniTask<ResourceUpdateCheckResult> CheckAsync(
             int timeoutSeconds,
             bool versionOnly,
@@ -119,11 +160,14 @@ namespace Game
     /// </summary>
     public readonly struct ResourceUpdateChangedEvent
     {
+        /// <summary>创建包含最新资源检查状态的通知。</summary>
+        /// <param name="snapshot">最新的资源检查状态。</param>
         public ResourceUpdateChangedEvent(ResourceUpdateSnapshot snapshot)
         {
             Snapshot = snapshot;
         }
 
+        /// <summary>本次通知携带的资源检查状态。</summary>
         public ResourceUpdateSnapshot Snapshot { get; }
     }
 }

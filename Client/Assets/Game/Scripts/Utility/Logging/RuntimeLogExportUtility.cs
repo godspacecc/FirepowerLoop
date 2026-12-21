@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>
-    /// 将运行时日志写入诊断文件，负责目录创建和文本落盘，不采集日志。
+    /// 把已收集的运行时日志保存为诊断文件。
     /// </summary>
     public static class RuntimeLogExportUtility
     {

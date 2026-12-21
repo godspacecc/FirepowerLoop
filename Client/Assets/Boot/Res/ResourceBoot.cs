@@ -9,27 +9,32 @@ using SharedBoot;
 namespace Boot
 {
     /// <summary>
-    /// 在加载热更代码前初始化并校验启动资源，决定在线、缓存与内置回退来源；不负责加载程序集或进入游戏。
+    /// 负责安装包更新，以及启动资源的准备、校验和回退。
     /// </summary>
     public class ResourceBoot : MonoBehaviour
     {
+        /// <summary>启动资源包的名称。</summary>
         private const string PACKAGE_NAME = "DefaultPackage";
+        /// <summary>启动资源同时下载的文件数上限。</summary>
         private const int MAX_DOWNLOAD_COUNT = 10;
-        /// <summary>版本文件很小，远端在该秒数内无响应便进入本地资源降级。</summary>
+        /// <summary>远端资源版本请求的最长等待秒数。</summary>
         private const int REMOTE_VERSION_TIMEOUT_SECONDS = 8;
-        /// <summary>资源清单允许比版本文件更长的传输时间，超时后仍自动降级。</summary>
+        /// <summary>远端资源清单请求的最长等待秒数。</summary>
         private const int REMOTE_MANIFEST_TIMEOUT_SECONDS = 15;
+        /// <summary>保存上次成功启用的在线资源版本的键名。</summary>
         private const string LAST_SUCCESSFUL_HOST_VERSION_KEY = "FirepowerLoop.LastSuccessfulHostVersion";
-        /// <summary>启动时准备基础资源和默认开放的幸存者，闯关专用内容由卡片入口准备；在线下载和本地完整性校验共用此范围。</summary>
+        /// <summary>启动时需要的主流程和默认可用幸存者资源；下载与完整性检查使用相同范围。</summary>
         private static readonly string[] StartupResourceTags =
         {
             "startup", "arcade", "game-player", "survivor"
         };
 
-        /// <summary>更新大小估算和资源审计使用与实际启动相同的标签范围。</summary>
+        /// <summary>返回启动资源标签的副本，供下载量估算和资源检查使用。</summary>
         public static string[] GetStartupResourceTags() => (string[])StartupResourceTags.Clone();
+        /// <summary>下载速度估算每次更新时的平滑比例。</summary>
         private const double DOWNLOAD_SPEED_SMOOTHING = 0.25d;
 
+        /// <summary>编辑器中用于检查启动流程的资源模式。</summary>
         [Header("编辑器资源模式")]
         [SerializeField]
 #if UNITY_EDITOR
@@ -37,37 +42,60 @@ namespace Boot
 #endif
         private ResourcePlayMode _editorPlayMode = ResourcePlayMode.EditorSimulateMode;
 
+        /// <summary>本次启动实际使用的资源模式。</summary>
         private ResourcePlayMode _actualPlayMode;
+        /// <summary>启动资源是否已准备完成。</summary>
         private bool _isReady;
+        /// <summary>最近一次资源初始化错误的标记。</summary>
         private string _lastError;
+        /// <summary>当前使用的启动资源包。</summary>
         private ResourcePackage _package;
+        /// <summary>当前启动资源下载任务。</summary>
         private ResourceDownloaderOperation _downloader;
-        private HotUpdateView _updateView;
+        /// <summary>启动界面发出的整包更新交互入口。</summary>
         private IBootUpdateInteraction _updateInteraction;
+        /// <summary>当前资源服务器地址。</summary>
         private string _resourceServer;
+        /// <summary>资源初始化是否正在进行。</summary>
         private bool _isInitializing;
-        /// <summary>当前轮次结束后废弃结果；仅在安全的操作完成边界停止推进，并由 Launcher 串行重启。</summary>
+        /// <summary>地址更改后停止使用旧地址，并在当前操作结束后重新启动。</summary>
         private bool _serverChangeRequested;
+        /// <summary>上次更新下载进度时已下载的字节数。</summary>
         private long _lastDownloadBytes;
+        /// <summary>上次更新下载进度时的时间。</summary>
         private float _lastDownloadTime;
-        /// <summary>指数平滑后的下载速度，单位为字节/秒；0 表示尚无可用样本。</summary>
+        /// <summary>平滑后的下载速度（字节/秒）；尚无有效数据时为 0。</summary>
         private double _smoothedDownloadBytesPerSecond;
+        /// <summary>最近一次下载速度采样计算出的剩余时间。</summary>
         private double? _remainingSecondsEstimate;
+        /// <summary>记录正在尝试和已确认的在线资源版本。</summary>
         private readonly ResourceVersionActivation _versionActivation = CreateVersionActivation();
+        /// <summary>等待游戏主程序确认的在线资源版本。</summary>
         private string _pendingHostVersion;
+        /// <summary>启动成功后要记录的资源来源。</summary>
         private BootResourceSource _pendingResourceSource;
+        /// <summary>本次启动从服务器检测到的资源版本。</summary>
         private string _detectedHostVersion;
+        /// <summary>Android 安装包更新流程。</summary>
         private ApkUpdateFlow _apkUpdate;
+        /// <summary>Windows 安装包更新流程。</summary>
         private WindowsUpdateFlow _windowsUpdate;
-        /// <summary>安装器已启动，启动流程只能退出，不能加载 Game.dll 或进入 Main。</summary>
+        /// <summary>安装器已启动；启动器应结束，不能继续加载游戏主程序。</summary>
         public bool InstallerExitRequested { get; private set; }
+        /// <summary>取消当前 Android 或 Windows 安装包更新的信号。</summary>
         private CancellationTokenSource _apkCancellation;
+        /// <summary>Android 或 Windows 安装包更新是否正在运行。</summary>
         public bool IsApkUpdateActive { get; private set; }
+        /// <summary>安装包更新开始或结束时触发。</summary>
         public event Action ApkUpdateActivityChanged;
+        /// <summary>资源和整包更新流程发布的启动状态与下载进度。</summary>
         public event Action<BootPresentationUpdate> PresentationChanged;
 
+        /// <summary>本次启动使用的资源模式。</summary>
         public ResourcePlayMode PlayMode => _actualPlayMode;
+        /// <summary>启动资源是否已准备完成。</summary>
         public bool IsReady => _isReady;
+        /// <summary>最近一次资源初始化错误的标记。</summary>
         public string LastError => _lastError;
 
 #if UNITY_INCLUDE_TESTS
@@ -89,6 +117,7 @@ namespace Boot
             _detectedHostVersion = string.Empty;
         }
 
+        /// <summary>准备启动资源并检查游戏主程序所需文件；失败时返回对应错误。</summary>
         public async UniTask<BootOperationResult> InitializeAsync()
         {
             if (_updateInteraction == null)
@@ -160,6 +189,7 @@ namespace Boot
             }
         }
 
+        /// <summary>取消上次版本尝试并重新初始化启动资源。</summary>
         public async UniTask<BootOperationResult> ReinitializeForRetryAsync()
         {
             _versionActivation.Cancel();
@@ -167,7 +197,7 @@ namespace Boot
             return await InitializeAsync();
         }
 
-        /// <summary>请求更换地址：取消未完成下载，版本和清单操作等待完成后不再推进旧服务器流程。</summary>
+        /// <summary>资源服务器地址变化时调用；取消下载，并在当前操作结束后停止旧地址流程。</summary>
         internal void RequestServerChange()
         {
             _serverChangeRequested = true;
@@ -219,9 +249,7 @@ namespace Boot
 #endif
         }
 
-        /// <summary>
-        /// 读取包内默认地址及玩家覆盖地址；Host 配置失败阻断启动，完整内置模式仅停用远端检查。
-        /// </summary>
+        /// <summary>读取默认和玩家保存的资源服务器地址；在线模式读取失败时停止启动，离线模式仍用内置资源。</summary>
         private async UniTask<BootOperationResult> LoadBootstrapConfigAsync()
         {
             try
@@ -234,7 +262,7 @@ namespace Boot
             {
                 if (_actualPlayMode == ResourcePlayMode.OfflinePlayMode)
                 {
-                    // 地址读取失败不影响内置资源启动，也不能沿用上轮地址或手机自身的回环地址。
+                    // 离线启动不需要服务器地址；读取失败后清空地址，避免沿用旧值或设备自身地址。
                     _resourceServer = string.Empty;
                     Debug.LogWarning($"[ResourceBoot] 内置模式资源更新地址读取失败：{e.GetType().Name}；继续使用内置资源。");
                     return null;
@@ -249,6 +277,7 @@ namespace Boot
             }
         }
 
+        /// <summary>根据当前模式初始化资源包。</summary>
         private async UniTask<BootOperationResult> InitializePackage()
         {
             await ResetPackageAsync();
@@ -272,6 +301,7 @@ namespace Boot
             }
         }
 
+        /// <summary>释放旧资源包并重新创建启动资源包。</summary>
         private async UniTask ResetPackageAsync()
         {
             var oldPackage = YooAssets.TryGetPackage(PACKAGE_NAME);
@@ -287,6 +317,7 @@ namespace Boot
         }
 
 #if UNITY_EDITOR
+        /// <summary>在编辑器中使用模拟资源初始化启动资源。</summary>
         private async UniTask<BootOperationResult> InitializeEditorSimulateMode()
         {
             SetStatus("编辑器模拟模式...");
@@ -316,7 +347,7 @@ namespace Boot
 
         private async UniTask<BootOperationResult> InitializeOfflineMode()
         {
-            // 只读取本地配置，不联网、不切换资源来源；更新检查沿用设置页保存的服务器地址。
+            // 离线模式只使用内置资源，不连接资源服务器；地址读取失败也不影响启动。
             await LoadBootstrapConfigAsync();
             SetStatus(BootTexts.BootStatusModeOffline);
 
@@ -340,6 +371,7 @@ namespace Boot
             return await EnsurePackageManifestAsync("离线模式");
         }
 
+        /// <summary>读取资源版本和清单，再检查启动所需资源。</summary>
         private async UniTask<BootOperationResult> EnsurePackageManifestAsync(string stage)
         {
             var versionOp = _package.RequestPackageVersionAsync(true, 30);
@@ -379,16 +411,14 @@ namespace Boot
             return ValidateRequiredLocations();
         }
 
-        /// <summary>
-        /// 按在线、缓存、内置顺序尝试启动；仅清单首包回退失败时保留原始在线失败及重试能力。
-        /// </summary>
+        /// <summary>依次尝试在线资源、上次成功的缓存和内置资源；全部失败时保留在线错误供玩家重试。</summary>
         private async UniTask<BootOperationResult> InitializeHostMode()
         {
             BootOperationResult configResult = await LoadBootstrapConfigAsync();
             if (configResult != null)
                 return configResult;
 
-            // 稳定 Boot 先处理整包选择，完成或跳过后才请求热更新资源。
+            // 先处理安装包更新；安装器启动后结束流程，否则继续检查游戏资源。
             if (AndroidApkInstaller.Supported || WindowsInstaller.Supported)
             {
                 IsApkUpdateActive = true;
@@ -494,7 +524,7 @@ namespace Boot
             return ResolveHostFallbackResult(builtinResult, hostFailure);
         }
 
-        /// <summary>完整内置资源成功时继续启动；本地无法启动时恢复本轮在线失败，供玩家修复网络后重试。</summary>
+        /// <summary>内置资源可用时继续启动；内置资源也不可用时返回在线错误，供玩家重试。</summary>
         private BootOperationResult ResolveHostFallbackResult(
             BootOperationResult builtinResult, BootOperationResult hostFailure)
         {
@@ -542,6 +572,7 @@ namespace Boot
         }
 #endif
 
+        /// <summary>下载指定在线资源版本并检查结果，供后续主程序加载成功后确认版本。</summary>
         private async UniTask<BootOperationResult> DownloadResources(string version)
         {
             SetStatus(BootTexts.BootStatusResourcesChecking);
@@ -598,6 +629,7 @@ namespace Boot
             return Success();
         }
 
+        /// <summary>尝试使用上次成功版本的本地缓存；准备或校验失败时返回错误。</summary>
         private async UniTask<BootOperationResult> FallbackToCachedVersion(string version)
         {
             await ResetPackageAsync();
@@ -645,6 +677,7 @@ namespace Boot
             return Success();
         }
 
+        /// <summary>在线资源不可用时，尝试使用安装包内置资源继续启动。</summary>
         private async UniTask<BootOperationResult> FallbackToBuiltin()
         {
             _actualPlayMode = ResourcePlayMode.OfflinePlayMode;
@@ -676,15 +709,19 @@ namespace Boot
             return Success();
         }
 
+        /// <summary>创建在线资源版本记录器。</summary>
         private static ResourceVersionActivation CreateVersionActivation() =>
             new ResourceVersionActivation(LAST_SUCCESSFUL_HOST_VERSION_KEY + ".good",
                 LAST_SUCCESSFUL_HOST_VERSION_KEY, LAST_SUCCESSFUL_HOST_VERSION_KEY);
 
+        /// <summary>清除已保存的在线资源版本记录，并调用提供的缓存清理操作。</summary>
         internal static void ClearHostVersionHistory(Func<bool> invalidateCache) =>
             CreateVersionActivation().Clear(invalidateCache);
 
+        /// <summary>结束在线资源版本确认流程。</summary>
         private void OnDestroy() => _versionActivation.End();
 
+        /// <summary>登记准备启用的版本；版本已被拒绝或另一进程正在校验时返回 false。</summary>
         private bool TrySelectHostVersion(string version)
         {
             if (!_versionActivation.Begin(version))
@@ -694,23 +731,27 @@ namespace Boot
             return true;
         }
 
+        /// <summary>报告在线资源版本无法启用。</summary>
         private BootOperationResult FailUnavailableHostVersion(string version) =>
             Fail(BootFailureCode.PackageVersionRequestFailed, BootFailureStage.ResourceVersion,
                 BootRetryScope.ResourceInitialization, ("resourceVersion", version),
                 ("operationError", "资源版本已被拒绝或正由另一个实例验证。"));
 
+        /// <summary>游戏主程序加载成功后确认本次在线资源版本。</summary>
         public void CommitSuccessfulHostVersion()
         {
             _versionActivation.Commit(_pendingHostVersion);
             _pendingHostVersion = null;
         }
 
+        /// <summary>游戏主程序加载失败时撤销本次在线资源版本记录。</summary>
         internal void RejectHostVersionActivation()
         {
             _versionActivation.Reject(_pendingHostVersion);
             _pendingHostVersion = null;
         }
 
+        /// <summary>检查启动所需资源和 AOT 程序集是否可用。</summary>
         private BootOperationResult ValidateRequiredLocations()
         {
             BootOperationResult availabilityResult = ValidateStartupResources();
@@ -724,9 +765,8 @@ namespace Boot
         }
 
         /// <summary>
-        /// 在任何加载前确认必需地址、启动标签资源及其依赖能由当前文件系统提供。
-        /// 地址存在仅表示清单记录存在；离线空目录的查询异常必须转换为结构化失败。
-        /// 可选资源不参与启动完整性判定。
+        /// 在加载游戏主程序前检查启动所需资源和启动标签资源是否可用。
+        /// 资源地址存在不代表文件已准备好；可选资源缺失不会阻止启动。
         /// </summary>
         private BootOperationResult ValidateStartupResources()
         {
@@ -765,7 +805,7 @@ namespace Boot
             return Success();
         }
 
-        /// <summary>只查询资源归属及依赖，不创建加载句柄；缺失归属与待下载文件都不能视为启动就绪。</summary>
+        /// <summary>检查指定资源是否已能从当前资源来源读取，不实际加载资源。</summary>
         private BootOperationResult ValidateAvailableAsset(AssetInfo asset, HashSet<string> checkedPaths)
         {
             if (!checkedPaths.Add(asset.AssetPath))
@@ -779,7 +819,7 @@ namespace Boot
             }
             catch (Exception exception)
             {
-                // YooAsset 离线模式在 Bundle 没有文件系统归属时直接抛异常，不能继续尝试同步加载。
+                // 离线资源没有对应文件时，查询会抛出异常；按资源不可用处理。
                 exceptionType = exception.GetType().FullName;
             }
 
@@ -794,11 +834,13 @@ namespace Boot
                 ("resourceAddress", asset.Address), ("exceptionType", exceptionType));
         }
 
+        /// <summary>报告 AOT 清单缺失或无效。</summary>
         private BootOperationResult FailAotValidation(BootFailureCode code, string dllName)
         {
             return Fail(code, BootFailureStage.AotList, BootRetryScope.None, ("dllName", dllName));
         }
 
+        /// <summary>读取 AOT 程序集清单并检查其中的文件是否可用。</summary>
         private BootOperationResult ValidateAotDlls()
         {
             const string aotListAddress = "HybridCLRAssemblyList.bytes";
@@ -839,10 +881,7 @@ namespace Boot
             }
         }
 
-        /// <summary>
-        /// 枚举街机启动前必须存在且已就绪的核心地址；已移除的业务界面不再作为启动依赖。
-        /// 缺地址或缺 Bundle 时由启动校验返回结构化失败，不延迟到游戏界面加载时报错。
-        /// </summary>
+        /// <summary>列出启动前必须存在的场景、配置和程序文件；缺失时在启动阶段报告错误。</summary>
         private IEnumerable<string> GetRequiredAddresses()
         {
             yield return "Scenes/Main";
@@ -851,6 +890,7 @@ namespace Boot
             yield return "HybridCLRAssemblyList.bytes";
         }
 
+        /// <summary>更新界面显示的进度、下载量和速度估算。</summary>
         private void OnDownloadUpdate(DownloadUpdateData data)
         {
             float progress = data.Progress;
@@ -886,24 +926,26 @@ namespace Boot
         }
 
         /// <summary>
-        /// 创建启动阶段下载器；最新版本下载与缓存完整性检查必须使用同一组标签。
+        /// 创建启动资源下载任务；下载和缓存检查使用相同的资源范围。
         /// </summary>
         private ResourceDownloaderOperation CreateStartupResourceDownloader()
         {
             return _package.CreateResourceDownloader(StartupResourceTags, MAX_DOWNLOAD_COUNT, 3);
         }
 
+        /// <summary>记录下载失败的文件和原因。</summary>
         private void OnDownloadError(DownloadErrorData data)
         {
             Debug.LogError($"[ResourceBoot] 下载错误：{data.FileName}，底层错误：{data.ErrorInfo}");
         }
 
+        /// <summary>更新界面显示的启动状态。</summary>
         private void SetStatus(string status)
         {
             PublishPresentation(BootPresentationUpdate.StatusOnly(status));
         }
 
-        public void Configure(HotUpdateView updateView)
+        /// <summary>配置整包更新交互入口，并创建当前平台所需的更新流程。</summary>
         public void Configure(IBootUpdateInteraction updateInteraction)
         {
             _updateInteraction = updateInteraction ??
@@ -912,10 +954,13 @@ namespace Boot
             if (_windowsUpdate == null) _windowsUpdate = new WindowsUpdateFlow(PublishPresentation, _updateInteraction);
         }
 
+        /// <summary>把更新流程的显示数据发送给当前启动界面。</summary>
         private void PublishPresentation(BootPresentationUpdate update) => PresentationChanged?.Invoke(update);
 
+        /// <summary>根据资源服务器地址生成资源文件的下载地址。</summary>
         private class RemoteServices : IRemoteServices
         {
+            /// <summary>资源服务器的基础地址。</summary>
             private readonly string _remoteURL;
 
             public RemoteServices(string remoteURL)
@@ -923,11 +968,13 @@ namespace Boot
                 _remoteURL = remoteURL;
             }
 
+            /// <summary>生成资源文件的主下载地址。</summary>
             public string GetRemoteMainURL(string fileName)
             {
                 return $"{_remoteURL}/{fileName}";
             }
 
+            /// <summary>生成资源文件的备用下载地址。</summary>
             public string GetRemoteFallbackURL(string fileName)
             {
                 return $"{_remoteURL}/{fileName}";

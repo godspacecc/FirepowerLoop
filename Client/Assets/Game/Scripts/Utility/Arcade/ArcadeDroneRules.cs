@@ -21,7 +21,7 @@ namespace FirepowerLoop.Arcade
         Expired = 3
     }
 
-    /// <summary>从Config读取的无人机调参，双端不自行复制一组默认值。</summary>
+    /// <summary>无人机使用的配置参数；客户端和服务端都从同一份配置读取。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif
@@ -35,12 +35,12 @@ namespace FirepowerLoop.Arcade
         {DurationSeconds=duration;Range=range;OffsetX=offsetX;OffsetZ=offsetZ;Damage=damage;FireIntervalSeconds=interval;
             ProjectileSpeed=projectileSpeed;ProjectileLifetimeSeconds=projectileLifetime;RamWindowSeconds=ramWindow;RamSpeed=ramSpeed;
             ExplosionDamage=explosionDamage;ExplosionRadius=explosionRadius;ExplosionVisualSeconds=explosionVisual;}
-        /// <summary>从双端同源生成表构造调参。</summary>
+        /// <summary>从配置表创建无人机参数。</summary>
         public static ArcadeDroneTuning FromConfig(DroneConfig r)=>r==null?null:new ArcadeDroneTuning(
             r.DurationSeconds,r.Range,r.OffsetX,r.OffsetZ,r.Damage,r.FireIntervalSeconds,r.ProjectileSpeed,
             r.ProjectileLifetimeSeconds,r.RamWindowSeconds,r.RamSpeed,r.ExplosionDamage,r.ExplosionRadius,r.ExplosionVisualSeconds);
     }
-    /// <summary>本场瞬时状态，由单人Model或权威服务端持有，不写入安全节点。</summary>
+    /// <summary>保存本局无人机的位置、目标和剩余时间；不写入存档。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif
@@ -48,7 +48,7 @@ namespace FirepowerLoop.Arcade
     {
         public ArcadeDronePhase Phase;
         public float RemainingSeconds,FireCooldownSeconds,VisualRemainingSeconds,X,Z;
-        /// <summary>最近一次真实攻击方向，仅投影外观。</summary>
+        /// <summary>最近一次实际攻击的方向，只用于显示。</summary>
         public float DirectionX,DirectionZ;
         public long TargetId;
     }
@@ -68,7 +68,7 @@ namespace FirepowerLoop.Arcade
         public ArcadeDroneStep(bool shot,bool exploded,long target,int shotDamage,int explosionDamage,float dx,float dz)
         {Shot=shot;Exploded=exploded;TargetId=target;ShotDamage=shotDamage;ExplosionDamage=explosionDamage;DirectionX=dx;DirectionZ=dz;}
     }
-    /// <summary>双端共享无人机时效、选敌及一次性自毁规则；不加载资源或修改玩家手持武器。</summary>
+    /// <summary>计算无人机持续时间、选敌、攻击和自毁；不加载显示资源，也不改玩家手持武器。</summary>
     public static class ArcadeDroneRules
     {
         /// <summary>零步长、无效步长和已结束实例不产生战斗事实；外观阶段不重复结算伤害。</summary>
@@ -125,13 +125,13 @@ namespace FirepowerLoop.Arcade
             return new ArcadeDroneStep(false,false,locked.Id,0,0,directionX,directionZ);
         }
 
-        /// <summary>双端加载配置时共用完整校验，避免生成表合法但运行时进入永不结束阶段。</summary>
+        /// <summary>检查无人机配置是否完整有效，避免错误参数让无人机一直不结束。</summary>
         public static bool IsValid(ArcadeDroneTuning t)=>t!=null&&Positive(t.DurationSeconds)&&Positive(t.Range)&&
             Finite(t.OffsetX)&&Finite(t.OffsetZ)&&t.Damage>0&&Positive(t.FireIntervalSeconds)&&Positive(t.ProjectileSpeed)&&
             Positive(t.ProjectileLifetimeSeconds)&&Positive(t.RamWindowSeconds)&&t.RamWindowSeconds<t.DurationSeconds&&
             Positive(t.RamSpeed)&&t.ExplosionDamage>0&&Positive(t.ExplosionRadius)&&Positive(t.ExplosionVisualSeconds);
 
-        /// <summary>距离相同按稳定身份选敌，避免字典枚举顺序影响双人结果。</summary>
+        /// <summary>敌人距离相同时优先选择编号较小的目标，确保结果不受列表顺序影响。</summary>
         private static ArcadeDroneTarget Nearest(ArcadeDroneState state,IReadOnlyList<ArcadeDroneTarget> targets,float range,long excludedTargetId)
         {
             ArcadeDroneTarget nearest=default;double best=(double)range*range;

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>
-    /// 把运行时日志条目格式化为可读文本，保留时间、级别、正文和堆栈。
+    /// 把运行时日志整理成文字，保留时间、级别、内容和堆栈信息。
     /// </summary>
     public static class RuntimeLogTextFormatter
     {

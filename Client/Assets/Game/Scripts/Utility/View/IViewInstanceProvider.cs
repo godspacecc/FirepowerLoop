@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>
-    /// 定义表现对象创建和释放的抽象入口，便于运行时和测试替换。
+    /// 提供创建和释放画面对象的接口。
     /// </summary>
     public interface IViewInstanceProvider : IUtility
     {

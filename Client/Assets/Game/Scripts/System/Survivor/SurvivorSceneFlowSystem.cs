@@ -16,7 +16,7 @@ namespace Game
 
         protected override void OnInit()
         {
-            this.RegisterEvent<SurvivorChangedEvent>(_ => RefreshPresentation());
+            this.RegisterEvent<SurvivorChangedEvent>(RefreshPresentation);
         }
 
         protected override void OnDeinit()
@@ -231,8 +231,8 @@ namespace Game
             return result.Success ? await StartAsync(cancellationToken) : result;
         }
 
-        /// <summary>只打开已采用的升级窗口，领域状态决定候选与暂停。</summary>
-        private void RefreshPresentation()
+        /// <summary>只在有可选强化时打开升级界面；对局系统负责候选卡和暂停状态。</summary>
+        private void RefreshPresentation(SurvivorChangedEvent _)
         {
             var system = this.GetSystem<SurvivorSystem>();
             var snapshot = system.Snapshot;

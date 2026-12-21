@@ -6,7 +6,7 @@ using QFramework;
 namespace Game
 {
     /// <summary>
-    /// 描述一个可注册热键动作的 ID、上下文和执行回调；绑定路径由设置数据提供。
+    /// 记录一个热键操作的编号、可用场景和执行方法；具体按键由玩家设置决定。
     /// </summary>
     public sealed class HotKeyAction
     {
@@ -18,7 +18,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 维护热键动作注册表并阻止重复 ID，供 HotKeySystem 重建输入动作时查询。
+    /// 保存可用的热键操作，拒绝重复编号，供热键系统创建和查找输入操作。
     /// </summary>
     public sealed class HotKeyActionRegistry : IUtility
     {

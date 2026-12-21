@@ -2,14 +2,14 @@ using System.Collections.Generic;
 
 namespace Game
 {
-    /// <summary>跨局热键动作标识。</summary>
+    /// <summary>各界面共用的热键操作编号。</summary>
     public static class HotKeyActionIds
     {
         public const string TogglePause = "game.pause.toggle";
         public const string ToggleRuntimeLog = "runtime-log.toggle";
     }
 
-    /// <summary>设置首次创建和清洗时采用的默认绑定。</summary>
+    /// <summary>设置文件首次创建或修复无效绑定时使用的默认按键。</summary>
     public static class HotKeyDefaults
     {
         public const string Escape = "<Keyboard>/escape";

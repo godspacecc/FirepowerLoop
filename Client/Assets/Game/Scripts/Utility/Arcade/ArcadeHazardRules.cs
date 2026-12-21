@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>双端共用的不可变机关参数；坐标为场地米，时间为秒，伤害为最大生命比例，不持有 Unity 对象。</summary>
+    /// <summary>客户端和服务端共用的机关配置；位置用米、时间用秒、伤害按最大生命比例计算，不包含 Unity 对象。</summary>
     public readonly struct ArcadeHazardParameters
     {
         public ArcadeHazardParameters(int id, int kind, float x, float y, float directionDegrees,
@@ -17,7 +17,7 @@ namespace FirepowerLoop.Arcade
             AngularSpeedDegrees = angularSpeedDegrees; HitIntervalSeconds = hitIntervalSeconds;
             PlayerDamageRatio = playerDamageRatio; BossDamageRatio = bossDamageRatio;
         }
-        /// <summary>本场配置内稳定且唯一的正整数，不跨场复用运行态。</summary>
+        /// <summary>本场机关的正整数编号；不同场地不共用运行状态。</summary>
         public int Id { get; }
         /// <summary>1 通电塔，2 旋转横臂，与 Luban 枚举一致。</summary>
         public int Kind { get; }
@@ -32,14 +32,14 @@ namespace FirepowerLoop.Arcade
         public float ActiveSeconds { get; }
         public float AngularSpeedDegrees { get; }
         public float HitIntervalSeconds { get; }
-        /// <summary>有效命中扣除玩家最大生命的比例；1 表示满血也失命，仍由受伤入口先裁决护盾与无敌。</summary>
+        /// <summary>命中后扣除的最大生命比例；1 表示扣除全部生命，最终仍先检查护盾和无敌状态。</summary>
         public float PlayerDamageRatio { get; }
         public float BossDamageRatio { get; }
         public float CycleSeconds => IdleSeconds + WarningSeconds + ActiveSeconds;
         public float Extent => Kind == 1 ? Radius : ArmLength + ArmHalfWidth;
     }
 
-    /// <summary>单台机关的瞬时权威状态；目标冷却与旋转去重仅在本场存在，不参与安全存档或客户端裁决。</summary>
+    /// <summary>保存单台机关本局的动作时间和命中记录；切换场地时清除，不写入存档。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif
@@ -52,14 +52,14 @@ namespace FirepowerLoop.Arcade
         public double Elapsed { get; private set; }
         public double PreviousElapsed { get; private set; }
 
-        /// <summary>仅由活动战斗帧调用；暂停与复活等待不调用，恢复不会补算暂停时间。</summary>
+        /// <summary>每个活动战斗帧调用；暂停和等待复活时不推进，恢复后也不补算暂停时间。</summary>
         public void Advance(float seconds)
         {
             PreviousElapsed = Elapsed;
             if (seconds > 0f) Elapsed += seconds;
         }
 
-        /// <summary>目标身份为正数敌人、负数玩家；免伤目标由调用者提前跳过，护盾有效挡伤仍消耗接触间隔。</summary>
+        /// <summary>敌人编号为正、玩家编号为负；调用方先跳过免伤目标，护盾挡住伤害后仍会进入冷却。</summary>
         public bool TryHit(long targetId, float previousX, float previousY, float x, float y, float radius)
         {
             if (nextHits.TryGetValue(targetId, out double next) && Elapsed < next) return false;
@@ -69,10 +69,10 @@ namespace FirepowerLoop.Arcade
                 double cycleStart = (previousSweep >> 32) * (double)Parameters.CycleSeconds;
                 double sweepEnd = cycleStart + Parameters.IdleSeconds + Parameters.WarningSeconds +
                     ((uint)previousSweep + 1d) * 360d / Math.Abs(Parameters.AngularSpeedDegrees);
-                // 跳过已结算扫过，仍检查同一长帧里的后续整圈或新周期。
+                // 跳过已经结算的转动部分，但继续检查长帧中的后续转动或新周期。
                 from = Math.Max(from, Math.Min(sweepEnd, cycleStart + Parameters.CycleSeconds));
             }
-            // 冷却或扫过去重裁剪时间时，同步裁剪目标路径，不能把旧位置搬到新时刻。
+            // 缩短本次检查时间范围时，也同步调整目标的起点，避免拿旧位置判断新时刻。
             if (Elapsed > PreviousElapsed && from > PreviousElapsed)
             {
                 float fraction = (float)Math.Min(1d, (from - PreviousElapsed) / (Elapsed - PreviousElapsed));
@@ -88,14 +88,14 @@ namespace FirepowerLoop.Arcade
             return true;
         }
 
-        /// <summary>敌人移除时释放身份记录，避免长期场次或对象池身份复用继承旧冷却。</summary>
+        /// <summary>移除敌人时清除它的命中记录，避免复用编号后继承旧冷却。</summary>
         public void ForgetTarget(long targetId) { nextHits.Remove(targetId); hitSweeps.Remove(targetId); }
     }
 
-    /// <summary>纯几何、周期与配置校验；双端链接同一源码，表现端只读取 Evaluate，不持有伤害权威。</summary>
+    /// <summary>计算机关位置、动作阶段和碰撞，并检查配置；客户端与服务端共用规则，画面不决定伤害。</summary>
     public static class ArcadeHazardRules
     {
-        /// <summary>输出 0 安全、1 预警、2 活动，角度以竞技场 X 轴为零方向。</summary>
+        /// <summary>返回安全、预警或攻击阶段，以及横臂当前角度。</summary>
         public static void Evaluate(ArcadeHazardParameters p, double elapsed, out int phase, out float angle)
         {
             double local = Math.Max(0, elapsed) % p.CycleSeconds;
@@ -104,7 +104,7 @@ namespace FirepowerLoop.Arcade
             angle = p.DirectionDegrees + (phase == 2 ? (float)(local - start) * p.AngularSpeedDegrees : 0f);
         }
 
-        /// <summary>检测本帧活动片段；线性运动与旋转采用有误差上界的细分，防止长帧/冲刺穿过细臂漏判。</summary>
+        /// <summary>检查目标的移动路线是否碰到机关；旋转横臂分段检测，避免长帧或冲刺时穿过细臂。</summary>
         public static bool Intersects(ArcadeHazardParameters p, double fromTime, double toTime,
             float fromX, float fromY, float toX, float toY, float radius, out long sweep)
         {
@@ -132,7 +132,7 @@ namespace FirepowerLoop.Arcade
                 double radians = Math.Abs(p.AngularSpeedDegrees) * (end - start) * Math.PI / 180;
                 double movement = Math.Sqrt(Square(ex - sx) + Square(ey - sy));
                 int steps = Math.Max(1, (int)Math.Ceiling((movement + p.ArmLength * radians) / 0.05));
-                // 每步中目标与臂的最大位移一半作为膨胀，保守误差不超过约 2.5 厘米。
+                // 分段检测时略微扩大碰撞范围，补偿采样点之间的位置，误差不超过约 2.5 厘米。
                 float padding = (float)((movement + p.ArmLength * radians) / steps * 0.5);
                 for (int step = 0; step <= steps; step++)
                 {
@@ -143,7 +143,7 @@ namespace FirepowerLoop.Arcade
                     float armY = p.Y + (float)Math.Sin(angle) * p.ArmLength;
                     if (SegmentDistanceSquared(x, y, p.X, p.Y, armX, armY) > Square(radius + p.ArmHalfWidth + padding))
                         continue;
-                    // 活动周期和整圈编号共同标识扫过；新周期允许再次命中。
+                    // 记录攻击周期和横臂转过的圈数；新周期开始后可以再次命中。
                     sweep = (index << 32) | (uint)Math.Floor(Math.Abs((t - activeStart) * p.AngularSpeedDegrees) / 360);
                     return true;
                 }
@@ -153,7 +153,7 @@ namespace FirepowerLoop.Arcade
 
         public static int Damage(int maximumHealth, float ratio) => Math.Max(1, (int)Math.Round(maximumHealth * (double)ratio));
 
-        /// <summary>双端启动时拒绝无效数值、越界和中心/双人出生点危险区；不静默修正配置。</summary>
+        /// <summary>开始对局时检查配置数值、场地边界和玩家出生点；发现错误就拒绝开局，不自动修正。</summary>
         public static string Validate(ArcadeHazardParameters p, float halfWidth, float halfHeight, float playerRadius)
         {
             float[] values = { p.X, p.Y, p.DirectionDegrees, p.Radius, p.ArmLength, p.ArmHalfWidth,

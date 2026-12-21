@@ -19,12 +19,12 @@ namespace Game.Network
         void Pump(long nowMilliseconds);
     }
 
-    /// <summary>TCP 传输层交给网络运行组件的事件类型。</summary>
+    /// <summary>TCP 连接向网络运行组件报告的事件。</summary>
     internal enum ClientTransportEventKind
     {
         /// <summary>连接已经建立。</summary>
         Connected,
-        /// <summary>收到一帧完整数据。</summary>
+        /// <summary>收到一条完整消息。</summary>
         Frame,
         /// <summary>连接已经断开。</summary>
         Disconnected
@@ -63,7 +63,7 @@ namespace Game.Network
         }
     }
 
-    /// <summary>每次连接拥有独立 Socket、发送队列和取消源；后台只产出带代次的事件，由运行时主线程分发。</summary>
+    /// <summary>通过 TCP 连接服务器并收发消息；网络运行组件负责处理连接结果和收到的消息。</summary>
     internal sealed class TcpClientTransport : IClientTransport
     {
         private readonly object gate = new object();
@@ -83,7 +83,7 @@ namespace Game.Network
         public bool IsConnected { get { lock (gate) return current?.Stream != null; } }
         public int ConnectionGeneration { get { lock (gate) return generation; } }
 
-        /// <summary>先替换旧连接所有权；取消或失败只清理本次实例，迟到完成不能覆盖新连接。</summary>
+        /// <summary>建立新连接并关闭旧连接；旧连接的迟到结果不会影响新连接。</summary>
         public async Task ConnectAsync(int generation, NetworkEndpoint endpoint, int timeoutMilliseconds, CancellationToken cancellationToken)
         {
             if (timeoutMilliseconds <= 0) throw new ArgumentOutOfRangeException(nameof(timeoutMilliseconds), "连接超时必须为正数。");
@@ -125,7 +125,7 @@ namespace Game.Network
             }
         }
 
-        /// <summary>立即复制并入队，最多64帧；异步串行写入，8秒预算包含等待发送的时间。</summary>
+        /// <summary>复制并发送消息；最多排队64条，等待和发送共计最多8秒。</summary>
         public void Send(int generation, byte[] body)
         {
             var frame = TcpFrameCodec.WriteFrame(body);
@@ -186,7 +186,7 @@ namespace Game.Network
             catch (InvalidDataException) { Close(connection, NetworkDisconnectReason.ProtocolError, "无效帧"); }
             catch (Exception) { Close(connection, NetworkDisconnectReason.TransportError, "接收失败"); }
         }
-        /// <summary>在同一临界区核对所有权并摘除连接；外部回调永远不能关闭替换后的 Socket。</summary>
+        /// <summary>只有仍在使用的连接才会被关闭；旧连接的回调不会误关新连接。</summary>
         private void Close(Connection connection, NetworkDisconnectReason reason, string diagnostic)
         {
             lock (gate)
@@ -202,7 +202,7 @@ namespace Game.Network
             if (connection == null) return;
             connection.Stop.Cancel();
             connection.Client.Close();
-            // 取消源和信号量仍由在途异步操作访问；不提前 Dispose，随连接对象回收。
+            // 发送或接收尚未结束时仍会使用这些对象，因此等连接回收时再释放。
         }
         public bool TryDequeue(out ClientTransportEvent transportEvent) => events.TryDequeue(out transportEvent);
         public void Pump(long nowMilliseconds) { }
@@ -218,12 +218,12 @@ namespace Game.Network
             Disconnect(NetworkDisconnectReason.Disposed);
         }
     }
-    /// <summary>按 FirepowerLoop 外网协议拼接半包与粘包；每条连接独享一个实例，断线后丢弃。</summary>
+    /// <summary>把 TCP 收到的零散数据拼成完整消息，也能一次拆出多条消息。</summary>
     internal sealed class TcpFrameAssembler
     {
         private readonly List<byte> pending = new List<byte>();
 
-        /// <summary>立即复制输入并返回完整帧快照；非法参数不改变状态，结果可重复枚举。</summary>
+        /// <summary>加入新收到的数据并返回其中完整的消息；不完整部分会留待后续数据到达。</summary>
         public IEnumerable<byte[]> Append(byte[] buffer, int count)
         {
             if (buffer == null) throw new ArgumentNullException(nameof(buffer), "网络输入缓冲区为空。");
@@ -254,7 +254,7 @@ namespace Game.Network
         }
     }
 
-    /// <summary>编码两字节小端长度前缀，正文包含 Opcode，长度范围为 2 至 65535。</summary>
+    /// <summary>在消息前加两个字节的长度信息；消息需包含操作编号，长度为2至65535字节。</summary>
     internal static class TcpFrameCodec
     {
         public static byte[] WriteFrame(byte[] body)

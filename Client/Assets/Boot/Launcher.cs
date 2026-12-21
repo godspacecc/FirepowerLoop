@@ -1,4 +1,5 @@
 using System;
+using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -80,8 +81,8 @@ namespace Boot
             TestBootErrorLogWriter = null;
             TestQuitPort = null;
             DiagnosticReportSender.EndBoot();
-            current = null;
             if (current) current.Destroying?.Invoke();
+            current = null;
         }
 
         public void InitializeForTests()
@@ -194,7 +195,7 @@ namespace Boot
                     Application.platform.ToString());
                 _startupLog.RecordEvent(BootStartupEvent.BootAwake,
                     "UnityVersion=" + Application.unityVersion);
-                UpdatePackageCache.CleanCurrentInstallation();
+                InstallerPackageCache.CleanCurrentInstallation();
             }
             InitializeOwner();
         }
@@ -205,7 +206,7 @@ namespace Boot
             if (current) current._startupLog?.RecordEvent(eventType, detail);
         }
 
-        /// <summary>注册唯一启动负责人、保留启动界面，并订阅资源更新状态。</summary>
+        /// <summary>注册唯一启动负责人、保留启动界面，并连接资源状态和玩家操作。</summary>
         private void InitializeOwner()
         {
             ValidateRequiredReferences();
@@ -259,8 +260,8 @@ namespace Boot
                 return;
             }
 
-            current = null;
             Destroying?.Invoke();
+            current = null;
             DiagnosticReportSender.EndBoot();
         }
 
@@ -641,7 +642,6 @@ namespace Boot
             }
         }
 
-        /// <summary>按当前运行模式销毁由 Launcher 持有的对象。</summary>
         /// <summary>通知界面重新读取资源服务器入口准入状态。</summary>
         private void NotifyResourceServerAvailabilityChanged() =>
             PublishScreenUpdate(BootScreenUpdate.ResourceServerAvailability());
@@ -656,6 +656,7 @@ namespace Boot
         /// <summary>处理启动界面发出的退出请求。</summary>
         void IBootScreenHost.Quit() => OnQuitClicked();
 
+        /// <summary>按当前运行模式销毁由 Launcher 持有的对象。</summary>
         private static void DestroyOwnedObject(GameObject target)
         {
             if (!target)

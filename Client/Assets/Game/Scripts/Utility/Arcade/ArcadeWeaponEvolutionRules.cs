@@ -7,7 +7,7 @@ using UpgradeConfig=global::ArcadeWeaponUpgradeConfig;
 #endif
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>紫级六枪进化参数，只从正式升级表读取，双端共享。</summary>
+    /// <summary>六种武器升到紫级后的特殊效果参数，客户端和服务端使用同一份配置。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif
@@ -52,11 +52,11 @@ namespace FirepowerLoop.Arcade
             ClusterSpeed=r.PurpleClusterSpeed;
             ContinuousResetSeconds=r.PurpleContinuousResetSeconds;
         }
-        /// <summary>限定有限正数与派生上限，避免无限子弹或零间隔循环。</summary>
+        /// <summary>检查进化参数是否都在允许范围内。</summary>
         public bool Valid=>RapidPeriod>0&&RapidPeriod<=256&&Positive(RapidSpreadDegrees)&&Positive(ShotgunPushRadius)&&Positive(ShotgunPushDistance)&&Positive(FlameGroundSeconds)&&Positive(FlameGroundTickSeconds)&&Positive(FlameGroundRadius)&&Positive(FlameGroundDamageRatio)&&FlameGroundMaxAreas>0&&FlameGroundMaxAreas<=256&&PiercingPeriod>0&&PiercingPeriod<=256&&Positive(PiercingRadius)&&PiercingHits>0&&PiercingHits<=256&&ClusterCount>0&&ClusterCount<=256&&Positive(ClusterSeconds)&&Positive(ClusterRadius)&&Positive(ClusterDamageRatio)&&Positive(ClusterSpeed)&&Positive(ContinuousResetSeconds);
         private static bool Positive(float v)=>v>0&&!float.IsNaN(v)&&!float.IsInfinity(v);
     }
-    /// <summary>仅成功射击推进的连续开火相位，不保存到轮前节点。</summary>
+    /// <summary>记录武器连续射击的进度；只有成功射击才会推进。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif
@@ -70,7 +70,7 @@ namespace FirepowerLoop.Arcade
         public void Commit(string weapon,int level,int shot){WeaponId=weapon;Level=level;Shots=shot;IdleSeconds=0;}
         public void Clear(){WeaponId=null;Shots=Level=0;IdleSeconds=0;}
     }
-    /// <summary>当前地图有限残火，邻近火团合并，不按弹丸重叠叠伤。</summary>
+    /// <summary>记录一片短暂燃烧区域的位置、伤害和剩余时间。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif
@@ -88,10 +88,10 @@ namespace FirepowerLoop.Arcade
             return ticks;
         }
     }
-    /// <summary>能力仅依据发射快照，支援与敌弹不能获得紫级武器特技。</summary>
+    /// <summary>计算紫级武器的特殊效果；效果只由玩家发射时的武器状态决定。</summary>
     public static class ArcadeWeaponEvolutionRules
     {
-        /// <summary>每个敌人与玩家来源共用接触时钟；spatiallyValidated 仅接受调用方已逐区域三维验证的集合，不再用根节点重筛。</summary>
+        /// <summary>计算目标处于火焰中的持续伤害；离开火焰后会清空计时。</summary>
         public static int BurningDamage(IReadOnlyList<ArcadeWeaponBurnArea> areas,long owner,float x,float z,ref float contact,float seconds,ArcadeWeaponEvolutionTuning t,bool spatiallyValidated=false)
         {
             float active=0;double radiusSquared=t.FlameGroundRadius*t.FlameGroundRadius;

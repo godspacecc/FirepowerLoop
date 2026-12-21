@@ -15,6 +15,7 @@ namespace Boot
         public string platform;
         /// <summary>必须与当前 Android 包身份完全一致。</summary>
         public string packageName;
+        /// <summary>玩家可见的安装包版本名称。</summary>
         public string versionName;
         public int versionCode;
         /// <summary>服务器更新目录内的单一文件名，不允许路径或外部地址。</summary>

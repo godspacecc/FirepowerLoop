@@ -84,6 +84,7 @@ namespace Boot.UI
             _statusText.text = status;
         }
 
+        /// <summary>根据启动流程发布的数据更新界面内容，不在 View 中保存启动状态。</summary>
         public void Apply(BootPresentationUpdate update)
         {
             switch (update.Mode)
@@ -327,6 +328,7 @@ namespace Boot.UI
 
         public void ShowApkDetailsCopied() { _quitLabel.text = BootTexts.BootUpdateNoticeErrordetailscopied; }
 
+        /// <summary>根据整包更新提示显示按钮，并返回玩家选择；复制错误详情不会结束提示。</summary>
         public async UniTask<BootUpdateAction> RequestActionAsync(
             BootUpdatePrompt prompt,
             CancellationToken cancellationToken,
@@ -363,10 +365,13 @@ namespace Boot.UI
             }
         }
 
+        /// <summary>显示安装包下载入口。</summary>
         public void ShowDownload(Action cancel) => RenderApkDownload(cancel);
 
+        /// <summary>显示安装交接状态和稍后入口。</summary>
         public void ShowInstalling(Action defer) => RenderApkInstalling(defer);
 
+        /// <summary>显示安装错误详情已复制的提示。</summary>
         public void ShowInstallerDetailsCopiedNotice() => ShowApkDetailsCopied();
 
         private void EnsureButtonLabels()

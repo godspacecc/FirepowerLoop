@@ -21,7 +21,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 向设置界面暴露资源服务器地址的读取、覆盖与恢复默认能力；资源连接仍由 Boot 和更新系统负责。
+    /// 为设置界面提供资源服务器地址的读取、保存和恢复默认功能。
     /// </summary>
     public interface IResourceServerConfigProvider : IUtility
     {

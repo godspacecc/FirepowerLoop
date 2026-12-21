@@ -2,7 +2,7 @@ using System;
 
 namespace Game.Network
 {
-    /// <summary>无凭据的 DNS/IP 端点；拒绝 URL 和路径，避免诊断包含敏感输入。</summary>
+    /// <summary>保存服务器主机名或 IP 地址及端口；不接受 URL、路径或登录信息。</summary>
     public readonly struct NetworkEndpoint : IEquatable<NetworkEndpoint>
     {
         public NetworkEndpoint(string host, int port)

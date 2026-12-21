@@ -8,7 +8,7 @@ using StageConfig=global::ArcadeEarlyStageConfig;
 
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>已确认场地的不可变资源参数；巨石及要塞、锦鲤、终局只替换视觉，不改变原主题规则。</summary>
+    /// <summary>保存首场地图的资源和布局参数；巨石、要塞、锦鲤和终局版本只更换外观，不改主题规则。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif

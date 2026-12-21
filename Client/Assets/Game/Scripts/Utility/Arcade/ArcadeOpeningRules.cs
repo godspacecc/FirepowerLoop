@@ -7,7 +7,7 @@ using ArenaConfig = global::ArcadeArenaConfig;
 
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>岛岸参数的双端不可变合同；源于 Luban，不拥有玩家、伤害计时或 Unity 表现。</summary>
+    /// <summary>保存海岸地图的开局参数；客户端和服务端共用，不保存玩家、伤害计时或 Unity 对象。</summary>
     public readonly struct ArcadeOpeningParameters
     {
         private ArcadeOpeningParameters(ArenaConfig row)
@@ -62,18 +62,18 @@ namespace FirepowerLoop.Arcade
         }
     }
 
-    /// <summary>已确认的普通轮总量与应急资源规则；不决定敌种、同屏预算、Boss 或持久化。</summary>
+    /// <summary>计算普通关卡的敌人总量和应急物资；不决定敌人种类、同屏上限、Boss 或存档。</summary>
     public static class ArcadeOpeningRules
     {
-        /// <summary>伤害与显示共用的活动条件；第四波清场、离场和复活等待均熄灭，不拥有伤害计时。</summary>
+        /// <summary>判断场地事件是否进行中；画面和伤害共用此结果，清场、离场或等待复活时关闭。</summary>
         public static bool CampfireActive(ArcadeOpeningParameters p, int waveIndex, bool specialBattle,
             bool cleared, bool awaitingExit, bool inRoom, bool respawnWaiting) =>
             p.Enabled && waveIndex == 3 && !specialBattle && !cleared && !awaitingExit && !inRoom && !respawnWaiting;
 
-        /// <summary>休闲前三关只结算实际拾取；旧前三主题与新增码头/农场保留同一奖励边界。</summary>
+        /// <summary>休闲模式前三关只结算玩家实际拾取的奖励；旧地图和新增地图遵循相同规则。</summary>
         public static bool UsesEarlyRounds(bool casual, int mapNumber) => casual && (mapNumber >= 1 && mapNumber <= 3 || mapNumber==21 || mapNumber==22);
 
-        /// <summary>按累计权重整数分配已确认总量，差分确保和精确；不规定原作敌种组成。</summary>
+        /// <summary>按配置权重分配敌人总数，并确保各类数量相加等于总数；不决定敌人种类。</summary>
         public static int AllocateMember(int total, int previousWeight, int weight, int totalWeight)
         {
             if (total < 0 || previousWeight < 0 || weight <= 0 || totalWeight <= 0 ||
@@ -82,13 +82,13 @@ namespace FirepowerLoop.Arcade
                 (long)previousWeight * total / totalWeight);
         }
 
-        /// <summary>先求单人轮次总量及400只封顶，再按原始参战人数直接倍增。</summary>
+        /// <summary>先计算单人敌人总数并限制在 400 只以内，再按参战人数倍增。</summary>
         public static int OrdinaryRoundTotal(int roundNumber, int playerCount)
         {
             if (roundNumber <= 0 || playerCount < 1 || playerCount > 4) throw new ArgumentOutOfRangeException();
             return (int)Math.Min(100L + 10L * roundNumber, 400L) * playerCount;
         }
-        /// <summary>只补空库存到一，已有库存不增加；普通轮开场调用一次。</summary>
+        /// <summary>只有没有应急物资时才补充一份；普通关卡开始时调用一次。</summary>
         public static int ReplenishEmpty(int held) => held == 0 ? 1 : held;
     }
 }

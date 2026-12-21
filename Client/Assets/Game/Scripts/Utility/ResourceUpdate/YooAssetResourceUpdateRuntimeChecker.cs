@@ -6,7 +6,7 @@ using YooAsset;
 namespace Game
 {
     /// <summary>
-    /// 使用 YooAsset 查询远端包版本、清单和下载规模，失败时返回带上下文的检查结果。
+    /// 通过 YooAsset 检查远端资源版本，并统计需要下载的数据量。
     /// </summary>
     public sealed class YooAssetResourceUpdateRuntimeChecker :
         IResourceUpdateRuntimeChecker,
@@ -17,7 +17,7 @@ namespace Game
         private const int FailedTryAgain = 3;
 
         /// <summary>
-        /// 首页更新提示只关心进入当前开放玩法所需的资源；其它功能模块由各自入口按需下载。
+        /// 首页只检查当前开放玩法需要的资源；其他模块在各自入口加载。
         /// </summary>
         private static readonly string[] MandatoryResourceTags = Boot.ResourceBoot.GetStartupResourceTags();
 
@@ -36,7 +36,7 @@ namespace Game
             return CheckInternal(Math.Max(1, timeoutSeconds), versionOnly, cancellationToken);
         }
 
-        /// <summary>静默入口只查询版本；主动入口继续预取清单并计算下载规模。</summary>
+        /// <summary>静默检查只查询版本；用户主动检查时还会统计下载大小。</summary>
         private static async UniTask<ResourceUpdateCheckResult> CheckInternal(
             int timeoutSeconds,
             bool versionOnly,
@@ -53,7 +53,7 @@ namespace Game
             var versionOperation = package.RequestPackageVersionAsync(true, timeoutSeconds);
             while (!versionOperation.IsDone)
             {
-                // YooAsset 2.3.x 不公开单项 Abort；取消会停止本检查等待并阻止后续阶段，已启动操作由包调度器运行至结束/超时。
+                // YooAsset 无法单独中止已开始的请求；取消后不再等待结果，也不启动后续检查。
                 await UniTask.Yield(cancellationToken);
             }
             cancellationToken.ThrowIfCancellationRequested();
@@ -100,7 +100,7 @@ namespace Game
                 FailedTryAgain);
             var count = downloader?.TotalDownloadCount ?? 0;
             var bytes = downloader?.TotalDownloadBytes ?? 0L;
-            // 下载规模只说明缺少多少文件；缓存齐全时，新版清单和代码仍要等重启后生效。
+            // 下载量为零只表示本机已有所需文件；更新后的清单和代码仍需重启后生效。
             return ResourceUpdateCheckResult.Ok(new ResourceUpdateSnapshot(
                 ResourceUpdateStatus.UpdateAvailable, currentVersion, targetVersion, count, bytes, string.Empty,
                 requiresRestartToUpdate: true));

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>
-    /// 集中计算静音、主音量和分组音量叠加后的最终音量，保证输入被限制在合法范围。
+    /// 计算播放音量，并将静音、主音量和分类音量设置合并后限制在有效范围内。
     /// </summary>
     public static class AudioVolumeUtility
     {

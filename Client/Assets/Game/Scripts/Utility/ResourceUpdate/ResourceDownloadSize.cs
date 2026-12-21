@@ -3,10 +3,10 @@ using SharedBoot;
 
 namespace Game
 {
-    /// <summary>仅格式化下载字节数供 UI 展示；不判断缓存就绪或决定是否下载。</summary>
+    /// <summary>把下载字节数格式化为适合界面显示的大小文字。</summary>
     public static class ResourceDownloadSize
     {
-        /// <summary>按实际大小选择 B、KB 或 MB，非零小文件不会因 MB 舍入显示成零。</summary>
+        /// <summary>小文件显示为 B 或 KB；较大文件按 MiB 换算后显示为 MB。</summary>
         /// <param name="bytes">字节数；零或负值显示为 0 B。</param>
         public static string Format(long bytes)
         {

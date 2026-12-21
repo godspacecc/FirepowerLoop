@@ -5,6 +5,10 @@ namespace Game
     /// </summary>
     public readonly struct RedPointState
     {
+        /// <summary>创建红点节点的显示状态。</summary>
+        /// <param name="id">红点节点标识。</param>
+        /// <param name="active">红点是否点亮。</param>
+        /// <param name="count">红点汇总的数量。</param>
         public RedPointState(string id, bool active, int count)
         {
             Id = id ?? string.Empty;
@@ -12,8 +16,11 @@ namespace Game
             Count = count < 0 ? 0 : count;
         }
 
+        /// <summary>红点节点标识。</summary>
         public string Id { get; }
+        /// <summary>红点是否点亮。</summary>
         public bool Active { get; }
+        /// <summary>红点汇总的数量。</summary>
         public int Count { get; }
     }
 
@@ -22,6 +29,10 @@ namespace Game
     /// </summary>
     public readonly struct RedPointChangedEvent
     {
+        /// <summary>创建红点状态变化通知。</summary>
+        /// <param name="id">发生变化的红点节点标识。</param>
+        /// <param name="active">红点当前是否点亮。</param>
+        /// <param name="count">红点当前汇总的数量。</param>
         public RedPointChangedEvent(string id, bool active, int count)
         {
             Id = id ?? string.Empty;
@@ -29,8 +40,11 @@ namespace Game
             Count = count < 0 ? 0 : count;
         }
 
+        /// <summary>发生变化的红点节点标识。</summary>
         public string Id { get; }
+        /// <summary>红点当前是否点亮。</summary>
         public bool Active { get; }
+        /// <summary>红点当前汇总的数量。</summary>
         public int Count { get; }
     }
 }

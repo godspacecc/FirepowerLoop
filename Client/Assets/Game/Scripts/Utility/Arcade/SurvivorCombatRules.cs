@@ -2,10 +2,10 @@ using System;
 
 namespace Game
 {
-    /// <summary>幸存者自动瞄准与刷怪预算纯规则；参数由权威配置与当前战斗快照提供。</summary>
+    /// <summary>选择自动瞄准目标，并计算刷怪间隔、数量和经验掉落。</summary>
     public static class SurvivorCombatRules
     {
-        /// <summary>在有效射程内选择最近可攻击目标，同距按稳定ID排序，零表示本帧不射击。</summary>
+        /// <summary>从可攻击的敌人中选择射程内最近的一只；距离相同时选择编号较小的敌人。</summary>
         public static long SelectTarget(float playerX,float playerZ,float range,long[] ids,float[] x,float[] z,bool[] attackable)
         {
             if(!Finite(playerX)||!Finite(playerZ)||!Finite(range)||range<=0 || ids==null || x==null || z==null || attackable==null ||
@@ -21,7 +21,7 @@ namespace Game
             return selected;
         }
 
-        /// <summary>根据有效生存分钟加快生成；配置下限限制每帧生成压力。</summary>
+        /// <summary>随存活时间缩短刷怪间隔，但不会低于配置的最短间隔。</summary>
         public static float SpawnInterval(double elapsedSeconds,float initial,float minimum,float accelerationPerMinute)
         {
             if(!Finite(initial)||!Finite(minimum)||!Finite(accelerationPerMinute)||initial<=0||minimum<=0||minimum>initial||accelerationPerMinute<0)
@@ -30,11 +30,11 @@ namespace Game
             return (float)Math.Max(minimum,initial/(1+elapsedSeconds/60*accelerationPerMinute));
         }
 
-        /// <summary>本帧最多生成量，达到上限不累积可无限补发的欠账。</summary>
+        /// <summary>计算本帧还能生成多少敌人；超出存活上限的数量不会留到后续帧补发。</summary>
         public static int SpawnBudget(int alive,int maximum,int requested)
             =>alive<0 || maximum<=0 || requested<=0 || alive>=maximum?0:Math.Min(maximum-alive,requested);
 
-        /// <summary>按配置概率判定经验掉落；随机样本范围为[0,1)，无效输入拒绝掉落。</summary>
+        /// <summary>根据掉落概率和随机数判断是否掉落经验；概率或随机数无效时返回 false。</summary>
         public static bool ShouldDropExperience(float chance,float sample)
             => Finite(chance) && chance>=0 && chance<=1 && Finite(sample) && sample>=0 && sample<1 && sample<chance;
 

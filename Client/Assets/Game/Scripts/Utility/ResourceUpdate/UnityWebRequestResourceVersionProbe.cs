@@ -6,7 +6,7 @@ using UnityEngine.Networking;
 namespace Game
 {
     /// <summary>
-    /// 使用 UnityWebRequest 只读取资源服务器 DefaultPackage.version 的版本探测器。
+    /// 通过 UnityWebRequest 读取资源服务器上的 DefaultPackage 版本号。
     /// </summary>
     public sealed class UnityWebRequestResourceVersionProbe :
         IRemoteResourceVersionProbe,

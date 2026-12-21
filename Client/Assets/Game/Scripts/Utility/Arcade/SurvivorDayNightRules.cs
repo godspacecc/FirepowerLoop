@@ -1,14 +1,14 @@
 using System;
 namespace Game
 {
-    /// <summary>共享昼夜进度，让攻击范围和照明使用同一权威时钟。</summary>
+    /// <summary>根据对局时间计算昼夜变化、主角灯光和攻击范围。</summary>
     public static class SurvivorDayNightRules
     {
-        /// <summary>一昼夜固定为六分钟。</summary>
+        /// <summary>昼夜循环时长，单位为秒。</summary>
         public const float CycleSeconds=360f;
-        /// <summary>白天零、深夜一的平滑余弦权重。</summary>
+        /// <summary>返回当前夜晚程度：白天为0，深夜为1，中间平滑变化。</summary>
         public static float NightWeight(double elapsed)=>(float)((1-Math.Cos(elapsed/CycleSeconds*Math.PI*2))*.5);
-        /// <summary>玩家灯在黄昏达到半强度，随后平滑降至深夜的35%，白天关闭。</summary>
+        /// <summary>计算主角灯光亮度：白天关闭，黄昏逐渐变亮，深夜降为较暗亮度。</summary>
         public static float PlayerLightWeight(float night)
         {
             night=Math.Max(0,Math.Min(1,night));
@@ -16,7 +16,7 @@ namespace Game
             float smooth=phase*phase*(3-2*phase);
             return night<=.5f?.5f*smooth:.5f+(.35f-.5f)*smooth;
         }
-        /// <summary>按昼夜权重插值主角有效攻击半径。</summary>
+        /// <summary>在白天和夜晚的攻击范围之间按当前时间平滑变化。</summary>
         public static float Range(float day,float night,double elapsed)=>day+(night-day)*NightWeight(elapsed);
     }
 }

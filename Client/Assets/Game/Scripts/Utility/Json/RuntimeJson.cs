@@ -6,7 +6,7 @@ using Newtonsoft.Json.Linq;
 namespace Game
 {
     /// <summary>
-    /// 封装运行时 JSON 序列化设置，统一项目存档、设置和工具数据的格式化规则。
+    /// 提供项目通用的 JSON 读写设置，用于存档、设置和工具数据。
     /// </summary>
     public static class RuntimeJson
     {

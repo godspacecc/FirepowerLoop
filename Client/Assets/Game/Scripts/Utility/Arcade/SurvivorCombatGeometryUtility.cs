@@ -4,10 +4,10 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>幸存者战斗共用的无状态障碍线段查询。</summary>
+    /// <summary>检查子弹或范围攻击的直线路径是否被障碍挡住。</summary>
     public static class SurvivorCombatGeometryUtility
     {
-        /// <summary>使用玩法的连续线段检测阻挡范围伤害的薄墙。</summary>
+        /// <summary>检查攻击路径是否穿过可挡子弹的障碍。</summary>
         public static bool IsSegmentBlocked(Vector2 from,Vector2 to,ArcadeObstacleDefinition[] obstacles)
         {
             foreach(var obstacle in obstacles??Array.Empty<ArcadeObstacleDefinition>())
@@ -19,7 +19,7 @@ namespace Game
             return false;
         }
 
-        /// <summary>沿用既有逐点扫描和包含端点的墙体阻挡规则。</summary>
+        /// <summary>按固定间隔检查路径上的点是否落在障碍内。</summary>
         public static bool IsBlocked(Vector2 from,Vector2 to,ArcadeObstacleDefinition[] obstacles)
         {
             int steps=Math.Max(1,Mathf.CeilToInt(Vector2.Distance(from,to)/.1f));

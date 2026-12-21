@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>幸存者角色头像的不可变配置快照，地址已按资源类型前缀解析。</summary>
+    /// <summary>保存角色头像的外观编号和资源地址；地址已经包含资源类型前缀。</summary>
     public readonly struct SurvivorCharacterIconDefinition
     {
         public SurvivorCharacterIconDefinition(int appearanceId, string iconAddress)
@@ -15,7 +15,7 @@ namespace Game
         public string IconAddress { get; }
     }
 
-    /// <summary>街机共用物品及表现资源的只读配置快照。</summary>
+    /// <summary>保存物品的名称、类型、使用效果和显示资源信息。</summary>
     public readonly struct ItemDefinition
     {
         public ItemDefinition(
@@ -67,11 +67,11 @@ namespace Game
         public string ActionTarget { get; }
         /// <summary>身体穿戴位置；None 表示不可穿戴，与手持武器类型无关。</summary>
         public global::ClothingSlot WearSlot { get; }
-        /// <summary>同骨架部件的稳定身份，不是运行时对象或资源句柄。</summary>
+        /// <summary>同一套服装部件共用的识别编号；它不是游戏对象或加载中的资源。</summary>
         public string AppearanceId { get; }
     }
 
-    /// <summary>武器规则的只读配置快照；提供攻击和装填参数，不保存装备、弹匣或背包状态。</summary>
+    /// <summary>保存武器的攻击和装填参数，不包含当前装备、弹匣或背包数据。</summary>
     public readonly struct WeaponConfigDefinition
     {
         public WeaponConfigDefinition(
@@ -402,7 +402,7 @@ namespace Game
         public float FallbackMeleeAttackRange { get; }
         public int MagazineCapacity { get; }
         public float ReloadSeconds { get; }
-        /// <summary>五角色共享武器目录的稳定身份；战斗数值仍由本敌人配置决定。</summary>
+        /// <summary>共用武器配置中的编号；敌人实际的攻击数值仍由敌人配置决定。</summary>
         public string WeaponId { get; }
         /// <summary>普通小怪的禁紫掉落资格，独立于生命和攻击的数值成长。</summary>
         public bool BlocksPurpleSkullDrop { get; }
@@ -527,7 +527,7 @@ namespace Game
         /// <summary>强敌击杀概率上限，限制强化供给，不改变独立来源的权重。</summary>
         public float EnemyDropMaxChance { get; }
         public float SupportFireIntervalSeconds { get; }
-        /// <summary>地图武器空投从高空下降到完整开盖的权威等待秒数。</summary>
+        /// <summary>地图空投武器从开始下降到箱子完全打开所需的时间，单位为秒。</summary>
         public float WeaponDeliverySeconds { get; }
         /// <summary>临时无人机唯一调参来源。</summary>
         public FirepowerLoop.Arcade.ArcadeDroneTuning Drone { get; }
@@ -561,7 +561,7 @@ namespace Game
         /// <summary>投射物模型资源名；空值使用街机短子弹，GrayboxArrow 保留弓箭，特殊模型沿用原载体尺寸。</summary>
         public string ProjectileVisualResourceName { get; }
         public bool MuzzleFlash { get; }
-        /// <summary>表现发射点相对当前武器模型根节点的位置，单位为米；不参与权威弹道。</summary>
+        /// <summary>武器模型上的发射位置偏移，单位为米；只影响画面位置，不改变弹丸飞行路线。</summary>
         public Vector3 ProjectileFirePointLocalPosition { get; }
         public int Damage { get; }
         public float FireIntervalSeconds { get; }
@@ -645,7 +645,7 @@ namespace Game
             Opening = opening;
         }
 
-        /// <summary>只投影本局出口，旧局继续原路线而不修改全局配置。</summary>
+        /// <summary>只替换本局使用的出口；旧对局仍沿用原路线，也不修改全局配置。</summary>
         public ArcadeArenaDefinition WithRouteVersion(int version) => new ArcadeArenaDefinition(ArenaNumber, WaveGroupIds,
             Obstacles, IsBoss, BossId, ClearGold, EncounterSeedSalt, Hazards,
             FirepowerLoop.Arcade.ArcadeRouteRules.NextArenas(version, ArenaNumber, NextArenaNumbers), FinalBossId, Opening);
@@ -655,7 +655,7 @@ namespace Game
         public FirepowerLoop.Arcade.ArcadeOpeningParameters Opening { get; }
         public System.Collections.Generic.IReadOnlyList<string> WaveGroupIds { get; }
         public System.Collections.Generic.IReadOnlyList<ArcadeObstacleDefinition> Obstacles { get; }
-        /// <summary>独立场地机关目录；只描述数值，碰撞伤害由单人或服务端权威运行态裁决。</summary>
+        /// <summary>只保存场地机关的数值；实际碰撞和伤害由当前对局的战斗规则处理。</summary>
         public System.Collections.Generic.IReadOnlyList<FirepowerLoop.Arcade.ArcadeHazardParameters> Hazards { get; }
         public bool IsBoss { get; }
         /// <summary>非空时，最后一轮唯一敌人使用该专用 Boss 行为；空值仍保留旧倍率占位规则。</summary>
@@ -771,7 +771,7 @@ namespace Game
         public string ProductId { get; }
         /// <summary>所属支援装备槽。</summary>
         public string EquipmentSlotId { get; }
-        /// <summary>纯表现资源地址，由视图拥有加载句柄。</summary>
+        /// <summary>支援显示模型的资源地址；视图负责加载和释放它。</summary>
         public string ActiveVisualPrefabAddress { get; }
         /// <summary>相对角色的本地表现偏移。</summary>
         public Vector3 VisualOffset { get; }
@@ -787,7 +787,7 @@ namespace Game
         public int MaxStacks { get; }
     }
 
-    /// <summary>整表校验完成后的不可变街机配置快照，供规则和战斗模块读取。</summary>
+    /// <summary>街机配置通过整体检查后生成的只读目录，供规则和战斗模块使用。</summary>
     public sealed class ArcadeConfigCatalogDefinition
     {
         public ArcadeConfigCatalogDefinition(ArcadeRuleDefinition rule,
@@ -845,7 +845,7 @@ namespace Game
         public System.Collections.Generic.IReadOnlyList<ArcadeSupportVisualDefinition> SupportVisuals { get; }
         public System.Collections.Generic.IReadOnlyList<ArcadeUpgradeDefinition> Upgrades { get; }
         public System.Collections.Generic.IReadOnlyList<FirepowerLoop.Arcade.ArcadeTreasureRoomParameters> TreasureRooms { get; }
-        /// <summary>全部主题的不可变轮级地图目录；旧调用可省略新目录参数。</summary>
+        /// <summary>各主题每一轮使用的地图安排；创建目录时可省略此参数以兼容旧调用。</summary>
         public System.Collections.Generic.IReadOnlyList<FirepowerLoop.Arcade.ArcadeRoundLayoutParameters> RoundLayouts { get; }
     }
 }

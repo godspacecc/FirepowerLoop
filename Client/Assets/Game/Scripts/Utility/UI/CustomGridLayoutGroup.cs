@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Game
 {
     /// <summary>
-    /// 扩展网格布局以按序列化预制体填充子项，并通过刷新回调交给外部绑定数据。
+    /// 使用指定预制体创建网格子项，并在刷新时通知外部绑定数据。
     /// </summary>
     [AddComponentMenu("UI/Custom Grid Layout Group")]
     public class CustomGridLayoutGroup : GridLayoutGroup, IDraggableContainer
@@ -65,7 +65,7 @@ namespace Game
                 _ownedItems.Add(item);
             }
 
-            // Owned items always follow authored/static content while retaining cache order.
+            // 动态创建的项目排在场景中预先摆放的项目之后，并保持原有顺序。
             foreach (var item in _ownedItems)
             {
                 item.transform.SetAsLastSibling();

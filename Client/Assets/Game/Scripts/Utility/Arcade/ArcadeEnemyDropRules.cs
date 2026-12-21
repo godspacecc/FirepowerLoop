@@ -2,10 +2,10 @@ using System;
 
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>双端共用击杀掉率；仅依赖敌人战斗强度和配置，不读取关卡编号或表现身份。</summary>
+    /// <summary>计算击杀掉落概率；客户端和服务端采用同一规则，只看敌人属性和配置，不看关卡编号或外观。</summary>
     public static class ArcadeEnemyDropRules
     {
-        /// <summary>生命与攻击的相对强度取几何平均；双精度中间值避免大整数相乘溢出。</summary>
+        /// <summary>先将敌人生命和攻击强度相乘再开平方；用双精度中间值避免大数溢出。</summary>
         public static float Chance(float baseChance, int maximumHealth, int damage,
             float healthUnit, float damageUnit, float maximumChance)
         {

@@ -1,10 +1,10 @@
 using System;
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>普通敌人的已校验入口走廊，不改变玩家边界或特殊登场。</summary>
+    /// <summary>计算普通敌人从场外进入的路线；不改变玩家可移动范围或特殊入场方式。</summary>
     public static class ArcadeOutsideRouteRules
     {
-        /// <summary>沿入口主轴外延；完整圆避开真实障碍，已在场外的入口不再延长。</summary>
+        /// <summary>沿入口方向把路线延长到场外；保证敌人身体避开障碍，入口已在场外时不再延长。</summary>
         public static bool TryStart(ArcadeRoundLayoutParameters layout,int entryIndex,float halfWidth,float halfHeight,float radius,out ArcadeOutsideEntryState state)
         {
             state=default;
@@ -19,7 +19,7 @@ namespace FirepowerLoop.Arcade
                 if(!IsPlayerMouthCap(layout,obstacle)&&Intersects(x,z,entry.X,entry.Y,obstacle,radius))return false;
             return ArcadeOutsideEntryRules.TryStart(x,z,entry.X,entry.Y,out state);
         }
-        /// <summary>幸存者沿原走廊向外寻找不可见起点；有界尝试，遇到实体阻挡则拒绝，不跨墙补生。</summary>
+        /// <summary>沿原路线向场外搜索画面看不到的出生点；最多尝试 64 次，碰到实体障碍或找不到时返回失败。</summary>
         public static bool TryExtendToHidden(ArcadeRoundLayoutParameters layout,ArcadeOutsideEntryState original,float radius,
             Func<float,float,bool> isHidden,out ArcadeOutsideEntryState state)
         {
@@ -36,7 +36,7 @@ namespace FirepowerLoop.Arcade
             }
             return false;
         }
-        /// <summary>旧顺序与挑战按真实阻挡寻找合法边缘走廊，先尝试原出生方向，再扫描四边；不忽略任何实体。</summary>
+        /// <summary>为旧路线和挑战模式寻找无障碍的入口；先尝试原出生方向，再依次检查场地四边。</summary>
         public static bool TryStartFallback(ArcadeRoundLayoutParameters tuning,float preferredX,float preferredZ,float halfWidth,float halfHeight,
             float radius,System.Collections.Generic.IReadOnlyList<ArcadeLayoutObstacle> obstacles,out ArcadeOutsideEntryState state)
         {
@@ -62,10 +62,10 @@ namespace FirepowerLoop.Arcade
             }
             return false;
         }
-        /// <summary>真正原地/潜地/空降登场保留；背桶、疾跑等行走身份不在排除名单。</summary>
+        /// <summary>保留原地、潜地和空降等特殊登场；背桶或疾跑中的敌人仍使用普通场外路线。</summary>
         public static bool HasSpecialArrival(int kind,int phase,bool boss,bool dock,bool island)
             =>phase!=0||boss||dock||island||kind==4||kind==11||kind==13;
-        /// <summary>仅放行已经由 EnemyMouths 验证的三张地图入口薄挡条；不放行实体墙或普通 MovementOnly 障碍。</summary>
+        /// <summary>只忽略三张地图入口处的薄挡片；实体墙和其他阻挡行走的障碍仍会挡住敌人。</summary>
         public static bool IsPlayerMouthCap(ArcadeRoundLayoutParameters layout,ArcadeLayoutObstacle o)
         {
             if(o.BlocksProjectiles)return false;
@@ -78,17 +78,17 @@ namespace FirepowerLoop.Arcade
                 return horizontal&&Near(Math.Abs(o.X),25)&&Near(Math.Abs(o.Y),9)&&Near(o.HalfHeight,5)||vertical&&Near(Math.Abs(o.Y),23)&&Near(Math.Abs(o.X),11)&&Near(o.HalfWidth,5.5f);
             return false;
         }
-        /// <summary>连续线段与膨胀矩形相交；端点和中段都不能穿实体。</summary>
+        /// <summary>检查路线是否穿过矩形障碍；障碍按敌人半径加宽，路线中途也会检查。</summary>
         public static bool Intersects(float ax,float az,float bx,float bz,ArcadeLayoutObstacle o,float radius)
         {
             double enter=0,exit=1;
             return Slab(ax,bx-ax,o.X-o.HalfWidth-radius,o.X+o.HalfWidth+radius,ref enter,ref exit)&&
                 Slab(az,bz-az,o.Y-o.HalfHeight-radius,o.Y+o.HalfHeight+radius,ref enter,ref exit)&&enter<exit;
         }
-        /// <summary>单轴区间裁切。</summary>
+        /// <summary>检查一条线段是否穿过单轴范围。</summary>
         private static bool Slab(double start,double delta,double min,double max,ref double enter,ref double exit)
         {if(Math.Abs(delta)<1e-12)return start>min&&start<max;double a=(min-start)/delta,b=(max-start)/delta;enter=Math.Max(enter,Math.Min(a,b));exit=Math.Min(exit,Math.Max(a,b));return enter<exit;}
-        /// <summary>白名单采用毫米级容差，配置变化需要重新核验。</summary>
+        /// <summary>比较入口位置时允许 1 毫米误差；地图配置变化后要重新检查例外位置。</summary>
         private static bool Near(float a,float b)=>Math.Abs(a-b)<.001f;
     }
 }

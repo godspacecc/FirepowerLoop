@@ -9,7 +9,7 @@ namespace Game
         Arcade
     }
 
-    /// <summary>地图描述；场景地址由运行时配置提供。</summary>
+    /// <summary>保存地图编号和显示信息；实际场景地址由运行时配置提供。</summary>
     public sealed class MapDefinition
     {
         public MapDefinition(string mapId, MapKind kind = MapKind.Arcade, string displayNameKey = null)
@@ -24,7 +24,7 @@ namespace Game
         public string DisplayNameKey { get; }
     }
 
-    /// <summary>正式地图目录，登记当前支持的稳定地图 ID。</summary>
+    /// <summary>登记游戏中可进入的地图编号。</summary>
     public static class MapCatalog
     {
         private static readonly Dictionary<string, MapDefinition> Definitions = new Dictionary<string, MapDefinition>

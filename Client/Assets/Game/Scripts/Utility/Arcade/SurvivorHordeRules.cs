@@ -2,10 +2,10 @@ using System;
 
 namespace Game
 {
-    /// <summary>地图铺怪与外围候选纯规则；地图坐标固定，玩家位置只用于拒绝安全区。</summary>
+    /// <summary>把地图划分为区域并在各区域安排初始敌群。</summary>
     public static class SurvivorHordeRules
     {
-        /// <summary>每个分区有界尝试一组，不生成逐敌人对象；返回实际成功的群数。</summary>
+        /// <summary>在每个地图区域寻找一个可用出生点，并把敌人加入对应敌群。</summary>
         public static int Seed(SurvivorHordeState state,int columns,int rows,float halfWidth,float halfHeight,
             float playerX,float playerY,float safeDistance,int countPerGroup,int attemptsPerRegion,int seed,
             Func<float,float,bool> reachable,Func<int,(string EnemyId,float Speed)> selectEnemy)
@@ -31,7 +31,7 @@ namespace Game
             return created;
         }
 
-        /// <summary>外围分区判定；地图内部外围可达性仍由导航验证，不生成场外怪。</summary>
+        /// <summary>判断地图区域是否位于最外圈。</summary>
         public static bool IsPeripheralRegion(int region,int columns,int rows)
         {
             if(columns<=0||rows<=0||region<0||region>=checked(columns*rows))throw new ArgumentOutOfRangeException();

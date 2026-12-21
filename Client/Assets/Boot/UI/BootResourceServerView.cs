@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Boot.UI
 {
     /// <summary>
-    /// APK 自带的资源服务器编辑界面，显示地址草稿并向配置存储和 Launcher 提交意图；
+    /// APK 自带的资源服务器编辑界面，显示地址草稿并向配置存储和启动界面入口提交意图；
     /// 不连接服务器、不切换资源清单，也不依赖热更程序集或游戏 UI 框架。
     /// </summary>
     public sealed class BootResourceServerView : MonoBehaviour
@@ -23,7 +23,9 @@ namespace Boot.UI
 
         private bool _initialized;
         private bool _opened;
+        /// <summary>玩家点击资源服务器入口时触发，由 BootScreenView 决定是否打开编辑器。</summary>
         public event Action EditRequested;
+        /// <summary>玩家保存或取消编辑时触发，true 表示保存后需要重启资源流程。</summary>
         public event Action<bool> EditFinished;
         /// <summary>失败页资源服务器入口的文字，用于显示当前启动语言。</summary>
         private Text _entryButtonLabel;
@@ -181,7 +183,7 @@ namespace Boot.UI
         }
 
         private bool IsCurrent(int generation) => this && _opened && generation == _generation;
-        /// <summary>只有资源启动失败且可编辑时显示入口；正常加载、重试和纯离线模式隐藏。</summary>
+        /// <summary>按启动流程提供的准入状态显示或禁用资源服务器入口。</summary>
         public void SetAvailability(bool available, bool showEntry)
         {
             if (!_entryButtonLabel)

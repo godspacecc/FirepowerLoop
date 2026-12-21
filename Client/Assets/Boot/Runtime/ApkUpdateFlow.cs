@@ -118,7 +118,7 @@ namespace Boot
             Action copyDetails = null;
             if (string.IsNullOrEmpty(installationDetails))
             {
-                // 点击当帧清除旧标题、正文与已完成回调，不等待下一次资源状态渲染。
+                prompt = BootUpdatePrompt.Choice(message, primary, BootTexts.BootUpdateActionLater);
             }
             else
             {
@@ -180,7 +180,7 @@ namespace Boot
             bool valid = await UniTask.RunOnThreadPool(() => manifest.VerifyFile(path), cancellationToken: cancellation);
             await UniTask.SwitchToMainThread(cancellation);
             if (valid && Path.GetFileName(path) == manifest.sha256.ToLowerInvariant() + ".apk")
-                UpdatePackageCache.RecordVerified(Path.GetDirectoryName(path), ".apk", manifest.sha256,
+                InstallerPackageCache.RecordVerified(Path.GetDirectoryName(path), ".apk", manifest.sha256,
                     manifest.packageName, manifest.versionName, manifest.versionCode);
             return valid;
         }
@@ -207,7 +207,7 @@ namespace Boot
                 if (!await UniTask.RunOnThreadPool(() => InstallerTransfer.Publish(temporary, path,
                         manifest.sizeBytes, manifest.sha256, owner), cancellationToken: owner))
                     return false;
-                UpdatePackageCache.RecordVerified(Path.GetDirectoryName(path), ".apk", manifest.sha256,
+                InstallerPackageCache.RecordVerified(Path.GetDirectoryName(path), ".apk", manifest.sha256,
                     manifest.packageName, manifest.versionName, manifest.versionCode);
                 return true;
             }

@@ -6,7 +6,7 @@ using QFramework;
 namespace Game
 {
     /// <summary>
-    /// 地图内容句柄，记录已加载地图标识、场景上下文和当前有效状态。
+    /// 表示已经加载的地图内容，提供地图编号、场景信息和当前是否有效。
     /// </summary>
     public interface IMapContentHandle
     {
@@ -16,7 +16,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 地图内容加载工具接口，统一提供异步加载、卸载和进度回调入口。
+    /// 负责异步加载和卸载地图内容，并在加载时报告进度。
     /// </summary>
     public interface IMapContentLoader : IUtility
     {
@@ -25,7 +25,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 地图内容加载结果，携带成功状态、错误信息和可卸载的内容句柄。
+    /// 地图加载结果，包含是否成功、失败原因，以及成功后用于卸载地图的对象。
     /// </summary>
     public sealed class MapContentLoadResult
     {
@@ -45,7 +45,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 地图内容卸载结果，表达卸载是否成功及失败原因。
+    /// 地图卸载结果，说明是否成功以及失败原因。
     /// </summary>
     public sealed class MapContentUnloadResult
     {

@@ -10,7 +10,7 @@ namespace FirepowerLoop.Arcade
         public float Remaining, DirectionX, DirectionZ;
         public bool Active => Remaining > 0;
     }
-    /// <summary>v2动作时间轴及v3玩家侧飞；水平位移由战斗权威裁决，View只采样高度和倾斜。</summary>
+    /// <summary>牛群冲撞规则：战斗系统决定水平位置，画面根据动作进度显示抬升和倾斜。</summary>
     public static class ArcadeHerdImpactRules
     {
         /// <summary>飞行、落地停顿与起身阶段使用统一活动时间。</summary>
@@ -83,10 +83,10 @@ namespace FirepowerLoop.Arcade
         public float X,Z,DirectionX,DirectionZ;
         public double ElapsedSeconds,Travelled;
         internal long StepVersion;
-        /// <summary>每次冲撞的目标身份：玩家负数，敌人正数，避免两种身份碰撞。</summary>
+        /// <summary>玩家编号用负数、敌人编号用正数，避免把两类目标误认为同一个。</summary>
         internal readonly HashSet<long> Contacts=new HashSet<long>();
     }
-    /// <summary>单个活动步的完整扫掠；包含地图、冲撞及步骤身份，不能在暂停或切图后重复使用。</summary>
+    /// <summary>记录一次移动线段及对应的地图、冲撞和步骤；暂停或切图后不能再用于碰撞检测。</summary>
     public readonly struct ArcadeHerdSweep
     {
         public readonly long MapInstanceId,ChargeId,Version;
@@ -95,7 +95,7 @@ namespace FirepowerLoop.Arcade
         public ArcadeHerdSweep(long map,long charge,long version,float ax,float az,float bx,float bz,float radius)
         {MapInstanceId=map;ChargeId=charge;Version=version;FromX=ax;FromZ=az;ToX=bx;ToZ=bz;Radius=radius;}
     }
-    /// <summary>地图到View的只读牛姿态；阶段秒数由权威活动时钟提供，View不能自行推进。</summary>
+    /// <summary>供画面显示的牛位置、方向和动作阶段；动作时间由战斗系统提供，画面不自行推进。</summary>
     public readonly struct ArcadeHerdSnapshot
     {
         public readonly long MapInstanceId,Id;
@@ -105,10 +105,10 @@ namespace FirepowerLoop.Arcade
         public ArcadeHerdSnapshot(long map,long id,ArcadeHerdPhase phase,float x,float z,float dx,float dz,double seconds)
         {MapInstanceId=map;Id=id;Phase=phase;X=x;Z=z;DirectionX=dx;DirectionZ=dz;PhaseSeconds=seconds;}
     }
-    /// <summary>双端同源的锁向、活动时间及扫掠规则；不写生命、掉落或保护状态。</summary>
+    /// <summary>客户端和服务端共用的冲撞规则；只计算移动和碰撞，不改生命、掉落或保护状态。</summary>
     public static class ArcadeHerdRules
     {
-        /// <summary>双端共用固定东西向通路；牛沿行进方向前后排成一队，往返交替而地形不随机。</summary>
+        /// <summary>牛群沿固定路线排队通过；每批交替改变方向，场地路线保持不变。</summary>
         public static void StartBatch(List<ArcadeHerdState> cows,ArcadeEarlyStageParameters stage,long map,int batch)
         {
             float direction=(batch%2==1)?1:-1;
@@ -118,10 +118,10 @@ namespace FirepowerLoop.Arcade
                 if(TryStart(map,(long)batch*stage.HerdCount+i+1,-direction*(entry+i*stage.HerdSpacing),
                     -stage.PortalY,direction,0,stage.Herd,out var cow))cows.Add(cow);
         }
-        /// <summary>只读姿态使用阶段年龄，切换冲撞时从零开始动作。</summary>
+        /// <summary>根据当前动作阶段和经过时间，生成供画面使用的牛状态；新动作从零秒开始。</summary>
         public static ArcadeHerdSnapshot Snapshot(ArcadeHerdState cow,ArcadeHerdTuning tuning)=>new(cow.MapInstanceId,cow.Id,cow.Phase,cow.X,cow.Z,cow.DirectionX,cow.DirectionZ,
             cow.Phase==ArcadeHerdPhase.Windup?cow.ElapsedSeconds:Math.Max(0,cow.ElapsedSeconds-tuning.WindupSeconds));
-        /// <summary>生成时一次锁定朝向，之后不根据玩家位置转弯。</summary>
+        /// <summary>创建牛时固定前进方向；之后不会追着玩家改变方向。</summary>
         public static bool TryStart(long map,long id,float x,float z,float directionX,float directionZ,ArcadeHerdTuning tuning,out ArcadeHerdState state)
         {
             state=null;
@@ -132,11 +132,11 @@ namespace FirepowerLoop.Arcade
                 DirectionX=(float)(directionX/length),DirectionZ=(float)(directionZ/length),Phase=ArcadeHerdPhase.Windup};
             return true;
         }
-        /// <summary>只推进活动秒；跨起势边界仅消费冲撞部分，大步长仍返回完整末段以防穿透目标。</summary>
+        /// <summary>只在对局活动时推进动作；跨过起势阶段时仍返回完整移动线段，避免低帧率下穿过目标。</summary>
         public static ArcadeHerdSweep Step(ArcadeHerdState state,ArcadeHerdTuning tuning,float seconds,bool active)
         {
             if(state==null)return default;
-            // 每次调用都使旧扫掠失效，暂停帧不能重放上一帧接触。
+            // 每次调用都会让上一次的移动线段失效，暂停时不能重复判定上一帧的碰撞。
             if(state.StepVersion==long.MaxValue){Cancel(state);return default;}
             state.StepVersion++;
             if(!active||!Finite(seconds)||seconds<=0||state.MapInstanceId<=0||state.Phase==ArcadeHerdPhase.Expired)return default;
@@ -156,17 +156,18 @@ namespace FirepowerLoop.Arcade
             if(state.Travelled>=tuning.Distance)state.Phase=ArcadeHerdPhase.Expired;
             return new ArcadeHerdSweep(state.MapInstanceId,state.Id,state.StepVersion,ax,az,bx,bz,tuning.Radius);
         }
-        /// <summary>扫掠胶囊包含端帽，单次冲撞每目标只登记一次；spatiallyValidated 仅用于已完成三维相交的身体，仍校验地图与步骤身份。</summary>
+        /// <summary>检查目标是否与牛的移动路线相交；同一次冲撞对同一目标只生效一次。</summary>
+        /// <remarks>如果调用方已完成三维碰撞检查，可跳过这里的平面检查；地图和移动步骤仍会重新核对。</remarks>
         public static bool TryContact(ArcadeHerdState state,ArcadeHerdSweep sweep,long currentMap,long targetId,float x,float z,float radius,bool alive,bool spatiallyValidated=false)
         {
             if(state==null||!alive||targetId==0||currentMap<=0||!sweep.Active||state.MapInstanceId!=currentMap||
                 sweep.MapInstanceId!=currentMap||sweep.ChargeId!=state.Id||sweep.Version!=state.StepVersion)return false;
             return (spatiallyValidated||ArcadeRoundContentRules.TouchesSegment(x,z,radius,sweep.FromX,sweep.FromZ,sweep.ToX,sweep.ToZ,sweep.Radius))&&state.Contacts.Add(targetId);
         }
-        /// <summary>切图或拥有者释放立即使已有扫掠失效，不把半次冲撞带到新地图。</summary>
+        /// <summary>切换地图或移除牛时取消冲撞，并让已有的移动线段失效。</summary>
         public static void Cancel(ArcadeHerdState state)
         {if(state==null)return;state.Phase=ArcadeHerdPhase.Expired;state.MapInstanceId=0;state.StepVersion=0;}
-        /// <summary>配置适配层和生成入口共用，拒绝无限行程或倒退等坏值。</summary>
+        /// <summary>检查起势时间、速度、最大距离和碰撞半径是否有效。</summary>
         public static bool Valid(ArcadeHerdTuning t)=>Finite(t.WindupSeconds)&&t.WindupSeconds>=0&&
             Finite(t.Speed)&&t.Speed>0&&Finite(t.Distance)&&t.Distance>0&&Finite(t.Radius)&&t.Radius>0;
         private static bool Finite(float v)=>!float.IsNaN(v)&&!float.IsInfinity(v);

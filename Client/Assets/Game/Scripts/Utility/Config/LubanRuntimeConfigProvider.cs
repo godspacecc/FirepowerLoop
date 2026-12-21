@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>校验并转换 Luban 配置为运行时只读定义；仅提供街机和共用表现所需只读配置。</summary>
+    /// <summary>检查 Luban 配置并转换为游戏可读的数据；目前提供街机规则和共用显示资源所需的配置。</summary>
     public sealed partial class LubanRuntimeConfigProvider : IRuntimeConfigProvider
     {
         /// <summary>正式Luban源必须提供商店门禁；损坏配置不能伪装成旧规则开局。</summary>
@@ -156,7 +156,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>返回首次整表校验后按顺序冻结的任务快照；已知无行地图是成功空集合。</summary>
+        /// <summary>整套配置检查通过后返回投射物配置列表；检查失败时返回错误原因。</summary>
         public bool TryGetProjectiles(out IReadOnlyList<ProjectileConfigDefinition> values, out string error)
         {
             values = Array.Empty<ProjectileConfigDefinition>();
@@ -304,7 +304,7 @@ namespace Game
             catch (Exception exception) { error = "幸存者配置无效: " + exception.Message; return false; }
         }
 
-        /// <summary>从双端生成表映射不可变商品，拒绝不完整或重复身份。</summary>
+        /// <summary>读取角色商品配置并检查编号、外观编号和价格；缺项或重复时返回错误。</summary>
         public bool TryGetSurvivorCharacters(out SurvivorCharacterProduct[] products,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             products=null;errorCode=SurvivorErrorCode.CharacterConfigFailed;errorDetail=null;
@@ -427,7 +427,7 @@ namespace Game
 
         private global::Tables Tables => cachedTables;
 
-        /// <summary>首次查询时一次性校验整套真实 Tables 并建立不可变索引；失败会缓存错误并清空全部派生快照，后续查询不返回部分数据。</summary>
+        /// <summary>第一次读取时检查整套 Luban 表并建立查找表；失败会记录原因并清空已生成的数据，后续查询也不会返回部分结果。</summary>
         private bool EnsureValid(out string error)
         {
             if (validated)
@@ -1211,14 +1211,14 @@ namespace Game
             throw new InvalidOperationException($"已验证的资源相对路径解析失败：{kind} / {value}");
         }
 
-        /// <summary>街机目录在首次加载时整体校验，防止波次、商品和升级之间出现半可用引用。</summary>
+        /// <summary>第一次读取街机配置时检查整个目录，确保波次、商品和强化之间的引用都有效。</summary>
         private static string ValidateArcade(global::Tables tables)
         {
             try
             {
                 var layouts = tables.TbArcadeRoundLayout.DataList.Select(FirepowerLoop.Arcade.ArcadeRoundLayoutParameters.FromConfig).ToArray();
                 var earlyStages=tables.TbArcadeEarlyStage.DataList.Select(FirepowerLoop.Arcade.ArcadeEarlyStageParameters.FromConfig).ToArray();
-                // 主分支只保留幸存者选用的场地，场地 ID 从权威布局读取。
+                // 幸存者模式只使用地图配置选定的场地；场地编号从幸存者地图布局读取。
                 var survivorRule = tables.TbSurvivorRule.DataList.SingleOrDefault();
                 var survivorLayout = survivorRule == null ? null : tables.TbSurvivorMapLayout.GetOrDefault(survivorRule.LayoutId);
                 if (survivorLayout == null || earlyStages.Length != 1 ||
@@ -1325,7 +1325,7 @@ namespace Game
 
             var arenas = tables.TbArcadeArena.DataList;
             if (arenas.Count == 0) return "TbArcadeArena 不能为空";
-            // 地图编号是稳定 ID，移除历史地图后仍按实际条目校验引用。
+            // 只允许引用当前地图表中存在的编号，避免配置继续指向已经移除的地图。
             var arenaIds = new HashSet<int>();
             foreach (var arena in arenas)
             {

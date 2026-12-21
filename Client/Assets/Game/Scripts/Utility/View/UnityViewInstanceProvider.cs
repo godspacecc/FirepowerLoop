@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>
-    /// 使用 Unity Object.Instantiate 和 Object.Destroy 管理表现实例。
+    /// 使用 Unity 创建和销毁画面对象。
     /// </summary>
     public sealed class UnityViewInstanceProvider : IViewInstanceProvider
     {

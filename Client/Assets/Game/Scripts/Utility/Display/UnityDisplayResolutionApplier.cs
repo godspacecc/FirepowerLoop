@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>
-    /// 将显示设置应用到 Unity Screen.SetResolution，保持模型与平台 API 的责任分离。
+    /// 把保存的分辨率和显示模式设置应用到 Unity 屏幕。
     /// </summary>
     public sealed class UnityDisplayResolutionApplier : IDisplayResolutionApplier
     {
@@ -20,7 +20,7 @@ namespace Game
             Screen.SetResolution(resolved.x, resolved.y, sanitizedMode);
         }
 
-        /// <summary>手机使用设备物理横屏尺寸，不消费 PC 窗口分辨率设置。</summary>
+        /// <summary>手机使用设备横屏分辨率，不读取电脑窗口的分辨率设置。</summary>
         internal static bool ShouldApplyForPlatform(RuntimePlatform platform)
         {
             return platform != RuntimePlatform.Android;

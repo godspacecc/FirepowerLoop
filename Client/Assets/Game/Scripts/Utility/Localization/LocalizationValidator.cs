@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace Game
 {
     /// <summary>
-    /// 定义本地化校验问题类型，用于区分 JSON 错误、缺键和占位符不一致。
+    /// 标记翻译文件检查时发现的问题，例如 JSON 格式错误、缺少文案或占位符不匹配。
     /// </summary>
     public enum LocalizationValidationIssueType
     {
@@ -19,7 +19,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 保存单条本地化校验问题，包含语言、键名和中文问题说明，供报告聚合。
+    /// 记录一条翻译文件问题，包括语言、文案编号和问题说明。
     /// </summary>
     public sealed class LocalizationValidationIssue
     {
@@ -49,7 +49,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 汇总本地化校验结果，调用方通过 IsValid 判断是否可以继续使用语言表。
+    /// 保存翻译文件检查结果；IsValid 表示文件是否通过检查。
     /// </summary>
     public sealed class LocalizationValidationReport
     {
@@ -63,7 +63,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 校验各语言表结构、键集合和占位符一致性，只生成报告，不修改资源文件。
+    /// 检查各语言文件的格式、文案编号和占位符是否一致，并生成结果报告。
     /// </summary>
     public static class LocalizationValidator
     {

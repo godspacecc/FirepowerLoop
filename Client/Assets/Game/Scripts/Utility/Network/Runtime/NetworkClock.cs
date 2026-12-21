@@ -9,7 +9,7 @@ namespace Game.Network
         void Update();
     }
 
-    /// <summary>使用单调时钟累计网络预算，系统时间调整不能提前或延后 RPC 超时。</summary>
+    /// <summary>累计网络运行时间；系统时间变更不会影响请求超时计算。</summary>
     internal sealed class NetworkClock : INetworkClock
     {
         private readonly Func<long> tickProvider;

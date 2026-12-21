@@ -66,6 +66,7 @@ namespace Game.Tests.Flow
             Assert.That(Get<Button>("_entryButton").gameObject.activeInHierarchy, Is.True);
             Assert.That(Get<Button>("_entryButton").transform.parent.name, Is.EqualTo("ButtonArea"));
             Assert.That(Get<Button>("_entryButton").GetComponentInChildren<Text>().text,
+                Is.EqualTo(BootTexts.BootFailureActionResourceserver));
             Assert.That(Get<Button>("_entryButton").interactable, Is.True);
             Open();
             Assert.That(Get<GameObject>("_editorPanel").activeSelf, Is.True);

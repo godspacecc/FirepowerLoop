@@ -3,24 +3,24 @@ using System.Collections.Generic;
 
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>只读权威危险区域快照，Id 在地图代次内稳定；表现端不裁决伤害。</summary>
+    /// <summary>危险区域的当前状态；编号在同一张地图内保持不变，画面显示它但不决定伤害。</summary>
     public readonly struct ArcadeContentAreaSnapshot
     {
         public readonly int Id, Kind;
         public readonly float X, Y, Radius;
         public readonly bool Warning, Segment;
         public readonly float EndX, EndY;
-        /// <summary>权威残火的剩余秒数只供表现淡出。</summary>
+        /// <summary>残火还会显示多少秒；只用于控制淡出时间。</summary>
         public readonly float RemainingSeconds;
         public ArcadeContentAreaSnapshot(int id, int kind, float x, float y, float radius, bool warning, float endX = 0, float endY = 0, bool segment = false, float remainingSeconds=0)
         { Id=id;Kind=kind;X=x;Y=y;Radius=radius;Warning=warning;EndX=endX;EndY=endY;Segment=segment;RemainingSeconds=remainingSeconds; }
     }
-    /// <summary>双端同源的不可变内容参数，战斗数值全部来自轮级配置。</summary>
+    /// <summary>客户端和服务端共用的场地事件参数，战斗数值来自每轮配置。</summary>
     public readonly struct ArcadeContentTuning
     {
-        /// <summary>特殊敌人、环境事件与 Boss 的稳定配置编号。</summary>
+        /// <summary>特殊敌人、场地事件和 Boss 的配置编号。</summary>
         public readonly int SpecialKind, EventKind, BossKind;
-        /// <summary>比例、倍率、周期秒、预警秒、强度、半径米及移动米每秒。</summary>
+        /// <summary>生命和速度比例、技能时间与强度、事件半径和移动速度等数值。</summary>
         public readonly float SpecialRatio, EnemyHealthScale, EnemySpeedScale, SkillPeriod, SkillWarning,
             SkillMagnitude, EventPeriod, EventWarning, EventRadius, EventDamage, EventMoveSpeed;
         public ArcadeContentTuning(int specialKind, int eventKind, int bossKind, float specialRatio,
@@ -36,19 +36,19 @@ namespace FirepowerLoop.Arcade
         }
     }
 
-    /// <summary>地图级活动时钟和每目标接触冷却；暂停不推进，长帧不补发多次伤害。</summary>
+    /// <summary>记录场地事件时间和每个目标下次可受击时间；暂停不计时，卡顿时也不会连续补发伤害。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif
     public sealed class ArcadeContentClock
     {
-        /// <summary>本地图目标下一次可命中时刻，切图随拥有者释放。</summary>
+        /// <summary>记录每个目标下次可以受到伤害的时间；切换地图时一并清除。</summary>
         private readonly Dictionary<long, double> nextHits = new Dictionary<long, double>();
         public double Elapsed { get; private set; }
-        /// <summary>仅正有限活动步长推进；暂停或坏输入均不改变时钟。</summary>
+        /// <summary>只有对局未暂停且时间有效时才推进时钟。</summary>
         public void Advance(float delta, bool paused)
         { if (!paused && ArcadeRoundContentRules.Finite(delta) && delta > 0) Elapsed += delta; }
-        /// <summary>接触确认后调用；同目标同 Tick 至多一次，不跨目标共用冷却。</summary>
+        /// <summary>确认命中后调用；同一帧内每个目标最多命中一次，各目标分别计算冷却。</summary>
         public bool TryHit(long targetId, float interval)
         {
             if (!ArcadeRoundContentRules.Finite(interval) || interval <= 0) return false;
@@ -56,11 +56,11 @@ namespace FirepowerLoop.Arcade
             nextHits[targetId] = Elapsed + interval;
             return true;
         }
-        /// <summary>实体销毁或身份复用前清理冷却。</summary>
+        /// <summary>目标销毁或编号准备复用前，清除它的命中冷却。</summary>
         public void ForgetTarget(long targetId) { nextHits.Remove(targetId); }
     }
 
-    /// <summary>低多边形轮廓零件：Cube/Sphere/Capsule/Cylinder，Y 为高度，颜色为 RRGGBBAA。</summary>
+    /// <summary>拼装低多边形轮廓的模型部件；支持方块、球、胶囊和圆柱，颜色按 RGBA 保存。</summary>
     public readonly struct ArcadeContentVisualPart
     {
         public readonly string Primitive;
@@ -69,7 +69,7 @@ namespace FirepowerLoop.Arcade
         public ArcadeContentVisualPart(string primitive, float x, float y, float z, float sx, float sy, float sz, uint color)
         { Primitive = primitive; X = x; Y = y; Z = z; ScaleX = sx; ScaleY = sy; ScaleZ = sz; Color = color; }
     }
-    /// <summary>每次返回独立零件数组；调用者持有实际网格、材质与地图根生命周期。</summary>
+    /// <summary>提供轮廓名称和模型部件列表；实际网格、材质和场景对象由调用方负责释放。</summary>
     public readonly struct ArcadeContentVisualProfile
     {
         public readonly string Name;
@@ -77,12 +77,12 @@ namespace FirepowerLoop.Arcade
         public ArcadeContentVisualProfile(string name, ArcadeContentVisualPart[] parts) { Name = name; Parts = parts; }
     }
 
-    /// <summary>双端共用的纯确定性规则，不写血量、不生成实体、不拥有 Unity 生命周期。</summary>
+    /// <summary>客户端和服务端共用的计算规则；只返回计算结果，不改生命值或创建 Unity 对象。</summary>
     public static class ArcadeRoundContentRules
     {
-        /// <summary>已结算桶爆炸的独立快照类型；与屋顶落桶危险区和普通武器爆炸分开投影。</summary>
+        /// <summary>木桶结算后的爆炸类型编号，用来和屋顶落桶危险区、普通武器爆炸区分。</summary>
         public const int BarrelExplosionKind=14;
-        /// <summary>吸物使用双端一致的限幅直线运动；返回是否到达桶口，长帧不会越过桶心。</summary>
+        /// <summary>沿直线把掉落物拉向木桶，并返回是否已到桶口；卡顿时也不会越过桶心。</summary>
         public static bool PullToBarrel(float x,float y,float barrelX,float barrelY,float speed,float seconds,float mouthRadius,out float nextX,out float nextY)
         {
             nextX=x;nextY=y;
@@ -94,7 +94,7 @@ namespace FirepowerLoop.Arcade
         }
         internal static bool Finite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
         private static bool Time(double v) => !double.IsNaN(v) && !double.IsInfinity(v) && v >= 0;
-        /// <summary>只在配置接入边界调用；零内容允许零时长，已启用内容必须完整有效。</summary>
+        /// <summary>检查场地事件参数；未启用的事件可以不填时长，启用的事件必须提供有效参数。</summary>
         public static void Validate(ArcadeContentTuning p)
         {
             foreach (float v in new[] {p.SpecialRatio,p.EnemyHealthScale,p.EnemySpeedScale,p.SkillPeriod,p.SkillWarning,
@@ -107,7 +107,7 @@ namespace FirepowerLoop.Arcade
                 (p.EventKind != 0 && (p.EventPeriod <= 0 || p.EventWarning <= 0 || p.EventWarning >= p.EventPeriod || p.EventRadius <= 0)))
                 throw new ArgumentException("内容编号、倍率、周期或预警无效");
         }
-        /// <summary>0 预警安全、1 活动、-1 无效；周期起点开始预警，活动窗口为 [warning, period)。</summary>
+        /// <summary>返回预警、活动或无效阶段；每个周期先预警，再进入活动阶段。</summary>
         public static int Phase(double elapsed, float period, float warning)
         {
             if (!Time(elapsed) || !Finite(period) || !Finite(warning) || period <= 0 || warning < 0 || warning >= period) return -1;
@@ -122,19 +122,19 @@ namespace FirepowerLoop.Arcade
                 return Phase(elapsed,p.SkillPeriod,p.SkillWarning)==1 ? p.SkillMagnitude : 1;
             return 1;
         }
-        /// <summary>潜地或地下电杆在预警阶段不可移动或受击，出土阶段进入攻击窗口。</summary>
+        /// <summary>潜地敌人在预警时不能移动或受伤，出土后进入攻击阶段。</summary>
         public static bool IsUnderground(int kind, double elapsed, ArcadeContentTuning p)
             => (kind == 4 || kind == 11) && Phase(elapsed,p.SkillPeriod,p.SkillWarning)==0;
-        /// <summary>重甲空降、重型及红色精英预警时举甲，活动时暴露弱点。</summary>
+        /// <summary>部分重甲敌人在预警时举盾，攻击阶段露出弱点。</summary>
         public static bool IsArmored(int kind, double elapsed, ArcadeContentTuning p)
             => (kind == 8 || kind == 13 || kind == 16 || kind == 17) && Phase(elapsed,p.SkillPeriod,p.SkillWarning)==0;
-        /// <summary>伤害入口使用此倍率，潜地免伤与护甲减伤不能由表现端决定。</summary>
+        /// <summary>返回受击伤害倍率；潜地时为零，护甲生效时按强度减伤。画面代码不决定伤害。</summary>
         public static float IncomingDamageScale(int kind, double elapsed, ArcadeContentTuning p)
             => IsUnderground(kind,elapsed,p) ? 0 : IsArmored(kind,elapsed,p) ? 1/Math.Max(1,p.SkillMagnitude) : 1;
-        /// <summary>Disciple 与高级祭司给范围内友军增益，距离由权威位置计算。</summary>
+        /// <summary>门徒和高级祭司会增强范围内友军；距离使用战斗系统提供的位置计算。</summary>
         public static float AllyBuff(int kind, float distance, ArcadeContentTuning p)
             => (kind==7 || kind==12) && Finite(distance) && distance>=0 && distance<=p.EventRadius ? Math.Max(1,p.SkillMagnitude) : 1;
-        /// <summary>爆桶载体与毒性敌人的死亡领域范围，生成和寿命由现有战斗拥有者负责。</summary>
+        /// <summary>返回爆桶和毒性敌人死亡时的伤害范围；场地效果由战斗系统创建和清理。</summary>
         public static float DeathAreaRadius(int kind, ArcadeContentTuning p) => kind==1 || kind==15 ? p.EventRadius : 0;
         /// <summary>孢子或寄生范围减速；强度大于一时使用倒数，保证不会反向移动或加速。</summary>
         public static float SporeSpeedScale(bool touching, ArcadeContentTuning p) => touching ? 1/Math.Max(1,p.SkillMagnitude) : 1;
@@ -161,7 +161,7 @@ namespace FirepowerLoop.Arcade
         /// <summary>最大生命比例伤害，正伤害至少一点且不超过最大生命，坏输入返回零。</summary>
         public static int Damage(int maxHealth, float ratio)
         { if(maxHealth<=0||!Finite(ratio)||ratio<=0)return 0;return (int)Math.Min(maxHealth,Math.Max(1,Math.Round(maxHealth*(double)ratio))); }
-        /// <summary>每秒保留系数的指数惯性；输入归一化，暂停原样保留速度，碰撞仍由现有移动裁决。</summary>
+        /// <summary>按输入和惯性系数更新冰面速度；暂停时保留当前速度，碰撞仍由角色移动系统处理。</summary>
         public static void UpdateIceVelocity(float vx, float vy, float inputX, float inputY, float speed, float retentionPerSecond, float delta, bool paused, out float x, out float y)
         {
             x=vx;y=vy;

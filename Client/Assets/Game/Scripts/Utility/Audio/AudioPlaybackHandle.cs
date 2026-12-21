@@ -3,7 +3,7 @@ using System;
 namespace Game
 {
     /// <summary>
-    /// 持有一次音频播放的 AudioSource、资源 Handle 和完成回调，停止或释放时统一归还资源。
+    /// 保存一次音频播放所需的播放器和资源；播放停止或结束时负责释放它们并通知调用方。
     /// </summary>
     public readonly struct AudioPlaybackHandle : IEquatable<AudioPlaybackHandle>
     {

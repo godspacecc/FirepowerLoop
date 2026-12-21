@@ -3,13 +3,13 @@ using System.Globalization;
 
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>离线身体胶囊采样序列；仅由调用方提供的年龄与世界朝向决定几何，不维护时钟。</summary>
+    /// <summary>保存角色各动作帧的身体碰撞范围；调用方提供动作时间和朝向，本类不负责计时。</summary>
 #if DOTNET
     [ET.EnableClass]
 #endif
     public sealed class ArcadeHitPoseSequence
     {
-        /// <summary>按帧、体积排列的不可变内部样本。</summary>
+        /// <summary>按动作帧保存的身体碰撞数据，不向外修改。</summary>
         private readonly ArcadeHitCapsule[] samples;
         /// <summary>总帧数。</summary>
         public int FrameCount { get; }
@@ -40,11 +40,11 @@ namespace FirepowerLoop.Arcade
             FrameCount=frameCount;CapsulesPerFrame=capsulesPerFrame;IntervalSeconds=intervalSeconds;
         }
 
-        /// <summary>从权威配置文本构建序列，使用固定文化格式。</summary>
+        /// <summary>从配置文本读取身体碰撞数据；数字格式不受系统语言影响。</summary>
         public static ArcadeHitPoseSequence Parse(int frameCount,int capsulesPerFrame,double intervalSeconds,string encodedData)
             =>new ArcadeHitPoseSequence(frameCount,capsulesPerFrame,intervalSeconds,encodedData);
 
-        /// <summary>年龄越界夹到端帧，帧间线性插值；非法年龄或索引抛出异常。</summary>
+        /// <summary>按动作时间读取碰撞范围；超出动作时长时使用首帧或末帧，错误时间或编号会抛出异常。</summary>
         public ArcadeHitCapsule Sample(double age,int capsuleIndex)
         {
             if(!Finite(age))throw new ArgumentException("姿态年龄必须有限。");
@@ -56,7 +56,7 @@ namespace FirepowerLoop.Arcade
             return new ArcadeHitCapsule(Lerp(a.A,b.A,t),Lerp(a.B,b.B,t),a.Radius*(1-t)+b.Radius*t);
         }
 
-        /// <summary>世界弹道变换到身体根局部坐标，遍历所有体积返回最早接触；无效输入返回 false。</summary>
+        /// <summary>检查子弹的移动线段是否穿过角色的身体碰撞范围，并返回最早接触位置。</summary>
         public bool TrySweepSphere(double age,ArcadeHitPoint from,ArcadeHitPoint to,double radius,double enemyX,double enemyZ,double forwardX,double forwardZ,out double earliestFraction)
         {
             earliestFraction=0;

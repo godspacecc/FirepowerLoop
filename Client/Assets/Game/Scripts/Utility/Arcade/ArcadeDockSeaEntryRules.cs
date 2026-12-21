@@ -3,17 +3,17 @@ using FirepowerLoop.MapGeometry;
 
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>三方向海中进场的瞬时权威状态，随敌人进入快照，不进入轮前节点。</summary>
+    /// <summary>保存敌人从海中靠近、抓边和爬上平台时的状态；不写入轮前存档。</summary>
     public struct ArcadeDockSeaEntryState
     {
-        /// <summary>保留来源身份，完成后不让迟到快照重新开始动作。</summary>
+        /// <summary>记录本次入场动作编号；动作完成后，旧更新不能重新启动它。</summary>
         public bool Started;
-        /// <summary>0右、1左、2上；零值保留旧右路语义，快照与重连必须携带方向。</summary>
+        /// <summary>入口方向：0 为右、1 为左、2 为上；0 也兼容旧存档的右侧入口。</summary>
         public int Direction;
         /// <summary>活动年龄与固定车道，不由客户端播放时钟推进。</summary>
         public float Age, Lane;
         public bool Active => Started && Age < ArcadeDockSeaEntryRules.TotalSeconds;
-        /// <summary>入场动作不授予免伤；生命资格和攻击形状由战斗入口裁决。</summary>
+        /// <summary>入场动作期间仍可受伤；是否能命中以及碰撞范围由战斗规则决定。</summary>
         public bool CanBeAttacked => true;
     }
     /// <summary>已采用艺术路径；X用于战斗位置，高度和倾斜只供表现。</summary>
@@ -33,10 +33,10 @@ namespace FirepowerLoop.Arcade
             return state.Direction == 1 ? new MapPoint2D(-2f-x,-state.Lane) :
                 state.Direction == 2 ? new MapPoint2D(-state.Lane-2.2f,x-.5f) : new MapPoint2D(x,state.Lane);
         }
-        /// <summary>面向对应平台内侧，返回平面单位向量供地图根投影。</summary>
+        /// <summary>返回朝向平台内侧的方向，供地图把动作位置换算到场地坐标。</summary>
         public static MapPoint2D Forward(ArcadeDockSeaEntryState state) => state.Direction == 1 ?
             new MapPoint2D(1,0) : state.Direction == 2 ? new MapPoint2D(0,-1) : new MapPoint2D(-1,0);
-        /// <summary>拒绝无效方向和车道，避免错误快照把演员投影到其它岸沿。</summary>
+        /// <summary>拒绝无效方向和车道，避免把敌人放到另一侧岸边。</summary>
         public static bool Valid(ArcadeDockSeaEntryState state) => state.Direction >= 0 && state.Direction <= 2 &&
             Finite(state.Age) && state.Age >= 0 && state.Age <= TotalSeconds && Finite(state.Lane) &&
             Math.Min(Math.Abs(state.Lane+3),Math.Min(Math.Abs(state.Lane+4.1f),Math.Abs(state.Lane+5.2f))) <= .001f;

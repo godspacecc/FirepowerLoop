@@ -7,33 +7,33 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>仅包含已结束幸存者局的统计；不是可恢复的运行局。</summary>
+    /// <summary>保存一场已经结束的幸存者对局结果，不能用于恢复进行中的对局。</summary>
     public sealed class SurvivorResultData
     {
-        /// <summary>结算唯一编号，同一局的重试必须复用。</summary>
+        /// <summary>本场对局的唯一编号；重复提交时必须使用同一编号。</summary>
         [JsonProperty(Required = Required.Always)] public long RunId;
         /// <summary>最终分数。</summary>
         [JsonProperty(Required = Required.Always)] public long Score;
-        /// <summary>本局已拾取金币；旧结果缺省为零，不兑换分数。</summary>
+        /// <summary>本场拾取的金币数；不计入分数。</summary>
         public long Gold;
-        /// <summary>实际存活秒数，不含暂停。</summary>
+        /// <summary>本场实际进行的秒数，不包括暂停时间。</summary>
         [JsonProperty(Required = Required.Always)] public double SurvivalSeconds;
         /// <summary>本局击杀数。</summary>
         [JsonProperty(Required = Required.Always)] public int Kills;
         /// <summary>结算等级。</summary>
         [JsonProperty(Required = Required.Always)] public int Level;
-        /// <summary>阵亡 failed 或主动退出 abandoned。</summary>
+        /// <summary>结束原因：阵亡或主动退出。</summary>
         [JsonProperty(Required = Required.Always)] public string Outcome;
     }
 
-    /// <summary>独立原子结果存储；历史回执防止旧局重试覆盖新局，不接触闯关文件。</summary>
+    /// <summary>保存幸存者对局结果，并防止重复提交覆盖后续对局结果。</summary>
     public sealed class SurvivorResultFileStore
     {
-        /// <summary>串行化进程内实例的读取与提交，防止相同路径竞争。</summary>
+        /// <summary>让同一文件的读取和写入依次完成，避免同时修改。</summary>
         private static readonly object Gate = new object();
         /// <summary>当前玩家的独立结果文件。</summary>
         private readonly string path;
-        /// <summary>带版本的结算回执集合；末项是最新结果。</summary>
+        /// <summary>包含文件格式版本和已保存的对局结果；最后一条是最新结果。</summary>
         private sealed class Document
         {
             /// <summary>当前文件格式版本。</summary>
@@ -42,14 +42,14 @@ namespace Game
             [JsonProperty(Required = Required.Always)] public List<SurvivorResultData> Results = new List<SurvivorResultData>();
         }
 
-        /// <summary>默认使用本应用目录，测试可传入独立临时根目录。</summary>
+        /// <summary>默认使用应用数据目录，也可指定其他存储目录。</summary>
         public SurvivorResultFileStore(long playerId, string root = null)
         {
             if (playerId <= 0) throw new ArgumentOutOfRangeException(nameof(playerId));
             path = Path.Combine(root ?? Application.persistentDataPath, "Saves", "survivor-result-" + playerId + ".json");
         }
 
-        /// <summary>返回最新结果；文件不存在成功返回空，损坏则明确失败。</summary>
+        /// <summary>读取最新一场对局结果；文件不存在时返回空，文件损坏时返回错误。</summary>
         public bool TryRead(out SurvivorResultData result, out string error)
         {
             lock (Gate)
@@ -65,7 +65,7 @@ namespace Game
             }
         }
 
-        /// <summary>同局相同内容可安全重试；冲突、坏文件或提交失败保留旧文件。</summary>
+        /// <summary>保存对局结果；重复提交相同内容可重试，冲突或写入失败会保留旧文件。</summary>
         public bool TrySave(SurvivorResultData result, out string error)
         {
             lock (Gate)
@@ -75,7 +75,7 @@ namespace Game
                 try
                 {
                     if (!IsValid(result)) throw new InvalidDataException("幸存者结果内容无效");
-                    // 固化输入，后续提交不保留调用方持有的可变对象。
+                    // 复制本次结果，避免调用方随后修改数据影响写入。
                     var snapshot = JsonConvert.DeserializeObject<SurvivorResultData>(JsonConvert.SerializeObject(result));
                     if (!IsValid(snapshot)) throw new InvalidDataException("幸存者结果内容无效");
                     var document = ReadDocument();
@@ -103,13 +103,13 @@ namespace Game
                 catch (Exception exception) { error = exception.Message; return false; }
                 finally
                 {
-                    // 临时文件清理失败不改变已提交结果或原始错误。
+                    // 删除临时文件失败时，保留原来的提交结果和错误信息。
                     try { if (temporary != null && File.Exists(temporary)) File.Delete(temporary); } catch { }
                 }
             }
         }
 
-        /// <summary>读取完整回执并验证版本、必填字段和局编号唯一性。</summary>
+        /// <summary>读取并检查文件版本、必填内容和对局编号是否重复。</summary>
         private Document ReadDocument()
         {
             if (!File.Exists(path)) return new Document();
@@ -121,7 +121,7 @@ namespace Game
             return document;
         }
 
-        /// <summary>排除负数、非有限时间以及未结束或未知结果。</summary>
+        /// <summary>拒绝负数、无效时间、未结束状态和未知结束原因。</summary>
         private static bool IsValid(SurvivorResultData result) => result != null && result.RunId > 0 &&
             result.Score >= 0 && result.Gold >= 0 && result.Kills >= 0 && result.Level >= 1 && result.SurvivalSeconds >= 0 &&
             !double.IsNaN(result.SurvivalSeconds) && !double.IsInfinity(result.SurvivalSeconds) &&

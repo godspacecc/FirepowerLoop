@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>
-    /// 场景根节点查询工具。
+    /// 查找场景中常用的根节点和容器。
     /// </summary>
     public static class SceneRoot
     {

@@ -1,17 +1,17 @@
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>双端共用的死亡表现分类；只描述最终伤害来源，不改变伤害、活体位置或奖励。</summary>
+    /// <summary>根据击杀来源选择角色倒地时播放的效果。</summary>
     public static class ArcadeDeathImpactRules
     {
-        /// <summary>兼容既有死亡事实：由Explosive区分普通倒地与强爆炸。</summary>
+        /// <summary>默认效果，也用于无法识别的死亡记录。</summary>
         public const int Default = 0;
-        /// <summary>射线爆炸保留血雾，但降低尸体速度、抛升和翻滚。</summary>
+        /// <summary>能量爆炸效果。</summary>
         public const int EnergyBlast = 1;
-        /// <summary>近距霰弹只做低幅后倒，不声明爆炸或喷出爆炸血雾。</summary>
+        /// <summary>近距离霰弹击杀效果。</summary>
         public const int CloseShotgun = 2;
-        /// <summary>牛群击杀沿牛行进方向完整腾空，落地后保持尸体，不产生爆炸血雾。</summary>
+        /// <summary>被牛撞飞后的倒地效果。</summary>
         public const int Herd = 3;
-        /// <summary>未知或与伤害类别矛盾的扩展值退回旧表现，兼容未携带新字段的死亡记录。</summary>
+        /// <summary>检查效果类型是否与击杀来源匹配；不匹配时使用默认效果。</summary>
         public static int Normalize(bool explosive, int kind) =>
             explosive && kind == EnergyBlast || !explosive && (kind == CloseShotgun || kind == Herd) ? kind : Default;
     }

@@ -5,8 +5,8 @@ using NUnit.Framework;
 
 namespace Game.Tests.Flow
 {
-    /// <summary>验证整包缓存清理的版本边界和文件隔离；仅操作测试临时目录，不触发安装。</summary>
-    public sealed class UpdatePackageCacheTests
+    /// <summary>验证已下载安装包清理的版本边界和文件隔离；仅操作测试临时目录，不触发安装。</summary>
+    public sealed class InstallerPackageCacheTests
     {
         private string root;
         private Type cache;
@@ -15,10 +15,10 @@ namespace Game.Tests.Flow
         [SetUp]
         public void SetUp()
         {
-            root = Path.Combine(Path.GetTempPath(), "FirepowerLoopUpdateCache-" + Guid.NewGuid().ToString("N"));
+            root = Path.Combine(Path.GetTempPath(), "FirepowerLoopInstallerCache-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
-            cache = Type.GetType("Boot.UpdatePackageCache, Boot");
-            Assert.That(cache, Is.Not.Null, "缺少已安装整包缓存清理器。");
+            cache = Type.GetType("Boot.InstallerPackageCache, Boot");
+            Assert.That(cache, Is.Not.Null, "缺少已下载安装包清理器。");
         }
 
         [TearDown]

@@ -23,7 +23,7 @@
 | `Client/Assets/Boot/Res/ResourceBoot.cs` | Host 启动串接 APK 检查和资源初始化；CreateStartupResourceDownloader 使用 startup、arcade 标签、并发 10、失败重试 3；RequestServerChange 取消旧请求。 |
 | `Client/Assets/Boot/Runtime/ApkUpdateFlow.cs` | APK 下载使用 UnityWebRequest 与 Update 轮询；临时文件在 finally 删除；校验、玩家选择和安装交接已存在。 |
 | `Client/Assets/Boot/Runtime/AndroidApkInstaller.cs` | 稳定 Boot 中的原生安装桥接；安装权限与确认交给系统。 |
-| `Client/Assets/Boot/Runtime/UpdatePackageCache.cs` | 已验证 APK 的回执及已安装版本清理；不是在途任务数据库。 |
+| `Client/Assets/Boot/Runtime/InstallerPackageCache.cs` | 已验证 APK 的回执及已安装版本清理；不是在途任务数据库。 |
 | `Client/Assets/Boot/UI/HotUpdateView.cs`、`Client/Assets/Game/Scenes/Boot.unity` | 现有启动提示、进度和按钮；本设计复用 Boot 覆盖层，不引入游戏 UI 框架。 |
 | `Client/Assets/Plugins/Android/FirepowerLoopUpdate.androidlib/` | 原生安装器及文件 Provider；没有后台下载任务。 |
 | `Client/Packages/manifest.json` | YooAsset 固定为 2.3.17；当前为注册表依赖。 |
@@ -151,7 +151,7 @@ APK 更新仍为可选：元数据失败、下载失败或不兼容不阻止原�
 - `Game.Tests.ApkUpdateFlowTests.ValidDownloadCommitsVerifiedFile`
 - `Game.Tests.ApkUpdateFlowTests.InvalidDownloadDoesNotCommitFile`
 - `Game.Tests.ApkUpdateFlowTests.PlayerCancellationRemovesPartialFile`
-- `Game.Tests.Flow.UpdatePackageCacheTests.AndroidSameCodeButNewerVersionRemainsUntilNewVersionRuns`
+- `Game.Tests.Flow.InstallerPackageCacheTests.AndroidSameCodeButNewerVersionRemainsUntilNewVersionRuns`
 - `Game.Tests.Flow.BootResourceFallbackTests.CompleteStartupAllowsOptionalBundleToRemainAbsent`
 - `Game.Tests.Flow.BootResourceFallbackTests.MissingStartupDependencyRejectsBuiltinFallback`
 

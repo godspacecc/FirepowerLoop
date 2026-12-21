@@ -5,7 +5,7 @@ using Object = UnityEngine.Object;
 namespace Game
 {
     /// <summary>
-    /// 定义对象池容量不足时的膨胀策略，控制是拒绝、单个扩容还是批量扩容。
+    /// 对象池中没有可用对象时，决定是否以及如何创建更多对象。
     /// </summary>
     public enum PoolInflationType
     {
@@ -16,7 +16,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 管理 GameObject 实例池的创建、取出、回收和销毁，池对象生命周期由该池统一持有。
+    /// 创建、借出、回收和销毁 GameObject 对象池中的实例。
     /// </summary>
     public sealed class GameObjectPool
     {

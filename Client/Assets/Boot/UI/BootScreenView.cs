@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Boot.UI
 {
-    /// <summary>组合启动界面子视图，处理界面生命周期并把玩家操作交给 Launcher。</summary>
+    /// <summary>组合启动界面子视图，负责状态呈现、界面生命周期和玩家操作转发。</summary>
     public sealed class BootScreenView : MonoBehaviour, IBootUpdateInteraction
     {
         /// <summary>显示启动状态、下载进度、失败信息及操作按钮的子视图。</summary>
@@ -156,7 +156,7 @@ namespace Boot.UI
         /// <summary>把退出操作交给启动流程处理。</summary>
         private void OnQuitClicked() => _host?.Quit();
 
-        /// <summary>请求 Launcher 判定当前是否允许打开资源服务器编辑器。</summary>
+        /// <summary>请求启动流程判定当前是否允许打开资源服务器编辑器。</summary>
         private void OnResourceServerEditRequested()
         {
             if (_host != null && _host.TryBeginResourceServerEdit())

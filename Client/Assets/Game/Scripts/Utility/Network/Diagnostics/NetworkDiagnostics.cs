@@ -5,7 +5,7 @@ using Newtonsoft.Json.Linq;
 
 namespace Game.Network
 {
-    /// <summary>网络诊断的统一日志出口；仅脱敏日志副本，不修改实际请求、回包或传输内容。</summary>
+    /// <summary>记录网络诊断信息；日志中的密码会被隐藏，不会改动实际收发的数据。</summary>
     public static class NetworkDiagnostics
     {
 #if UNITY_EDITOR
@@ -40,7 +40,7 @@ namespace Game.Network
             LogProtocol("Receive", message);
         }
 
-        /// <summary>发送与接收共用脱敏路径；格式化失败只记录异常类型，不回退输出原始对象。</summary>
+        /// <summary>格式化收发消息并隐藏密码；格式化失败时只记录错误类型，不输出原消息。</summary>
         private static void LogProtocol(string direction, IMessage message)
         {
             if (!Enabled)
@@ -62,7 +62,7 @@ namespace Game.Network
             }
         }
 
-        /// <summary>递归隐藏对象与数组中的 Password 字段，忽略字段大小写；普通文本值保持原样。</summary>
+        /// <summary>隐藏消息对象和列表中名为 Password 的字段，不区分大小写。</summary>
         private static void MaskPasswords(JToken snapshot)
         {
             if (snapshot is JObject obj)

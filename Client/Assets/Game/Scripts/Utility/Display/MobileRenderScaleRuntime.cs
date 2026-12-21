@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 namespace Game
 {
     /// <summary>
-    /// 仅在 Android Player 启动时降低 3D 内部渲染比例；Canvas 仍按设备屏幕分辨率渲染。
+    /// Android 游戏启动时降低 3D 画面的内部渲染分辨率，界面仍按屏幕分辨率绘制。
     /// </summary>
     public static class MobileRenderScaleRuntime
     {

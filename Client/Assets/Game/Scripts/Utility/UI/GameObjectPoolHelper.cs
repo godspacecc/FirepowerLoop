@@ -5,7 +5,7 @@ using Object = UnityEngine.Object;
 namespace Game
 {
     /// <summary>
-    /// 按对象池名维护全局池实例，提供创建、取出、回收和清理入口。
+    /// 按名称查找对象池，并提供对象的创建、借出、回收和清理入口。
     /// </summary>
     public static class GameObjectPoolHelper
     {
@@ -71,7 +71,7 @@ namespace Game
         }
 
         /// <summary>
-        /// 移除指定名称的对象池。已借出的对象由调用方拥有，此处只销毁池根及其可用对象。
+        /// 移除指定对象池并销毁池中可用对象；已借出的对象仍由调用方负责。
         /// </summary>
         public static void RemovePool(string poolName)
         {

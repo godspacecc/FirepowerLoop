@@ -141,6 +141,9 @@ namespace Game
                 : ResourceUpdateNoticeResult.NoNotice;
         }
 
+        /// <summary>将公告内容整理为可直接显示的多行文字。</summary>
+        /// <param name="content">要显示的公告内容。</param>
+        /// <param name="includeTitle">是否将标题包含在文字中。</param>
         public static string FormatForNotify(ResourceUpdateNoticeContent content, bool includeTitle)
         {
             var lines = new List<string>();

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>
-    /// 统一项目日志入口，转发到 Unity Debug 并保留项目自写中文诊断上下文。
+    /// 统一记录项目日志，并把消息转发到 Unity Debug。
     /// </summary>
     public static class Log
     {

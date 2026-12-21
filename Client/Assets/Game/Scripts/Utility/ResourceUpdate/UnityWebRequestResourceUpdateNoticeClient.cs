@@ -6,7 +6,7 @@ using UnityEngine.Networking;
 namespace Game
 {
     /// <summary>
-    /// 使用 UnityWebRequest 从独立资源服务器固定路由读取并选择资源更新公告。
+    /// 通过 UnityWebRequest 从公告服务器读取资源更新公告。
     /// </summary>
     public sealed class UnityWebRequestResourceUpdateNoticeClient :
         IResourceUpdateNoticeClient,

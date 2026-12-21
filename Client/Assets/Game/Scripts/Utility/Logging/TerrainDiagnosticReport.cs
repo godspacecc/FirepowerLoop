@@ -7,8 +7,8 @@ using UnityEngine.Rendering;
 namespace Game
 {
     /// <summary>
-    /// 按需读取指定地图根下的地形渲染快照；不持有场景引用，不修改材质、贴图或地形数据。
-    /// Shader 查询与材质属性只反映当前可见状态，不独立判定裁剪或灰地根因。
+    /// 按需读取指定地图中的地形显示信息，用于排查地形渲染问题；不会修改场景或资源。
+    /// 报告只展示当前设置，不能单独判断地形显示异常的原因。
     /// </summary>
     public static class TerrainDiagnosticReport
     {

@@ -2,30 +2,30 @@ using System;
 
 namespace FirepowerLoop.Arcade
 {
-    /// <summary>无 Unity 依赖的三维命中坐标，Y 为高度。</summary>
+    /// <summary>三维空间中的一个点，Y 轴表示高度。</summary>
     public readonly struct ArcadeHitPoint
     {
-        /// <summary>三个空间坐标分量。</summary>
+        /// <summary>点在三维空间中的 X、Y、Z 坐标。</summary>
         public readonly double X, Y, Z;
-        /// <summary>构造坐标；有效性由查询入口统一检查。</summary>
+        /// <summary>创建一个空间坐标点。</summary>
         public ArcadeHitPoint(double x, double y, double z) { X = x; Y = y; Z = z; }
     }
 
-    /// <summary>两端球心和半径定义的身体代理胶囊。</summary>
+    /// <summary>用一条线段和半径表示的身体碰撞范围；两端都是圆弧端头。</summary>
     public readonly struct ArcadeHitCapsule
     {
-        /// <summary>中心轴的两个端点。</summary>
+        /// <summary>身体碰撞范围的两端位置。</summary>
         public readonly ArcadeHitPoint A, B;
-        /// <summary>胶囊半径，必须有限且非负。</summary>
+        /// <summary>身体碰撞范围向线段两侧延伸的距离。</summary>
         public readonly double Radius;
-        /// <summary>构造胶囊；重合端点自然退化为球。</summary>
+        /// <summary>创建身体碰撞范围；两端重合时范围为一个球。</summary>
         public ArcadeHitCapsule(ArcadeHitPoint a, ArcadeHitPoint b, double radius) { A = a; B = b; Radius = radius; }
     }
 
-    /// <summary>纯数学三维查询；不读取动画，不以入场时间代替碰撞。</summary>
+    /// <summary>计算球体与身体碰撞范围是否重叠，以及移动中的球何时碰到身体。</summary>
     public static class ArcadeHitGeometry
     {
-        /// <summary>球与胶囊接触也算重叠；非法输入返回 false。</summary>
+        /// <summary>检查球体是否碰到身体碰撞范围；位置或半径无效时返回 false。</summary>
         public static bool OverlapsSphere(ArcadeHitPoint center, double radius, ArcadeHitCapsule capsule)
         {
             if (!Valid(center) || !Valid(capsule.A) || !Valid(capsule.B) || !RadiusValid(radius) || !RadiusValid(capsule.Radius)) return false;
@@ -37,7 +37,7 @@ namespace FirepowerLoop.Arcade
             return Length(offset) <= combined;
         }
 
-        /// <summary>球沿线段扫掠胶囊，返回最早接触比例；起点重叠为零。非法或数值溢出输入返回 false。</summary>
+        /// <summary>检查球体从起点移动到终点时是否碰到身体，并返回首次碰撞在整段移动中的比例。</summary>
         public static bool TrySweepSphere(ArcadeHitPoint from, ArcadeHitPoint to, double radius, ArcadeHitCapsule capsule, out double fraction)
         {
             fraction = 0;
@@ -52,7 +52,7 @@ namespace FirepowerLoop.Arcade
             var axis = Sub(capsule.B, capsule.A);
             double height = Length(axis), first = double.PositiveInfinity;
             if (!Finite(height)) return false;
-            // 胶囊是有限圆柱与两个端球的并集，分别求最早进入点。
+            // 身体范围由中间的直段和两端的圆头组成，分别找出最早碰撞位置。
             SphereEntry(from, direction, capsule.A, combined, travel, ref first);
             SphereEntry(from, direction, capsule.B, combined, travel, ref first);
             if (height > 0)
@@ -82,7 +82,7 @@ namespace FirepowerLoop.Arcade
             return true;
         }
 
-        /// <summary>用最近点形式避免长线段二次方程判别式的相减损失。</summary>
+        /// <summary>计算移动球体与一个圆形端头最早相交的位置。</summary>
         private static void SphereEntry(ArcadeHitPoint from, ArcadeHitPoint direction, ArcadeHitPoint center, double radius, double travel, ref double first)
         {
             var offset = Sub(from, center);
@@ -92,21 +92,13 @@ namespace FirepowerLoop.Arcade
             double entry = closest - Math.Sqrt(Math.Max(0, (radius - distance) * (radius + distance)));
             if (entry >= 0 && entry <= travel) first = Math.Min(first, entry);
         }
-        /// <summary>检查有限实数。</summary>
         private static bool Finite(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
-        /// <summary>检查半径。</summary>
         private static bool RadiusValid(double v) => Finite(v) && v >= 0;
-        /// <summary>检查坐标。</summary>
         private static bool Valid(ArcadeHitPoint p) => Finite(p.X) && Finite(p.Y) && Finite(p.Z);
-        /// <summary>向量相减。</summary>
         private static ArcadeHitPoint Sub(ArcadeHitPoint a, ArcadeHitPoint b) => new ArcadeHitPoint(a.X-b.X,a.Y-b.Y,a.Z-b.Z);
-        /// <summary>向量相加。</summary>
         private static ArcadeHitPoint Add(ArcadeHitPoint a, ArcadeHitPoint b) => new ArcadeHitPoint(a.X+b.X,a.Y+b.Y,a.Z+b.Z);
-        /// <summary>向量缩放。</summary>
         private static ArcadeHitPoint Scale(ArcadeHitPoint a, double k) => new ArcadeHitPoint(a.X*k,a.Y*k,a.Z*k);
-        /// <summary>向量内积。</summary>
         private static double Dot(ArcadeHitPoint a, ArcadeHitPoint b) => a.X*b.X+a.Y*b.Y+a.Z*b.Z;
-        /// <summary>向量长度。</summary>
         private static double Length(ArcadeHitPoint a) => Math.Sqrt(Dot(a,a));
     }
 }

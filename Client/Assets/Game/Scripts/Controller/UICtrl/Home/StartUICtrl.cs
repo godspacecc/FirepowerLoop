@@ -13,22 +13,26 @@ namespace Game
     /// <summary>开始界面控制器，负责处理开始按钮、点击音效和更新提示。</summary>
     public sealed class StartUICtrl : BaseUICtrl
     {
-        /// <summary>手动检查未结束时，保持检查按钮不可点。</summary>
+        /// <summary>当前是否正在进行手动更新检查。</summary>
         private bool manualChecking;
         /// <summary>开始界面关闭后，取消它发起的版本检查。</summary>
         private UpdateCheckCancellationScope updateCheckScope;
+        /// <summary>当前绑定的开始界面。</summary>
         private StartUI UI => BaseUI as StartUI;
 
+        /// <summary>将开始界面显示在对话层。</summary>
         public override UILayer Layer()
         {
             return UILayer.Dialog;
         }
 
+        /// <summary>返回开始界面的资源路径。</summary>
         protected override string Path()
         {
             return "Home/Start";
         }
 
+        /// <summary>设置初始显示状态，绑定按钮并订阅界面所需的通知。</summary>
         protected override void OnInit()
         {
             UI.BtnContinue.gameObject.SetActive(false);
@@ -58,6 +62,7 @@ namespace Game
             this.GetSystem<AudioSystem>().PlayUiSound(SoundNames.FoundationClick);
         }
 
+        /// <summary>每次显示开始界面时刷新状态并静默检查更新。</summary>
         protected override void OnShow()
         {
             EnsureUpdateCheckScope();
@@ -66,18 +71,21 @@ namespace Game
             CheckUpdate(false).Forget();
         }
 
+        /// <summary>隐藏开始界面时恢复检查按钮状态并取消本页发起的检查。</summary>
         protected override void OnHide()
         {
             manualChecking = false;
             CancelUpdateCheckScope();
         }
 
+        /// <summary>卸载开始界面时清理检查状态并取消未完成的检查。</summary>
         protected override void OnUnload()
         {
             manualChecking = false;
             CancelUpdateCheckScope();
         }
 
+        /// <summary>根据最近一次检查结果刷新版本号、状态提示和检查按钮。</summary>
         private void RefreshUpdateText()
         {
             if (UI == null)
@@ -141,6 +149,7 @@ namespace Game
                    mapSceneSystem.HasRecoverableCurrentWorld() && appStateSystem.TryResume();
         }
 
+        /// <summary>开始界面上的手动检查按钮只发起检查。</summary>
         private void OnCheckUpdateClick()
         {
             CheckUpdate(true).Forget();
@@ -153,21 +162,25 @@ namespace Game
             UIHelper.ShowUI<MainMenuShopUICtrl>().RefreshContent();
         }
 
+        /// <summary>打开设置界面。</summary>
         private void OnSettingClick()
         {
             UIHelper.ShowUI<SettingUICtrl>();
         }
 
+        /// <summary>发送退出游戏的请求。</summary>
         private void OnExitClick()
         {
             this.SendCommand<QuitGameCommand>();
         }
 
+        /// <summary>切换语言后刷新界面文案。</summary>
         private void OnLanguageChanged(LanguageChangedEvent evt)
         {
             RefreshUpdateText();
         }
 
+        /// <summary>更新检查状态变化时刷新界面；结果重置时取消旧检查。</summary>
         private void OnResourceUpdateChanged(ResourceUpdateChangedEvent evt)
         {
             if (evt.Snapshot.Status == ResourceUpdateStatus.NotChecked)
@@ -187,7 +200,7 @@ namespace Game
             Notify.ShowFloatTips(OnlineAccountText.Result(evt.Code));
         }
 
-        /// <summary>手动检查时优先提示应用更新；页面关闭后不显示旧结果，检查期间不能重复点击。</summary>
+        /// <summary>执行静默或手动检查；手动检查展示结果，页面关闭后不展示过期结果。</summary>
         private async UniTask CheckUpdate(bool userInitiated)
         {
             if (userInitiated && manualChecking) return;
@@ -263,12 +276,14 @@ namespace Game
             }
         }
 
+        /// <summary>开始界面重新显示后，准备当前显示周期的检查请求。</summary>
         private void EnsureUpdateCheckScope()
         {
             if (updateCheckScope == null || updateCheckScope.IsCancellationRequested)
                 updateCheckScope = new UpdateCheckCancellationScope();
         }
 
+        /// <summary>结束当前显示周期发起的更新检查。</summary>
         private void CancelUpdateCheckScope()
         {
             var scope = updateCheckScope;
@@ -287,14 +302,17 @@ namespace Game
             public CancellationToken Token => cancellation.Token;
             public bool IsCancellationRequested => cancellation.IsCancellationRequested;
 
+            /// <summary>记录一个正在等待检查结果的请求。</summary>
             public void BeginRequest() => Interlocked.Increment(ref activeRequests);
 
+            /// <summary>请求结束后释放等待计数；已取消且无人等待时释放取消源。</summary>
             public void EndRequest()
             {
                 Interlocked.Decrement(ref activeRequests);
                 DisposeIfRetiredAndIdle();
             }
 
+            /// <summary>取消本组请求；请求全部结束后释放取消源。</summary>
             public void Cancel()
             {
                 if (Interlocked.Exchange(ref retired, 1) == 0)
@@ -302,6 +320,7 @@ namespace Game
                 DisposeIfRetiredAndIdle();
             }
 
+            /// <summary>已取消且没有在途请求时释放取消源。</summary>
             private void DisposeIfRetiredAndIdle()
             {
                 if (Volatile.Read(ref retired) != 0 && Volatile.Read(ref activeRequests) == 0 &&
@@ -310,7 +329,7 @@ namespace Game
             }
         }
 
-        /// <summary>显示应用更新提示；玩家确认后继续下载安装并重启。</summary>
+        /// <summary>显示安装包更新提示；玩家选择重启后由启动流程继续处理更新。</summary>
         private void ShowApplicationUpdate(ApkUpdateManifest manifest)
         {
             UIHelper.ShowUI<ResourceUpdateMessageUICtrl>().SetContent(
@@ -321,6 +340,7 @@ namespace Game
                 RestartForUpdate);
         }
 
+        /// <summary>资源已是最新时显示提示；有对应版本公告时展示公告内容。</summary>
         private void ShowNoUpdate(
             ResourceUpdateSnapshot snapshot,
             ResourceUpdateNoticeResult notice)
@@ -346,6 +366,7 @@ namespace Game
                 });
         }
 
+        /// <summary>显示资源更新提示和对应公告，并提供重启或稍后处理的选项。</summary>
         private void ShowUpdateAvailable(
             ResourceUpdateSnapshot snapshot,
             ResourceUpdateNoticeResult notice)
@@ -370,6 +391,7 @@ namespace Game
             UIHelper.ShowUI<ResourceUpdateMessageUICtrl>().SetContent(title, content, RestartForUpdate);
         }
 
+        /// <summary>请求重启应用以处理更新；重启失败时显示失败原因。</summary>
         private void RestartForUpdate()
         {
             if (!this.GetUtility<IApplicationRestartUtility>().TryRestart(out var error))
@@ -379,6 +401,7 @@ namespace Game
             }
         }
 
+        /// <summary>将资源版本状态转换为开始界面上的提示文案。</summary>
         private static string FormatUpdateStatus(ResourceUpdateSnapshot snapshot)
         {
             if (snapshot.ResourceSource == BootResourceSource.BuiltinFallback)

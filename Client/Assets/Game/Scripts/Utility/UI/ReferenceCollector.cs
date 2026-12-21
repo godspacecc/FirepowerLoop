@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 namespace Game
 {
     /// <summary>
-    /// 保存一个可序列化引用项，使用 key 定位 Unity 对象并记录组件类型名。
+    /// 保存一个可在编辑器中配置的对象引用及其名称。
     /// </summary>
     [Serializable]
     public class ReferenceCollectorData
@@ -17,7 +17,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 按 key 对引用项排序，保证序列化列表在编辑器工具中稳定展示。
+    /// 按名称排序对象引用，确保编辑器中的列表顺序稳定。
     /// </summary>
     public sealed class ReferenceCollectorDataComparer : IComparer<ReferenceCollectorData>
     {
@@ -28,7 +28,7 @@ namespace Game
     }
 
     /// <summary>
-    /// 维护 key 到 Unity 对象的序列化引用映射，运行时按 key 和类型安全取回对象。
+    /// 在编辑器中保存对象引用，并允许运行时按名称和类型取回对象。
     /// </summary>
     public class ReferenceCollector : MonoBehaviour, ISerializationCallbackReceiver
     {

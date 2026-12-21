@@ -283,7 +283,7 @@ namespace Game
 
         public IArchitecture GetArchitecture()
         {
-            return global::Game.Game.Interface;
+            return Game.Interface;
         }
 
         private void Load()

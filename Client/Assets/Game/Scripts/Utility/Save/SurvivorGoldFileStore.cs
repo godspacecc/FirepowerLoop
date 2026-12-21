@@ -7,12 +7,12 @@ using Newtonsoft.Json.Linq;
 using UnityEngine;
 namespace Game
 {
-    /// <summary>独立金币账本；仅保留活动局及领取序号，磁盘大小不随历史拾取增长。</summary>
+    /// <summary>保存幸存者玩法的金币余额、购买记录和当前对局的拾取编号。</summary>
     public sealed class SurvivorGoldFileStore
     {
-        /// <summary>进程内串行化同路径读改写。</summary>
+        /// <summary>让同一文件的读取和写入依次完成，避免同时修改。</summary>
         private static readonly object Gate=new object();
-        /// <summary>当前玩家专用金币文件。</summary>
+        /// <summary>保存当前玩家金币数据的文件路径。</summary>
         private readonly string path;
         private sealed class Document
         {
@@ -20,24 +20,24 @@ namespace Game
             [JsonProperty(Required=Required.Always)] public long Balance;
             [JsonProperty(Required=Required.Always)] public string ActiveRun="";
             [JsonProperty(Required=Required.Always)] public long Sequence;
-            /// <summary>V2累计支出与永久所有权，和余额一并提交。</summary>
+            /// <summary>累计购买花费和已拥有的商品编号。</summary>
             public long Spent;
             public List<string> OwnedProducts=new List<string>();
-            /// <summary>上次有效角色的稳定商品身份；空串表示免费默认角色，兼容旧文件缺字段。</summary>
+            /// <summary>最近一次有效的角色选择；空值表示免费默认角色。</summary>
             public string SelectedCharacterProductId="";
         }
-        /// <summary>使用独立目录；测试可注入临时根目录。</summary>
+        /// <summary>创建金币文件存储；未指定目录时使用应用默认目录。</summary>
         public SurvivorGoldFileStore(long playerId,string root=null)
         {
             if(playerId<=0)throw new ArgumentOutOfRangeException(nameof(playerId));
             path=Path.Combine(root??Application.persistentDataPath,"Saves","survivor-gold-"+playerId+".json");
         }
-        /// <summary>缺文件返回零；坏文件拒绝覆盖。</summary>
+        /// <summary>读取余额；文件不存在时返回零，文件损坏时报告错误。</summary>
         public bool TryRead(out long balance,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             lock(Gate){balance=0;errorCode=SurvivorErrorCode.None;errorDetail=null;try{balance=Read().Balance;return true;}catch(Exception ex){errorCode=SurvivorErrorCode.WalletReadFailed;errorDetail=ex.Message;return false;}}
         }
-        /// <summary>新局显式切换活动令牌，保留余额并废弃旧局写权限；同令牌重试不重置序号。</summary>
+        /// <summary>开始一场新对局并保留余额；旧对局的迟到操作不能再修改金币。</summary>
         public bool TryBeginRun(string run,out long balance,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             lock(Gate){balance=0;errorCode=SurvivorErrorCode.None;errorDetail=null;
@@ -48,7 +48,7 @@ namespace Game
                 try{d.ActiveRun=run;d.Sequence=0;Write(d);return true;}
                 catch(Exception ex){errorCode=SurvivorErrorCode.WalletTransactionFailed;errorDetail=ex.Message;return false;}}
         }
-        /// <summary>领取编号为活动令牌:递增领取序号；成功后调用者才移除金币并推进序号。</summary>
+        /// <summary>为本次金币拾取生成编号；拾取成功后调用方再移除金币并确认编号。</summary>
         public bool TryCollect(string receipt,out long balance,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             lock(Gate){balance=0;errorCode=SurvivorErrorCode.None;errorDetail=null;
@@ -62,17 +62,17 @@ namespace Game
                 try{d.Balance=checked(d.Balance+1);d.Sequence=seq;Write(d);balance=d.Balance;return true;}
                 catch(Exception ex){errorCode=SurvivorErrorCode.WalletTransactionFailed;errorDetail=ex.Message;return false;}}
         }
-        /// <summary>同一次读取返回余额及所有权副本，避免展示跨事务状态。</summary>
+        /// <summary>同时读取余额和商品所有权，避免界面显示来自不同时刻的数据。</summary>
         public bool TryReadSnapshot(out long balance,out string[] productIds,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             lock(Gate){balance=0;productIds=Array.Empty<string>();errorCode=SurvivorErrorCode.None;errorDetail=null;try{var d=Read();balance=d.Balance;productIds=d.OwnedProducts.ToArray();return true;}catch(Exception ex){errorCode=SurvivorErrorCode.WalletReadFailed;errorDetail=ex.Message;return false;}}
         }
-        /// <summary>读取选择偏好，不覆盖坏档；具体目录和所有权仍由系统复核。</summary>
+        /// <summary>读取上次角色选择；文件损坏时不覆盖文件。</summary>
         public bool TryReadSelectedCharacter(out string productId,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             lock(Gate){productId="";errorCode=SurvivorErrorCode.None;errorDetail=null;try{productId=Read().SelectedCharacterProductId;return true;}catch(Exception ex){errorCode=SurvivorErrorCode.WalletReadFailed;errorDetail=ex.Message;return false;}}
         }
-        /// <summary>选择与当前所有权在同一账本事务内验证，保存成功后才允许更新内存选择。</summary>
+        /// <summary>检查角色是否已拥有并保存选择；写入成功后调用方再更新当前选择。</summary>
         public bool TryRememberCharacter(string productId,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             lock(Gate){errorCode=SurvivorErrorCode.None;errorDetail=null;
@@ -84,12 +84,12 @@ namespace Game
                 try{d.SelectedCharacterProductId=productId;Write(d);return true;}
                 catch(Exception ex){errorCode=SurvivorErrorCode.WalletTransactionFailed;errorDetail=ex.Message;return false;}}
         }
-        /// <summary>返回所有权副本；坏档不伪造默认账本。</summary>
+        /// <summary>读取已拥有的商品编号；文件损坏时报告错误。</summary>
         public bool TryReadOwned(out string[] productIds,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             lock(Gate){productIds=Array.Empty<string>();errorCode=SurvivorErrorCode.None;errorDetail=null;try{productIds=Read().OwnedProducts.ToArray();return true;}catch(Exception ex){errorCode=SurvivorErrorCode.WalletReadFailed;errorDetail=ex.Message;return false;}}
         }
-        /// <summary>调用方必须从权威配置验证商品与价格；购买和扣款同文件原子提交。</summary>
+        /// <summary>购买商品并扣除金币；调用方须先检查商品和价格，保存失败时不会完成购买。</summary>
         public bool TryPurchase(string productId,long price,out long balance,out SurvivorErrorCode errorCode,out string errorDetail)
         {
             lock(Gate){balance=0;errorCode=SurvivorErrorCode.None;errorDetail=null;
@@ -103,7 +103,7 @@ namespace Game
                     Write(d);balance=d.Balance;return true;
                 }catch(Exception ex){errorCode=SurvivorErrorCode.WalletTransactionFailed;errorDetail=ex.Message;return false;}}
         }
-        /// <summary>先刷新临时文件到磁盘，再原子替换旧账本。</summary>
+        /// <summary>先完整写入临时文件，再用它替换旧金币文件。</summary>
         private void Write(Document document)
         {
             string temporary=null;
@@ -114,7 +114,7 @@ namespace Game
                 if(File.Exists(path))File.Replace(temporary,path,null);else File.Move(temporary,path);
             }finally{try{if(temporary!=null&&File.Exists(temporary))File.Delete(temporary);}catch{}}
         }
-        /// <summary>格式、余额、活动局和序号一起验证，不静默创建替代坏档。</summary>
+        /// <summary>检查文件格式、余额和拾取编号；文件损坏时不会另建空账本覆盖。</summary>
         private Document Read()
         {
             if(!File.Exists(path))return new Document();
@@ -122,14 +122,14 @@ namespace Game
             var d=json.ToObject<Document>();
             if(json.TryGetValue("SelectedCharacterProductId",out var selected)&&(selected.Type!=JTokenType.String||d.SelectedCharacterProductId==null||d.SelectedCharacterProductId.Length>96))
                 throw new InvalidDataException("角色选择记录无效");
-            // V2必须明确携带购买记录，不能把缺字段或类型转换当作空所有权覆盖。
+            // 新版文件必须包含购买记录；缺字段时不能当作没有购买过。
             if(d!=null&&d.Version==2&&(json["Spent"]?.Type!=JTokenType.Integer||
                 json["OwnedProducts"]?.Type!=JTokenType.Array||json["OwnedProducts"].Any(x=>x.Type!=JTokenType.String)))
                 throw new InvalidDataException("角色购买记录缺失或类型无效");
             if(d==null||(d.Version!=1&&d.Version!=2)||d.Balance<0||d.Sequence<0||d.ActiveRun==null||d.ActiveRun.Length>96||d.ActiveRun.Contains(":")||(d.ActiveRun.Length==0&&d.Sequence!=0))throw new InvalidDataException("幸存者金币文件无效");
             if(d.Spent<0||d.OwnedProducts==null||d.OwnedProducts.Any(x=>string.IsNullOrWhiteSpace(x)||x.Length>96)||d.OwnedProducts.Distinct(StringComparer.Ordinal).Count()!=d.OwnedProducts.Count)
                 throw new InvalidDataException("角色所有权文件无效");
-            // 旧格式禁止消费扩展；新格式以余额加累计消费校验领取水位，减法避免溢出。
+            // 旧文件不允许带新版消费数据；新版数据需能与余额和累计花费相互核对。
             if(d.Version==1&&(d.Sequence>d.Balance||d.Spent!=0||d.OwnedProducts.Count!=0)||
                 d.Version==2&&(d.Sequence>d.Balance&&d.Sequence-d.Balance>d.Spent||d.Spent==0&&d.OwnedProducts.Count!=0||d.Spent>0&&d.OwnedProducts.Count==0))
                 throw new InvalidDataException("金币消费记录无效");

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>
-    /// 抽象显示设置应用边界，生产实现调用 Unity Screen.SetResolution，测试可替换为记录器。
+    /// 定义应用屏幕分辨率设置的入口；Unity 实现修改屏幕，其他实现可记录调用结果。
     /// </summary>
     public interface IDisplayResolutionApplier : IUtility
     {

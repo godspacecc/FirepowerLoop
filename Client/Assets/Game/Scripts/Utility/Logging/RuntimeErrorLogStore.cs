@@ -5,7 +5,7 @@ using System.Text;
 namespace Game
 {
     /// <summary>
-    /// 将 Game 运行期的错误即时写入有限大小的本地文件；不采集日志，也不负责 Boot 阶段或原生崩溃。
+    /// 游戏运行时出现错误时写入本地错误日志；不记录启动阶段错误或系统崩溃。
     /// </summary>
     public sealed class RuntimeErrorLogStore
     {

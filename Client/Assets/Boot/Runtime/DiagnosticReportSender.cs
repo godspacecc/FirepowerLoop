@@ -11,90 +11,114 @@ using SharedBoot;
 
 namespace Boot
 {
-    /// <summary>诊断发送结果；界面负责本地化，发送器只持有网络与队列状态。</summary>
+    /// <summary>诊断记录上传的当前状态。</summary>
     public enum DiagnosticUploadStatus
     {
-        /// <summary>配置已读取，可以开始发送。</summary>
+        /// <summary>配置有效，可以发送诊断记录。</summary>
         Ready,
-        /// <summary>正在读取配置或准备待发送记录。</summary>
+        /// <summary>正在读取配置或整理待发送记录。</summary>
         Loading,
         /// <summary>正在向服务器发送诊断记录。</summary>
         Sending,
-        /// <summary>本次发送已成功结束。</summary>
+        /// <summary>所有待发送记录均已发送并确认。</summary>
         Completed,
-        /// <summary>没有可发送的诊断记录。</summary>
+        /// <summary>当前没有待发送记录。</summary>
         Empty,
-        /// <summary>诊断发送地址或相关配置无效。</summary>
+        /// <summary>诊断地址或配置无效。</summary>
         ConfigurationInvalid,
-        /// <summary>无法连接诊断服务器。</summary>
+        /// <summary>无法连接到诊断服务器。</summary>
         ConnectionFailed,
-        /// <summary>等待服务器响应超时。</summary>
+        /// <summary>等待诊断服务器响应超时。</summary>
         TimedOut,
-        /// <summary>服务器返回失败状态。</summary>
+        /// <summary>诊断服务器返回失败状态。</summary>
         HttpFailed,
-        /// <summary>读取或保存本地诊断记录失败。</summary>
+        /// <summary>读取或保存待发送记录失败。</summary>
         StorageFailed,
         /// <summary>发送任务已取消。</summary>
         Cancelled
     }
 
     /// <summary>
-    /// Boot 与 Game 的单一诊断发送器；负责包内模式、目标地址及上传，不管理登录或完整日志。
-    /// 日志线程只投递有限快照，网络任务不引用界面或 System。
+    /// 收集启动和游戏运行期间的程序错误统计，并按配置发送到诊断服务器。
+    /// 日志线程只暂存有限的错误信息；不发送完整日志，也不依赖界面。
     /// </summary>
     public static class DiagnosticReportSender
     {
+        /// <summary>最多暂存的运行错误数量。</summary>
         private const int MaxSnapshots = 256;
+        /// <summary>等待主线程写入诊断队列的运行错误。</summary>
         private static readonly ConcurrentQueue<RuntimeSnapshot> snapshots = new ConcurrentQueue<RuntimeSnapshot>();
+        /// <summary>本地诊断队列；首次使用时创建。</summary>
         private static DiagnosticReportStore store;
+        /// <summary>等待处理的错误数量。</summary>
         private static int snapshotCount;
+        /// <summary>启动流程是否负责定时处理并发送诊断记录。</summary>
         private static bool bootOwned;
+        /// <summary>游戏是否已注册；启动流程结束后据此接管发送。</summary>
         private static bool gameCandidate;
+        /// <summary>游戏是否负责定时处理并发送诊断记录。</summary>
         private static bool gameOwned;
+        /// <summary>是否正在发送诊断记录。</summary>
         private static bool sending;
+        /// <summary>诊断配置是否已读取。</summary>
         private static bool configLoaded;
+        /// <summary>解析出的诊断服务器地址。</summary>
         private static string reportUrl;
-        /// <summary>本次运行的包内模式配置；加载完成前为 null，玩家不能切换模式。</summary>
+        /// <summary>本次运行读取的诊断配置；读取完成前不能刷新服务器地址。</summary>
         private static string configJson;
-        /// <summary>包内联机初始地址；无玩家覆盖时使用，生命周期与配置加载一致。</summary>
+        /// <summary>配置文件中的默认联机地址；没有已保存地址时使用。</summary>
         private static string defaultGameGateEndpoint;
+        /// <summary>允许自动重试发送的最早时间。</summary>
         private static DateTime nextAttemptUtc;
+        /// <summary>连续发送失败次数，用于计算重试间隔。</summary>
         private static int failures;
+        /// <summary>地址或负责流程变化时递增，防止旧请求更新新状态。</summary>
         private static int lease;
+        /// <summary>当前正在发送的网络请求。</summary>
         private static UnityWebRequest activeRequest;
 
-        /// <summary>整个连续批次发送期间为 true，手动与自动发送共用单一并发锁。</summary>
+        /// <summary>是否正在发送待上传记录。</summary>
         public static bool IsUploading => sending;
+        /// <summary>当前诊断发送状态。</summary>
         public static DiagnosticUploadStatus Status { get; private set; }
-        /// <summary>最后一个实际 HTTP 请求开始的 UTC 时间；MinValue 表示尚未发送。</summary>
+        /// <summary>最近一次请求开始的 UTC 时间；尚未发送时为初始值。</summary>
         public static DateTime LastAttemptUtc { get; private set; }
-        /// <summary>最近请求的 HTTP 状态码；0 表示没有收到 HTTP 响应。</summary>
+        /// <summary>最近一次请求收到的状态码；为零表示没有收到响应。</summary>
         public static long LastResponseCode { get; private set; }
+        /// <summary>当前诊断服务器地址；配置无效时为空。</summary>
         public static string ReportUrl => reportUrl;
+        /// <summary>下一次自动发送的最早时间。</summary>
         public static DateTime NextAttemptUtc => nextAttemptUtc;
-        /// <summary>界面刷新版本；状态、目标或请求结果变化时递增，不承载业务权威。</summary>
+        /// <summary>状态或请求结果更新时递增，供界面判断是否需要刷新。</summary>
         public static int StatusRevision { get; private set; }
 
+        /// <summary>更新发送状态，并让界面能发现变化。</summary>
         private static void SetStatus(DiagnosticUploadStatus value)
         {
             Status = value;
             StatusRevision++;
         }
 
+        /// <summary>从线程日志回调暂存、等待写入队列的错误信息。</summary>
         private struct RuntimeSnapshot
         {
+            /// <summary>错误类型。</summary>
             public string Kind;
+            /// <summary>发生错误时的代码位置记录。</summary>
             public string Stack;
+            /// <summary>错误发生时间（UTC）。</summary>
             public DateTime Utc;
         }
 
+        /// <summary>获取本地诊断队列；首次使用时在设备数据目录中创建。</summary>
         private static DiagnosticReportStore Store => store ?? (store = new DiagnosticReportStore(
             Path.Combine(Application.persistentDataPath, "Diagnostics", "queue.json")));
 
 #if UNITY_INCLUDE_TESTS
+        /// <summary>供测试确认当前由启动流程还是游戏驱动。</summary>
         public static string ActiveDriverForTests => bootOwned ? "Boot" : gameOwned ? "Game" : "None";
 
-        /// <summary>隔离诊断采集测试，不读取设备真实队列或发起 HTTP。</summary>
+        /// <summary>测试时改用指定队列，避免读取设备数据或发送网络请求。</summary>
         public static void UseStoreForTests(DiagnosticReportStore isolatedStore)
         {
             CancelInFlight();
@@ -115,10 +139,11 @@ namespace Boot
         }
 #endif
 
+        /// <summary>当前待发送的统计组数。</summary>
         public static int PendingGroups => Store.PendingGroups;
 
-        /// <summary>玩家点击时立即补传，绕过退避；空队列、无效配置及重复点击不发请求。</summary>
-        /// <returns>是否已启动连续批次发送；失败原因由 Status 提供，原队列保持不变。</returns>
+        /// <summary>立即发送待上传记录，不等待自动重试；无记录、配置未就绪或已有请求时不重复发送。</summary>
+        /// <returns>是否已开始发送；未开始时可查看 <see cref="Status"/>。</returns>
         public static bool RequestUpload()
         {
             if (sending) return false;
@@ -131,7 +156,7 @@ namespace Boot
             return true;
         }
 
-        /// <summary>Boot 入口先持有驱动；主场景未宣告就绪时仍可在失败页重试发送。</summary>
+        /// <summary>由启动流程接管自动发送并读取诊断配置；主场景未就绪时仍可手动重试。</summary>
         public static void BeginBoot()
         {
             bootOwned = true;
@@ -140,12 +165,14 @@ namespace Boot
             LoadConfigAsync().Forget();
         }
 
+        /// <summary>游戏开始运行时调用；启动阶段已结束后，游戏立即接管自动发送。</summary>
         public static void RegisterGame()
         {
             gameCandidate = true;
             if (!bootOwned) { gameOwned = true; lease++; LoadConfigAsync().Forget(); }
         }
 
+        /// <summary>主场景就绪后结束启动阶段，并将发送任务交给已注册的游戏。</summary>
         public static void MainReady()
         {
             if (!bootOwned) return;
@@ -155,6 +182,7 @@ namespace Boot
             CancelInFlight();
         }
 
+        /// <summary>结束启动阶段；若游戏已注册则由游戏接管发送。</summary>
         public static void EndBoot()
         {
             if (!bootOwned) return;
@@ -164,12 +192,14 @@ namespace Boot
             CancelInFlight();
         }
 
+        /// <summary>游戏结束时调用；若游戏正在负责发送，则取消当前请求。</summary>
         public static void UnregisterGame()
         {
             gameCandidate = false;
             if (gameOwned) { gameOwned = false; lease++; CancelInFlight(); }
         }
 
+        /// <summary>将启动错误码和阶段加入待发送统计，不保存错误详情。</summary>
         public static void RecordBoot(BootFailure failure)
         {
             if (failure == null) return;
@@ -183,7 +213,10 @@ namespace Boot
             catch { }
         }
 
-        /// <summary>线程日志回调只保留有限调用栈快照；不访问 Unity 主线程 API、磁盘和网络。</summary>
+        /// <summary>
+        /// 只收集错误、异常和断言失败，在日志线程暂存代码位置记录供主线程写入。
+        /// 该回调不访问 Unity、磁盘或网络。
+        /// </summary>
         public static void CaptureRuntime(string stack, LogType type)
         {
             string kind = type switch
@@ -198,9 +231,12 @@ namespace Boot
             snapshots.Enqueue(new RuntimeSnapshot { Kind = kind, Stack = stack == null ? "" : stack.Substring(0, Math.Min(stack.Length, 4096)), Utc = DateTime.UtcNow });
         }
 
+        /// <summary>由启动流程定期调用，处理错误并尝试自动发送。</summary>
         public static void TickBoot() { if (bootOwned) Tick(); }
+        /// <summary>由游戏定期调用，处理错误并尝试自动发送。</summary>
         public static void TickGame() { if (gameOwned) Tick(); }
 
+        /// <summary>写入暂存的运行错误，并在到达重试时间时开始发送。</summary>
         private static void Tick()
         {
             DrainSnapshots(32);
@@ -208,7 +244,7 @@ namespace Boot
                 SendAsync().Forget();
         }
 
-        /// <summary>仅主线程将有限日志快照落盘；手动上传先纳入已采集但尚未 Tick 的错误。</summary>
+        /// <summary>在主线程把暂存错误写入队列；手动发送前也会处理尚未写入的错误。</summary>
         private static void DrainSnapshots(int maximum)
         {
             for (int i = 0; i < maximum && snapshots.TryDequeue(out RuntimeSnapshot snapshot); i++)
@@ -224,6 +260,7 @@ namespace Boot
             }
         }
 
+        /// <summary>清空待发送记录；清理成功后取消请求并丢弃尚未写入队列的错误。</summary>
         public static bool Clear()
         {
             bool cleared = Store.Clear();
@@ -236,27 +273,28 @@ namespace Boot
             return cleared;
         }
 
+        /// <summary>取消当前网络请求；有任务正在发送时将状态标记为已取消。</summary>
         private static void CancelInFlight()
         {
             if (sending) SetStatus(DiagnosticUploadStatus.Cancelled);
             try { activeRequest?.Abort(); } catch { }
         }
 
-        /// <summary>联机覆盖文件删除后重新选择诊断地址；不清理统计队列。</summary>
+        /// <summary>重新读取已保存的联机地址并更新诊断服务器地址；保留待发送记录。</summary>
         public static void RefreshGameGateEndpoint()
         {
             if (configJson == null) return;
             UseGameGateEndpoint(ReadGameGateEndpoint(Application.persistentDataPath, defaultGameGateEndpoint));
         }
 
-        /// <summary>联机地址成功保存后刷新局域网目标；固定模式不受影响，切换时保留未确认批次。</summary>
+        /// <summary>根据当前配置刷新诊断服务器地址；地址变化时保留记录并取消旧请求。</summary>
         public static void UseGameGateEndpoint(string endpoint)
         {
             if (configJson == null) return;
             string nextUrl = ResolveReportUrl(configJson, endpoint);
             if (nextUrl == reportUrl)
             {
-                // 初次加载即无效时两者都为 null，也必须结束“读取中”并说明配置问题。
+                // 地址无效且仍为空时，也要结束配置读取并标记配置错误。
                 if (string.IsNullOrEmpty(nextUrl)) SetStatus(DiagnosticUploadStatus.ConfigurationInvalid);
                 return;
             }
@@ -269,7 +307,7 @@ namespace Boot
             SetStatus(string.IsNullOrEmpty(reportUrl) ? DiagnosticUploadStatus.ConfigurationInvalid : DiagnosticUploadStatus.Ready);
         }
 
-        /// <summary>读取与联机 Provider 相同的版本 1 覆盖文件；损坏覆盖不偷偷回退到其它电脑。</summary>
+        /// <summary>读取已保存的联机地址；文件缺失时使用默认地址，内容无效时不设置地址。</summary>
         private static string ReadGameGateEndpoint(string persistentRoot, string fallback)
         {
             try
@@ -282,7 +320,7 @@ namespace Boot
             catch { return null; }
         }
 
-        /// <summary>局域网模式仅接受内网 IPv4/回环 IP；固定模式保留 HTTPS 与旧本机 HTTP 配置。</summary>
+        /// <summary>检查诊断模式和服务器地址，只接受该模式允许的网络范围。</summary>
         private static string ResolveReportUrl(string json, string endpoint)
         {
             try
@@ -312,7 +350,7 @@ namespace Boot
             catch { return null; }
         }
 
-        /// <summary>包内配置选择局域网或固定地址；Android APK 内通过 UnityWebRequest 读取。</summary>
+        /// <summary>读取诊断地址配置；局域网模式还会读取默认联机地址。</summary>
         private static async UniTaskVoid LoadConfigAsync()
         {
             if (configLoaded) return;
@@ -337,6 +375,7 @@ namespace Boot
             finally { configLoaded = true; }
         }
 
+        /// <summary>读取随应用发布的文本配置；需要请求读取的平台使用 UnityWebRequest。</summary>
         private static async UniTask<string> ReadStreamingTextAsync(string fileName)
         {
             string path = Path.Combine(Application.streamingAssetsPath, fileName);
@@ -350,6 +389,7 @@ namespace Boot
             }
         }
 
+        /// <summary>分批发送待上报记录；成功后继续下一批，失败时保留记录并安排重试。</summary>
         private static async UniTaskVoid SendAsync()
         {
             if (sending) return;
@@ -361,7 +401,7 @@ namespace Boot
             DiagnosticUploadStatus result = DiagnosticUploadStatus.StorageFailed;
             try
             {
-                // 每批最多 20 组，确认成功后连续发送下一批；任一失败立即停下并保留不可变批次。
+                // 每批最多 20 组；成功后再发下一批，失败时保留本批供下次重试。
                 while (expectedLease == lease && expectedGeneration == Store.Generation)
                 {
                     DiagnosticBatch batch = Store.GetOrCreateBatch();
@@ -378,7 +418,7 @@ namespace Boot
                         LastAttemptUtc = DateTime.UtcNow;
                         LastResponseCode = 0;
                         StatusRevision++;
-                        // UniTask 对非 2xx 会抛异常；仍须从 request 读取状态码和连接失败类型。
+                        // 请求失败时仍读取状态码，以区分服务器错误和网络连接问题。
                         try { await request.SendWebRequest(); } catch { }
                         if (expectedLease != lease || expectedGeneration != Store.Generation) break;
                         LastResponseCode = request.responseCode;
@@ -402,7 +442,7 @@ namespace Boot
             finally
             {
                 activeRequest = null;
-                // 地址或驱动已切换时，旧请求不得覆盖新目标的立即重试时间。
+                // 地址或负责发送的流程已变化时，不再更新旧请求的状态和重试时间。
                 if (expectedLease == lease)
                 {
                     if (success) { failures = 0; nextAttemptUtc = DateTime.UtcNow; }
@@ -418,10 +458,24 @@ namespace Boot
             }
         }
 
+        /// <summary>包内的诊断发送配置。</summary>
         [Serializable]
-        private sealed class DiagnosticConfig { public string mode; public string reportUrl; }
+        private sealed class DiagnosticConfig
+        {
+            /// <summary>发送模式。</summary>
+            public string mode;
+            /// <summary>固定模式使用的诊断服务器地址。</summary>
+            public string reportUrl;
+        }
 
+        /// <summary>包内的联机地址配置。</summary>
         [Serializable]
-        private sealed class GameGateConfig { public int version; public string gameGateEndpoint; }
+        private sealed class GameGateConfig
+        {
+            /// <summary>配置格式版本。</summary>
+            public int version;
+            /// <summary>联机服务器地址。</summary>
+            public string gameGateEndpoint;
+        }
     }
 }
