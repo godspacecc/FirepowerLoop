@@ -19,8 +19,8 @@
     "com.openai": {
       "interface": {
         "displayName": "FirepowerLoop Unity Game Studios",
-        "shortDescription": "Five Unity specialist perspectives adapted to FirepowerLoop.",
-        "longDescription": "A Unity-only Codex Game Studios subset. Its role cards are sequential in-session references and follow the FirepowerLoop project rules.",
+        "shortDescription": "Five Unity specialist perspectives and a FirepowerLoop Unity Team role layer adapted to FirepowerLoop.",
+        "longDescription": "A Unity-only Codex Game Studios subset. Role cards can be used by the FirepowerLoop Unity Agent Team and Studio Mode protocols, and all roles follow the FirepowerLoop project rules.",
         "developerName": "FirepowerLoop",
         "category": "Productivity",
         "capabilities": [
@@ -35,3 +35,4 @@
     }
   }
 }
+

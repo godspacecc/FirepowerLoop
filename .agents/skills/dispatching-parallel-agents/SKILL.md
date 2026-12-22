@@ -21,3 +21,9 @@ Use this skill only when the user asks to delegate work or the confirmed plan au
 - Do not allow parallel agents to edit the same file. Resolve shared edits sequentially.
 - Review each result against the task and repository AGENTS.md before using it.
 - Delegation does not expand the user's authorization or bypass project validation and Git rules.
+
+## FirepowerLoop Team protocol
+
+When the user requests a Team, read .agents/team/README.md, .agents/team/protocol.md, and agent-team-orchestration. Use the smallest mode and return each child result in the protocol format.
+
+

@@ -1,0 +1,35 @@
+# Team 任务状态模板
+
+team_task:
+  name: ""
+  source: ""
+  mode: "solo"
+  lead: ""
+  state: "planned"
+  created: ""
+
+roles: []
+
+work_items:
+  - id: ""
+    owner: ""
+    state: "planned"
+    files: []
+    depends_on: []
+    deliverable: ""
+    evidence: []
+    blocker: ""
+
+verification:
+  checked: []
+  verified: []
+  unverified: []
+  tests: []
+  unity_mcp: []
+  resource_checks: []
+
+integration:
+  total_list_item: ""
+  shared_file_review: "pending"
+  final_review: "pending"
+  completed: false

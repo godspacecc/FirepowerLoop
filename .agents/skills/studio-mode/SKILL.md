@@ -1,0 +1,38 @@
+---
+name: studio-mode
+description: Use when managing a FirepowerLoop Milestone, Epic, Story, project phase, cross-task design, production risk, QA gate, release preparation, or long-running Agent Team.
+---
+
+# FirepowerLoop Studio Mode
+
+Use the Unity-only Studio Mode documents under `Docs/Studio/` to manage long-running project production. This skill coordinates project state and documentation. It does not define gameplay, override `AGENTS.md`, or authorize code changes, tests, builds, commits, pushes, or release actions.
+
+## Start
+
+1. Read `AGENTS.md`, `Docs/Studio/README.md`, `Docs/Studio/stage-model.md`, and the related item in `Docs/Plans/执行总清单.md`.
+2. Identify the current stage, Milestone, Epic, active Story, risks, dependencies, and required decision.
+3. Choose the smallest workflow from `Docs/Studio/workflow-catalog.md`.
+
+## Cross-task design
+
+Use `brainstorming`, `domain-modeling`, and `codebase-design` for decisions that affect multiple tasks. Store durable decisions in `Docs/Studio/Design/`, `Architecture/`, or `Decisions/`. Do not create a durable design document for a one-off mechanical change.
+
+## Production planning
+
+Use the templates under `Docs/Studio/Production/` for Milestones and Stories. Break confirmed work into Team Tasks and Agent Work Items using `.agents/team/templates/`. Keep `Docs/Plans/执行总清单.md` as the project progress source.
+
+## Phase gates
+
+Use `Docs/Studio/phase-gates.md` when entering or leaving a stage. Record evidence, unmet conditions, and user decisions. A phase gate is a status check, not an approval shortcut.
+
+## Team coordination
+
+For independent specialist collaboration, use `agent-team-orchestration`, `.agents/team/README.md`, and `.agents/team/protocol.md`. Use `solo` unless the user requests a Team or the confirmed plan authorizes delegation.
+
+## QA and release
+
+Use the QA and release documents to separate checked, verified, unverified, and not executed work. Apply project test filters, Unity MCP checks, resource-load-check, and visual confirmation rules. Release preparation does not itself authorize a build or publication.
+
+## Completion
+
+Before reporting a Milestone, Epic, Story, or phase complete, use `verification-before-completion`, synchronize the corresponding item in `Docs/Plans/执行总清单.md`, and state remaining risks and unverified boundaries.

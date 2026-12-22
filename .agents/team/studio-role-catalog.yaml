@@ -1,0 +1,105 @@
+# FirepowerLoop Studio 角色目录
+
+roles:
+  studio_director:
+    tier: 1
+    purpose: "长期目标、范围和阶段方向"
+    default_skills: [brainstorming, domain-modeling]
+  producer:
+    tier: 1
+    purpose: "Milestone、Epic、依赖、风险和进度"
+    default_skills: [writing-plans, continuing-confirmed-work]
+  technical_director:
+    tier: 1
+    purpose: "技术基线和跨模块架构"
+    default_skills: [codebase-design, research, code-role]
+  art_director:
+    tier: 1
+    purpose: "视觉方向、预览确认和正式资源边界"
+    default_skills: [brainstorming, resource-load-check]
+  qa_lead:
+    tier: 1
+    purpose: "验证策略和验收证据"
+    default_skills: [systematic-debugging, verification-before-completion]
+  release_manager:
+    tier: 1
+    purpose: "发布准备和回滚信息"
+    default_skills: [verification-before-completion]
+
+  game_design_lead:
+    tier: 2
+    purpose: "游戏规则、领域模型和玩家体验"
+    default_skills: [brainstorming, grill-me, domain-modeling]
+  lead_programmer:
+    tier: 2
+    purpose: "运行时架构和实现整合"
+    default_skills: [code-role, codebase-design, writing-plans]
+  art_technical_lead:
+    tier: 2
+    purpose: "URP、Shader、粒子和技术美术"
+    default_skills: [research]
+  resource_config_lead:
+    tier: 2
+    purpose: "Luban、YooAsset和资源链路"
+    default_skills: [luban-config, resource-load-check]
+  qa_department_lead:
+    tier: 2
+    purpose: "回归、验收和质量风险"
+    default_skills: [systematic-debugging, verification-before-completion]
+  release_lead:
+    tier: 2
+    purpose: "构建和发布检查"
+    default_skills: [verification-before-completion]
+
+  game_designer:
+    tier: 3
+    purpose: "具体规则、流程和验收条件"
+    default_skills: [brainstorming, grill-me]
+  systems_designer:
+    tier: 3
+    purpose: "系统状态、数据流和边界"
+    default_skills: [domain-modeling, codebase-design]
+  level_designer:
+    tier: 3
+    purpose: "地图、关卡和空间规则"
+    default_skills: [brainstorming]
+  ux_designer:
+    tier: 3
+    purpose: "用户流程、界面行为和可理解性"
+    default_skills: [brainstorming, unity-ui]
+  unity_specialist:
+    tier: 3
+    purpose: "Unity生命周期、场景、对象和性能"
+    default_skills: [code-role]
+  gameplay_programmer:
+    tier: 3
+    purpose: "玩法运行时代码"
+    default_skills: [code-role]
+  ui_programmer:
+    tier: 3
+    purpose: "UGUI、Controller和界面生命周期"
+    default_skills: [unity-ui, ui-prefab-authoring]
+  performance_analyst:
+    tier: 3
+    purpose: "性能观察、预算和回归风险"
+    default_skills: [systematic-debugging, research]
+  technical_artist:
+    tier: 3
+    purpose: "URP、Shader、材质、粒子和表现"
+    default_skills: [research]
+  unity_ui_specialist:
+    tier: 3
+    purpose: "UI Prefab、UIRoot和输入行为"
+    default_skills: [unity-ui, ui-prefab-authoring]
+  resource_config_specialist:
+    tier: 3
+    purpose: "配置生成、地址收集和预加载"
+    default_skills: [luban-config, resource-load-check]
+  qa_reviewer:
+    tier: 3
+    purpose: "独立审查和验证证据"
+    default_skills: [systematic-debugging, verification-before-completion]
+  localization_specialist:
+    tier: 3
+    purpose: "语言源、本地化键和显示验证"
+    default_skills: [unity-ui, verification-before-completion]
