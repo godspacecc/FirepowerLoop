@@ -104,3 +104,7 @@
 
 Studio Mode 的正式入口是 studio-mode，用于 Milestone、Epic、Story、阶段门、风险、QA 和发布准备。它与 gent-team-orchestration 配合，但不替代项目技能。
 
+
+## Bug 继续修复的交接门
+
+Bug 在同一会话中从诊断进入修复时，必须重新核对现象、根因、证据、修复因果和未验证边界。复用上一轮结论时也要完成这次复核，避免只补齐旧改动而跳过因果检查。

@@ -24,3 +24,11 @@ After evidence supports a cause, make the smallest change that addresses it. Pre
 Use only the checks allowed by the task and AGENTS.md. For resource problems, use resource-load-check. For a requested test, use test-driven-development and the project's filtered test rules. Report what the evidence proves and what remains unverified.
 
 Never clear caches, delete files, restart an active user session, build, or publish as a diagnostic shortcut without the required authorization.
+
+## 引入的诊断方法
+
+优先建立针对当前缺陷的紧凑反馈回路，例如有效过滤的回归测试、最小复现、事件回放或一次性 harness。每次观察都应能区分当前假设。
+
+## 从诊断进入实施
+
+用户要求继续修复时，先把当前结论写成实施前复核。至少包含现象、观察事实、根因、证据、修复因果和未验证边界。只有证据仍支持该根因时才修改代码。

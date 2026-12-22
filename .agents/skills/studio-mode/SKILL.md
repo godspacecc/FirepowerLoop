@@ -36,3 +36,15 @@ Use the QA and release documents to separate checked, verified, unverified, and 
 ## Completion
 
 Before reporting a Milestone, Epic, Story, or phase complete, use `verification-before-completion`, synchronize the corresponding item in `Docs/Plans/执行总清单.md`, and state remaining risks and unverified boundaries.
+
+## Bug 诊断到实施的交接门
+
+当一个会话已经完成诊断，用户要求继续修复时，实施前必须重新写出：
+
+- 观察到的现象和事实
+- 当前确认的根因
+- 支持根因的证据
+- 修改为什么能解决根因
+- 仍未验证的替代原因和边界
+
+如果根因证据不足，继续诊断，不直接补齐已有改动。上一轮的结论可以复用，但必须在实施前重新核对关键边界。
