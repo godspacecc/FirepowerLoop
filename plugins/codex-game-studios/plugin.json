@@ -1,0 +1,37 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "codex-game-studios",
+  "version": "0.1.0",
+  "description": "Unity specialist role cards and a focused Codex workflow adapted for FirepowerLoop.",
+  "author": {
+    "name": "FirepowerLoop"
+  },
+  "homepage": "https://github.com/DocJlm/Codex-Game-Studios",
+  "repository": "https://github.com/DocJlm/Codex-Game-Studios",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "unity",
+    "game-development",
+    "firepowerloop"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "FirepowerLoop Unity Game Studios",
+        "shortDescription": "Five Unity specialist perspectives adapted to FirepowerLoop.",
+        "longDescription": "A Unity-only Codex Game Studios subset. Its role cards are sequential in-session references and follow the FirepowerLoop project rules.",
+        "developerName": "FirepowerLoop",
+        "category": "Productivity",
+        "capabilities": [
+          "Analysis",
+          "Write"
+        ],
+        "defaultPrompt": [
+          "Use $cgs-unity for this Unity task and select the one relevant FirepowerLoop role card."
+        ],
+        "brandColor": "#2563EB"
+      }
+    }
+  }
+}

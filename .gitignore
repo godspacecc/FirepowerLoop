@@ -178,3 +178,5 @@ Client/UserSettings/
 
 # 开发预览、验证及临时资料仅本地保留；已跟踪文件不受忽略规则影响。
 /Backup/Artifacts/
+# Brainstorming visual companion session pages and state are temporary local files.
+/.superpowers/brainstorm/
