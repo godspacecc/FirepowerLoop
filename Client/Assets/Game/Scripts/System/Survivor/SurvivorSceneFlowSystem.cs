@@ -127,10 +127,10 @@ namespace Game
                 if (!result.Success) return result;
                 entered = true;
                 cancellationToken.ThrowIfCancellationRequested();
-                loading?.ReportEntryPreparation(loadingRequest, .82f, "ui.loading.stage.Players");
+                loading?.ReportEntryPreparationText(loadingRequest, .82f, () => Texts.LoadingStagePlayers);
                 if (!system.TryStart(out errorCode,out errorDetail)) throw new SurvivorErrorException(errorCode,errorDetail);
                 // 地图加载完成不代表农场资源已就绪；资源出错时仍按本次进入失败处理。
-                loading?.ReportEntryPreparation(loadingRequest, .85f, "ui.arcade.island.loading");
+                loading?.ReportEntryPreparationText(loadingRequest, .85f, () => Texts.ArcadeIslandLoading);
                 var arenaView = this.GetUtility<ISurvivorArenaPresentationPort>();
                 var throwableView = this.GetUtility<ISurvivorThrowablePresentationPort>();
                 float deadline = UnityEngine.Time.realtimeSinceStartup + 30f;
@@ -143,7 +143,7 @@ namespace Game
                         throw new SurvivorErrorException(SurvivorErrorCode.ResourcePreparationFailed,"草地战场准备超时，请重试");
                     await UniTask.NextFrame(cancellationToken);
                 }
-                loading?.ReportEntryPreparation(loadingRequest, .95f, "ui.loading.stage.Activate");
+                loading?.ReportEntryPreparationText(loadingRequest, .95f, () => Texts.LoadingStageActivate);
                 float warmDeadline=UnityEngine.Time.realtimeSinceStartup+30f;
                 while(true)
                 {

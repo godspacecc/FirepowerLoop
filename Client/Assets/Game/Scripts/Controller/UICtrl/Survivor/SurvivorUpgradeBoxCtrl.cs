@@ -96,9 +96,8 @@ namespace Game
                         Texts.SurvivorWeaponMolotovUpgradeDetail(before.Damage,after.Damage,before.AreaRadius.ToString("0.##"),after.AreaRadius.ToString("0.##"));
                 if(kind=="RocketSupport")
                 {
-                    string key="ui.survivor.weapon.RocketSupport";
-                    view.DetailText.text=weaponLevel==0?Loc.T(key+".acquire_detail",after.Damage,after.FireIntervalSeconds.ToString("0.#")):
-                        Loc.T(key+".upgrade_detail",before.Damage,after.Damage,before.AreaRadius.ToString("0.##"),after.AreaRadius.ToString("0.##"));
+                    view.DetailText.text=weaponLevel==0?Texts.SurvivorWeaponRocketsupportAcquireDetail(after.Damage,after.FireIntervalSeconds.ToString("0.#")):
+                        Texts.SurvivorWeaponRocketsupportUpgradeDetail(before.Damage,after.Damage,before.AreaRadius.ToString("0.##"),after.AreaRadius.ToString("0.##"));
                 }
                 if(kind=="SlimeBottle")
                 {
@@ -121,7 +120,8 @@ namespace Game
                 view.DetailText.text=Texts.SurvivorUpgradeMoveSpeedDetail(speed.ToString("0.##"),nextSpeed.ToString("0.##"),(nextSpeed-speed).ToString("0.##"));
             // 使用原有卡片展示新强化的实际发数/秒数，不增加战斗HUD。
             if(valid&&system.TryGetRifleUpgradeDetails(id,out bool magazine,out var rifleCurrent,out var rifleNext))
-                view.DetailText.text=Loc.T(magazine?"ui.survivor.upgrade.magazine_detail":"ui.survivor.upgrade.reload_detail",Format(rifleCurrent),Format(rifleNext),Format(Math.Abs(rifleNext-rifleCurrent)));
+                view.DetailText.text=magazine?Texts.SurvivorUpgradeMagazineDetail(Format(rifleCurrent),Format(rifleNext),Format(Math.Abs(rifleNext-rifleCurrent))):
+                    Texts.SurvivorUpgradeReloadDetail(Format(rifleCurrent),Format(rifleNext),Format(Math.Abs(rifleNext-rifleCurrent)));
             // 恢复条件和每秒恢复量由战斗系统提供；界面继续使用原来的卡片布局。
             if(valid&&system.TryGetRecoveryUpgradeDetails(id,out var recoveryKind,out var delay,out var recoveryCurrent,out var recoveryNext))
                 view.DetailText.text=Loc.T("ui.survivor.upgrade."+recoveryKind+".detail",delay.ToString("0.#"),recoveryCurrent.ToString("0.#"),recoveryNext.ToString("0.#"));
