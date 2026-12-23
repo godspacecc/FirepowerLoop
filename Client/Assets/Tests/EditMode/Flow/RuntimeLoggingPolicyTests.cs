@@ -54,10 +54,10 @@ namespace Game.Tests
         public void GameStartInitializesArchitectureOnceInAwake()
         {
             var source = ReadAsset("Assets/Game/Scripts/GameStart.cs");
-            Assert.That(Regex.Matches(source, @"_\s*=\s*Game\.Interface\s*;").Count, Is.EqualTo(1));
+            Assert.That(Regex.Matches(source, @"Game\.Interface\b").Count, Is.EqualTo(1));
             Assert.That(Regex.IsMatch(
                 source,
-                @"private\s+void\s+Awake\s*\(\s*\)\s*\{(?:(?!\}).)*_\s*=\s*Game\.Interface\s*;",
+                @"private\s+void\s+Awake\s*\(\s*\)\s*\{(?:(?!\}).)*architecture\s*=\s*Game\.Interface\s*;",
                 RegexOptions.Singleline), Is.True);
         }
 
@@ -75,8 +75,7 @@ namespace Game.Tests
         {
             var source = ReadAsset("Assets/Game/Scripts/GameStart.cs");
             Assert.That(source, Does.Not.Contain("GetSystem<SaveSystem>"));
-            // 现役入口直接清理Game.Interface，不再依赖旧实现的局部变量名；保留清理先于生命周期退出的约束。
-            int deinit = source.IndexOf("Game.Interface.Deinit()", System.StringComparison.Ordinal);
+            int deinit = source.IndexOf("architecture?.Deinit()", System.StringComparison.Ordinal);
             Assert.That(deinit, Is.GreaterThanOrEqualTo(0));
             Assert.That(source.IndexOf("LifeCycle.Quit()", System.StringComparison.Ordinal), Is.GreaterThan(deinit));
             var settings = ReadAsset("Assets/Game/Scripts/System/Settings/SettingsSystem.cs");

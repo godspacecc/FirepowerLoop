@@ -67,7 +67,8 @@ namespace QFramework
     public abstract class Architecture<T> : IArchitecture where T : Architecture<T>, new()
     {
         private bool mInited = false;
-
+        // 清理开始后，忽略由取消回调或调用方再次触发的关闭。
+        private bool mDeinitialized;
 
         public static Action<T> OnRegisterPatch = architecture => { };
 
@@ -85,44 +86,112 @@ namespace QFramework
 
         static void MakeSureArchitecture()
         {
-            if (mArchitecture == null)
+            var architecture = new T();
+            mArchitecture = architecture;
+            try
             {
-                mArchitecture = new T();
-                mArchitecture.Init();
+                architecture.Init();
 
-                OnRegisterPatch?.Invoke(mArchitecture);
+                OnRegisterPatch?.Invoke(architecture);
 
-                foreach (var model in mArchitecture.mContainer.GetInstancesByType<IModel>().Where(m => !m.Initialized))
+                // 初始化过程中已获得的资源也必须纳入失败回滚。
+                foreach (var model in architecture.mContainer.GetInstancesByType<IModel>().Where(m => !m.Initialized))
                 {
-                    model.Init();
                     model.Initialized = true;
+                    model.Init();
                 }
 
-                foreach (var system in mArchitecture.mContainer.GetInstancesByType<ISystem>()
+                foreach (var system in architecture.mContainer.GetInstancesByType<ISystem>()
                              .Where(m => !m.Initialized))
                 {
-                    system.Init();
                     system.Initialized = true;
+                    system.Init();
                 }
 
-                mArchitecture.mInited = true;
+                architecture.mInited = true;
+                architecture.OnInitialized();
+            }
+            catch (Exception initializationError)
+            {
+                try
+                {
+                    architecture.Deinit();
+                }
+                catch (Exception cleanupError)
+                {
+                    throw new AggregateException("架构初始化失败，回滚时也发生错误。", initializationError, cleanupError);
+                }
+
+                throw;
             }
         }
 
         protected abstract void Init();
 
-        public void Deinit()
+        /// <summary>在注册补丁、Model 和 System 初始化完成后启用外部回调。</summary>
+        protected virtual void OnInitialized()
         {
-            OnDeinit();
-            foreach (var system in mContainer.GetInstancesByType<ISystem>().Where(s => s.Initialized)) system.Deinit();
-            foreach (var model in mContainer.GetInstancesByType<IModel>().Where(m => m.Initialized)) model.Deinit();
-            mContainer.Clear();
-            mTypeEventSystem = new TypeEventSystem();
-            mArchitecture = null;
         }
 
+        public void Deinit()
+        {
+            if (mDeinitialized)
+                return;
+
+            mDeinitialized = true;
+            mInited = false;
+            var errors = new List<Exception>();
+            try
+            {
+                CollectCleanupError(errors, OnDeinit);
+                // 先结束场景流和对局等上层业务，再关闭它们依赖的系统。
+                foreach (var system in mContainer.GetInstancesByType<ISystem>().Where(s => s.Initialized).Reverse())
+                {
+                    CollectCleanupError(errors, system.Deinit);
+                    system.Initialized = false;
+                }
+
+                foreach (var model in mContainer.GetInstancesByType<IModel>().Where(m => m.Initialized).Reverse())
+                {
+                    CollectCleanupError(errors, model.Deinit);
+                    model.Initialized = false;
+                }
+
+                CollectCleanupError(errors, OnDeinitialized);
+            }
+            finally
+            {
+                mContainer.Clear();
+                mTypeEventSystem = new TypeEventSystem();
+                if (ReferenceEquals(mArchitecture, this))
+                    mArchitecture = null;
+            }
+
+            if (errors.Count > 0)
+                throw new AggregateException("架构清理失败。", errors).Flatten();
+        }
+
+        /// <summary>在业务关闭前解绑架构持有的外部回调。</summary>
         protected virtual void OnDeinit()
         {
+        }
+
+        /// <summary>在业务关闭后释放架构资源，此时仍可读取容器内的依赖。</summary>
+        protected virtual void OnDeinitialized()
+        {
+        }
+
+        /// <summary>记录单步清理失败，让其余清理仍能执行。</summary>
+        protected static void CollectCleanupError(List<Exception> errors, Action cleanup)
+        {
+            try
+            {
+                cleanup();
+            }
+            catch (Exception exception)
+            {
+                errors.Add(exception);
+            }
         }
 
         private IOCContainer mContainer = new IOCContainer();

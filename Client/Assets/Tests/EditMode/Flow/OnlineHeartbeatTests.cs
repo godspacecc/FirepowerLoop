@@ -434,6 +434,56 @@ namespace Game.Tests
             Assert.AreEqual(0, harness.Network.DisconnectCount);
         }
 
+        /// <summary>线上组装入口使用替换后的依赖，关闭时取消挂起登录并停止对局与网络帧回调。</summary>
+        [UnityTest]
+        public IEnumerator GameShutdownCancelsPendingLoginAndStopsTheRunBeforeReleasingNetwork()
+        {
+            var singleton = typeof(Architecture<Game>).GetField("mArchitecture",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            var previousArchitecture = singleton.GetValue(null);
+            var previousPatch = Architecture<Game>.OnRegisterPatch;
+            var network = new FakeHeartbeatNetwork();
+            INetworkRuntime ownedRuntime = null;
+            IArchitecture architecture = null;
+            var ownedRuntimeAliveDuringUnsubscribe = new List<bool>();
+            singleton.SetValue(null, null);
+            Architecture<Game>.OnRegisterPatch = game =>
+            {
+                ownedRuntime = game.GetUtility<INetworkRuntime>();
+                network.DisconnectedHandlerRemoved = () => ownedRuntimeAliveDuringUnsubscribe.Add(ownedRuntime.IsInitialized);
+                game.RegisterUtility<INetworkRuntime>(network);
+                game.RegisterUtility<INetworkConfigProvider>(new FakeConfigProvider());
+                game.RegisterUtility<IOnlineAccountPreferenceStore>(new FakePreferenceStore());
+            };
+
+            try
+            {
+                architecture = Game.Interface;
+                var login = architecture.GetSystem<OnlineAccountSystem>().LoginAsync("review_user", "Pass_123");
+                Assert.That(login.IsCompleted, Is.False);
+                LifeCycle.Update();
+                Assert.That(network.Updates, Is.EqualTo(1));
+                var survivor = architecture.GetModel<SurvivorModel>();
+                survivor.Active = true;
+
+                architecture.Deinit();
+                yield return WaitUntilCompleted(login);
+
+                Assert.That(login.Result.Code, Is.EqualTo(OnlineAccountResultCode.Disconnected));
+                Assert.That(survivor.Active, Is.False);
+                Assert.That(ownedRuntimeAliveDuringUnsubscribe, Is.Not.Empty.And.All.True);
+                Assert.That(ownedRuntime.ConnectionState, Is.EqualTo(NetworkConnectionState.Disposed));
+                LifeCycle.Update();
+                Assert.That(network.Updates, Is.EqualTo(1));
+            }
+            finally
+            {
+                architecture?.Deinit();
+                Architecture<Game>.OnRegisterPatch = previousPatch;
+                singleton.SetValue(null, previousArchitecture);
+            }
+        }
+
         private static HeartbeatHarness CreateHarness(bool withController = false)
         {
             var network = new FakeHeartbeatNetwork();
@@ -552,6 +602,8 @@ namespace Game.Tests
             public NetworkConnectionState ConnectionState { get; private set; } = NetworkConnectionState.Disconnected;
             public int ConnectionGeneration => generation;
             public int DisconnectCount { get; private set; }
+            public int Updates { get; private set; }
+            public Action DisconnectedHandlerRemoved { get; set; }
             public NetworkDisconnectReason LastDisconnectReason { get; private set; }
             public int PendingPingCount => pendingCalls.Count(call => call.Request is C2G_Ping);
             public int PendingLogoutCount => pendingCalls.Count(call => call.Request is C2G_Logout);
@@ -567,6 +619,7 @@ namespace Game.Tests
 
             public void Update()
             {
+                Updates++;
             }
 
             public Task ConnectAsync(NetworkEndpoint endpoint, int timeoutMilliseconds, CancellationToken cancellationToken)
@@ -627,7 +680,11 @@ namespace Game.Tests
             public IDisposable RegisterDisconnectedHandler(Action<NetworkDisconnected> handler)
             {
                 disconnectedHandlers.Add(handler);
-                return new DelegateSubscription(() => disconnectedHandlers.Remove(handler));
+                return new DelegateSubscription(() =>
+                {
+                    disconnectedHandlers.Remove(handler);
+                    DisconnectedHandlerRemoved?.Invoke();
+                });
             }
 
             public void Disconnect(NetworkDisconnectReason reason)

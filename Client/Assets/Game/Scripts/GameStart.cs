@@ -11,6 +11,8 @@ namespace Game
     /// </summary>
     public class GameStart : MonoBehaviour
     {
+        // 只关闭本入口实际启动成功的架构，退出时避免触发单例的延迟初始化。
+        private IArchitecture architecture;
         private bool mainStartupFailed;
 
         private void Awake()
@@ -18,7 +20,7 @@ namespace Game
             BootHost.ReportMainStage(BootMainStartupStage.InitializingGame);
             try
             {
-                _ = Game.Interface;
+                architecture = Game.Interface;
                 Application.wantsToQuit += OnWantsToQuit;
             }
             catch (System.Exception exception)
@@ -46,14 +48,14 @@ namespace Game
 
                 ResourceLoader.Use(new YooAssetResourceLoader(package));
                 LocalizationLanguages.ResetCache();
-                Game.Interface.GetUtility<LocalizationUtility>().InitializeConfiguredTables();
+                architecture.GetUtility<LocalizationUtility>().InitializeConfiguredTables();
                 if (!BootHost.TryGetResourceInfo(out var startupInfo))
                 {
                     ReportMainStartupFailure("缺少 Boot 资源启动信息。");
                     return;
                 }
 
-                Game.Interface.GetSystem<ResourceUpdateSystem>()
+                architecture.GetSystem<ResourceUpdateSystem>()
                     .InitializeStartupInfo(startupInfo);
                 MissingCharCollector.Init();
                 BootHost.ReportMainStage(BootMainStartupStage.LoadingGameConfig);
@@ -63,7 +65,7 @@ namespace Game
                     return;
                 }
 
-                Game.Interface.GetSystem<SettingsSystem>().LoadAndApply();
+                architecture.GetSystem<SettingsSystem>().LoadAndApply();
                 MobileRenderScaleRuntime.ApplyForCurrentPlatform();
                 BootHost.ReportMainStage(BootMainStartupStage.PreparingStartUI);
                 UIHelper.ShowUI<TestCmdButtonUICtrl>();
@@ -101,13 +103,14 @@ namespace Game
         /// <summary>街机安全节点在事务内落盘；退出时仅关闭本工程的架构和生命周期。</summary>
         private void OnApplicationQuit()
         {
-            try { Game.Interface.Deinit(); }
+            Application.wantsToQuit -= OnWantsToQuit;
+            try { architecture?.Deinit(); }
             catch (System.Exception exception) { Log.Error("[GameStart] 退出清理失败：" + exception); }
             finally { LifeCycle.Quit(); }
         }
 
         /// <summary>窗口关闭前由幸存者系统确认本局结果是否已保存。</summary>
-        private bool OnWantsToQuit() => Game.Interface.GetSystem<SurvivorSystem>().TryFinishForApplicationQuit();
+        private bool OnWantsToQuit() => architecture.GetSystem<SurvivorSystem>().TryFinishForApplicationQuit();
 
         private void OnDestroy() => Application.wantsToQuit -= OnWantsToQuit;
 

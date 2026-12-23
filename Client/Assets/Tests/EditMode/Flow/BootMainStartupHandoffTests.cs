@@ -355,7 +355,7 @@ namespace Game.Tests.Flow
         {
             string source = File.ReadAllText(GameStartPath);
             Assert.That(source.IndexOf("BootHost.ReportMainStage(BootMainStartupStage.InitializingGame)", StringComparison.Ordinal),
-                Is.LessThan(source.IndexOf("_ = Game.Interface", StringComparison.Ordinal)));
+                Is.LessThan(source.IndexOf("architecture = Game.Interface", StringComparison.Ordinal)));
             Assert.That(source.IndexOf("BootHost.ReportMainStage(BootMainStartupStage.LoadingGameConfig)", StringComparison.Ordinal),
                 Is.LessThan(source.IndexOf("DataLoader.Init()", StringComparison.Ordinal)));
             Assert.That(source.IndexOf("BootHost.ReportMainStage(BootMainStartupStage.PreparingStartUI)", StringComparison.Ordinal),

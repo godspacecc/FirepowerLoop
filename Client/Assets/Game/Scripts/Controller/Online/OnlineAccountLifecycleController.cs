@@ -79,13 +79,18 @@ namespace Game
             }
 
             disposed = true;
-            Unbind();
-            applicationLifecycle.Dispose();
+            try
+            {
+                Unbind();
+            }
+            finally
+            {
+                applicationLifecycle.Dispose();
+            }
         }
 
         private void Unbind()
         {
-            heartbeatLifecycle?.StopHeartbeatForNetworkLifecycle();
             if (registered)
             {
                 LifeCycle.UnregisterUpdate(Update);
@@ -94,11 +99,13 @@ namespace Game
 
             applicationLifecycle.FocusChanged -= OnFocusChanged;
             applicationLifecycle.PauseStateChanged -= OnPauseStateChanged;
+            var heartbeat = heartbeatLifecycle;
             runtime = null;
             heartbeatLifecycle = null;
             backgrounded = false;
             hasFocus = true;
             isPaused = false;
+            heartbeat?.StopHeartbeatForNetworkLifecycle();
         }
 
         private void Update()
