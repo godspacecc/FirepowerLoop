@@ -81,6 +81,13 @@ namespace Game.Editor
             ShowResourceServerPublishResult(result);
         }
 
+        [MenuItem("Tools/服务器/PC/更新GitHubPages资源服", false, 203)]
+        private static void UpdateGitHubPagesResourceServerMenu()
+        {
+            var result = GitHubPagesResourcePublishUtility.Update(BuildTarget.StandaloneWindows64);
+            ShowResourceServerPublishResult(result);
+        }
+
         public static void BuildLatestCodeAndResourcesBatch()
         {
             RunWorkflow("最新代码资源完整打包", timing =>
@@ -894,6 +901,14 @@ namespace Game.Editor
                 ShowDialog(
                     title,
                     $"旧版本: {result.PreviousVersion}\n新版本: {result.Version}\n发布包: {result.BundleDirectory}\n\n本地目录已更新，已有安装器保留；未上传公网或自动重启。部署到其他设备时应停止目标服务，同步资源、支持文件及公告后重启。");
+                return;
+            }
+
+            if (string.Equals(result.Operation, "更新GitHubPages资源服", StringComparison.Ordinal))
+            {
+                ShowDialog(
+                    "GitHub Pages资源服更新成功",
+                    $"版本: {result.Version}\n源资源: {result.SourcePackageDirectory}\nPages目录: {result.BundleDirectory}\n\n资源已同步到 Pages 仓库。内容有变化时已提交并推送，GitHub Pages 完成部署后，使用同一资源地址的客户端即可检查到新版本。");
                 return;
             }
 

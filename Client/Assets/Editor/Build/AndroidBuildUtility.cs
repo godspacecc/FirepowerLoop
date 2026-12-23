@@ -91,7 +91,13 @@ namespace Game.Editor
             ShowResourceServerResult(ResourceServerPublishUtility.UpdateCurrentPlayer(BuildTarget.Android));
         }
 
-        [MenuItem("Tools/服务器/Android/启动资源服", false, 212)]
+        [MenuItem("Tools/服务器/Android/更新GitHubPages资源服", false, 212)]
+        private static void UpdateAndroidGitHubPagesResourceServerMenu()
+        {
+            ShowResourceServerResult(GitHubPagesResourcePublishUtility.Update(BuildTarget.Android));
+        }
+
+        [MenuItem("Tools/服务器/Android/启动资源服", false, 213)]
         private static void StartAndroidResourceServerMenu()
         {
             StartAndroidResourceServerFromLatestPublishedBundle();
@@ -978,6 +984,8 @@ namespace Game.Editor
                     message += $"\n源资源: {result.SourcePackageDirectory}\n\n仅生成本地资源和服务脚本，未启动、未上传公网；不会继承旧目录的APK更新文件。需要整包更新时，请另行发布匹配APK。";
                 if (result.Operation == "更新资源服")
                     message += $"\n旧版本: {result.PreviousVersion}\n\n本地资源、支持文件和公告已同步，已有APK更新文件保留；未上传公网或自动重启服务。";
+                if (result.Operation == "更新GitHubPages资源服")
+                    message += $"\n源资源: {result.SourcePackageDirectory}\n\n资源已同步到 Pages 仓库。内容有变化时已提交并推送，GitHub Pages 完成部署后，使用同一资源地址的客户端即可检查到新版本。";
                 ShowDialog(result.Operation + "成功", message);
                 return;
             }
