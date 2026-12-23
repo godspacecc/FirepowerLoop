@@ -1,2 +1,0 @@
-3: projectileCount=1
-67: projectileCount=0

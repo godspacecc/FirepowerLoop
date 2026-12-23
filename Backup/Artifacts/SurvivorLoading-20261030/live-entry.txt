@@ -1,1 +1,0 @@
-restart=True; active=True; loadingVisible=False; rifle=1

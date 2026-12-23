@@ -1,1 +1,0 @@
-Protocol generation completed: Client and Server message sets updated.
