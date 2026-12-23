@@ -91,16 +91,16 @@ namespace Game.Tests
         public void BatchTwoArchitectureContractsStayBehindPortsAndLifecycleInterfaces()
         {
             var root = ProjectRoot();
-            var playerSystems = new[]
+            var gameplaySystems = new[]
             {
-                "Assets/Game/Scripts/System/Player/PlayerMoveSystem.cs",
+                "Assets/Game/Scripts/System/Survivor/SurvivorPlayerSystem.cs",
                 "Assets/Game/Scripts/System/Player/PlayerCameraSystem.cs",
-                "Assets/Game/Scripts/System/Combat/CombatSystem.cs",
-                "Assets/Game/Scripts/System/Combat/EnemySystem.cs",
-                "Assets/Game/Scripts/System/Loot/LootSystem.cs"
+                "Assets/Game/Scripts/System/Survivor/SurvivorWeaponSystem.cs",
+                "Assets/Game/Scripts/System/Survivor/SurvivorEnemySystem.cs",
+                "Assets/Game/Scripts/System/Survivor/SurvivorPickupSystem.cs"
             };
 
-            foreach (var file in playerSystems)
+            foreach (var file in gameplaySystems)
             {
                 var source = Read(root, file);
                 Assert.That(source, Does.Not.Contain("PlayerView"), file);
@@ -113,7 +113,10 @@ namespace Game.Tests
             Assert.That(Read(root, "Assets/Game/Scripts/Controller/Base/ViewCtrlRegistry.cs"), Does.Contain("DisposeAll"));
             Assert.That(Read(root, "Assets/Game/Scripts/Controller/Map/MapControllerResult.cs"), Does.Contain("MapControllerResult"));
             Assert.That(Read(root, "Assets/Game/Scripts/Controller/Map/MapPreparationContext.cs"), Does.Contain("MapInstanceId"));
-            Assert.That(Read(root, "Assets/Game/Scripts/System/Map/MapSceneSystem.cs"), Does.Contain("PrepareControllers"));
+            var mapSystem = Read(root, "Assets/Game/Scripts/System/Map/MapSceneSystem.cs");
+            Assert.That(mapSystem, Does.Contain("IMapController"));
+            Assert.That(mapSystem, Does.Not.Contain("ProjectileCtrl").And.Not.Contain("PlayerCtrl")
+                .And.Not.Contain("EnemyCtrl").And.Not.Contain("LootCtrl"));
         }
 
         [Test]

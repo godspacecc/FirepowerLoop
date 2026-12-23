@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 namespace Game
 {
     /// <summary>玩家表现控制器，负责管理玩家对象及其表现资源。</summary>
-    public sealed class PlayerCtrl : IController, IPlayerRuntimePortProvider
+    public sealed class PlayerCtrl : IController, IPlayerRuntimePortProvider, IMapController
     {
         private readonly IArchitecture architecture;
         private PlayerViewCtrl stagedPlayer;

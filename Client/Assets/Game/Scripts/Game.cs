@@ -10,19 +10,13 @@ namespace Game
     /// </summary>
     public class Game : Architecture<Game>
     {
-        private PlayerCtrl playerCtrl;
-        private EnemyCtrl enemyCtrl;
-        private LootCtrl lootCtrl;
-        private ProjectileCtrl projectileCtrl;
-        private INetworkRuntime networkRuntime;
-        private OnlineAccountLifecycleController networkLifecycle;
-        private SurvivorCombatViewController survivorCombatView;
+        private readonly List<Action> beforeSystemCleanup = new List<Action>();
+        private readonly List<Action> afterSystemCleanup = new List<Action>();
 
         protected override void Init()
         {
             RegisterModels();
             RegisterUtilities();
-            RegisterMapControllers();
             RegisterSurvivorPresentation();
             RegisterSystems();
             RegisterOnline();
@@ -97,18 +91,16 @@ namespace Game
             RegisterUtility<IGameplayResourcePreparation>(new GameplayResourcePreparationCtrl(this));
         }
 
-        /// <summary>创建地图控制器并注册供运行时系统使用的端口。</summary>
-        private void RegisterMapControllers()
+        /// <summary>按切图顺序登记控制器，将同一实例注册为业务使用的端口。</summary>
+        private void RegisterMapSystem()
         {
-            playerCtrl = new PlayerCtrl(this);
-            projectileCtrl = new ProjectileCtrl(this);
-            enemyCtrl = new EnemyCtrl(this);
-            lootCtrl = new LootCtrl(this);
-
-            RegisterUtility<IPlayerRuntimePortProvider>(playerCtrl);
-            RegisterUtility<IProjectilePresentationPort>(projectileCtrl);
-            RegisterUtility<IEnemyPresentationPort>(enemyCtrl);
-            RegisterUtility<ILootPresentationPort>(lootCtrl);
+            var map = new MapSceneSystem();
+            RegisterAfterSystemCleanup(map.ReleaseControllers);
+            RegisterSystem(map);
+            RegisterUtility<IProjectilePresentationPort>(map.RegisterController(new ProjectileCtrl(this)));
+            RegisterUtility<IPlayerRuntimePortProvider>(map.RegisterController(new PlayerCtrl(this)));
+            RegisterUtility<IEnemyPresentationPort>(map.RegisterController(new EnemyCtrl(this)));
+            RegisterUtility<ILootPresentationPort>(map.RegisterController(new LootCtrl(this)));
         }
 
         /// <summary>绑定幸存者表现控制器，并将同一组实例注册为各系统使用的端口。</summary>
@@ -122,10 +114,11 @@ namespace Game
             var throwable = new SurvivorThrowablePresentationController();
             var pickup = new SurvivorPickupFeedbackPresentationController();
 
-            survivorCombatView = new SurvivorCombatViewController();
-            survivorCombatView.BindPresentationControllers(arena, player, enemy, projectile, support, throwable, pickup);
+            var combatView = new SurvivorCombatViewController();
+            combatView.BindPresentationControllers(arena, player, enemy, projectile, support, throwable, pickup);
+            RegisterAfterSystemCleanup(combatView.Dispose);
 
-            RegisterUtility<ISurvivorCombatViewPort>(survivorCombatView);
+            RegisterUtility<ISurvivorCombatViewPort>(combatView);
             RegisterUtility<ISurvivorArenaPresentationPort>(arena);
             RegisterUtility<ISurvivorPlayerPresentationPort>(player);
             RegisterUtility<ISurvivorEnemyPresentationPort>(enemy);
@@ -147,7 +140,7 @@ namespace Game
             RegisterSystem(new AudioSystem());
             RegisterSystem(new CombatSoundSystem());
             RegisterSystem(new HotKeySystem());
-            RegisterSystem(new MapSceneSystem(projectileCtrl, playerCtrl, enemyCtrl, lootCtrl));
+            RegisterMapSystem();
             RegisterSurvivorSystems();
             RegisterSystem(new ServerTestCmdSystem());
             RegisterSystem(new TestCmdSystem());
@@ -186,9 +179,10 @@ namespace Game
         /// <summary>注册联机基础设施、账号、房间和聊天服务。</summary>
         private void RegisterOnline()
         {
-            networkRuntime = new NetworkRuntime();
-            networkRuntime.Initialize();
-            RegisterUtility<INetworkRuntime>(networkRuntime);
+            var runtime = new NetworkRuntime();
+            RegisterAfterSystemCleanup(runtime.Dispose);
+            runtime.Initialize();
+            RegisterUtility<INetworkRuntime>(runtime);
             RegisterUtility<INetworkConfigProvider>(new StreamingAssetsNetworkConfigProvider());
             RegisterUtility<IOnlineAccountPreferenceStore>(new OnlineAccountPreferenceStore());
             RegisterSystem(new OnlineAccountSystem());
@@ -199,39 +193,44 @@ namespace Game
         /// <summary>联机系统就绪后，将帧更新和应用回调绑定到容器中的实际依赖。</summary>
         protected override void OnInitialized()
         {
-            networkLifecycle = new OnlineAccountLifecycleController();
-            networkLifecycle.Initialize(GetUtility<INetworkRuntime>(), GetSystem<OnlineAccountSystem>());
+            var lifecycle = new OnlineAccountLifecycleController();
+            RegisterBeforeSystemCleanup(lifecycle.Dispose);
+            lifecycle.Initialize(GetUtility<INetworkRuntime>(), GetSystem<OnlineAccountSystem>());
         }
 
         /// <summary>先停止外部联机回调，让业务系统关闭时仍能使用网络运行时。</summary>
         protected override void OnDeinit()
         {
-            var lifecycle = networkLifecycle;
-            networkLifecycle = null;
-            lifecycle?.Dispose();
+            var errors = new List<Exception>();
+            foreach (var cleanup in beforeSystemCleanup)
+                CollectCleanupError(errors, cleanup);
+            beforeSystemCleanup.Clear();
+
+            if (errors.Count > 0)
+                throw new AggregateException("游戏外部回调清理失败。", errors);
         }
 
         /// <summary>业务停止后释放架构持有的表现和网络资源，各项独立清理。</summary>
         protected override void OnDeinitialized()
         {
             var errors = new List<Exception>();
-            CollectCleanupError(errors, () => survivorCombatView?.Dispose());
-            CollectCleanupError(errors, () => lootCtrl?.ReleaseAll());
-            CollectCleanupError(errors, () => enemyCtrl?.ReleaseAll());
-            CollectCleanupError(errors, () => playerCtrl?.ReleaseAll());
-            CollectCleanupError(errors, () => projectileCtrl?.ReleaseAll());
             CollectCleanupError(errors, () => GetUtility<ViewCtrlRegistry>()?.DisposeAll());
-            CollectCleanupError(errors, () => networkRuntime?.Dispose());
-
-            survivorCombatView = null;
-            lootCtrl = null;
-            enemyCtrl = null;
-            playerCtrl = null;
-            projectileCtrl = null;
-            networkRuntime = null;
+            foreach (var cleanup in afterSystemCleanup)
+                CollectCleanupError(errors, cleanup);
+            afterSystemCleanup.Clear();
 
             if (errors.Count > 0)
                 throw new AggregateException("游戏资源清理失败。", errors);
+        }
+
+        private void RegisterBeforeSystemCleanup(Action cleanup)
+        {
+            beforeSystemCleanup.Add(cleanup ?? throw new ArgumentNullException(nameof(cleanup)));
+        }
+
+        private void RegisterAfterSystemCleanup(Action cleanup)
+        {
+            afterSystemCleanup.Add(cleanup ?? throw new ArgumentNullException(nameof(cleanup)));
         }
     }
 }

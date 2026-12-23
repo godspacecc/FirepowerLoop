@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>掉落物表现控制器，负责创建和回收地图掉落物。</summary>
-    public sealed class LootCtrl : IController, ILootPresentationPort
+    public sealed class LootCtrl : IController, ILootPresentationPort, IMapController
     {
         public const float DisplayRange = 6f;
         private const float DisplayRangeSqr = DisplayRange * DisplayRange;

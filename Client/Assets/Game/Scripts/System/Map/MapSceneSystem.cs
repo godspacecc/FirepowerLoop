@@ -128,12 +128,10 @@ namespace Game
     /// <summary>地图切换，负责加载、准备、启用和卸载当前地图。</summary>
     public sealed class MapSceneSystem : AbstractSystem
     {
-        private readonly PlayerCtrl playerCtrl;
+        /// <summary>按准备和提交顺序登记；停用、回滚和释放沿用逆序。</summary>
+        private readonly List<IMapController> controllers = new List<IMapController>();
         /// <summary>地图显示时临时应用的地形设置；隐藏、卸载或系统关闭时恢复原值。</summary>
         private readonly TerrainRenderingCompatibility terrainRendering = new TerrainRenderingCompatibility();
-        private readonly ProjectileCtrl projectileCtrl;
-        private readonly EnemyCtrl enemyCtrl;
-        private readonly LootCtrl lootCtrl;
         private bool busy;
         private CancellationTokenSource cancellation;
         private int generation;
@@ -168,13 +166,32 @@ namespace Game
             public bool Success => Remaining.Count == 0;
         }
 
-        /// <summary>接入街机地图所需的角色、敌人、投射物和掉落物控制器。</summary>
-        public MapSceneSystem(ProjectileCtrl projectileCtrl, PlayerCtrl playerCtrl, EnemyCtrl enemyCtrl, LootCtrl lootCtrl)
+        /// <summary>登记切图参与者，并返回同一实例供架构注册业务端口。</summary>
+        internal TController RegisterController<TController>(TController controller) where TController : class, IMapController
         {
-            this.projectileCtrl = projectileCtrl;
-            this.playerCtrl = playerCtrl;
-            this.enemyCtrl = enemyCtrl;
-            this.lootCtrl = lootCtrl;
+            controllers.Add(controller ?? throw new ArgumentNullException(nameof(controller)));
+            return controller;
+        }
+
+        /// <summary>应用退出或启动失败后，按逆序释放控制器并汇总错误。</summary>
+        internal void ReleaseControllers()
+        {
+            var errors = new List<Exception>();
+            for (int i = controllers.Count - 1; i >= 0; i--)
+            {
+                try
+                {
+                    controllers[i].ReleaseAll();
+                }
+                catch (Exception error)
+                {
+                    errors.Add(error);
+                }
+            }
+
+            controllers.Clear();
+            if (errors.Count > 0)
+                throw new AggregateException("地图表现控制器清理失败。", errors);
         }
 
         public string CurrentMapId => this.GetModel<MapSceneModel>().CurrentMapId;
@@ -209,7 +226,7 @@ namespace Game
             cancellation?.Cancel();
             cancellation?.Dispose();
             cancellation = null;
-            RollbackPreparedReverse();
+            RollbackPreparedReverse(controllers.Count);
         }
 
         /// <summary>加载街机地图；敌人和奖励由街机系统创建和管理。</summary>
@@ -320,12 +337,22 @@ namespace Game
                 context = survivor ? MapPreparationContext.CreateSurvivor(mapId, nextMapInstanceId++, candidateHandle.Context, spawns) : MapPreparationContext.CreateArcade(mapId, nextMapInstanceId++, candidateHandle.Context, spawns);
                 ReportStage(MapLoadingStage.Players);
                 ReportProgress(.85f);
-                var prepare = await PrepareControllers(context, token, ReportProgress);
-                preparedCount = prepare.PreparedCount;
-                if (!prepare.Result.Success || token.IsCancellationRequested || requestGeneration != generation)
+                var prepare = MapControllerResult.Ok();
+                while (preparedCount < controllers.Count)
                 {
-                    var error = prepare.Result.Success ? "地图加载已取消或请求已过期" : prepare.Result.Error;
-                    RollbackPreparedReverse(preparedCount, context);
+                    prepare = await controllers[preparedCount].PrepareMapAsync(context, token);
+                    if (!prepare.Success)
+                        break;
+
+                    preparedCount++;
+                    if (preparedCount < controllers.Count)
+                        ReportProgress(Mathf.Lerp(.85f, .95f, (float)preparedCount / controllers.Count));
+                }
+
+                if (!prepare.Success || token.IsCancellationRequested || requestGeneration != generation)
+                {
+                    var error = prepare.Success ? "地图加载已取消或请求已过期" : prepare.Error;
+                    RollbackPreparedReverse(preparedCount);
                     error = await TryUnloadForCleanup(candidateHandle, error, "候选地图卸载失败");
                     RestoreModelAfterLoadFailure(model, oldMapId, oldHandle, oldMode, oldState, canRestoreOld);
                     this.SendEvent(new MapLoadingFailedEvent(mapId, error));
@@ -340,7 +367,7 @@ namespace Game
                     {
                         var restored = TryRestoreOld(oldHandle, oldState, out var restoreError);
                         var error = AppendCleanupError(deactivateError, restoreError);
-                        RollbackPreparedReverse(preparedCount, context);
+                        RollbackPreparedReverse(preparedCount);
                         if (!restored)
                         {
                             error = await CleanupFailed(model, oldHandle, candidateHandle, error, oldMapId, oldMapInstanceId, oldReleasePublished);
@@ -361,7 +388,7 @@ namespace Game
                         if (oldHandle is MapContentGroupHandle)
                         {
                             var groupUnloadError = $"卸载旧地图失败：{unloadOld.Error}";
-                            RollbackPreparedReverse(preparedCount, context);
+                            RollbackPreparedReverse(preparedCount);
                             groupUnloadError = await TryUnloadForCleanup(candidateHandle, groupUnloadError, "候选地图卸载失败");
                             HoldPendingCurrentMapCleanup(model, oldMapId, oldHandle, oldMapInstanceId);
                             this.SendEvent(new MapLoadingFailedEvent(mapId, groupUnloadError));
@@ -370,7 +397,7 @@ namespace Game
 
                         var restored = TryRestoreOld(oldHandle, oldState, out var restoreError);
                         var error = AppendCleanupError($"卸载旧地图失败：{unloadOld.Error}", restoreError);
-                        RollbackPreparedReverse(preparedCount, context);
+                        RollbackPreparedReverse(preparedCount);
                         if (!restored)
                         {
                             error = await CleanupFailed(model, oldHandle, candidateHandle, error, oldMapId, oldMapInstanceId, oldReleasePublished);
@@ -387,18 +414,18 @@ namespace Game
 
                     canRestoreOld = false;
                     this.GetSystem<AudioSystem>().StopMapOwnedSounds();
-                    ReleaseCurrentMapReverse(oldMapInstanceId);
+                    ReleaseCurrentMapReverse(controllers.Count);
                     this.SendEvent(new MapCurrentReleasedEvent(oldMapId, oldMapInstanceId));
                     oldReleasePublished = true;
                 }
 
                 ReportStage(MapLoadingStage.Activate);
                 ReportProgress(.98f);
-                var commit = CommitPreparedForward(context, out committedCount);
+                var commit = CommitPreparedForward(out committedCount);
                 if (!commit.Success)
                 {
-                    ReleaseCommittedCandidateReverse(committedCount, context?.MapInstanceId ?? 0, context);
-                    RollbackPreparedReverse(preparedCount, context);
+                    ReleaseCurrentMapReverse(committedCount);
+                    RollbackPreparedReverse(preparedCount);
                     var error = await TryUnloadForCleanup(candidateHandle, commit.Error, "候选地图卸载失败");
                     model.Clear(MapLoadStatus.Failed);
                     this.GetSystem<AppStateSystem>().TryRestoreStableStateAfterLoading(AppState.Paused);
@@ -417,8 +444,8 @@ namespace Game
             catch (Exception e)
             {
                 var error = $"地图加载异常：{e.Message}";
-                ReleaseCommittedCandidateReverse(committedCount, context?.MapInstanceId ?? 0, context);
-                RollbackPreparedReverse(preparedCount, context);
+                ReleaseCurrentMapReverse(committedCount);
+                RollbackPreparedReverse(preparedCount);
                 error = await TryUnloadForCleanup(candidateHandle, error, "候选地图卸载失败");
                 if (canRestoreOld && TryRestoreOld(oldHandle, oldState, out var restoreError))
                 {
@@ -455,7 +482,7 @@ namespace Game
 
             if (model.CurrentHandle == null)
             {
-                RollbackPreparedReverse();
+                RollbackPreparedReverse(controllers.Count);
                 model.Clear();
                 return MapSceneResult.Ok(model.Status.Value);
             }
@@ -498,7 +525,7 @@ namespace Game
                     return MapSceneResult.Fail(error, model.Status.Value);
                 }
 
-                ReleaseCurrentMapReverse(oldMapInstanceId);
+                ReleaseCurrentMapReverse(controllers.Count);
                 this.SendEvent(new MapCurrentReleasedEvent(oldMapId, oldMapInstanceId));
                 oldReleasePublished = true;
                 this.GetSystem<AudioSystem>().StopMapOwnedSounds();
@@ -527,84 +554,37 @@ namespace Game
             }
         }
 
-        private async UniTask<(MapControllerResult Result, int PreparedCount)> PrepareControllers(MapPreparationContext context, CancellationToken token, Action<float> reportProgress)
+        /// <summary>按登记顺序提交，并记录异常时需要释放的成功前缀。</summary>
+        private MapControllerResult CommitPreparedForward(out int committedCount)
         {
-            var arcadeProjectiles = await projectileCtrl.PrepareMapAsync(context, token);
-            if (!arcadeProjectiles.Success)
-                return (arcadeProjectiles, 0);
-            reportProgress(.875f);
-            var arcadePlayer = await playerCtrl.PrepareMapAsync(context, token);
-            if (!arcadePlayer.Success)
-                return (arcadePlayer, 1);
-            reportProgress(.9f);
-            var arcadeEnemies = await enemyCtrl.PrepareMapAsync(context, token);
-            if (!arcadeEnemies.Success)
-                return (arcadeEnemies, 2);
-            reportProgress(.925f);
-            var arcadeLoot = await lootCtrl.PrepareMapAsync(context, token);
-            return arcadeLoot.Success ? (MapControllerResult.Ok(), 4) : (arcadeLoot, 3);
-        }
+            for (committedCount = 0; committedCount < controllers.Count; committedCount++)
+            {
+                var result = controllers[committedCount].CommitPreparedMap();
+                if (!result.Success)
+                    return result;
+            }
 
-        private MapControllerResult CommitPreparedForward(MapPreparationContext context, out int committedCount)
-        {
-            committedCount = 0;
-            var arcadeProjectiles = projectileCtrl.CommitPreparedMap();
-            if (!arcadeProjectiles.Success)
-                return arcadeProjectiles;
-            committedCount++;
-            var arcadePlayer = playerCtrl.CommitPreparedMap();
-            if (!arcadePlayer.Success)
-                return arcadePlayer;
-            committedCount++;
-            var arcadeEnemies = enemyCtrl.CommitPreparedMap();
-            if (!arcadeEnemies.Success)
-                return arcadeEnemies;
-            committedCount++;
-            var arcadeLoot = lootCtrl.CommitPreparedMap();
-            if (!arcadeLoot.Success)
-                return arcadeLoot;
-            committedCount++;
             return MapControllerResult.Ok();
         }
 
-        private void RollbackPreparedReverse(int preparedCount = 4, MapPreparationContext context = null)
+        /// <summary>只逆序回滚已经准备成功的控制器。</summary>
+        private void RollbackPreparedReverse(int preparedCount)
         {
-            if (preparedCount >= 4)
-                lootCtrl.RollbackPreparedMap();
-            if (preparedCount >= 3)
-                enemyCtrl.RollbackPreparedMap();
-            if (preparedCount >= 2)
-                playerCtrl.RollbackPreparedMap();
-            if (preparedCount >= 1)
-                projectileCtrl.RollbackPreparedMap();
+            for (int i = Math.Min(preparedCount, controllers.Count) - 1; i >= 0; i--)
+                controllers[i].RollbackPreparedMap();
         }
 
         private void SetCurrentMapActiveReverse(bool active)
         {
-            lootCtrl.SetCurrentMapActive(active);
-            enemyCtrl.SetCurrentMapActive(active);
-            playerCtrl.SetCurrentMapActive(active);
-            projectileCtrl.SetCurrentMapActive(active);
+            for (int i = controllers.Count - 1; i >= 0; i--)
+                controllers[i].SetCurrentMapActive(active);
         }
 
-        private void ReleaseCurrentMapReverse(long mapInstanceId)
+        /// <summary>逆序释放全部当前表现，或仅释放失败切换中已提交的候选表现。</summary>
+        private void ReleaseCurrentMapReverse(int committedCount)
         {
-            lootCtrl.ReleaseCurrentMap();
-            enemyCtrl.ReleaseCurrentMap();
-            playerCtrl.ReleaseCurrentMap();
-            projectileCtrl.ReleaseCurrentMap();
-        }
-
-        private void ReleaseCommittedCandidateReverse(int committedCount, long mapInstanceId, MapPreparationContext context = null)
-        {
-            if (committedCount >= 4)
-                lootCtrl.ReleaseCurrentMap();
-            if (committedCount >= 3)
-                enemyCtrl.ReleaseCurrentMap();
-            if (committedCount >= 2)
-                playerCtrl.ReleaseCurrentMap();
-            if (committedCount >= 1)
-                projectileCtrl.ReleaseCurrentMap();
+            for (int i = Math.Min(committedCount, controllers.Count) - 1; i >= 0; i--)
+                controllers[i].ReleaseCurrentMap();
         }
 
         private async UniTask<MapContentLoadResult> LoadConfiguredMapAsync(string mapId, MapAssetDefinition mapAsset, Action<float> onProgress, CancellationToken token)
@@ -833,7 +813,7 @@ namespace Game
             var alreadyOwned = HasPendingCommittedCleanup(mapId, mapInstanceId);
             if (!alreadyOwned)
             {
-                ReleaseCurrentMapReverse(mapInstanceId);
+                ReleaseCurrentMapReverse(controllers.Count);
                 this.GetSystem<AudioSystem>().StopMapOwnedSounds();
             }
 
@@ -1154,10 +1134,13 @@ namespace Game
 
         private string ReleaseCurrentMapForCleanup(string error)
         {
-            error = TryReleaseForCleanup(lootCtrl.ReleaseCurrentMap, "LootCtrl", error);
-            error = TryReleaseForCleanup(enemyCtrl.ReleaseCurrentMap, "EnemyCtrl", error);
-            error = TryReleaseForCleanup(playerCtrl.ReleaseCurrentMap, "PlayerCtrl", error);
-            return TryReleaseForCleanup(projectileCtrl.ReleaseCurrentMap, "ProjectileCtrl", error);
+            for (int i = controllers.Count - 1; i >= 0; i--)
+            {
+                var controller = controllers[i];
+                error = TryReleaseForCleanup(controller.ReleaseCurrentMap, controller.GetType().Name, error);
+            }
+
+            return error;
         }
 
         private long TryGetCurrentMapInstanceId()

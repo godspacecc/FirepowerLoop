@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>敌人表现控制器，负责创建、更新和回收地图中的敌人。</summary>
-    public sealed partial class EnemyCtrl : IController, IEnemyPresentationPort
+    public sealed partial class EnemyCtrl : IController, IEnemyPresentationPort, IMapController
     {
         internal const float ArcadeHealthBarRevealSeconds = 2.5f;
         private readonly IArchitecture architecture;

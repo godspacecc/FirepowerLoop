@@ -49,7 +49,7 @@ namespace Game.Tests
         {
             var architecture = new ResourceArchitecture();
             var model = new MapSceneModel();
-            var map = new MapSceneSystem(null, null, null, null);
+            var map = new MapSceneSystem();
             var resources = new LocalResources(OptionalGameplayResourceState.NeedsDownload);
             architecture.RegisterModel(model);
             architecture.RegisterSystem(map);

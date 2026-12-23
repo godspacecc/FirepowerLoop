@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>投射物表现控制器，负责创建、更新和回收地图中的投射物。</summary>
-    public sealed partial class ProjectileCtrl : IController, IProjectilePresentationPort
+    public sealed partial class ProjectileCtrl : IController, IProjectilePresentationPort, IMapController
     {
         private readonly IArchitecture architecture;
         private readonly Dictionary<int, ProjectileView> activeViews = new Dictionary<int, ProjectileView>();

@@ -439,7 +439,7 @@ namespace Game.Tests
             architecture.RegisterSystem(new AudioSystem());
             architecture.RegisterSystem(new MobileInputSystem());
             architecture.RegisterSystem(new HotKeySystem());
-            architecture.RegisterSystem(new MapSceneSystem(null, null, null, null));
+            architecture.RegisterSystem(new MapSceneSystem());
             architecture.RegisterSystem(new SurvivorPlayerSystem());
             architecture.RegisterSystem(new SurvivorSystem());
             architecture.RegisterSystem(new ResourceUpdateSystem());

@@ -1351,7 +1351,7 @@ namespace Game.Tests
             architecture.RegisterUtility(new HotKeyActionRegistry());
             architecture.RegisterUtility<IApplicationRestartUtility>(new FakeRestart());
             architecture.RegisterSystem(new SettingsSystem());
-            architecture.RegisterSystem(new MapSceneSystem(null, null, null, null));
+            architecture.RegisterSystem(new MapSceneSystem());
             architecture.RegisterSystem(new AppStateSystem());
             architecture.RegisterSystem(new RuntimeLogSystem());
             architecture.RegisterSystem(new AudioSystem());
