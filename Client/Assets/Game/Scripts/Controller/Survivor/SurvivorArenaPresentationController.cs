@@ -15,8 +15,10 @@ namespace Game
         private const float ObstacleVisualBaseWidth = 1.6f;
         private const float ObstacleVisualBaseLength = 4f;
         private const double DayNightSeconds = SurvivorDayNightRules.CycleSeconds;
-        private const float LampHeight = 12f;
         private const float SightEyeHeight = 1.55f;
+        // 移动端部分 GPU 可能裁掉运行时局部灯光，保留少量月光环境底值避免夜间完全黑屏。
+        private static readonly Color NightAmbientFloor = new(.055f, .075f, .11f, 1f);
+        private const float NightAmbientIntensityFloor = .22f;
         private static readonly Color[] LightColors = { new(1,.96f,.85f), new(1,.61f,.32f), new(.48f,.62f,1), new(1,.75f,.58f), new(1,.96f,.85f) };
         private static readonly float[] LightStrengths = { 1.5f,1.05f,.42f,.9f,1.5f };
         private readonly Plane[] spawnFrustumPlanes = new Plane[6];
@@ -28,13 +30,12 @@ namespace Game
         private SurvivorBuildingSurface[] buildingSurfaces = Array.Empty<SurvivorBuildingSurface>();
         private GameObject root;
         private Transform mapRoot, baseArenaRoot;
-        private Light sun, skyFill, playerLight, previousSun;
+        private Light sun, skyFill, previousSun;
         private bool ownsAmbient;
         private UnityEngine.Rendering.AmbientMode ambientMode;
         private Color ambientColor;
         private float ambientIntensity, reflectionIntensity, baseSun, baseSky, buildingSightRadius;
         private Vector2 buildingSightCenter;
-        private UnityEngine.Rendering.RenderPipelineAsset previousPipeline, lightingPipeline;
         private int obstacleGeneration;
         private ObstacleLoad obstacleLoad;
         private int roundGeneration;
@@ -312,7 +313,6 @@ namespace Game
         {
             if (root == null) throw new InvalidOperationException("昼夜必须在战场创建后启动");
             if (sun != null) { SetSurvivorTime(0); return; }
-            PrepareLightingPipeline();
             previousSun = RenderSettings.sun;
             ownsAmbient = true; ambientMode = RenderSettings.ambientMode; ambientColor = RenderSettings.ambientLight;
             ambientIntensity = RenderSettings.ambientIntensity; reflectionIntensity = RenderSettings.reflectionIntensity;
@@ -323,25 +323,8 @@ namespace Game
             }
             sun = CreateLight("SurvivorSun", new Vector3(48,-45,0)); sun.shadows = LightShadows.Soft;
             skyFill = CreateLight("SurvivorSkyFill", new Vector3(55,135,0)); skyFill.color = new Color(.72f,.80f,1);
-            playerLight = CreateLight("SurvivorPlayerLight", new Vector3(90,0,0)); playerLight.type = LightType.Spot;
-            playerLight.color = new Color(.65f,.74f,1); playerLight.shadows = LightShadows.None; playerLight.intensity = 0;
             RenderSettings.sun = sun; SetSurvivorTime(0);
         }
-
-        private void PrepareLightingPipeline()
-        {
-            var source = QualitySettings.renderPipeline ?? UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline;
-            if (source == null || source.GetType().FullName != "UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset") return;
-            var settings = JsonUtility.FromJson<SurvivorPipelineLighting>(JsonUtility.ToJson(source));
-            if (settings.m_AdditionalLightsRenderingMode == 1 && settings.m_AdditionalLightsPerObjectLimit >= 4) return;
-            previousPipeline = QualitySettings.renderPipeline;
-            lightingPipeline = UnityEngine.Object.Instantiate(source); lightingPipeline.name = "SurvivorLightingPipeline";
-            lightingPipeline.hideFlags = HideFlags.HideAndDontSave;
-            settings.m_AdditionalLightsRenderingMode = 1; settings.m_AdditionalLightsPerObjectLimit = Mathf.Max(4, settings.m_AdditionalLightsPerObjectLimit);
-            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(settings), lightingPipeline); QualitySettings.renderPipeline = lightingPipeline;
-        }
-
-        [Serializable] private sealed class SurvivorPipelineLighting { public int m_AdditionalLightsRenderingMode; public int m_AdditionalLightsPerObjectLimit; }
 
         private Light CreateLight(string name, Vector3 angles)
         {
@@ -364,36 +347,24 @@ namespace Game
         {
             if (float.IsNaN(night)||float.IsInfinity(night)||float.IsNaN(radius)||float.IsInfinity(radius)||radius<=0||float.IsNaN(center.x)||float.IsInfinity(center.x)||float.IsNaN(center.y)||float.IsInfinity(center.y)) return;
             buildingSightRadius = radius; buildingSightCenter = center;
-            if (!ownsAmbient || sun == null || playerLight == null) return;
+            if (!ownsAmbient || sun == null) return;
             night = Mathf.Clamp01(night); sun.intensity = Mathf.Lerp(baseSun,.015f,night); skyFill.intensity = Mathf.Lerp(baseSky,.005f,night);
             RenderSettings.ambientMode = night <= 0 ? ambientMode : UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = Color.Lerp(ambientColor,Color.black,night);
-            RenderSettings.ambientIntensity = Mathf.Lerp(ambientIntensity,0,night); RenderSettings.reflectionIntensity = Mathf.Lerp(reflectionIntensity,0,night);
-            var point = new Vector3(center.x,LampHeight,center.y);
-            playerLight.transform.position = mapRoot != null ? mapRoot.TransformPoint(point) : point;
-            playerLight.transform.rotation = (mapRoot != null ? mapRoot.rotation : Quaternion.identity) * Quaternion.Euler(90,0,0);
-            playerLight.range = Mathf.Sqrt(radius*radius+LampHeight*LampHeight)+10;
-            playerLight.spotAngle = 2*Mathf.Atan(radius/LampHeight)*Mathf.Rad2Deg;
-            playerLight.innerSpotAngle = 2*Mathf.Atan(radius*.3f/LampHeight)*Mathf.Rad2Deg;
-            playerLight.intensity = 147*SurvivorDayNightRules.PlayerLightWeight(night);
+            RenderSettings.ambientLight = Color.Lerp(ambientColor,NightAmbientFloor,night);
+            RenderSettings.ambientIntensity = Mathf.Lerp(ambientIntensity,NightAmbientIntensityFloor,night); RenderSettings.reflectionIntensity = Mathf.Lerp(reflectionIntensity,0,night);
         }
 
         private void ReleaseDayNight()
         {
             buildingSightRadius = 0;
-            if (lightingPipeline != null)
-            {
-                if (QualitySettings.renderPipeline == lightingPipeline) QualitySettings.renderPipeline = previousPipeline;
-                DestroyObject(lightingPipeline); lightingPipeline = previousPipeline = null;
-            }
             if (!ownsAmbient) return;
             ownsAmbient = false; RenderSettings.ambientMode = ambientMode; RenderSettings.ambientLight = ambientColor;
             RenderSettings.ambientIntensity = ambientIntensity; RenderSettings.reflectionIntensity = reflectionIntensity;
             if (RenderSettings.sun == sun) RenderSettings.sun = previousSun;
             foreach (var pair in originalLights) if (pair.Key != null) pair.Key.enabled = pair.Value;
             originalLights.Clear();
-            DestroyLight(sun); DestroyLight(skyFill); DestroyLight(playerLight);
-            sun = skyFill = previousSun = playerLight = null;
+            DestroyLight(sun); DestroyLight(skyFill);
+            sun = skyFill = previousSun = null;
         }
 
         private static void DestroyLight(Light light)
