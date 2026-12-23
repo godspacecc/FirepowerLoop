@@ -389,8 +389,16 @@ namespace FirepowerLoop.Arcade
         /// <summary>独立强化的武器归属与效果；基础武器升级不作为效果等级。</summary>
         public bool IsModifier => ModifierKind!=null;
         public string TargetWeapon { get; }
-        public string ModifierKind => TargetWeapon!=null&&Kind.StartsWith(TargetWeapon,StringComparison.Ordinal)&&Kind.Length>TargetWeapon.Length
-            ?Kind.Substring(TargetWeapon.Length):null;
+        /// <summary>仅返回通用投射物改装种类；无人机喷火使用独立效果参数，不参与此分类。</summary>
+        public string ModifierKind
+        {
+            get
+            {
+                if(TargetWeapon==null||!Kind.StartsWith(TargetWeapon,StringComparison.Ordinal)||Kind.Length<=TargetWeapon.Length)return null;
+                string kind=Kind.Substring(TargetWeapon.Length);
+                return kind=="Pierce"||kind=="Explosion"||kind=="Split"||kind=="Multishot"||kind=="Fire"||kind=="Frost"?kind:null;
+            }
+        }
         /// <summary>多重射击相邻弹道角度，来自权威配置。</summary>
         public float EffectAngleDegrees { get; }
         private readonly int effectCountBase,effectCountStep;

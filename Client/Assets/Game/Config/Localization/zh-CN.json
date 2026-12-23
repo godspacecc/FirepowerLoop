@@ -765,7 +765,7 @@
   "ui.survivor.upgrade.RecoveryStill.detail": "站定{0}秒回血：{1}% → {2}%/秒\n最大生命比例；恢复三选一",
   "ui.survivor.upgrade.RecoverySafe.detail": "无伤{0}秒回血：{1}% → {2}%/秒\n最大生命比例；恢复三选一",
   "ui.survivor.upgrade.RecoveryAlways.detail": "持续回血：{1}% → {2}%/秒\n最大生命比例；恢复三选一",
-  "ui.survivor.hud.clock": "当前时间 {0}",
+  "ui.survivor.hud.clock": "游戏时间 {0}",
   "ui.survivor.modifier.Fire": "燃烧弹头",
   "ui.survivor.modifier.Frost": "冰霜弹头",
   "ui.survivor.modifier.Fire.detail": "燃烧{0}秒：弹伤{1}%→{2}%/秒\n火焰／冰霜／穿透三选一",
