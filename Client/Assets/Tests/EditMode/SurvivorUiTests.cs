@@ -116,8 +116,8 @@ namespace Game.Tests
                 }
             }finally{Object.DestroyImmediate(go);}
         }
-        /// <summary>时钟采用独立本地时间，跨分钟及日期刷新，同分钟不重复写文本。</summary>
-        [Test] public void HudClockUpdatesAcrossMinutesWithoutRepeatedWrites()
+        /// <summary>游戏时钟与昼夜表现使用同一循环，正午白天、午夜深夜并在周期边界回到正午。</summary>
+        [Test] public void HudClockMatchesDayNightPresentationClock()
         {
             var architectureField=typeof(QFramework.Architecture<Game>).GetField("mArchitecture",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
             var previous=architectureField.GetValue(null);GameObject instance=null;
@@ -130,19 +130,22 @@ namespace Game.Tests
                 var loc=new LocalizationUtility(false);loc.LoadFromJson("zh-CN",System.IO.File.ReadAllText("Assets/Game/Config/Localization/zh-CN.json"));arch.RegisterUtility(loc);
                 instance=Object.Instantiate(Bound<SurvivorHudUI>(Root+"SurvivorHud.prefab").gameObject);
                 var ctrl=new SurvivorHudUICtrl();typeof(BaseUICtrl).GetField("BaseUI",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(ctrl,instance.GetComponent<SurvivorHudUI>());
-                var method=typeof(SurvivorHudUICtrl).GetMethod("RenderLocalClock",BindingFlags.Instance|BindingFlags.NonPublic);
-                Assert.That(method,Is.Not.Null,"本地时钟尚未接入");
+                var method=typeof(SurvivorHudUICtrl).GetMethod("RenderSurvivorClock",BindingFlags.Instance|BindingFlags.NonPublic);
+                Assert.That(method,Is.Not.Null,"游戏时钟尚未接入");
                 var field=typeof(SurvivorHudUI).GetField("ClockText");Assert.That(field,Is.Not.Null);
                 var clock=(TMP_Text)field.GetValue(instance.GetComponent<SurvivorHudUI>());Assert.That(clock,Is.Not.Null);
-                Assert.That(method.Invoke(ctrl,new object[]{new System.DateTime(2026,11,1,23,59,1),false}),Is.EqualTo(true));
-                Assert.That(clock.text,Does.Contain("23:59"));
-                Assert.That(method.Invoke(ctrl,new object[]{new System.DateTime(2026,11,1,23,59,59),false}),Is.EqualTo(false));
-                Assert.That(method.Invoke(ctrl,new object[]{new System.DateTime(2026,11,2,0,0,0),false}),Is.EqualTo(true));
+                Assert.That(method.Invoke(ctrl,new object[]{0d,true}),Is.EqualTo(true));
+                Assert.That(clock.text,Does.Contain("12:00"));
+                Assert.That(method.Invoke(ctrl,new object[]{90d,false}),Is.EqualTo(true));
+                Assert.That(clock.text,Does.Contain("18:00"));
+                Assert.That(method.Invoke(ctrl,new object[]{180d,false}),Is.EqualTo(true));
                 Assert.That(clock.text,Does.Contain("00:00"));
+                Assert.That(method.Invoke(ctrl,new object[]{360d,false}),Is.EqualTo(true));
+                Assert.That(clock.text,Does.Contain("12:00"));
                 loc.LoadFromJson("en-US",System.IO.File.ReadAllText("Assets/Game/Config/Localization/en-US.json"));
                 languageModel.SetLanguageCode("en-US");
-                Assert.That(method.Invoke(ctrl,new object[]{new System.DateTime(2026,11,2,0,0,1),true}),Is.EqualTo(true),"语言切换必须强刷");
-                Assert.That(clock.text,Does.StartWith("Local time"));
+                Assert.That(method.Invoke(ctrl,new object[]{360d,true}),Is.EqualTo(true),"语言切换必须强刷");
+                Assert.That(clock.text,Does.StartWith("Game time"));
                 arch.RegisterSystem(new MobileInputSystem());arch.RegisterModel(new MobileControlLayoutModel());
                 arch.RegisterModel(new SurvivorModel{Active=true,Paused=true,State=new SurvivorRunState(10,5)});
                 arch.RegisterModel(new SurvivorPlayerModel());
@@ -154,7 +157,7 @@ namespace Game.Tests
                 float oldScale=Time.timeScale;
                 try{
                     Time.timeScale=0;clock.text="paused";tick.Invoke(ctrl,null);
-                    Assert.That(clock.text,Does.StartWith("Local time"),"暂停时仍使用真实时钟");
+                    Assert.That(clock.text,Is.EqualTo("paused"),"暂停时不能由实时时钟覆盖游戏时钟");
                     clock.text="same-frame";tick.Invoke(ctrl,null);Assert.That(clock.text,Is.EqualTo("same-frame"),"采样间隔内不重复写");
                 }finally{Time.timeScale=oldScale;}
             }finally{if(instance!=null)Object.DestroyImmediate(instance);architectureField.SetValue(null,previous);ResourceLoader.Use(previousLoader);cacheField.SetValue(null,previousCache);}

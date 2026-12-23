@@ -14,7 +14,7 @@ namespace Game
         public static bool TryPrepareQuit(IArchitecture architecture)
         {
             return architecture?.GetSystem<SurvivorSystem>()?.Snapshot.Active != true ||
-                   architecture.GetSystem<SurvivorSystem>().TryFinish(out _);
+                   architecture.GetSystem<SurvivorSystem>().TryFinish(out _, false);
         }
 
         public static void SetQuitHandlerForTests(System.Action handler)

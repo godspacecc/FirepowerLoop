@@ -1228,11 +1228,13 @@ namespace Game.Tests
         [Test] public void QuitSavesAbandonedSurvivorBeforeAllowingApplicationExit()
         {
             architecture.RegisterSystem(system);
+            int changes=0;architecture.RegisterEvent<SurvivorChangedEvent>(_=>changes++);
             Assert.That(QuitGameCommand.TryPrepareQuit(architecture), Is.True);
             Assert.That(model.ResultSnapshot, Is.Not.Null);
             Assert.That(model.ResultSnapshot.Outcome, Is.EqualTo("abandoned"));
             Assert.That(new SurvivorResultFileStore(1, root).TryRead(out var result, out var error), Is.True, error);
             Assert.That(result, Is.Not.Null);
+            Assert.That(changes, Is.Zero, "退出应用只保存结果，不应发布事件让场景流转打开结算界面");
         }
         [Test] public void StopReleasesOwnedViewWithoutWritingResult()
         {

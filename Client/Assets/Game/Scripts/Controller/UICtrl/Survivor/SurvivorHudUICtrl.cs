@@ -8,8 +8,7 @@ namespace Game
         private SurvivorHudUI UI => (SurvivorHudUI)BaseUI;
         /// <summary>可见期更新与事件订阅由同一开关成对释放。</summary>
         private bool joystickRegistered;
-        /// <summary>实时时钟仅在可见期按秒采样、按分钟写文本，不受游戏时间缩放影响。</summary>
-        private float nextClockSample;
+        /// <summary>昼夜游戏时钟按分钟缓存，暂停和测试跳转都读取同一表现时钟。</summary>
         private long renderedClockMinute=long.MinValue;
         /// <summary>列表读取当前装备；空槽和已有武器使用相同的卡片布局。</summary>
         private string[] weaponKinds=System.Array.Empty<string>();
@@ -31,12 +30,12 @@ namespace Game
             this.RegisterEvent<MobileControlLayoutChangedEvent>(_=>{if(IsShow())RefreshJoystick();}).UnRegisterWhenGameObjectDestroyed(BaseUI);
             UI.BtnPause.onClick.AddListener(() => this.GetSystem<HotKeySystem>().TryExecuteAction(HotKeyActionIds.TogglePause));
             this.RegisterEvent<SurvivorChangedEvent>(_ => { if(IsShow()) Refresh(); }).UnRegisterWhenGameObjectDestroyed(BaseUI);
-            this.RegisterEvent<LanguageChangedEvent>(_ => { if(IsShow()){Refresh();RenderLocalClock(System.DateTime.Now,true);} }).UnRegisterWhenGameObjectDestroyed(BaseUI);
+            this.RegisterEvent<LanguageChangedEvent>(_ => { if(IsShow()){Refresh();RenderSurvivorClock(this.GetSystem<SurvivorSystem>().DayNightPresentationSeconds,true);} }).UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
         protected override void OnShow()
         {
             if(!joystickRegistered){UIHelper.BlockingUIChanged+=OnBlockingUiChanged;LifeCycle.RegisterUpdate(RefreshVisibleHud);joystickRegistered=true;}
-            nextClockSample=Time.realtimeSinceStartup+1f;RenderLocalClock(System.DateTime.Now,true);
+            renderedClockMinute=long.MinValue;
             Canvas.ForceUpdateCanvases();RefreshJoystick();Refresh();
         }
         protected override void OnHide()=>ReleaseJoystick();
@@ -53,25 +52,25 @@ namespace Game
             if(joystickRegistered){UIHelper.BlockingUIChanged-=OnBlockingUiChanged;LifeCycle.UnregisterUpdate(RefreshVisibleHud);joystickRegistered=false;}
             if(UI!=null){UI.MoveJoystick.OnPointerUp(null);UI.MoveJoystickRoot.SetActive(false);}
         }
-        /// <summary>可见期回调与摇杆共同注册；暂停只冻结游戏计时，不冻结本地时钟。</summary>
+        /// <summary>可见期回调与摇杆共同注册；游戏时钟由对局状态事件刷新。</summary>
         private void RefreshVisibleHud()
         {
             if(UI==null||!IsShow())return;
             RefreshJoystick();
-            goldFlightPresenter.Advance(Time.unscaledDeltaTime);
+            goldFlightPresenter?.Advance(Time.unscaledDeltaTime);
             var combat=this.GetSystem<SurvivorSystem>().Snapshot;
             UI.HurtEdges.Tick(combat.Active&&!combat.Paused&&!combat.Finished&&!UIHelper.HasUIOpen?Time.unscaledDeltaTime:0);
-            if(Time.realtimeSinceStartup<nextClockSample)return;
-            nextClockSample=Time.realtimeSinceStartup+1f;
-            RenderLocalClock(System.DateTime.Now,false);
         }
-        /// <summary>缓存完整日期分钟，支持跨午夜、系统校时与语言切换；同分钟不改文字。</summary>
-        internal bool RenderLocalClock(System.DateTime now,bool force)
+        /// <summary>按昼夜表现时钟映射 24 小时制；正午为白天起点，午夜为深夜中心。</summary>
+        internal bool RenderSurvivorClock(double elapsedSeconds,bool force)
         {
-            long minute=now.Ticks/System.TimeSpan.TicksPerMinute;
+            double cycle=SurvivorDayNightRules.CycleSeconds;
+            double normalized=elapsedSeconds%cycle;
+            if(normalized<0)normalized+=cycle;
+            long minute=(long)System.Math.Floor((normalized/cycle*24d*60d)+12d*60d)% (24*60);
             if(!force&&minute==renderedClockMinute)return false;
             renderedClockMinute=minute;
-            UI.ClockText.text=Texts.SurvivorHudClock(now.ToString("HH:mm",System.Globalization.CultureInfo.InvariantCulture));
+            UI.ClockText.text=Texts.SurvivorHudClock($"{minute/60:00}:{minute%60:00}");
             return true;
         }
         private void OnBlockingUiChanged(bool blocked)=>RefreshJoystick();
@@ -105,6 +104,7 @@ namespace Game
             if(!s.Active || s.Finished){Hide();return;}
             UI.HealthText.text=Texts.SurvivorHudHealth(s.Health,s.MaximumHealth);
             UI.TimeText.text=Texts.SurvivorTime(FormatTime(s.SurvivalSeconds));
+            RenderSurvivorClock(this.GetSystem<SurvivorSystem>().DayNightPresentationSeconds,false);
             goldFlightPresenter.RefreshGoldNumber();
             UI.HealthBar.value=s.MaximumHealth>0?Mathf.Clamp01((float)s.Health/s.MaximumHealth):0;
             UI.ExperienceBar.value=s.RequiredExperience>0?Mathf.Clamp01((float)s.Experience/s.RequiredExperience):0;

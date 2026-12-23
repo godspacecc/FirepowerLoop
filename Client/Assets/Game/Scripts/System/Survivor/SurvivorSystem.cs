@@ -41,6 +41,15 @@ namespace Game
         public string LastError {get;private set;}
         /// <summary>当前可选强化卡和剩余刷新次数。</summary>
         public SurvivorUpgradeSnapshot UpgradeSnapshot=>DraftSystem.Snapshot;
+        /// <summary>HUD 使用的昼夜表现时钟；测试指令偏移这里，不改生存计时。</summary>
+        public double DayNightPresentationSeconds
+        {
+            get
+            {
+                var seconds = (Model.State?.ElapsedSeconds ?? 0d) + dayNightTimeOffset;
+                return double.IsNaN(seconds) || double.IsInfinity(seconds) ? 0d : seconds;
+            }
+        }
         /// <summary>组合本局和玩家状态，供界面显示和场景流程检查。</summary>
         public SurvivorHudSnapshot Snapshot
         {
@@ -219,6 +228,7 @@ namespace Game
                 Player.SetElapsedSeconds(Model.State.ElapsedSeconds);
                 arenaView.SetSurvivorTime(Model.State.ElapsedSeconds + dayNightTimeOffset);
                 ProjectVisibility();
+                Publish();
             }
             message = $"昼夜画面时间已调整到 {seconds} 秒；生存计时与玩法规则未改变。";
             return true;
@@ -236,11 +246,11 @@ namespace Game
             battlePrepared=true;
         }
         /// <summary>失败可以用同一结果重试，不覆盖本局统计。</summary>
-        public bool TryFinish(out string error)
+        public bool TryFinish(out string error, bool publish = true)
         {
             error=null;var m=Model;if(m.State==null){error="当前没有幸存者局";return false;}
             if(m.Result==null){m.State.Finish();UpgradeSystem.Finish();WeaponUpgradeSystem.Finish();DraftSystem.Finish();m.Paused=true;input.Disable();m.Result=new SurvivorResultData{RunId=runId,Score=0,Gold=m.RunGold,SurvivalSeconds=m.State.ElapsedSeconds,Kills=m.Kills,Level=m.State.Level,Outcome=Player.Health<=0?"failed":"abandoned"};}
-            if(!saved)saved=store.TrySave(m.Result,out error);LastError=error;Publish();return saved;
+            if(!saved)saved=store.TrySave(m.Result,out error);LastError=error;if(publish)Publish();return saved;
         }
         /// <summary>返回当前等级及下一等级的累计加成，只读查询供强化卡片展示。</summary>
         public bool TryGetUpgradeDetails(int id,out int level,out double currentBonus,out double nextBonus,out bool percentage)
