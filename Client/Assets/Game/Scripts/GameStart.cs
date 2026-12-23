@@ -1,67 +1,58 @@
-using QFramework;
-using Boot;
 using System.Collections.Generic;
+using Boot;
+using QFramework;
 using UnityEngine;
 using YooAsset;
 
 namespace Game
 {
-    /// <summary>
-    /// Game 热更新程序集的主场景入口，负责在资源和配置就绪后触发设置加载与启动界面。
-    /// </summary>
+    /// <summary>主场景打开后，准备游戏、显示首页，并在退出时收尾。</summary>
     public class GameStart : MonoBehaviour
     {
-        // 只关闭本入口实际启动成功的架构，退出时避免触发单例的延迟初始化。
+        // 记下这次启动的游戏架构，退出时就用这一份。
         private IArchitecture architecture;
-        private bool mainStartupFailed;
 
         private void Awake()
         {
-            BootHost.ReportMainStage(BootMainStartupStage.InitializingGame);
             try
             {
+                BootHost.ReportMainStage(BootMainStartupStage.InitializingGame);
                 architecture = Game.Interface;
                 Application.wantsToQuit += OnWantsToQuit;
             }
             catch (System.Exception exception)
             {
-                mainStartupFailed = true;
-                ReportMainStartupFailure("Awake 架构初始化异常", exception);
+                ReportMainStartupFailure("准备游戏系统时出错。", exception);
             }
         }
 
         private void Start()
         {
-            if (mainStartupFailed)
-            {
-                return;
-            }
-
             try
             {
                 var package = YooAssets.TryGetPackage("DefaultPackage");
                 if (package == null)
                 {
-                    ReportMainStartupFailure("DefaultPackage 为空，游戏启动已停止。");
+                    ReportMainStartupFailure("找不到默认资源包（DefaultPackage）。");
+                    return;
+                }
+
+                if (!BootHost.TryGetResourceInfo(out var startupInfo))
+                {
+                    ReportMainStartupFailure("没有收到启动页传来的资源信息。");
                     return;
                 }
 
                 ResourceLoader.Use(new YooAssetResourceLoader(package));
                 LocalizationLanguages.ResetCache();
                 architecture.GetUtility<LocalizationUtility>().InitializeConfiguredTables();
-                if (!BootHost.TryGetResourceInfo(out var startupInfo))
-                {
-                    ReportMainStartupFailure("缺少 Boot 资源启动信息。");
-                    return;
-                }
-
                 architecture.GetSystem<ResourceUpdateSystem>()
                     .InitializeStartupInfo(startupInfo);
                 MissingCharCollector.Init();
                 BootHost.ReportMainStage(BootMainStartupStage.LoadingGameConfig);
                 if (!DataLoader.Init())
                 {
-                    ReportMainStartupFailure("DataLoader.Init 返回 false。");
+                    ReportMainStartupFailure("游戏配置读取失败，具体原因见配置加载日志。");
                     return;
                 }
 
@@ -70,18 +61,21 @@ namespace Game
                 BootHost.ReportMainStage(BootMainStartupStage.PreparingStartUI);
                 UIHelper.ShowUI<TestCmdButtonUICtrl>();
                 UIHelper.ShowUI<FloatUICtrl>();
-                StartUICtrl startCtrl = UIHelper.ShowUI<StartUICtrl>();
-                if (startCtrl != null && startCtrl.IsShow())
+                var startCtrl = UIHelper.ShowUI<StartUICtrl>();
+                if (!startCtrl.IsShow())
                 {
-                    BootHost.ReportReady();
+                    ReportMainStartupFailure("游戏首页没有显示出来。");
                     return;
                 }
 
-                ReportMainStartupFailure("StartUICtrl 未能显示。");
+                if (!BootHost.ReportReady())
+                {
+                    Log.Warning("[GameStart] 首页已显示，但 Boot 没有接收就绪通知。");
+                }
             }
             catch (System.Exception exception)
             {
-                ReportMainStartupFailure("Start 初始化异常", exception);
+                ReportMainStartupFailure("启动游戏时出错。", exception);
             }
         }
 
@@ -100,7 +94,7 @@ namespace Game
             LifeCycle.LateUpdate();
         }
 
-        /// <summary>街机安全节点在事务内落盘；退出时仅关闭本工程的架构和生命周期。</summary>
+        /// <summary>确认退出后，先关闭游戏系统，再清掉剩下的回调。</summary>
         private void OnApplicationQuit()
         {
             Application.wantsToQuit -= OnWantsToQuit;
@@ -109,7 +103,7 @@ namespace Game
             finally { LifeCycle.Quit(); }
         }
 
-        /// <summary>窗口关闭前由幸存者系统确认本局结果是否已保存。</summary>
+        /// <summary>关窗口前先让幸存者系统保存本局，保存失败就留在游戏里。</summary>
         private bool OnWantsToQuit() => architecture.GetSystem<SurvivorSystem>().TryFinishForApplicationQuit();
 
         private void OnDestroy() => Application.wantsToQuit -= OnWantsToQuit;
@@ -124,9 +118,11 @@ namespace Game
             LifeCycle.ApplicationFocus(hasFocus);
         }
 
+        /// <summary>启动失败就停掉帧更新，并把原因告诉启动页。</summary>
         private void ReportMainStartupFailure(string message, System.Exception exception = null)
         {
-            mainStartupFailed = true;
+            enabled = false;
+            var fields = new Dictionary<string, string> { ["reason"] = message };
             if (exception == null)
             {
                 Log.Error($"[GameStart] 启动失败：{message}");
@@ -134,22 +130,11 @@ namespace Game
             else
             {
                 Log.Error($"[GameStart] 启动失败：{message}\n{exception}");
-            }
-
-            BootHost.ReportFailure(BuildMainFailureDiagnostics(exception));
-        }
-
-        private static IReadOnlyDictionary<string, string> BuildMainFailureDiagnostics(System.Exception exception)
-        {
-            var fields = new Dictionary<string, string>();
-
-            if (exception != null)
-            {
                 fields["exceptionType"] = exception.GetType().FullName;
                 fields["hResult"] = exception.HResult.ToString();
             }
 
-            return fields;
+            BootHost.ReportFailure(fields);
         }
     }
 }

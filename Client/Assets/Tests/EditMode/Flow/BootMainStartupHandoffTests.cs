@@ -284,15 +284,23 @@ namespace Game.Tests.Flow
         public void LauncherMainFailureCopiesSafeMainDiagnostics()
         {
             var fixture = CreateLauncherFixture();
+            var mainRoot = new GameObject("Main startup failure test");
+            mainRoot.SetActive(false);
             try
             {
                 SetCurrentLauncher(fixture.Launcher);
-                Assert.That(Launcher.TryReportMainFailure(new System.Collections.Generic.Dictionary<string, string>
+                var gameStart = mainRoot.AddComponent<GameStart>();
+                Assert.That(gameStart.enabled, Is.True);
+                const string failureReason = "准备游戏系统时出错。";
+                string startupError = null;
+                using (Log.CaptureForTests((_, message) => startupError = message))
                 {
-                    ["exceptionType"] = "System.MissingMethodException",
-                    ["hResult"] = "-2146233069"
-                }), Is.True);
+                    InvokePrivate(gameStart, "ReportMainStartupFailure", failureReason,
+                        new MissingMethodException("secret C:/Users/Admin"));
+                }
 
+                Assert.That(gameStart.enabled, Is.False);
+                Assert.That(startupError, Does.Contain(failureReason));
                 Assert.That(fixture.Title.text, Is.EqualTo("游戏初始化失败"));
                 Assert.That(fixture.RetryButton.gameObject.activeSelf, Is.False);
                 Assert.That(fixture.CopyButton.gameObject.activeSelf, Is.True);
@@ -303,6 +311,7 @@ namespace Game.Tests.Flow
                 Assert.That(failure.DiagnosticDetails, Does.Contain("Code: MainInitializationFailed"));
                 Assert.That(failure.DiagnosticDetails, Does.Contain("Stage: MainInitialization"));
                 Assert.That(failure.DiagnosticDetails, Does.Contain("RetryScope: None"));
+                Assert.That(failure.DiagnosticDetails, Does.Contain($"reason: {failureReason}"));
                 Assert.That(failure.DiagnosticDetails, Does.Contain("exceptionType: System.MissingMethodException"));
                 Assert.That(failure.DiagnosticDetails, Does.Contain("hResult: -2146233069"));
                 Assert.That(failure.DiagnosticDetails, Is.Not.StringContaining("mainPhase"));
@@ -312,6 +321,7 @@ namespace Game.Tests.Flow
             }
             finally
             {
+                UnityEngine.Object.DestroyImmediate(mainRoot);
                 UnityEngine.Object.DestroyImmediate(fixture.Root);
                 UnityEngine.Object.DestroyImmediate(fixture.CanvasRoot);
             }
@@ -361,12 +371,13 @@ namespace Game.Tests.Flow
             Assert.That(source.IndexOf("BootHost.ReportMainStage(BootMainStartupStage.PreparingStartUI)", StringComparison.Ordinal),
                 Is.LessThan(source.IndexOf("UIHelper.ShowUI<FloatUICtrl>()", StringComparison.Ordinal)));
             Assert.That(source, Does.Not.Contain("UIHelper.ShowUI<PlayerConditionHudUICtrl>()"));
-            Assert.That(source, Does.Contain("StartUICtrl startCtrl = UIHelper.ShowUI<StartUICtrl>();"));
-            Assert.That(source.IndexOf("Notify.ShowMessage", StringComparison.Ordinal),
-                Is.LessThan(source.IndexOf("BootHost.ReportReady()", StringComparison.Ordinal)),
-                "活动副本确认框可见时可完成启动交接。");
-            Assert.That(source.IndexOf("startCtrl != null && startCtrl.IsShow()", StringComparison.Ordinal),
-                Is.LessThan(source.LastIndexOf("BootHost.ReportReady()", StringComparison.Ordinal)));
+            Assert.That(source, Does.Contain("UIHelper.ShowUI<StartUICtrl>()"));
+            int homeCheck = source.IndexOf("if (!startCtrl.IsShow())", StringComparison.Ordinal);
+            Assert.That(homeCheck, Is.GreaterThanOrEqualTo(0));
+            Assert.That(source.IndexOf("if (!BootHost.ReportReady())", StringComparison.Ordinal), Is.GreaterThan(homeCheck));
+            int bootInfoCheck = source.IndexOf("BootHost.TryGetResourceInfo(", StringComparison.Ordinal);
+            Assert.That(bootInfoCheck, Is.GreaterThanOrEqualTo(0));
+            Assert.That(source.IndexOf("ResourceLoader.Use(", StringComparison.Ordinal), Is.GreaterThan(bootInfoCheck));
             Assert.That(Launcher.TryReportMainStage(BootMainStartupStage.InitializingGame), Is.False);
             Assert.That(Launcher.TryReportMainReady(), Is.False);
             Assert.That(Launcher.TryReportMainFailure(), Is.False);
@@ -376,15 +387,12 @@ namespace Game.Tests.Flow
         public void GameStartReportsEveryKnownStartupFailure()
         {
             string source = File.ReadAllText(GameStartPath);
-            Assert.That(source, Does.Contain("ReportMainStartupFailure(\"DefaultPackage 为空，游戏启动已停止。\")"));
-            Assert.That(source, Does.Contain("ReportMainStartupFailure(\"缺少 Boot 资源启动信息。\")"));
-            Assert.That(source, Does.Contain("ReportMainStartupFailure(\"DataLoader.Init 返回 false。\")"));
-            Assert.That(source, Does.Contain("ReportMainStartupFailure(\"StartUICtrl 未能显示。\")"));
-            Assert.That(source, Does.Contain("ReportMainStartupFailure(\"Awake 架构初始化异常\", exception)"));
-            Assert.That(source, Does.Contain("ReportMainStartupFailure(\"Start 初始化异常\", exception)"));
-            Assert.That(source, Does.Contain("private void ReportMainStartupFailure(string message, System.Exception exception = null)"));
-            Assert.That(source, Does.Contain("BootHost.ReportFailure(BuildMainFailureDiagnostics(exception))"));
-            Assert.That(source, Does.Contain("private static IReadOnlyDictionary<string, string> BuildMainFailureDiagnostics(System.Exception exception)"));
+            Assert.That(source, Does.Contain("ReportMainStartupFailure(\"找不到默认资源包（DefaultPackage）。\")"));
+            Assert.That(source, Does.Contain("ReportMainStartupFailure(\"没有收到启动页传来的资源信息。\")"));
+            Assert.That(source, Does.Contain("ReportMainStartupFailure(\"游戏配置读取失败，具体原因见配置加载日志。\")"));
+            Assert.That(source, Does.Contain("ReportMainStartupFailure(\"游戏首页没有显示出来。\")"));
+            Assert.That(source, Does.Contain("ReportMainStartupFailure(\"准备游戏系统时出错。\", exception)"));
+            Assert.That(source, Does.Contain("ReportMainStartupFailure(\"启动游戏时出错。\", exception)"));
             Assert.That(source, Does.Not.Contain("mainPhase"));
             Assert.That(source, Does.Contain("fields[\"exceptionType\"] = exception.GetType().FullName"));
             Assert.That(source, Does.Contain("fields[\"hResult\"] = exception.HResult.ToString()"));
@@ -445,11 +453,11 @@ namespace Game.Tests.Flow
             Assert.That(method.ReturnType, Is.EqualTo(typeof(bool)));
         }
 
-        private static void InvokePrivate(object target, string name)
+        private static void InvokePrivate(object target, string name, params object[] arguments)
         {
             var method = target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.NotNull(method, name);
-            method.Invoke(target, null);
+            method.Invoke(target, arguments);
         }
 
         private static void SetCurrentLauncher(Launcher launcher)
@@ -505,7 +513,7 @@ namespace Game.Tests.Flow
             var viewObject = new GameObject("Panel");
             viewObject.transform.SetParent(canvasObject.transform, false);
             var launcher = root.AddComponent<Launcher>();
-            root.AddComponent<ResourceBoot>();
+            var resourceBoot = root.AddComponent<ResourceBoot>();
             var view = viewObject.AddComponent<HotUpdateView>();
             var resourceServerObject = new GameObject("ResourceServerSettings");
             resourceServerObject.transform.SetParent(canvasObject.transform, false);
@@ -565,6 +573,11 @@ namespace Game.Tests.Flow
                 launcherSerialized.FindProperty("_bootScreen").objectReferenceValue = screen;
             }
             launcherSerialized.ApplyModifiedPropertiesWithoutUndo();
+            if (withCanvas)
+            {
+                screen.InitializeForTests();
+                screen.AttachHost(launcher, resourceBoot);
+            }
 
             return new LauncherFixture(root, canvasObject, launcher, view, status, progressText, retry, copy, quit);
         }
