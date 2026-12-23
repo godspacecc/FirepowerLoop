@@ -5,7 +5,7 @@ This is a Unity-only, project-adapted subset of the Codex-native [Codex Game Stu
 ## Included
 
 - One Codex skill: `cgs-unity`.
-- FirepowerLoop Team roles are defined separately under `.agents/team/` and coordinated by `.agents/skills/agent-team-orchestration/`. Long-running production is documented by `Docs/Studio/` and the `studio-mode` skill.
+- FirepowerLoop Team roles are defined separately under `.agents/team/` and coordinated by `.agents/skills/agent-team-orchestration/`. Long-running production is documented by `Docs/04-AI协作/` and the `studio-mode` skill.
 - Five sequential in-session role cards: `unity-specialist`, `unity-ui-specialist`, `unity-shader-specialist`, `unity-dots-specialist`, and `unity-addressables-specialist`.
 - FirepowerLoop-specific rules for Unity 2022.3, URP, QFramework, UGUI, and YooAsset.
 
