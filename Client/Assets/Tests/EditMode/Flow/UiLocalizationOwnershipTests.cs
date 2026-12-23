@@ -285,7 +285,6 @@ namespace Game.Tests
         public void Scanner_ReportsReadableKeyModeAndRejectsInternalKeyLeaks()
         {
             ResourceLoader.SetLoaderForTests(new LocalizationTestLoader());
-            LocalizationLanguages.ResetForTests();
             var root = new GameObject("ScannerRoot");
             try
             {
@@ -350,7 +349,6 @@ namespace Game.Tests
             {
                 Object.DestroyImmediate(root);
                 ResourceLoader.ResetForTests();
-                LocalizationLanguages.ResetForTests();
             }
         }
 
@@ -813,7 +811,6 @@ namespace Game.Tests
             CleanupHarness();
             UIHelper.ResetForTests();
             ResourceLoader.SetLoaderForTests(new LocalizationTestLoader());
-            LocalizationLanguages.ResetForTests();
             var game = new Game();
             var localizationModel = new LocalizationModel();
             var accountModel = new OnlineAccountModel();
@@ -851,7 +848,6 @@ namespace Game.Tests
             CleanupHarness();
             UIHelper.ResetForTests();
             ResourceLoader.SetLoaderForTests(new InlineLocalizationLoader(zhCnJson, enUsJson));
-            LocalizationLanguages.ResetForTests();
             var game = new Game();
             var localizationModel = new LocalizationModel();
             game.RegisterModel(localizationModel);
@@ -886,7 +882,6 @@ namespace Game.Tests
             }
 
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
         }
 
         private static void Init(ICanInit target)
@@ -939,7 +934,7 @@ namespace Game.Tests
             {
                 switch (path)
                 {
-                    case LocalizationLanguages.LanguagesAddress:
+                    case LocalizationUtility.LanguagesAddress:
                         return new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"简体中文\"},{\"code\":\"en-US\",\"label\":\"English\"}]}") as T;
                     case "zh-CN.json":
                     case "en-US.json":
@@ -976,7 +971,7 @@ namespace Game.Tests
             {
                 switch (path)
                 {
-                    case LocalizationLanguages.LanguagesAddress:
+                    case LocalizationUtility.LanguagesAddress:
                         return new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"简体中文\"},{\"code\":\"en-US\",\"label\":\"English\"}]}") as T;
                     case "zh-CN.json":
                         return new TextAsset(zhCnJson) as T;

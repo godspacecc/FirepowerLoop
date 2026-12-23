@@ -40,7 +40,6 @@ namespace Game.Tests
             typeof(Architecture<Game>).GetField("mArchitecture", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, architecture);
             typeof(Architecture<Game>).GetField("mInited", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(architecture, true);
             ResourceLoader.SetLoaderForTests(new LocalizationLoader());
-            LocalizationLanguages.ResetForTests();
             architecture.RegisterModel(new MapSceneModel());
             architecture.RegisterModel(new LocalizationModel());
             architecture.RegisterUtility(new LocalizationUtility());
@@ -63,7 +62,6 @@ namespace Game.Tests
             Object.DestroyImmediate(instance);
             typeof(Architecture<Game>).GetField("mArchitecture", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, null);
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
             if (Directory.Exists(saveRoot)) Directory.Delete(saveRoot, true);
         }
 

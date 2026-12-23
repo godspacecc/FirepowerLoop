@@ -122,10 +122,8 @@ namespace Game.Tests
             var architectureField=typeof(QFramework.Architecture<Game>).GetField("mArchitecture",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
             var previous=architectureField.GetValue(null);GameObject instance=null;
             var previousLoader=ResourceLoader.Current;
-            var cacheField=typeof(LocalizationLanguages).GetField("cachedConfig",BindingFlags.Static|BindingFlags.NonPublic);
-            var previousCache=cacheField.GetValue(null);
             try{
-                ResourceLoader.Use(new LocalizationAssetResourceLoader());LocalizationLanguages.ResetForTests();
+                ResourceLoader.Use(new LocalizationAssetResourceLoader());
                 var arch=new Game();architectureField.SetValue(null,arch);var languageModel=new LocalizationModel();arch.RegisterModel(languageModel);
                 var loc=new LocalizationUtility(false);loc.LoadFromJson("zh-CN",System.IO.File.ReadAllText("Assets/Game/Config/Localization/zh-CN.json"));arch.RegisterUtility(loc);
                 instance=Object.Instantiate(Bound<SurvivorHudUI>(Root+"SurvivorHud.prefab").gameObject);
@@ -160,7 +158,7 @@ namespace Game.Tests
                     Assert.That(clock.text,Is.EqualTo("paused"),"暂停时不能由实时时钟覆盖游戏时钟");
                     clock.text="same-frame";tick.Invoke(ctrl,null);Assert.That(clock.text,Is.EqualTo("same-frame"),"采样间隔内不重复写");
                 }finally{Time.timeScale=oldScale;}
-            }finally{if(instance!=null)Object.DestroyImmediate(instance);architectureField.SetValue(null,previous);ResourceLoader.Use(previousLoader);cacheField.SetValue(null,previousCache);}
+            }finally{if(instance!=null)Object.DestroyImmediate(instance);architectureField.SetValue(null,previous);ResourceLoader.Use(previousLoader);}
         }
         /// <summary>时钟随HUD可见期回调一起解除，重复隐藏不会残留或误删其他订阅。</summary>
         [Test] public void HudClockUpdateIsReleasedOnHideAndUnload()
@@ -185,10 +183,9 @@ namespace Game.Tests
             const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
             var architectureField=typeof(QFramework.Architecture<Game>).GetField("mArchitecture",BindingFlags.Static|BindingFlags.NonPublic);
             var previous=architectureField.GetValue(null);var previousLoader=ResourceLoader.Current;
-            var cacheField=typeof(LocalizationLanguages).GetField("cachedConfig",BindingFlags.Static|BindingFlags.NonPublic);var previousCache=cacheField.GetValue(null);
             GameObject root=null;
             try{
-                ResourceLoader.Use(new LocalizationAssetResourceLoader());LocalizationLanguages.ResetForTests();
+                ResourceLoader.Use(new LocalizationAssetResourceLoader());
                 var arch=new Game();architectureField.SetValue(null,arch);arch.RegisterModel(new LocalizationModel());
                 var loc=new LocalizationUtility(false);loc.LoadFromJson("zh-CN",System.IO.File.ReadAllText("Assets/Game/Config/Localization/zh-CN.json"));arch.RegisterUtility(loc);
                 var model=new SurvivorModel();arch.RegisterModel(model);
@@ -212,7 +209,7 @@ namespace Game.Tests
                 Assert.That(ui.GoldFlightList.totalCount,Is.Zero);Assert.That(ui.GoldFlightList.GetDraggableItems(),Is.Empty);
                 Assert.That(ui.ScoreText.transform.localScale.x,Is.EqualTo(1));Assert.That(model.CollectedGold,Is.EqualTo(120));
                 typeof(BaseUICtrl).GetField("_isActive",flags).SetValue(ctrl,false);Assert.That(ctrl.TryPlayGoldPickup(1,Vector2.zero),Is.False);
-            }finally{if(root!=null)Object.DestroyImmediate(root);architectureField.SetValue(null,previous);ResourceLoader.Use(previousLoader);cacheField.SetValue(null,previousCache);}
+            }finally{if(root!=null)Object.DestroyImmediate(root);architectureField.SetValue(null,previous);ResourceLoader.Use(previousLoader);}
         }
         [Test] public void Start_HasDirectSurvivorEntry()
         {

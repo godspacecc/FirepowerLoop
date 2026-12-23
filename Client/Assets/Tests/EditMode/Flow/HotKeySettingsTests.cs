@@ -17,7 +17,6 @@ namespace Game.Tests
             ResetArchitecture();
             Architecture<Game>.OnRegisterPatch = _ => { };
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
         }
 
         [Test]
@@ -163,7 +162,6 @@ namespace Game.Tests
         {
             ResetArchitecture();
             ResourceLoader.SetLoaderForTests(new MinimalLocalizationLoader());
-            LocalizationLanguages.ResetForTests();
             var store = new FakeSettingsStore();
             Architecture<Game>.OnRegisterPatch = architecture => architecture.RegisterUtility<ISettingsFileStore>(store);
             var system = Game.Interface.GetSystem<HotKeySystem>();
@@ -234,7 +232,7 @@ namespace Game.Tests
         {
             public T LoadAsset<T>(string path) where T : Object
             {
-                return path == LocalizationLanguages.LanguagesAddress
+                return path == LocalizationUtility.LanguagesAddress
                     ? new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"Chinese\"},{\"code\":\"en-US\",\"label\":\"English\"}]}") as T
                     : null;
             }

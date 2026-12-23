@@ -55,7 +55,7 @@ namespace Game
             {
                 case Row.Language:
                     row.TextSetting.text = Texts.SettingsLanguage;
-                    var languages = LocalizationLanguages.All.ToArray();
+                    var languages = this.GetUtility<LocalizationUtility>().Languages.ToArray();
                     BindDropdown(row, languages.Select(language => language.LocalizedLabel).ToList(),
                         System.Array.FindIndex(languages, language => language.Code == this.GetModel<LocalizationModel>().CurrentLanguageCode.Value),
                         index => this.SendCommand(new SetLanguageCommand { LanguageCode = languages[index].Code }));

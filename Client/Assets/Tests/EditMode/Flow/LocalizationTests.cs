@@ -27,7 +27,6 @@ namespace Game.Tests
             ResetArchitecture();
             resourceLoader = new LocalizationResourceLoader();
             ResourceLoader.SetLoaderForTests(resourceLoader);
-            LocalizationLanguages.ResetForTests();
         }
 
         [TearDown]
@@ -35,21 +34,28 @@ namespace Game.Tests
         {
             ResetArchitecture();
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
         }
 
         [Test]
         public void Languages_ParseDefaultAndAllLanguages_FromResourceLoader()
         {
-            Assert.That(LocalizationLanguages.Default.Code, Is.EqualTo("zh-CN"));
-            Assert.That(LocalizationLanguages.All.Select(language => language.Code), Is.EquivalentTo(new[] { "zh-CN", "en-US" }));
+            ResourceLoader.ResetForTests();
+            var localization = Game.Interface.GetUtility<LocalizationUtility>();
+            Assert.That(localization.DefaultLanguage.Code, Is.EqualTo("zh-CN"));
+            ResourceLoader.SetLoaderForTests(resourceLoader);
+
+            Assert.That(localization.DefaultLanguage.Code, Is.EqualTo("zh-CN"));
+            Assert.That(localization.Languages.Select(language => language.Code), Is.EquivalentTo(new[] { "zh-CN", "en-US" }));
+            Assert.That(resourceLoader.GetLoadCount(LocalizationUtility.LanguagesAddress), Is.EqualTo(1));
+            Assert.That(localization.FindOrDefault("missing"), Is.SameAs(localization.DefaultLanguage));
         }
 
         [Test]
         public void LocalizationLanguage_LocalizedLabelFollowsCurrentLanguageAndFallsBackToNativeLabel()
         {
-            var zhCn = LocalizationLanguages.FindOrDefault("zh-CN");
-            var enUs = LocalizationLanguages.FindOrDefault("en-US");
+            var localization = Game.Interface.GetUtility<LocalizationUtility>();
+            var zhCn = localization.FindOrDefault("zh-CN");
+            var enUs = localization.FindOrDefault("en-US");
             var missing = new LocalizationLanguage("fr-FR", "Français");
 
             Assert.That(Game.Interface.GetModel<LocalizationModel>().CurrentLanguageCode.Value, Is.EqualTo("zh-CN"));
@@ -103,11 +109,15 @@ namespace Game.Tests
         {
             var utility = Game.Interface.GetUtility<LocalizationUtility>();
 
-            utility.InitializeConfiguredTables();
-            utility.InitializeConfiguredTables();
+            Game.Interface.GetModel<LocalizationModel>().SetLanguageCode("en-US");
+            Assert.That(resourceLoader.GetLoadCount("zh-CN.json"), Is.Zero);
+            Assert.That(resourceLoader.GetLoadCount("en-US.json"), Is.Zero);
+
+            Assert.That(Loc.T("ui.common.confirm"), Is.EqualTo("Confirm"));
             Assert.That(utility.Translate("en-US", "ui.common.confirm"), Is.EqualTo("Confirm"));
 
             Assert.That(Game.Interface.GetUtility<LocalizationUtility>(), Is.SameAs(utility));
+            Assert.That(resourceLoader.GetLoadCount(LocalizationUtility.LanguagesAddress), Is.EqualTo(1));
             Assert.That(resourceLoader.GetLoadCount("zh-CN.json"), Is.EqualTo(1));
             Assert.That(resourceLoader.GetLoadCount("en-US.json"), Is.EqualTo(1));
         }
@@ -159,7 +169,6 @@ namespace Game.Tests
             try
             {
                 ResourceLoader.ResetForTests();
-                LocalizationLanguages.ResetForTests();
 
                 using (Log.CaptureForTests((type, message) =>
                 {
@@ -187,7 +196,6 @@ namespace Game.Tests
                 }
 
                 ResourceLoader.SetLoaderForTests(resourceLoader);
-                LocalizationLanguages.ResetForTests();
             }
         }
 
@@ -225,7 +233,6 @@ namespace Game.Tests
             finally
             {
                 ResourceLoader.SetLoaderForTests(resourceLoader);
-                LocalizationLanguages.ResetForTests();
             }
         }
 
@@ -528,7 +535,6 @@ namespace Game.Tests
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 resourceLoader = new LocalizationResourceLoader();
                 ResourceLoader.SetLoaderForTests(resourceLoader);
-                LocalizationLanguages.ResetForTests();
 
                 root = new GameObject("Root", typeof(RectTransform));
                 child = new GameObject("Title", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -733,7 +739,7 @@ namespace Game.Tests
             private readonly Dictionary<string, int> loadCounts = new Dictionary<string, int>();
             private readonly Dictionary<string, TextAsset> assets = new Dictionary<string, TextAsset>
             {
-                [LocalizationLanguages.LanguagesAddress] = new TextAsset(
+                [LocalizationUtility.LanguagesAddress] = new TextAsset(
                     "{\"default\":\"zh-CN\",\"codeComment\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"简体中文\"},{\"code\":\"en-US\",\"label\":\"English\"}]}"),
                 ["zh-CN.json"] = new TextAsset(
                     "{\"language.zh-CN.name\":\"简体中文\",\"language.en-US.name\":\"英语\",\"ui.hotkey.unknown\":\"未知动作\",\"ui.common.confirm\":\"确认\",\"ui.common.cancel\":\"取消\",\"ui.settings.reset\":\"重置\",\"tip.item_gained\":\"获得 {0} x{1}\"}"),

@@ -21,7 +21,6 @@ namespace Game.Tests
             ResetArchitecture();
             UIHelper.ResetForTests();
             ResourceLoader.SetLoaderForTests(new MinimalLocalizationLoader());
-            LocalizationLanguages.ResetForTests();
         }
 
         [TearDown]
@@ -29,7 +28,6 @@ namespace Game.Tests
         {
             UIHelper.ResetForTests();
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
             Game.OnRegisterPatch = _ => { };
             ResetArchitecture();
             EditModeSceneIsolation.DestroyNamedObjectsInActiveTestScene(
@@ -436,7 +434,7 @@ namespace Game.Tests
             {
                 switch (path)
                 {
-                    case LocalizationLanguages.LanguagesAddress:
+                    case LocalizationUtility.LanguagesAddress:
                         return new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"Chinese\"}]}") as T;
                     case "zh-CN.json":
                         return new TextAsset("{}") as T;

@@ -34,7 +34,6 @@ namespace Game.Tests
             TestReset.ResetArchitecture();
             UIHelper.ResetForTests();
             ResourceLoader.SetLoaderForTests(new LocalizationTestLoader());
-            LocalizationLanguages.ResetForTests();
             settingsStore = new CountingSettingsFileStore();
             settingsClock = new FakeSettingsClock();
             network = new ControllableNetwork();
@@ -254,7 +253,6 @@ namespace Game.Tests
             DestroyTemporaryRows();
             UIHelper.ResetForTests();
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
             Architecture<Game>.OnRegisterPatch = _ => { };
             TestReset.ResetArchitecture();
             if (Directory.Exists(tempRoot))
@@ -1797,7 +1795,7 @@ namespace Game.Tests
             {
                 switch (path)
                 {
-                    case LocalizationLanguages.LanguagesAddress:
+                    case LocalizationUtility.LanguagesAddress:
                         return new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"简体中文\"},{\"code\":\"en-US\",\"label\":\"English\"}]}") as T;
                     case "zh-CN.json":
                     case "en-US.json":

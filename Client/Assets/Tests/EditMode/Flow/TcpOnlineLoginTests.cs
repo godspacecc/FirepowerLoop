@@ -29,7 +29,6 @@ namespace Game.Tests
         {
             UIHelper.ResetForTests();
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
             TestReset.ResetArchitecture();
             ResetTestOnlineArchitecture();
             Architecture<Game>.OnRegisterPatch = _ => { };
@@ -903,7 +902,6 @@ namespace Game.Tests
             Assert.That(generated, Does.Contain("OnlineErrorPasswordWrong"));
             // 通过运行时 LocalizationUtility 切换语言并核对实际文本
             ResourceLoader.SetLoaderForTests(new LocalizationTestLoader());
-            LocalizationLanguages.ResetForTests();
             var utility = new LocalizationUtility();
 
             // 中文验证
@@ -935,7 +933,6 @@ namespace Game.Tests
         public IEnumerator OnlineLoginButton_UsesSingleLoginEntry()
         {
             ResourceLoader.SetLoaderForTests(new LocalizationTestLoader());
-            LocalizationLanguages.ResetForTests();
             string prefabPath = "Assets/Game/Prefabs/UI/Online/OnlineLogin.prefab";
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
             Assert.That(prefab, Is.Not.Null, $"Prefab not found at {prefabPath}");
@@ -1332,7 +1329,6 @@ namespace Game.Tests
         private static LocalizationUtility CreateTestLocalizationUtility()
         {
             ResourceLoader.SetLoaderForTests(new LocalizationTestLoader());
-            LocalizationLanguages.ResetForTests();
             return new LocalizationUtility();
         }
 
@@ -1644,7 +1640,7 @@ namespace Game.Tests
             {
                 switch (path)
                 {
-                    case LocalizationLanguages.LanguagesAddress:
+                    case LocalizationUtility.LanguagesAddress:
                         return new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"简体中文\"},{\"code\":\"en-US\",\"label\":\"English\"}]}") as T;
                     case "zh-CN.json":
                     case "en-US.json":

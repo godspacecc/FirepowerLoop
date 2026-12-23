@@ -23,7 +23,6 @@ namespace Game.Tests
             typeof(Architecture<Game>).GetField("mInited", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(architecture, true);
             architecture.RegisterModel(new LocalizationModel());
             ResourceLoader.SetLoaderForTests(new EntryLocalizationLoader());
-            LocalizationLanguages.ResetForTests();
             architecture.RegisterUtility(new LocalizationUtility());
         }
 
@@ -32,7 +31,6 @@ namespace Game.Tests
         {
             ArchitectureField.SetValue(null, previousArchitecture);
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
         }
 
         [TestCase("entryPreparing")]

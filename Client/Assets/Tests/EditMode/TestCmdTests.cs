@@ -106,7 +106,6 @@ namespace Game.Tests
         {
             TestReset.ResetArchitecture();
             ResourceLoader.SetLoaderForTests(new LocalizationTestLoader());
-            LocalizationLanguages.ResetForTests();
             configs = new TestConfigProvider();
             network = new RoutingNetwork();
             Architecture<Game>.OnRegisterPatch = architecture =>
@@ -124,7 +123,6 @@ namespace Game.Tests
         {
             Architecture<Game>.OnRegisterPatch = _ => { };
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
             TestReset.ResetArchitecture();
             if (Directory.Exists(tempRoot))
             {
@@ -594,7 +592,7 @@ namespace Game.Tests
             {
                 switch (path)
                 {
-                    case LocalizationLanguages.LanguagesAddress:
+                    case LocalizationUtility.LanguagesAddress:
                         return new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"简体中文\"},{\"code\":\"en-US\",\"label\":\"English\"}]}") as T;
                     case "zh-CN.json":
                     case "en-US.json":

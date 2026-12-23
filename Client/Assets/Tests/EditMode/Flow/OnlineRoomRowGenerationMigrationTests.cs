@@ -32,7 +32,6 @@ namespace Game.Tests
             var localizationLoader = new LocalizationTestLoader();
             ResourceLoader.SetLoaderForTests(localizationLoader);
             Assert.AreSame(localizationLoader, ResourceLoader.Current);
-            LocalizationLanguages.ResetForTests();
 
             EnsureUiRootForTest();
             InstallMinimalGameArchitectureForUiTest();
@@ -45,7 +44,6 @@ namespace Game.Tests
             UIHelper.ResetForTests();
             DestroyTestSceneObjects();
             ResetGameArchitecture();
-            LocalizationLanguages.ResetForTests();
             ResourceLoader.ResetForTests();
         }
 
@@ -627,7 +625,7 @@ namespace Game.Tests
             {
                 switch (path)
                 {
-                    case LocalizationLanguages.LanguagesAddress:
+                    case LocalizationUtility.LanguagesAddress:
                         return new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"简体中文\"},{\"code\":\"en-US\",\"label\":\"English\"}]}") as T;
                     case "zh-CN.json":
                     case "en-US.json":

@@ -22,7 +22,6 @@ namespace Game.Tests
         {
             previousLoader = ResourceLoader.Current;
             ResourceLoader.Use(new NoAssetResourceLoader());
-            LocalizationLanguages.ResetForTests();
         }
 
         [TearDown]
@@ -37,7 +36,6 @@ namespace Game.Tests
             finally
             {
                 ResourceLoader.Use(previousLoader);
-                LocalizationLanguages.ResetForTests();
             }
         }
 

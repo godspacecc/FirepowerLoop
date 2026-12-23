@@ -20,7 +20,6 @@ namespace Game.Tests
             ResetArchitecture();
             Architecture<Game>.OnRegisterPatch = _ => { };
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
         }
 
         [Test]
@@ -85,7 +84,6 @@ namespace Game.Tests
         {
             ResetArchitecture();
             ResourceLoader.SetLoaderForTests(new MinimalLocalizationLoader());
-            LocalizationLanguages.ResetForTests();
             _ = Game.Interface;
 
             Assert.That(InvokePrivateStaticString("FormatAction", HotKeyActionIds.TogglePause), Is.EqualTo("暂停 / 继续"));
@@ -108,7 +106,6 @@ namespace Game.Tests
                 architecture.RegisterUtility<IDisplayResolutionApplier>(displayApplier);
             };
             ResourceLoader.SetLoaderForTests(new MinimalLocalizationLoader());
-            LocalizationLanguages.ResetForTests();
             var settings = Game.Interface.GetSystem<SettingsSystem>();
             Game.Interface.GetModel<LocalizationModel>().SetLanguageCode("en-US");
             Game.Interface.GetModel<DisplaySettingsModel>().SetResolutionCode("1280x720");
@@ -166,7 +163,6 @@ namespace Game.Tests
                 architecture.RegisterUtility<IDisplayResolutionApplier>(new FakeDisplayApplier());
             };
             ResourceLoader.SetLoaderForTests(new MinimalLocalizationLoader());
-            LocalizationLanguages.ResetForTests();
             var settings = Game.Interface.GetSystem<SettingsSystem>();
             var previousTarget = Application.targetFrameRate;
             Assert.IsFalse(settings.SetMobileFrameRate(120));
@@ -238,7 +234,7 @@ namespace Game.Tests
             {
                 switch (path)
                 {
-                    case LocalizationLanguages.LanguagesAddress:
+                    case LocalizationUtility.LanguagesAddress:
                         return new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"Chinese\"},{\"code\":\"en-US\",\"label\":\"English\"}]}") as T;
                     case "zh-CN.json":
                         return new TextAsset("{\"ui.hotkey.toggle_pause\":\"暂停 / 继续\",\"ui.hotkey.toggle_runtime_log\":\"运行日志\",\"ui.hotkey.toggle_map\":\"打开/关闭地图\",\"ui.hotkey.toggle_flashlight\":\"打开/关闭手电筒\",\"ui.hotkey.unknown\":\"未知动作\"}") as T;

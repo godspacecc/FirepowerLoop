@@ -25,7 +25,6 @@ namespace Game.Tests
         public void SetUp()
         {
             ResetArchitecture();
-            LocalizationLanguages.ResetForTests();
             UIHelper.ResetForTests();
             ResourceLoader.SetLoaderForTests(new PauseLocalizationLoader());
             InstallPauseTestArchitecture();
@@ -53,7 +52,6 @@ namespace Game.Tests
             UIHelper.ResetForTests();
             GameObjectPoolHelper.ClearForTests();
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
             ResetArchitecture();
         }
 
@@ -565,7 +563,7 @@ namespace Game.Tests
         {
             private readonly Dictionary<string, TextAsset> assets = new Dictionary<string, TextAsset>
             {
-                [LocalizationLanguages.LanguagesAddress] = new TextAsset(
+                [LocalizationUtility.LanguagesAddress] = new TextAsset(
                     "{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"简体中文\"},{\"code\":\"en-US\",\"label\":\"English\"}]}"),
                 ["zh-CN.json"] = new TextAsset(
                     "{\"ui.pause.abandon_confirm\":\"放弃将丢失背包和装备\",\"ui.pause.title\":\"暂停\",\"ui.pause.leave_arcade\":\"离开街机\",\"ui.start.online\":\"联机游戏\",\"ui.pause.resume\":\"继续\",\"ui.pause.main_menu\":\"返回主菜单\",\"ui.start.settings\":\"设置\",\"ui.start.exit\":\"退出\"}"),

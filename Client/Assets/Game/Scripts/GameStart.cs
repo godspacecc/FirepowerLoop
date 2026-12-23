@@ -44,8 +44,6 @@ namespace Game
                 }
 
                 ResourceLoader.Use(new YooAssetResourceLoader(package));
-                LocalizationLanguages.ResetCache();
-                architecture.GetUtility<LocalizationUtility>().InitializeConfiguredTables();
                 architecture.GetSystem<ResourceUpdateSystem>()
                     .InitializeStartupInfo(startupInfo);
                 MissingCharCollector.Init();

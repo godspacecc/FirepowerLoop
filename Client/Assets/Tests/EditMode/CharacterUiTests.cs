@@ -14,8 +14,7 @@ namespace Game.Tests
         {
             const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
             var architectureField=typeof(Architecture<Game>).GetField("mArchitecture",BindingFlags.Static|BindingFlags.NonPublic);
-            var cacheField=typeof(LocalizationLanguages).GetField("cachedConfig",BindingFlags.Static|BindingFlags.NonPublic);
-            var previous=architectureField.GetValue(null);var previousLoader=ResourceLoader.Current;var previousCache=cacheField.GetValue(null);
+            var previous=architectureField.GetValue(null);var previousLoader=ResourceLoader.Current;
             var root=Path.Combine(Path.GetTempPath(),"SurvivorEntry-"+Guid.NewGuid().ToString("N"));
             GameObject instance=null; GameObject selectInstance=null; SurvivorEntryUICtrl selectController=null; MainMenuShopUICtrl controller=null;
             try
@@ -28,7 +27,7 @@ namespace Game.Tests
                 var system=new SurvivorSystem();architecture.RegisterSystem(system);
                 var store=new SurvivorGoldFileStore(1,root);typeof(SurvivorEconomySystem).GetField("goldStore",flags).SetValue(economy,store);
                 Assert.That(store.TryBeginRun("test",out _,out _,out var errorDetail),Is.True,errorDetail);Assert.That(store.TryCollect("test:1",out _,out _,out errorDetail),Is.True,errorDetail);
-                ResourceLoader.Use(new LocalizationAssetResourceLoader());LocalizationLanguages.ResetForTests();
+                ResourceLoader.Use(new LocalizationAssetResourceLoader());
                 architecture.RegisterModel(new LocalizationModel());var loc=new LocalizationUtility(false);loc.LoadFromJson("zh-CN",File.ReadAllText("Assets/Game/Config/Localization/zh-CN.json"));architecture.RegisterUtility(loc);
                 instance=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/UI/Home/MainMenuShop.prefab"));
                 var ui=instance.GetComponent<MainMenuShopUI>();controller=new MainMenuShopUICtrl();typeof(BaseUICtrl).GetField("BaseUI",flags).SetValue(controller,ui);
@@ -67,7 +66,7 @@ namespace Game.Tests
             finally
             {
                 selectController?.Hide();if(selectInstance!=null)UnityEngine.Object.DestroyImmediate(selectInstance);controller?.Hide();if(instance!=null)UnityEngine.Object.DestroyImmediate(instance);
-                architectureField.SetValue(null,previous);ResourceLoader.Use(previousLoader);cacheField.SetValue(null,previousCache);
+                architectureField.SetValue(null,previous);ResourceLoader.Use(previousLoader);
                 if(Directory.Exists(root))Directory.Delete(root,true);
             }
         }

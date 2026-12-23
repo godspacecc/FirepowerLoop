@@ -21,7 +21,6 @@ namespace Game.Tests
             tempRoot = Path.Combine(Path.GetTempPath(), "FirepowerLoopSettingsTests", System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempRoot);
             ResourceLoader.SetLoaderForTests(new MinimalLocalizationLoader());
-            LocalizationLanguages.ResetForTests();
         }
 
         [TearDown]
@@ -33,7 +32,6 @@ namespace Game.Tests
             }
 
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
             UIHelper.ResetForTests();
             UIRoot.ClearForTests();
             Architecture<Game>.OnRegisterPatch = _ => { };
@@ -74,6 +72,7 @@ namespace Game.Tests
             Assert.That(clone.Version, Is.EqualTo(1));
             Assert.That(sanitized.Version, Is.EqualTo(1));
             Assert.That(data.LanguageCode, Is.EqualTo("zh-CN"));
+            Assert.That(sanitized.LanguageCode, Is.EqualTo("missing"));
             Assert.That(data.Display.ResolutionCode, Is.EqualTo(DisplayResolutionPresets.Default.Code));
             Assert.That(data.Display.WindowMode, Is.EqualTo(FullScreenMode.Windowed));
             Assert.That(data.Audio.MasterVolume, Is.EqualTo(1f));
@@ -317,7 +316,6 @@ namespace Game.Tests
             };
             TestReset.ResetArchitecture();
             ResourceLoader.SetLoaderForTests(new MinimalLocalizationLoader());
-            LocalizationLanguages.ResetForTests();
             Game.Interface.GetSystem<SettingsSystem>().Apply(SettingsData.CreateDefault());
         }
 
@@ -372,7 +370,7 @@ namespace Game.Tests
         {
             public T LoadAsset<T>(string path) where T : Object
             {
-                return path == LocalizationLanguages.LanguagesAddress
+                return path == LocalizationUtility.LanguagesAddress
                     ? new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"Chinese\"},{\"code\":\"en-US\",\"label\":\"English\"}]}") as T
                     : null;
             }

@@ -17,7 +17,6 @@ namespace Game.Tests
         {
             ResetArchitecture();
             ResourceLoader.SetLoaderForTests(new LocalizationResourceLoader());
-            LocalizationLanguages.ResetForTests();
         }
 
         [TearDown]
@@ -25,7 +24,6 @@ namespace Game.Tests
         {
             ResetArchitecture();
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
         }
 
         [Test]
@@ -344,7 +342,7 @@ namespace Game.Tests
         {
             private readonly Dictionary<string, TextAsset> assets = new Dictionary<string, TextAsset>
             {
-                [LocalizationLanguages.LanguagesAddress] = new TextAsset(
+                [LocalizationUtility.LanguagesAddress] = new TextAsset(
                     "{\"default\":\"zh-CN\",\"codeComment\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"简体中文\"},{\"code\":\"en-US\",\"label\":\"English\"}]}"),
                 ["zh-CN.json"] = new TextAsset(
                     "{\"item.weapon.bow.name\":\"弓\",\"item.weapon.bow.desc\":\"可靠的远程武器\"}"),

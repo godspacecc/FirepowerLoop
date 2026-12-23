@@ -30,7 +30,6 @@ namespace Game.Tests
             typeof(Architecture<Game>).GetField("mInited", Hidden).SetValue(architecture, true);
             architecture.RegisterModel(new LocalizationModel());
             previousLoader = ResourceLoader.Current; ResourceLoader.Use(new Loader());
-            LocalizationLanguages.ResetForTests();
             architecture.RegisterUtility(new LocalizationUtility());
             root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/UI/Common/Loading.prefab"));
             view = root.GetComponent<LoadingUI>(); controller = new LoadingUICtrl();
@@ -44,7 +43,7 @@ namespace Game.Tests
         {
             Object.DestroyImmediate(root);
             typeof(Architecture<Game>).GetField("mArchitecture", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, previousArchitecture);
-            ResourceLoader.Use(previousLoader); LocalizationLanguages.ResetForTests();
+            ResourceLoader.Use(previousLoader);
         }
 
         private void AssertImage(string file) => Assert.That(AssetDatabase.GetAssetPath(view.MapArtwork.GetComponent<Image>().sprite), Is.EqualTo(Art + file + ".png"));

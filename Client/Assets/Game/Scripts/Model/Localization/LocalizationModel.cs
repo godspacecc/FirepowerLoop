@@ -16,12 +16,12 @@ namespace Game
 
         public LocalizationLanguage GetCurrentLanguage()
         {
-            return LocalizationLanguages.FindOrDefault(CurrentLanguageCode.Value);
+            return this.GetUtility<LocalizationUtility>().FindOrDefault(CurrentLanguageCode.Value);
         }
 
         public void SetLanguageCode(string languageCode)
         {
-            CurrentLanguageCode.Value = LocalizationLanguages.FindOrDefault(languageCode).Code;
+            CurrentLanguageCode.Value = this.GetUtility<LocalizationUtility>().FindOrDefault(languageCode).Code;
         }
     }
 }

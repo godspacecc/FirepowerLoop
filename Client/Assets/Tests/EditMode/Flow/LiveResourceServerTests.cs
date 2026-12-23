@@ -36,7 +36,6 @@ namespace Game.Tests
         {
             ResetArchitecture();
             ResourceLoader.SetLoaderForTests(new LocalizationAssetResourceLoader());
-            LocalizationLanguages.ResetForTests();
             config = new SavedServerProvider();
             probe = new VersionProbe(); runtime = new RuntimeChecker();
             apk = new ApkChecker(); windows = new WindowsChecker(); notice = new NoticeClient();
@@ -67,7 +66,6 @@ namespace Game.Tests
             ResetArchitecture();
             Architecture<Game>.OnRegisterPatch = _ => { };
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
         }
 
         [Test]

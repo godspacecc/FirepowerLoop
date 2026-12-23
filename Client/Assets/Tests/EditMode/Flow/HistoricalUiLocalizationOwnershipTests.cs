@@ -42,7 +42,6 @@ namespace Game.Tests
             UIHelper.ResetForTests();
             GameObjectPoolHelper.ClearForTests();
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
             typeof(Architecture<Game>)
                 .GetField("mArchitecture", BindingFlags.Static | BindingFlags.NonPublic)
                 ?.SetValue(null, null);
@@ -56,7 +55,6 @@ namespace Game.Tests
             UIHelper.ResetForTests();
             GameObjectPoolHelper.ClearForTests();
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
             DestroySceneObject("UIRoot");
             DestroySceneObject("EventSystem");
             foreach (var root in Object.FindObjectsOfType<Transform>())
@@ -193,7 +191,6 @@ namespace Game.Tests
         private static void SetupLocalizationHarness()
         {
             ResourceLoader.SetLoaderForTests(new HistoricalLocalizationLoader());
-            LocalizationLanguages.ResetForTests();
             var architecture = new Game();
             typeof(Architecture<Game>)
                 .GetField("mArchitecture", BindingFlags.Static | BindingFlags.NonPublic)
@@ -297,7 +294,7 @@ namespace Game.Tests
             {
                 switch (path)
                 {
-                    case LocalizationLanguages.LanguagesAddress:
+                    case LocalizationUtility.LanguagesAddress:
                         return new TextAsset(
                             "{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"简体中文\"},{\"code\":\"en-US\",\"label\":\"English\"}]}") as T;
                     case "zh-CN.json":

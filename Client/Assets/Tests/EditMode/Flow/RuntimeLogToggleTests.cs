@@ -612,7 +612,7 @@ namespace Game.Tests
         {
             public T LoadAsset<T>(string path) where T : UnityEngine.Object
             {
-                return path == LocalizationLanguages.LanguagesAddress
+                return path == LocalizationUtility.LanguagesAddress
                     ? new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"Chinese\"},{\"code\":\"en-US\",\"label\":\"English\"}]}") as T
                     : null;
             }

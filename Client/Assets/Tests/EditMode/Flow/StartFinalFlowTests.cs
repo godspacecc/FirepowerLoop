@@ -59,7 +59,6 @@ namespace Game.Tests
                 architecture.RegisterUtility<IRuntimeConfigProvider>(new StartRuntimeConfigProvider());
             };
             ResourceLoader.SetLoaderForTests(new LocalizationLoader());
-            LocalizationLanguages.ResetForTests();
             UIHelper.SetPrefabLoaderForTests(CreatePrefab);
             CreateTestUIRoot();
         }
@@ -72,7 +71,6 @@ namespace Game.Tests
             ResetArchitecture();
             Architecture<Game>.OnRegisterPatch = _ => { };
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
             if (Directory.Exists(tempRoot))
             {
                 Directory.Delete(tempRoot, true);
@@ -1113,7 +1111,7 @@ namespace Game.Tests
 
                 switch (path)
                 {
-                    case LocalizationLanguages.LanguagesAddress:
+                    case LocalizationUtility.LanguagesAddress:
                         return new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"\u7b80\u4f53\u4e2d\u6587\"}]}") as T;
                     case "zh-CN.json":
                         return AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Game/Config/Localization/zh-CN.json") as T;

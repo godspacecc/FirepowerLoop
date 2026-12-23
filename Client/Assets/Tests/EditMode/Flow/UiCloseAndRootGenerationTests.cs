@@ -185,7 +185,6 @@ namespace Game.Tests
             ResetArchitecture();
             UIHelper.ResetForTests();
             ResourceLoader.SetLoaderForTests(new MinimalLocalizationLoader());
-            LocalizationLanguages.ResetForTests();
             Game.OnRegisterPatch = architecture =>
             {
                 architecture.RegisterUtility<IRuntimeConfigProvider>(new MinimalRuntimeConfigProvider());
@@ -201,7 +200,6 @@ namespace Game.Tests
         {
             UIHelper.ResetForTests();
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
             Game.OnRegisterPatch = _ => { };
             ResetArchitecture();
             EditModeSceneIsolation.DestroyNamedObjectsInActiveTestScene(
@@ -537,7 +535,7 @@ namespace Game.Tests
         {
             public T LoadAsset<T>(string path) where T : Object
             {
-                return path == LocalizationLanguages.LanguagesAddress
+                return path == LocalizationUtility.LanguagesAddress
                     ? new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"Chinese\"}]}") as T
                     : null;
             }

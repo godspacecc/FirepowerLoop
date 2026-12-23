@@ -27,7 +27,6 @@ namespace Game.Tests
             TimerMgr.Instance.ClearForTests();
             GameObjectPoolHelper.ClearForTests();
             ResourceLoader.SetLoaderForTests(new LocalizationTestsLoader());
-            LocalizationLanguages.ResetForTests();
             tempRoot = Path.Combine(Path.GetTempPath(), "FirepowerLoopNotifyHomeUiTests", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempRoot);
             displayApplier = new FakeDisplayResolutionApplier();
@@ -51,7 +50,6 @@ namespace Game.Tests
             ResetArchitecture();
             Architecture<Game>.OnRegisterPatch = _ => { };
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
             QuitGameCommand.SetQuitHandlerForTests(null);
             DestroySceneObject("UIRoot");
             DestroySceneObject("EventSystem");
@@ -1421,7 +1419,7 @@ namespace Game.Tests
             {
                 switch (path)
                 {
-                    case LocalizationLanguages.LanguagesAddress:
+                    case LocalizationUtility.LanguagesAddress:
                         return new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"简体中文\"},{\"code\":\"en-US\",\"label\":\"English\"}]}") as T;
                     case "zh-CN.json":
                         return new TextAsset("{\"language.zh-CN.name\":\"简体中文\",\"language.en-US.name\":\"英语\",\"ui.hotkey.unknown\":\"未知动作\",\"ui.hotkey.toggle_pause\":\"暂停 / 继续\",\"ui.hotkey.toggle_runtime_log\":\"运行日志\",\"ui.settings.hot_key_conflict\":\"该按键已用于：{0}\",\"ui.settings.rebind\":\"修改\",\"ui.settings.press_hotkey\":\"请按下新的快捷键\",\"ui.common.swap\":\"交换\",\"ui.settings.error.rebind_failed\":\"修改快捷键失败\",\"ui.settings.error.save_failed\":\"设置保存失败，请重试\",\"ui.common.confirm\":\"确认\",\"ui.common.cancel\":\"取消\",\"ui.common.save\":\"保存\",\"ui.common.dont_save\":\"不保存\",\"ui.settings.language\":\"语言\",\"ui.settings.window_size\":\"窗口大小\",\"ui.settings.follow_desktop\":\"跟随桌面\",\"ui.settings.window_mode\":\"窗口模式\",\"ui.settings.select_language.title\":\"语言\",\"ui.settings.select_language.content\":\"选择界面语言\",\"ui.settings.select_window_size.title\":\"窗口大小\",\"ui.settings.select_window_size.content\":\"选择游戏窗口大小\",\"ui.settings.select_window_mode.title\":\"窗口模式\",\"ui.settings.select_window_mode.content\":\"选择游戏窗口显示模式\",\"ui.settings.windowed\":\"窗口\",\"ui.settings.fullscreen_window\":\"无边框全屏\",\"notify.unsaved.title\":\"未保存修改\",\"notify.unsaved.content\":\"你有未保存的设置修改，要保存吗？\",\"notify.settings_reset.title\":\"恢复默认设置\",\"notify.settings_reset.content\":\"确定要恢复全部默认设置吗？\",\"tip.framework_ready\":\"框架已就绪\",\"ui.start.title\":\"开始\",\"ui.start.new_game\":\"新游戏\",\"ui.save.create_new\":\"新建存档\",\"ui.save.create_new_summary\":\"创建新的游戏进度\",\"ui.save.create\":\"新建\",\"ui.save.rename\":\"重命名\",\"ui.save.delete\":\"删除\",\"ui.save.load\":\"加载\",\"ui.save.clear\":\"清空\",\"ui.save.title\":\"存档\",\"ui.save.name_error.duplicate\":\"存档名称已存在\",\"ui.save.corrupted_summary\":\"存档已损坏\"}") as T;

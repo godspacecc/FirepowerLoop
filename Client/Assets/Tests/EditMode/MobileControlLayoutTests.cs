@@ -233,13 +233,11 @@ namespace Game.Tests
         public void SetUp()
         {
             ResourceLoader.SetLoaderForTests(new AssetLoader());
-            LocalizationLanguages.ResetForTests();
         }
         [TearDown]
         public void TearDown()
         {
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
             TestReset.ResetArchitecture();
         }
 

@@ -12,13 +12,12 @@ namespace Game.Tests
     public sealed class SurvivorRefreshUiTests
     {
         private SurvivorRuntimeTests fixture;private SurvivorModel model;private SurvivorUpgradeModel upgradeModel;private SurvivorWeaponUpgradeModel weaponUpgradeModel;private SurvivorDraftModel draftModel;private SurvivorUpgradeSystem upgradeSystem;private SurvivorDraftSystem draftSystem;private SurvivorSystem system;private FirepowerLoop.Arcade.SurvivorConfiguration config;private GameObject card;
-        private object oldArchitecture;private IResourceLoader oldLoader;private object oldLanguages;
-        private static readonly FieldInfo LanguageCache=typeof(LocalizationLanguages).GetField("cachedConfig",BindingFlags.Static|BindingFlags.NonPublic);
+        private object oldArchitecture;private IResourceLoader oldLoader;
         private static readonly FieldInfo ArchitectureField=typeof(Architecture<Game>).GetField("mArchitecture",BindingFlags.Static|BindingFlags.NonPublic);
         private const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
         [SetUp] public void Setup()
         {
-            oldLoader=ResourceLoader.Current;oldLanguages=LanguageCache.GetValue(null);ResourceLoader.Use(new LocalizationAssetResourceLoader());LocalizationLanguages.ResetForTests();
+            oldLoader=ResourceLoader.Current;ResourceLoader.Use(new LocalizationAssetResourceLoader());
             fixture=new SurvivorRuntimeTests();fixture.Setup();
             T Read<T>(string n)=>(T)typeof(SurvivorRuntimeTests).GetField(n,Flags).GetValue(fixture);
             var architecture=Read<Game>("architecture");oldArchitecture=ArchitectureField.GetValue(null);ArchitectureField.SetValue(null,architecture);architecture.RegisterModel(new LocalizationModel());var loc=new LocalizationUtility(false);loc.LoadFromJson("zh-CN",System.IO.File.ReadAllText("Assets/Game/Config/Localization/zh-CN.json"));architecture.RegisterUtility(loc);
@@ -26,7 +25,7 @@ namespace Game.Tests
             model.State=new SurvivorRunState(10,5);upgradeSystem.BeginRun();draftSystem.BeginRun(3,1);model.State.AddExperience(10);Offer();
             card=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/UI/Survivor/Box/SurvivorUpgrade.prefab"));
         }
-        [TearDown] public void Cleanup(){if(card!=null)UnityEngine.Object.DestroyImmediate(card);fixture?.Cleanup();ArchitectureField.SetValue(null,oldArchitecture);ResourceLoader.Use(oldLoader);LanguageCache.SetValue(null,oldLanguages);}
+        [TearDown] public void Cleanup(){if(card!=null)UnityEngine.Object.DestroyImmediate(card);fixture?.Cleanup();ArchitectureField.SetValue(null,oldArchitecture);ResourceLoader.Use(oldLoader);}
         private void Offer()=>typeof(SurvivorSystem).GetMethod("Offer",Flags).Invoke(system,null);
         private void Bind(Action<int,int> select,Action<int,int> refresh)
         {

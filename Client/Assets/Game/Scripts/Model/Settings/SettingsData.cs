@@ -74,7 +74,6 @@ namespace Game
         public SettingsData Sanitize()
         {
             Version = CurrentVersion;
-            LanguageCode = LocalizationLanguages.FindOrDefault(LanguageCode).Code;
             Display = (Display ?? DisplaySettingsData.CreateDefault()).Sanitize();
             Audio = (Audio ?? AudioSettingsData.CreateDefault()).Sanitize();
             HotKeys = SanitizeHotKeys(HotKeys);

@@ -17,7 +17,6 @@ namespace Game.Tests
         {
             ResetArchitecture();
             ResourceLoader.SetLoaderForTests(new MinimalLocalizationLoader());
-            LocalizationLanguages.ResetForTests();
             applier = new FakeDisplayResolutionApplier();
             store = new FakeSettingsFileStore();
             clock = new FakeSettingsClock();
@@ -31,7 +30,6 @@ namespace Game.Tests
             ResetArchitecture();
             Architecture<Game>.OnRegisterPatch = _ => { };
             ResourceLoader.ResetForTests();
-            LocalizationLanguages.ResetForTests();
         }
 
         [Test]
@@ -152,6 +150,7 @@ namespace Game.Tests
         public void LoadAndApply_AppliesSavedDisplayWithoutSaving()
         {
             store.DataToLoad = SettingsData.CreateDefault();
+            store.DataToLoad.LanguageCode = "missing";
             store.DataToLoad.Display.ResolutionCode = "1920x1080";
             store.DataToLoad.Display.WindowMode = FullScreenMode.FullScreenWindow;
             store.LoadResult = SettingsLoadResult.LoadedPrimary;
@@ -161,6 +160,7 @@ namespace Game.Tests
             Assert.That(applier.LastPreset.Code, Is.EqualTo("1920x1080"));
             Assert.That(applier.LastWindowMode, Is.EqualTo(FullScreenMode.FullScreenWindow));
             Assert.That(Game.Interface.GetModel<DisplaySettingsModel>().CurrentResolutionCode.Value, Is.EqualTo("1920x1080"));
+            Assert.That(Game.Interface.GetModel<LocalizationModel>().CurrentLanguageCode.Value, Is.EqualTo("zh-CN"));
             Assert.That(store.SaveCount, Is.EqualTo(0));
         }
 
@@ -203,6 +203,7 @@ namespace Game.Tests
             architecture.RegisterModel(new MobileControlLayoutModel());
             architecture.RegisterUtility<IDisplayResolutionApplier>(applier);
             architecture.RegisterUtility<ISettingsFileStore>(store);
+            architecture.RegisterUtility(new LocalizationUtility(loadConfiguredTables: false));
             architecture.RegisterUtility(new HotKeyActionRegistry());
             architecture.RegisterSystem(new HotKeySystem());
             architecture.RegisterSystem(new SettingsSystem());
@@ -254,7 +255,7 @@ namespace Game.Tests
         {
             public T LoadAsset<T>(string path) where T : Object
             {
-                return path == LocalizationLanguages.LanguagesAddress
+                return path == LocalizationUtility.LanguagesAddress
                     ? new TextAsset("{\"default\":\"zh-CN\",\"languages\":[{\"code\":\"zh-CN\",\"label\":\"Chinese\"},{\"code\":\"en-US\",\"label\":\"English\"}]}") as T
                     : null;
             }

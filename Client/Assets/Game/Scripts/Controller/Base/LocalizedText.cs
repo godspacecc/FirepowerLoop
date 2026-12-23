@@ -70,7 +70,7 @@ namespace Game
 
         public void SetComponentText(string languageCode, string text)
         {
-            var language = LocalizationLanguages.FindOrDefault(languageCode);
+            var language = Game.Interface.GetUtility<LocalizationUtility>().FindOrDefault(languageCode);
             var entry = Texts.FirstOrDefault(item => item.LanguageCode == language.Code);
             if (entry == null)
             {
@@ -83,14 +83,15 @@ namespace Game
 
         public string GetComponentText(string languageCode, string fallback = "")
         {
-            var language = LocalizationLanguages.FindOrDefault(languageCode);
+            var localization = Game.Interface.GetUtility<LocalizationUtility>();
+            var language = localization.FindOrDefault(languageCode);
             var currentText = FindText(language.Code);
             if (!string.IsNullOrEmpty(currentText))
             {
                 return currentText;
             }
 
-            var defaultText = FindText(LocalizationLanguages.Default.Code);
+            var defaultText = FindText(localization.DefaultLanguage.Code);
             if (!string.IsNullOrEmpty(defaultText))
             {
                 return defaultText;
