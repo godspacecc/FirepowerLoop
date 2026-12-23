@@ -17,3 +17,7 @@ Include:
 6. Decisions already confirmed, plus unresolved decisions that block only their dependent steps.
 
 Do not create approval gates for routine implementation choices after the user has authorized a clear bounded task. Do not require a worktree, subagent, or test-first workflow unless the user or task plan explicitly requests it. Store ongoing project progress in its existing authoritative plan, not in a duplicate ledger.
+
+## 引入的规格方法
+
+计划可吸收 	o-spec 的做法，明确目标、范围、验收条件、依赖和未决决策。FirepowerLoop 的总清单仍是任务状态的权威来源。

@@ -203,3 +203,7 @@ You understand 1,2,3,6. Unclear on 4,5.
 ## GitHub Thread Replies
 
 When replying to inline review comments on GitHub, reply in the comment thread (`gh api repos/{owner}/{repo}/pulls/{pr}/comments/{id}/replies`), not as a top-level PR comment.
+
+## 引入的审查处理
+
+审查意见先按证据验证，不能因意见本身就修改代码。区分标准问题、规格问题和超出当前范围的建议。

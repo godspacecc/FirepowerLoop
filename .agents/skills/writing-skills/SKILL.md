@@ -17,3 +17,7 @@ For each skill:
 - Verify frontmatter, referenced paths, trigger overlap, and consistency with AGENTS.md and the user's authorization.
 
 Do not require subagents, pressure tests, or test-first behavior unless the user explicitly requests that process. When a change is behavior-shaping and a scenario check is authorized, review the scenario against the instructions; otherwise use static consistency checks and describe their limits.
+
+## Agent 文档写法
+
+可参考 writing-for-agents，说明触发条件、前置条件、验证边界和不适用场景，避免复制其他技能的规则。

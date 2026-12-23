@@ -262,3 +262,7 @@ A question about a UI topic is not automatically a visual question. "What does p
 
 If they agree to the companion, read the detailed guide before proceeding:
 `skills/brainstorming/visual-companion.md`
+
+## 引入的追问方法
+
+复杂需求可参考 grill-me 与 grilling，每轮只处理一个会改变实现的未决问题。已明确授权的有界任务不重复索要批准。

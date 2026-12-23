@@ -13,3 +13,12 @@ description: Use when implementing a confirmed multi-step plan with dependencies
 6. Update the existing progress record with what changed, evidence, limits, and remaining work. Before reporting completion, compare the result with the full confirmed scope and review the exact diff.
 
 The plan organizes execution; it does not expand the user's authorization. Follow the repository's visual, testing, asset, and commit rules throughout.
+
+## 引入的实施方法
+
+按可独立验证的交付项推进，记录每项的前置依赖和证据。实现过程继续服从 code-role、esource-load-check、luban-config 与项目测试限制。
+
+
+## 规格与任务拆分
+
+可将 spec、ticket 和大型任务拆为有依赖关系的可独立验证交付项，但 FirepowerLoop 的 Docs/Plans/执行总清单.md 仍是唯一任务状态来源。

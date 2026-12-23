@@ -16,3 +16,7 @@ Review is read-only unless the user separately authorizes fixes.
 5. If there are no findings, state the reviewed scope and evidence. Do not claim the whole project is free of defects.
 
 Do not require a subagent, full test suite, build, or merge just to complete a review. Follow FirepowerLoop's Unity and test restrictions.
+
+## 引入的双轴审查
+
+审查时分别检查实现是否符合项目标准，以及是否满足来源需求或规格。额外检查 QFramework 职责、Unity 生命周期、资源链路和 AGENTS.md 边界。

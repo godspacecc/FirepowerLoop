@@ -14,3 +14,7 @@ Use this skill when the task authorizes test-first work. It does not make tests 
 5. Refactor only while the tests remain green and the scope stays unchanged. Report the exact tests run and any untested areas.
 
 If the user or plan did not authorize adding or running tests, use an appropriate non-test check or state that behavior was not runtime-tested. Do not create a test solely to satisfy this skill.
+
+## 引入的 TDD 方法
+
+可吸收 red-green-refactor 的反馈循环，但测试必须使用真实非空的 testClass 或 testMethod，声明范围和最大数量，并设置 includePassingTests=true。
