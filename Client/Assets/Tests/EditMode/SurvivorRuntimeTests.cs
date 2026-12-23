@@ -1227,9 +1227,8 @@ namespace Game.Tests
         }
         [Test] public void QuitSavesAbandonedSurvivorBeforeAllowingApplicationExit()
         {
-            architecture.RegisterSystem(system);
             int changes=0;architecture.RegisterEvent<SurvivorChangedEvent>(_=>changes++);
-            Assert.That(QuitGameCommand.TryPrepareQuit(architecture), Is.True);
+            Assert.That(system.TryFinishForApplicationQuit(), Is.True);
             Assert.That(model.ResultSnapshot, Is.Not.Null);
             Assert.That(model.ResultSnapshot.Outcome, Is.EqualTo("abandoned"));
             Assert.That(new SurvivorResultFileStore(1, root).TryRead(out var result, out var error), Is.True, error);

@@ -205,7 +205,7 @@ namespace Game
             float previous = sciFi ? lastSciFiExplosionSoundTime : lastExplosionSoundTime;
             if (now - previous < (sciFi ? .4f : .15f)) return;
             string soundName = sciFi ? "ArcadeExplosionSciFi" : "ArcadeExplosion";
-            Game.Interface.GetSystem<AudioSystem>()?.PlaySoundAt(soundName, ToWorld(position, .75f), 18f, 20);
+            Game.Interface.GetSystem<AudioSystem>().PlaySoundAt(soundName, ToWorld(position, .75f), 18f, 20);
             if (sciFi) lastSciFiExplosionSoundTime = now;
             else lastExplosionSoundTime = now;
         }

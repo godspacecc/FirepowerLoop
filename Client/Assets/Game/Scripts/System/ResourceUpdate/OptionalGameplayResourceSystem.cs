@@ -138,7 +138,7 @@ namespace Game
                 if (downloader.TotalDownloadCount == 0)
                     return new OptionalGameplayResourceQuery(OptionalGameplayResourceState.Ready, version, 0, 0, string.Empty);
 
-                var source = this.GetSystem<ResourceUpdateSystem>()?.Snapshot.ResourceSource ?? BootResourceSource.EditorSimulate;
+                var source = this.GetSystem<ResourceUpdateSystem>().Snapshot.ResourceSource;
                 if (source == BootResourceSource.BuiltinFallback || source == BootResourceSource.EditorSimulate)
                     return Unavailable("当前资源来源不能下载缺失的玩法资源");
 

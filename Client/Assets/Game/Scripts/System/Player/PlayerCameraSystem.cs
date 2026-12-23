@@ -295,8 +295,8 @@ namespace Game
         /// <summary>死亡或复活等待期间屏蔽相机输入。</summary>
         private bool IsPlayerAlive()
         {
-            var survivor = this.GetSystem<SurvivorSystem>()?.Snapshot;
-            return survivor.HasValue && survivor.Value.Active && survivor.Value.Health > 0 && !survivor.Value.Paused;
+            var survivor = this.GetSystem<SurvivorSystem>().Snapshot;
+            return survivor.Active && survivor.Health > 0 && !survivor.Paused;
         }
         private bool IsCurrentUnitActive()
         {

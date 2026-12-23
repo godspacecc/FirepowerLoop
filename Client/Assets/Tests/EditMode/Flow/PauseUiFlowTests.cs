@@ -438,6 +438,7 @@ namespace Game.Tests
 
             architecture.RegisterSystem(new SettingsSystem());
             architecture.RegisterSystem(new AppStateSystem());
+            architecture.RegisterSystem(new AudioSystem());
             architecture.RegisterSystem(new MobileInputSystem());
             architecture.RegisterSystem(new HotKeySystem());
             architecture.RegisterSystem(new MapSceneSystem(null, null, null, null));

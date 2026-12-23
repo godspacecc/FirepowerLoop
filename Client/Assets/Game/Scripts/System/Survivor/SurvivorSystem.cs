@@ -245,6 +245,12 @@ namespace Game
             arenaView.TickSurvivorBuildingVisibility(0f);
             battlePrepared=true;
         }
+        /// <summary>退出应用前静默保存当前对局，保存失败时拦截退出。</summary>
+        public bool TryFinishForApplicationQuit()
+        {
+            return !Model.Active || TryFinish(out _, publish: false);
+        }
+
         /// <summary>失败可以用同一结果重试，不覆盖本局统计。</summary>
         public bool TryFinish(out string error, bool publish = true)
         {

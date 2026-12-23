@@ -363,14 +363,13 @@ namespace Game
             var now = Time.unscaledTime;
             if (!CanPlayFireSound(currentWeaponId, now - lastFireSoundTime)) return;
             var origin = hasLastShotMuzzle ? lastShotMuzzle : playerMotor.Position;
-            Game.Interface.GetSystem<AudioSystem>()?.PlaySoundAt(soundName, origin, 18f, 10);
+            Game.Interface.GetSystem<AudioSystem>().PlaySoundAt(soundName, origin, 18f, 10);
             lastFireSoundTime = now;
         }
 
         /// <summary>按攻击序列续期循环喷火声，异步加载失败后下一次攻击可重试。</summary>
         private void PlayFlamethrowerSound(AudioSystem audio, Vector3 position)
         {
-            if (audio == null) return;
             if (flameAudioOwner != audio || !audio.IsSoundActive(flameLoopSound))
             {
                 StopFlamethrowerAudio();

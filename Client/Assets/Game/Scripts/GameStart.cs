@@ -106,8 +106,8 @@ namespace Game
             finally { LifeCycle.Quit(); }
         }
 
-        /// <summary>正常窗口关闭先等后台最后一命写盘，不让Deinit早于原子文件事务。</summary>
-        private bool OnWantsToQuit() => QuitGameCommand.TryPrepareQuit(Game.Interface);
+        /// <summary>窗口关闭前由幸存者系统确认本局结果是否已保存。</summary>
+        private bool OnWantsToQuit() => Game.Interface.GetSystem<SurvivorSystem>().TryFinishForApplicationQuit();
 
         private void OnDestroy() => Application.wantsToQuit -= OnWantsToQuit;
 

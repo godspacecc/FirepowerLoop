@@ -248,7 +248,7 @@ namespace Game
 
             // 玩法入口先准备对应下载组；底层只检查就绪状态，不隐式联网下载。
             var resources = this.GetSystem<OptionalGameplayResourceSystem>();
-            if (resources != null && resources.QueryMap(survivor ? OptionalGameplayResourceSystem.SurvivorScope : mapId).State != OptionalGameplayResourceState.Ready)
+            if (resources.QueryMap(survivor ? OptionalGameplayResourceSystem.SurvivorScope : mapId).State != OptionalGameplayResourceState.Ready)
                 return MapSceneResult.Fail("地图资源尚未就绪，请返回玩法入口准备下载", model.Status.Value);
             var config = this.GetUtility<IRuntimeConfigProvider>();
             if (config == null)

@@ -65,9 +65,8 @@ namespace Game
             double now = Time.unscaledTimeAsDouble;
             if (!IsActive || double.IsNaN(now) || now - lastPickupSoundTime < .12) return;
             lastPickupSoundTime = now;
-            var audio = Game.Interface.GetSystem<AudioSystem>();
-            if (audio == null || !TryGetPlayerPosition(out var position)) return;
-            audioOwner = audio;
+            if (!TryGetPlayerPosition(out var position)) return;
+            audioOwner = Game.Interface.GetSystem<AudioSystem>();
             audioOwner.Stop(pickupSound);
             pickupSound = audioOwner.PlaySoundAt("FoleyCollectItem", ToWorld(position, 0), 18f, 5,
                 new SoundPlaybackOptions(.65f, 1f, .12f));
