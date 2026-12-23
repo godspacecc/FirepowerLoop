@@ -87,12 +87,88 @@ namespace Game.Editor
         private static string Argument(string name) { var args = Environment.GetCommandLineArgs(); int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
         internal static string ReadCommit(string repo)
         {
+            string metadataCommit = ReadCommitFromGitMetadata(repo);
+            if (!string.IsNullOrEmpty(metadataCommit)) return metadataCommit;
             using (var process = Process.Start(new ProcessStartInfo("git", "rev-parse HEAD") { WorkingDirectory = repo, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true }))
             {
                 if (process == null) throw new InvalidOperationException("无法启动git读取固定Commit");
                 string value = process.StandardOutput.ReadToEnd().Trim(), error = process.StandardError.ReadToEnd(); process.WaitForExit();
                 if (process.ExitCode != 0) throw new InvalidOperationException("无法读取Commit：" + error); return value;
             }
+        }
+
+        /// <summary>从仓库元数据读取当前提交号，避免依赖Unity进程的Git PATH。</summary>
+        private static string ReadCommitFromGitMetadata(string repo)
+        {
+            string gitDirectory = Path.Combine(repo, ".git");
+            if (File.Exists(gitDirectory))
+            {
+                const string gitDirectoryPrefix = "gitdir: ";
+                string pointer = File.ReadAllText(gitDirectory).Trim();
+                if (!pointer.StartsWith(gitDirectoryPrefix, StringComparison.OrdinalIgnoreCase)) return null;
+                gitDirectory = pointer.Substring(gitDirectoryPrefix.Length).Trim();
+                if (!Path.IsPathRooted(gitDirectory)) gitDirectory = Path.GetFullPath(Path.Combine(repo, gitDirectory));
+            }
+            if (!Directory.Exists(gitDirectory)) return null;
+
+            string commonDirectory = gitDirectory;
+            string commonDirectoryPath = Path.Combine(gitDirectory, "commondir");
+            if (File.Exists(commonDirectoryPath))
+            {
+                string commonPath = File.ReadAllText(commonDirectoryPath).Trim();
+                if (!Path.IsPathRooted(commonPath)) commonPath = Path.GetFullPath(Path.Combine(gitDirectory, commonPath));
+                if (Directory.Exists(commonPath)) commonDirectory = commonPath;
+            }
+
+            string headPath = Path.Combine(gitDirectory, "HEAD");
+            if (!File.Exists(headPath)) return null;
+            string head = File.ReadAllText(headPath).Trim();
+            for (int depth = 0; depth < 8; depth++)
+            {
+                if (IsCommitHash(head)) return head;
+                const string referencePrefix = "ref: ";
+                if (string.IsNullOrEmpty(head) || !head.StartsWith(referencePrefix, StringComparison.Ordinal)) return null;
+                head = ReadGitReference(gitDirectory, commonDirectory, head.Substring(referencePrefix.Length).Trim());
+            }
+            return null;
+        }
+
+        /// <summary>读取松散引用或打包引用，并限制引用路径留在Git目录内。</summary>
+        private static string ReadGitReference(string gitDirectory, string commonDirectory, string reference)
+        {
+            if (string.IsNullOrWhiteSpace(reference) || Path.IsPathRooted(reference)) return null;
+            string[] segments = reference.Split('/');
+            for (int i = 0; i < segments.Length; i++) if (segments[i] == "..") return null;
+            string relativePath = reference.Replace('/', Path.DirectorySeparatorChar);
+            string[] directories = string.Equals(gitDirectory, commonDirectory, StringComparison.OrdinalIgnoreCase)
+                ? new[] { gitDirectory } : new[] { gitDirectory, commonDirectory };
+            foreach (string directory in directories)
+            {
+                string referencePath = Path.GetFullPath(Path.Combine(directory, relativePath));
+                string directoryPrefix = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (!referencePath.StartsWith(directoryPrefix, StringComparison.OrdinalIgnoreCase)) return null;
+                if (File.Exists(referencePath)) return File.ReadAllText(referencePath).Trim();
+
+                string packedReferencesPath = Path.Combine(directory, "packed-refs");
+                if (!File.Exists(packedReferencesPath)) continue;
+                foreach (string line in File.ReadLines(packedReferencesPath))
+                {
+                    if (string.IsNullOrEmpty(line) || line[0] == '#' || line[0] == '^') continue;
+                    int separator = line.IndexOf(' ');
+                    if (separator > 0 && string.Equals(line.Substring(separator + 1).Trim(), reference, StringComparison.Ordinal))
+                        return line.Substring(0, separator).Trim();
+                }
+            }
+            return null;
+        }
+
+        /// <summary>确认元数据中的提交号是标准SHA-1或SHA-256十六进制值。</summary>
+        private static bool IsCommitHash(string value)
+        {
+            if (value == null || (value.Length != 40 && value.Length != 64)) return false;
+            foreach (char character in value)
+                if (!((character >= '0' && character <= '9') || (character >= 'a' && character <= 'f') || (character >= 'A' && character <= 'F'))) return false;
+            return true;
         }
     }
 }
