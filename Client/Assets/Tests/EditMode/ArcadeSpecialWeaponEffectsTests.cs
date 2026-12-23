@@ -55,8 +55,15 @@ namespace Game.Tests
                 {
                     Assert.That(particles.main.loop, Is.False);
                     Assert.That(particles.GetComponentsInChildren<Collider>(), Is.Empty);
-                    if (particles.name == "Burst" || particles.name == "Smoke") Assert.That(particles.isPlaying, Is.False);
-                    else { Assert.That(particles.isPlaying, Is.True); Assert.That(particles.main.startColor.color.b, Is.GreaterThan(particles.main.startColor.color.r)); }
+                    if (particles.name is "Burst" or "Smoke" or "Sparks")
+                    {
+                        Assert.That(particles.isPlaying, Is.False, $"能量爆炸不播放 {particles.name}");
+                    }
+                    else
+                    {
+                        Assert.That(particles.isPlaying, Is.True, $"能量爆炸应播放 {particles.name}");
+                        Assert.That(particles.main.startColor.color.b, Is.GreaterThan(particles.main.startColor.color.r));
+                    }
                 }
                 for (int i = 0; i < 12; i++) view.PlayProjectileExplosion(Vector2.zero, 3.2f);
                 Assert.That(root.GetComponentsInChildren<ParticleSystem>().Where(p => p.name == "Burst").All(p => p.isPlaying), Is.True, "普通爆炸复用须恢复火焰层");
