@@ -14,7 +14,7 @@ public static class DockSeaEntryPreview
 {
     private const int Layer = 30;
     private static readonly List<Mesh> Meshes = new();
-    private static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Backup/Artifacts/DockSeaEntry-v2-20261024/frames"));
+    private static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Client/Temp/DockSeaEntry-v2-20261024/frames"));
     internal sealed class Actor
     {
         public GameObject Root;

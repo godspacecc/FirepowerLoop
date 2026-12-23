@@ -4,7 +4,7 @@ import argparse, hashlib, json, subprocess
 from PIL import Image, ImageDraw, ImageFont
 
 parser=argparse.ArgumentParser();parser.add_argument('--ffmpeg',required=True,type=Path);args=parser.parse_args()
-out=Path(__file__).resolve().parents[2]/'Backup/Artifacts/HengeVolcanoPolish-v1-20261025/Creatures/Applied'
+out=Path(__file__).resolve().parents[2]/'Client/Temp/HengeVolcanoPolish-v1-20261025/Creatures/Applied'
 font=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',25);small=ImageFont.truetype('C:/Windows/Fonts/msyh.ttc',19)
 report={'scope':'正式Controller与正式资源的隔离快照回放，不是真实对局或真人双端录像；阶段使用原配置7.5秒周期/1.2秒预警。','clips':{}}
 

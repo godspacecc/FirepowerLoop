@@ -54,7 +54,7 @@ var repo=Path.GetFullPath(Path.Combine(Application.dataPath,"../.."));var rows=F
 void Cell(string name,string value){int at=Array.IndexOf(header,name);if(at<0)throw new InvalidOperationException("布局源字段缺失："+name);row[at]=value;}
 Cell("Obstacles",string.Join(";",footprints.Select(p=>F(p.bounds.center.x)+"|"+F(p.bounds.center.z)+"|"+F(p.bounds.extents.x)+"|"+F(p.bounds.extents.z))));Cell("MovementOnlyObstacleIndices","");Cell("WeaponSpawnPoints","");Cell("WeaponSpawnCount","0");
 File.WriteAllLines(Path.Combine(repo,"Config/DataCsv/survivor_map_layout.csv"),rows.Where(r=>r.StartsWith("##")).Concat(new[]{string.Join(",",row)}),new System.Text.UTF8Encoding(false));
-string batch=Path.Combine(repo,"Backup/Artifacts/SurvivorSecondBarn-20261106/applied");Directory.CreateDirectory(batch);File.WriteAllLines(Path.Combine(batch,"baked-footprints.tsv"),lines);File.WriteAllText(Path.Combine(batch,"bake-summary.txt"),"Render groups="+index+"; vertices="+vertices+"; footprints="+footprints.Count+"; source renderers="+sourceRenderers.Length);return new{renderGroups=index,vertices,footprints=footprints.Count};
+string batch=Path.Combine(repo,"Client/Temp/SurvivorSecondBarn-20261106/applied");Directory.CreateDirectory(batch);File.WriteAllLines(Path.Combine(batch,"baked-footprints.tsv"),lines);File.WriteAllText(Path.Combine(batch,"bake-summary.txt"),"Render groups="+index+"; vertices="+vertices+"; footprints="+footprints.Count+"; source renderers="+sourceRenderers.Length);return new{renderGroups=index,vertices,footprints=footprints.Count};
 }
 
 /// <summary>制作期间拥有的临时材质和网格，保存为正式资产后移交AssetDatabase。</summary>

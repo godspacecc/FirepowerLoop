@@ -4,7 +4,7 @@ $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 if ([string]::IsNullOrWhiteSpace($env:FIREPOWERLOOP_TEST_MONGODB_URI)) { throw '需要独立测试Mongo的 FIREPOWERLOOP_TEST_MONGODB_URI，不使用生产配置。' }
 $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,31011)
 try { $listener.Start() } finally { $listener.Stop() }
-$batch = Join-Path $repo ('Backup/Artifacts/AccountFoundation-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8))
+$batch = Join-Path $repo ('Client/Temp/AccountFoundation-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8))
 $runtime = Join-Path $batch 'runtime'
 New-Item -ItemType Directory -Force -Path $runtime | Out-Null
 $database = 'firepowerloop_tests_native_' + [Guid]::NewGuid().ToString('N')

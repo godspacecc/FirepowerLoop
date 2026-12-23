@@ -2,8 +2,8 @@ from pathlib import Path
 import subprocess, json, re, hashlib, sys
 from PIL import Image, ImageDraw
 root = Path(__file__).resolve().parents[2]
-folder = root / 'Backup/Artifacts/TenStageCreaturesApplied-20261026'
-ffmpeg = root / 'Backup/Artifacts/FinalDragonModel-v1-20261026/_tools/imageio_ffmpeg/binaries/ffmpeg-win-x86_64-v7.1.exe'
+folder = root / 'Client/Temp/TenStageCreaturesApplied-20261026'
+ffmpeg = 'ffmpeg'
 selected = sys.argv[1:] or ['Spider','Ghoul','RedMangler','ZRex']
 assert set(selected) <= {'Spider','Ghoul','RedMangler','ZRex'}
 results = json.loads((folder/'video-audit.json').read_text()) if (folder/'video-audit.json').exists() else []

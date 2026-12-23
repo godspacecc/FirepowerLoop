@@ -19,7 +19,7 @@ public static class UiBackgroundCapture
     {
         if (EditorApplication.isPlaying || Application.dataPath.Replace('\\', '/') != "F:/GitHub/FirepowerLoop/Client/Assets")
             throw new InvalidOperationException("仅本工程编辑态拍摄");
-        string output = Path.GetFullPath("../Backup/Artifacts/UIBackgroundApplied-20261027");
+        string output = Path.GetFullPath("../Client/Temp/UIBackgroundApplied-20261027");
         var previousScene = SceneManager.GetActiveScene(); var previousRT = RenderTexture.active;
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
         SceneManager.SetActiveScene(scene);

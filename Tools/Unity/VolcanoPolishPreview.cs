@@ -17,8 +17,8 @@ public static class VolcanoPolishPreview
 {
     private const int Layer = 30, Width = 1280, Height = 720;
     private const string Owner = "Volcano / 01a1724e-45c2-7e50-a745-49fe15c30433";
-    private const string LockPath = "E:/GitHub/FirepowerLoop/Backup/Artifacts/HengeVolcanoPolish-v1-20261025/unity-preview.lock";
-    private static string Folder => "E:/GitHub/FirepowerLoop/Backup/Artifacts/HengeVolcanoPolish-v1-20261025/Volcano/Red-v2";
+    private const string LockPath = "E:/GitHub/FirepowerLoop/Client/Temp/HengeVolcanoPolish-v1-20261025/unity-preview.lock";
+    private static string Folder => "E:/GitHub/FirepowerLoop/Client/Temp/HengeVolcanoPolish-v1-20261025/Volcano/Red-v2";
     private static readonly BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
     /// <summary>外层持锁者须先核对路径/场景/Console；采样与所有清理结束后才释放自己的锁。</summary>

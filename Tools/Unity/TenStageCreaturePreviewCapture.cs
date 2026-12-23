@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 public static class TenStageCreaturePreviewCapture
 {
     private const int Layer = 30, Width = 1280, Height = 720, Frames = 160;
-    private static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Backup/Artifacts/TenStageCreatures-v1-20261025"));
+    private static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Client/Temp/TenStageCreatures-v1-20261025"));
     private sealed class Kind
     {
         public string Name, AttackPath; public int Special, Boss; public float ContactTime;

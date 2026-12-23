@@ -67,7 +67,7 @@ public static class BurrowerHoundBake
                 PrefabUtility.SaveAsPrefabAsset(aggregate,Aggregate);
             }
             finally{PrefabUtility.UnloadPrefabContents(aggregate);}
-            string evidence=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Backup/Artifacts/HengeVolcanoPolish-v1-20261025/Creatures/Applied/bake.txt"));
+            string evidence=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Client/Temp/HengeVolcanoPolish-v1-20261025/Creatures/Applied/bake.txt"));
             File.WriteAllLines(evidence,report);return string.Join("\n",report);
         }
         finally{SceneManager.SetActiveScene(before);EditorSceneManager.CloseScene(scene,true);}

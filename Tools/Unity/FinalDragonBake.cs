@@ -60,7 +60,7 @@ public static class FinalDragonBake
             }
             finally{PrefabUtility.UnloadPrefabContents(aggregate);}
             string report=$"Approved geometry: {meshCount} meshes, 3808 triangles, {materialCount} materials, {savedClips.Length} clips; no root curves; aggregate bound.";
-            File.WriteAllText(Path.Combine(Application.dataPath,"../../Backup/Artifacts/FinalDragonApplied-20261026/bake.txt"),report);return report;
+            File.WriteAllText(Path.Combine(Application.dataPath,"../../Client/Temp/FinalDragonApplied-20261026/bake.txt"),report);return report;
         }
         finally
         {

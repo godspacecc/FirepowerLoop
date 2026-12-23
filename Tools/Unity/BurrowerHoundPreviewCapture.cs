@@ -15,7 +15,7 @@ public static class BurrowerHoundPreviewCapture
 {
     private const int Layer = 30, Width = 1280, Height = 720;
     private const string Characters = "Assets/Game/Prefabs/Characters/";
-    private static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Backup/Artifacts/HengeVolcanoPolish-v1-20261025/Creatures"));
+    private static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Client/Temp/HengeVolcanoPolish-v1-20261025/Creatures"));
 
     /// <summary>先用少量静帧检查机位；完整版各24fps，原速与半速由编码器独立导出。</summary>
     public static string Run(bool full = false)

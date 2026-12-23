@@ -47,7 +47,7 @@ var result = setting.GetType().GetMethod("BeginCollect").Invoke(
 | 当前运行清单及真实加载器加载成功 | 当前运行环境可加载 | 其他平台或旧安装包可加载 |
 | 现有发布包清单检查通过 | 所检查包包含对应寻址项 | 已发布到用户设备、整局效果通过 |
 
-按任务权限选择最小充分检查。Unity打开时先核对MCP工程路径、场景和Console；测试使用真实非空短testClass或完整testMethod，预先声明范围与最大数量，includePassingTests=true。不运行全套或无效过滤回退。报告保存在`Backup/Artifacts/`本批目录。
+按任务权限选择最小充分检查。Unity打开时先核对MCP工程路径、场景和Console；测试使用真实非空短testClass或完整testMethod，预先声明范围与最大数量，includePassingTests=true。不运行全套或无效过滤回退。报告按任务说明保存在本地临时目录。
 
 修复加载失败时，先让针对真实收集结果或实际加载链的回归复现遗漏，再修改最小相关配置。沿用现有测试即可，不为每个新资源复制一套测试。验证发现同类遗漏时核对真实引用和文件后再修复，不把缺失地址批量标成可忽略。
 

@@ -17,7 +17,7 @@ public static class DockSeaEntryAppliedPreview
     private const string Characters = "Assets/Game/Prefabs/Characters/";
     private const string Art = "Assets/Game/Art/Enemies/Zombies/Civilian/";
     private static readonly string[] Kinds = { "Shambler", "Gaunt", "Bloated" };
-    private static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Backup/Artifacts/DockSeaEntryApplied-20261025/frames"));
+    private static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Client/Temp/DockSeaEntryApplied-20261025/frames"));
 
     /// <summary>编辑态手动时间轴，不运行MonoBehaviour.Update；主段180帧20fps，近景100帧40fps。</summary>
     public static string Run()

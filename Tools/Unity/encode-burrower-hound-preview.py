@@ -12,7 +12,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--ffmpeg', type=Path, required=True)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
-out = root / 'Backup/Artifacts/HengeVolcanoPolish-v1-20261025/Creatures'
+out = root / 'Client/Temp/HengeVolcanoPolish-v1-20261025/Creatures'
 font = ImageFont.truetype('C:/Windows/Fonts/msyh.ttc', 25)
 small = ImageFont.truetype('C:/Windows/Fonts/msyh.ttc', 19)
 report = {'scope': '临时候选，隔离手动采样；非实战、不验证判伤/计时/单双人规则。', 'clips': {}}

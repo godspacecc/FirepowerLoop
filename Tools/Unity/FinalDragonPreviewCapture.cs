@@ -14,7 +14,7 @@ public static class FinalDragonPreviewCapture
 {
     private const int Layer=30, Width=1280, Height=720, Frames=240;
     private static bool formal;
-    private static string Folder=>Path.GetFullPath(Path.Combine(Application.dataPath,formal?"../../Backup/Artifacts/FinalDragonApplied-20261026":"../../Backup/Artifacts/FinalDragonModel-v1-20261026"));
+    private static string Folder=>Path.GetFullPath(Path.Combine(Application.dataPath,formal?"../../Client/Temp/FinalDragonApplied-20261026":"../../Client/Temp/FinalDragonModel-v1-20261026"));
     private static Scene prior, preview, staging;
     private static Camera camera;
     private static RenderTexture target, priorTarget;

@@ -163,7 +163,7 @@ namespace Game.Tests
                 Assert.That(dependencies.Any(p=>p.EndsWith("ParticlesUnlit.shader",StringComparison.Ordinal)),Is.True,address);
                 report.Add(address+" | "+Read(asset,"BundleName")+" | "+string.Join(";",Tags(asset).Cast<string>()));report.AddRange(dependencies.Where(p=>p.Contains("SurvivorEnemyElements")||p.Contains("Survivor/Elements")||p.EndsWith("ParticlesUnlit.shader")));
             }
-            string file=Path.GetFullPath(Path.Combine(UnityEngine.Application.dataPath,"../..","Backup/Artifacts/SurvivorElementVisuals-20261101/source-collection.txt"));Directory.CreateDirectory(Path.GetDirectoryName(file));File.WriteAllLines(file,report);
+            string file=Path.GetFullPath(Path.Combine(UnityEngine.Application.dataPath,"../..","Client/Temp/SurvivorElementVisuals-20261101/source-collection.txt"));Directory.CreateDirectory(Path.GetDirectoryName(file));File.WriteAllLines(file,report);
         }
         private static void AssertTags(string address, string tag) => Assert.That(Tags(Find(address)), Does.Contain(tag), address);
         private static object Read(object asset, string name) => asset.GetType().GetProperty(name).GetValue(asset);

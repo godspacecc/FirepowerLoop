@@ -16,7 +16,7 @@ namespace Shared.UnityTools
         }
 
         private static string Root(string target) => Path.GetFullPath(Path.Combine(Application.dataPath,
-            "../..", "Backup", "Artifacts", "UnityTools", "ResourceReleases", target));
+            "../..", "Client", "Build", "UnityTools", "ResourceReleases", target));
 
         internal static void Record(string target, string host, string version, string package)
         {

@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 public static class TenStageCreatureAppliedCapture
 {
     private const int Layer=30,Width=1280,Height=720;
-    private static string Folder=>Path.GetFullPath(Path.Combine(Application.dataPath,"../../Backup/Artifacts/TenStageCreaturesApplied-20261026"));
+    private static string Folder=>Path.GetFullPath(Path.Combine(Application.dataPath,"../../Client/Temp/TenStageCreaturesApplied-20261026"));
     private static readonly System.Reflection.BindingFlags Hidden=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
     public static string Run()
     {

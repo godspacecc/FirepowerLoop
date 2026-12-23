@@ -6,8 +6,8 @@ import subprocess
 from PIL import Image, ImageDraw, ImageFont
 
 root = Path(__file__).resolve().parents[2]
-source = root / 'Backup/Artifacts/DockSeaEntry-v2-20261024/frames'
-target = root / 'Backup/Artifacts/DockSeaEntry-v2-20261024'
+source = root / 'Client/Temp/DockSeaEntry-v2-20261024/frames'
+target = root / 'Client/Temp/DockSeaEntry-v2-20261024'
 target.mkdir(parents=True, exist_ok=True)
 ffmpeg = root / 'Client/Temp/ElectricTowerFeedbackTools/imageio_ffmpeg/binaries/ffmpeg-win-x86_64-v7.1.exe'
 assert ffmpeg.exists(), '缺少本机已配置的视频编码器'

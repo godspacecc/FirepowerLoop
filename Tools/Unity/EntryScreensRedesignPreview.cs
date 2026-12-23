@@ -13,7 +13,7 @@ using Object = UnityEngine.Object;
 /// <summary>入口与加载页的完整静态设计候选；正式场景/角色的隔离构图，不保存产品资源。</summary>
 public static class EntryScreensRedesignPreview
 {
-    private const string Folder = "../Backup/Artifacts/EntryScreensRedesign-v1-20261024";
+    private const string Folder = "../Client/Temp/EntryScreensRedesign-v1-20261024";
     private static readonly Color Ink = new Color(.035f, .06f, .075f);
     private static readonly Color Amber = new Color(1, .68f, .16f);
 

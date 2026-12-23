@@ -18,7 +18,7 @@ public static class ZombieGroundWalkPreview
     private const float Cycle = .82f;
     private const float Stance = .60f;
     private static bool appliedCapture;
-    private static string Folder => Path.GetFullPath(appliedCapture ? "../Backup/Artifacts/ZombieGroundWalkApplied-20261025/frames" : "../Backup/Artifacts/ZombieGroundWalk-v2-20261025/frames");
+    private static string Folder => Path.GetFullPath(appliedCapture ? "../Client/Temp/ZombieGroundWalkApplied-20261025/frames" : "../Client/Temp/ZombieGroundWalk-v2-20261025/frames");
     internal sealed class Actor
     {
         public GameObject Root;

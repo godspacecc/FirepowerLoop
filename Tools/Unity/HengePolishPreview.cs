@@ -18,7 +18,7 @@ public static class HengePolishPreview
     private const int Layer = 30, Width = 1600, Height = 1200;
     private const string Characters = "Assets/Game/Prefabs/Characters/";
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
-    private static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Backup/Artifacts/HengeVolcanoPolish-v1-20261025/Henge"));
+    private static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Client/Temp/HengeVolcanoPolish-v1-20261025/Henge"));
 
     /// <summary>由外部会话持有共享锁后调用；四轮同机位及首轮近景和背面检查均在 finally 中清理。</summary>
     public static string Run()

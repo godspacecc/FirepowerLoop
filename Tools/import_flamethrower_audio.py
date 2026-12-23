@@ -36,7 +36,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     root = Path(__file__).resolve().parents[1]
     parser.add_argument("source", type=Path, nargs="?", default=root / "Client/Assets/Game/Audio/Sound/AmbienceFire.wav", help="纯火焰 PCM16 WAV")
-    parser.add_argument("--output", type=Path, default=root / "Client/Assets/Game/Audio/Sound", help="输出目录；试听可写到 Backup/Artifacts")
+    parser.add_argument("--output", type=Path, default=root / "Client/Assets/Game/Audio/Sound", help="输出目录；试听可写到 Client/Temp")
     args = parser.parse_args()
     output = args.output
     output.mkdir(parents=True, exist_ok=True)

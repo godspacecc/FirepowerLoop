@@ -10,7 +10,7 @@ parser.add_argument('--ffmpeg', required=True, type=Path)
 args = parser.parse_args()
 assert args.ffmpeg.is_file(), '请指定本机已安装的编码器'
 root = Path(__file__).resolve().parents[2]
-folder = root / 'Backup/Artifacts/DockSeaEntryApplied-20261025'
+folder = root / 'Client/Temp/DockSeaEntryApplied-20261025'
 source = folder / 'frames'
 main = sorted(source.glob('[0-9][0-9][0-9].png'))
 slow = sorted(source.glob('slow-[0-9][0-9][0-9].png'))

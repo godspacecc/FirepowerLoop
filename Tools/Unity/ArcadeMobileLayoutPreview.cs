@@ -29,7 +29,7 @@ public static class ArcadeMobileLayoutPreview
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
         SceneManager.SetActiveScene(scene);
         var priorTexture = RenderTexture.active;
-        var folder = Path.GetFullPath("../Backup/Artifacts/ArcadeMobileLayoutPreview"); Directory.CreateDirectory(folder);
+        var folder = Path.GetFullPath("../Client/Temp/ArcadeMobileLayoutPreview"); Directory.CreateDirectory(folder);
         try
         {
             fixtureType.GetMethod("SetUp").Invoke(fixture, null);

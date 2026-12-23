@@ -52,7 +52,7 @@ public static class TenStageCreatureReadback
                 }
                 finally{if(source!=null)Object.DestroyImmediate(source);if(actual!=null)Object.DestroyImmediate(actual);foreach(var obj in owned)Object.DestroyImmediate(obj);}
             }
-            string result=string.Join("\n",reports);File.WriteAllText(Path.GetFullPath(Path.Combine(Application.dataPath,"../../Backup/Artifacts/TenStageCreaturesApplied-20261026/readback.txt")),result);return result;
+            string result=string.Join("\n",reports);File.WriteAllText(Path.GetFullPath(Path.Combine(Application.dataPath,"../../Client/Temp/TenStageCreaturesApplied-20261026/readback.txt")),result);return result;
         }
         finally{SceneManager.SetActiveScene(before);EditorSceneManager.CloseScene(scene,true);}
     }

@@ -59,7 +59,7 @@ without repeating it.
 
 **Codex on Windows:** invoke `scripts/start-server.sh` through an available Bash shell. The script detects Codex and Windows environments that reap detached processes and switches to foreground mode. Keep its tool session alive across turns, and use the returned URL and state paths. Do not force background mode unless the current environment has verified process persistence.
 
-The session files under `.superpowers/brainstorm/` are temporary and ignored by Git. Save any final preview or report that should be retained under `Backup/Artifacts/`, following the repository instructions.
+The session files under `.superpowers/brainstorm/` are temporary and ignored by Git. Save any final preview or report that should be retained in the local temporary location designated for the task, following the repository instructions.
 
 If the URL is unreachable from your browser (common in remote/containerized setups), bind a non-loopback host:
 

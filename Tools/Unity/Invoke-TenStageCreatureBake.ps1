@@ -1,7 +1,7 @@
 param([switch]$Readback,[switch]$Capture)
 $ErrorActionPreference='Stop'
 $creatureRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$creatureFolder=Join-Path $creatureRoot 'Backup/Artifacts/TenStageCreaturesApplied-20261026'
+$creatureFolder=Join-Path $creatureRoot 'Client/Temp/TenStageCreaturesApplied-20261026'
 $creatureUsings=[Collections.Generic.List[string]]::new()
 $creatureBodies=[Collections.Generic.List[string]]::new()
 $creatureClass=if($Capture){'TenStageCreatureAppliedCapture'}elseif($Readback){'TenStageCreatureReadback'}else{'TenStageCreatureBake'}

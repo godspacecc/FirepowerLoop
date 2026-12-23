@@ -17,7 +17,7 @@ public static class TenStageEnvironmentPreviewCapture
     private const int Layer = 30, Width = 1600, Height = 1200;
     private const string Characters = "Assets/Game/Prefabs/Characters/";
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
-    private static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Backup/Artifacts/TenStageEnvironments-v1-20261025"));
+    private static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../../Client/Temp/TenStageEnvironments-v1-20261025"));
 
     /// <summary>仅外部取得Unity独占使用后调用；12个真实布局，共24全景、6近景，候选无自动动态效果。</summary>
     public static string RunStills() { return RunFor(0); }

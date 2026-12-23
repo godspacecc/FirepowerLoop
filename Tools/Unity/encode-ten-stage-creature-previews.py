@@ -10,7 +10,7 @@ parser.add_argument('--ffmpeg', type=Path, required=True)
 args = parser.parse_args()
 assert args.ffmpeg.is_file()
 root = Path(__file__).resolve().parents[2]
-folder = root / 'Backup/Artifacts/TenStageCreatures-v1-20261025'
+folder = root / 'Client/Temp/TenStageCreatures-v1-20261025'
 font = ImageFont.truetype('C:/Windows/Fonts/msyh.ttc', 25)
 small = ImageFont.truetype('C:/Windows/Fonts/msyh.ttc', 18)
 kinds = [('Spider', '蜘蛛'), ('Ghoul', '食尸鬼'), ('RedMangler', '红色重甲怪'), ('ZRex', '僵尸暴龙'), ('Papaback', '终局巨猿')]

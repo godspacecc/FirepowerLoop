@@ -18,7 +18,7 @@ public static class BurrowerHoundAppliedCapture
     private const int Layer=30,Width=1280,Height=720;
     private const string Characters="Assets/Game/Prefabs/Characters/";
     private const BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
-    private static string Folder=>Path.GetFullPath(Path.Combine(Application.dataPath,"../../Backup/Artifacts/HengeVolcanoPolish-v1-20261025/Creatures/Applied"));
+    private static string Folder=>Path.GetFullPath(Path.Combine(Application.dataPath,"../../Client/Temp/HengeVolcanoPolish-v1-20261025/Creatures/Applied"));
     public static string Run()
     {
         if(Application.dataPath.Replace('\\','/')!="E:/GitHub/FirepowerLoop/Client/Assets"||EditorApplication.isPlaying||EditorApplication.isCompiling)throw new InvalidOperationException("仅允许本工程空闲编辑态回放");

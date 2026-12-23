@@ -302,7 +302,7 @@ namespace Game.Editor
                 if (channel)
                 {
                     string reportDirectory = Path.Combine(
-                        Directory.GetParent(Application.dataPath).Parent.FullName, "Backup", "Artifacts",
+                        Directory.GetParent(Application.dataPath).Parent.FullName, "Client", "Temp",
                         "AndroidChannelBuild-" + Path.GetFileName(context.BatchDirectory));
                     string reportPath = Path.Combine(reportDirectory, "channel-apk-check.json");
                     string report = timing.Run("InspectChannelApk", () =>

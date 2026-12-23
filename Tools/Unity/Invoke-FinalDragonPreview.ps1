@@ -2,7 +2,7 @@ param([switch]$Video,[switch]$Formal)
 $ErrorActionPreference = 'Stop'
 # 合并临时模型与拍摄工具到一次Roslyn调用；不把脚本导入Unity正式资源目录。
 $dragonRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$dragonFolder = Join-Path $dragonRoot $(if($Formal){'Backup/Artifacts/FinalDragonApplied-20261026'}else{'Backup/Artifacts/FinalDragonModel-v1-20261026'})
+$dragonFolder = Join-Path $dragonRoot $(if($Formal){'Client/Temp/FinalDragonApplied-20261026'}else{'Client/Temp/FinalDragonModel-v1-20261026'})
 $dragonUsings = [Collections.Generic.List[string]]::new()
 $dragonBodies = [Collections.Generic.List[string]]::new()
 foreach ($dragonFile in @('FinalDragonCandidate.cs','FinalDragonPreviewCapture.cs')) {

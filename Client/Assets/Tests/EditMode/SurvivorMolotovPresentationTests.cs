@@ -55,7 +55,7 @@ namespace Game.Tests
                 report.Add(address+" | arcade | "+string.Join(";",dependencies.Where(p=>p.Contains("SurvivorMolotov"))));
             }
             var tags=(string[])typeof(Boot.ResourceBoot).GetField("StartupResourceTags",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);Assert.That(tags,Does.Contain("arcade"));
-            var directory=Path.GetFullPath("../Backup/Artifacts/SurvivorMolotov-20261101/implementation");Directory.CreateDirectory(directory);File.WriteAllLines(Path.Combine(directory,"real-collection.txt"),report);
+            var directory=Path.GetFullPath("../Client/Temp/SurvivorMolotov-20261101/implementation");Directory.CreateDirectory(directory);File.WriteAllLines(Path.Combine(directory,"real-collection.txt"),report);
         }
 
         /// <summary>实际模板的火焰随权威年龄采样；多次复用不突破容量，离场释放全部实例。</summary>

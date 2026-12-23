@@ -27,7 +27,7 @@ namespace Shared.UnityTools
                 return;
             string client = Directory.GetParent(Application.dataPath).FullName;
             string repo = Directory.GetParent(client).FullName;
-            string destination = Path.Combine(repo, "Backup", "Artifacts", "UnityTools", "InstalledHosts",
+            string destination = Path.Combine(repo, "Client", "Build", "UnityTools", "InstalledHosts",
                 target.ToString(), Guid.NewGuid().ToString("N"));
             BuildState state = BuildStateStore.Load(out string warning);
             if (!string.IsNullOrEmpty(warning)) throw new BuildFailedException(warning);
@@ -45,7 +45,7 @@ namespace Shared.UnityTools
             string client = Directory.GetParent(Application.dataPath).FullName;
             string repo = Directory.GetParent(client).FullName;
             string id = "unity-tools-" + Guid.NewGuid().ToString("N");
-            string output = Path.Combine(repo, "Backup", "Artifacts", "UnityTools", "ScriptHotUpdate", id);
+            string output = Path.Combine(repo, "Client", "Build", "UnityTools", "ScriptHotUpdate", id);
             var request = new CiBuildRequest
             {
                 SchemaVersion = 1, ProjectId = ProjectId, RequestId = id, ProjectPath = client,

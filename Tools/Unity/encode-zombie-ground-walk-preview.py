@@ -11,7 +11,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--ffmpeg', required=True)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
-batch = root / 'Backup/Artifacts/ZombieGroundWalk-v2-20261025'
+batch = root / 'Client/Temp/ZombieGroundWalk-v2-20261025'
 frames = batch / 'frames'
 ffmpeg = Path(args.ffmpeg)
 assert ffmpeg.is_file()
@@ -100,7 +100,7 @@ comparison_process = subprocess.Popen(comparison_command, stdin=subprocess.PIPE)
 for group in range(3):
     for i in range(120):
         comparison = Image.new('RGB', (1280, 720), '#15232a')
-        for col, folder in enumerate([root / 'Backup/Artifacts/ZombieGroundWalk-v1-20261025/frames', frames]):
+        for col, folder in enumerate([root / 'Client/Temp/ZombieGroundWalk-v1-20261025/frames', frames]):
             with Image.open(folder / f'{group}-after-{i:03d}.png') as shot:
                 comparison.paste(shot, (col * 640, 86))
         d = ImageDraw.Draw(comparison)

@@ -47,7 +47,7 @@ public static class TenStageCreatureBake
             }
             finally{PrefabUtility.UnloadPrefabContents(aggregate);}
             AssetDatabase.SaveAssets();string result=string.Join("\n",report);
-            File.WriteAllText(Path.GetFullPath(Path.Combine(Application.dataPath,"../../Backup/Artifacts/TenStageCreaturesApplied-20261026/bake.txt")),result);return result;
+            File.WriteAllText(Path.GetFullPath(Path.Combine(Application.dataPath,"../../Client/Temp/TenStageCreaturesApplied-20261026/bake.txt")),result);return result;
         }
         finally{SceneManager.SetActiveScene(before);EditorSceneManager.CloseScene(scene,true);}
     }

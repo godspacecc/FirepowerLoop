@@ -13,7 +13,7 @@ using Object = UnityEngine.Object;
 /// <summary>掉落与无人机尺寸候选：只改隔离实例，与正式主角同机位比较，不保存产品资源。</summary>
 public static class DropHudScalePreview
 {
-    private const string Folder = "../Backup/Artifacts/DropHudScale-v1-20261024";
+    private const string Folder = "../Client/Temp/DropHudScale-v1-20261024";
 
     public static string Run() => Render(false);
     /// <summary>直接拍摄正式资源，不再施加候选缩放；保留相同机位供采用版逐像素对照。</summary>
@@ -32,7 +32,7 @@ public static class DropHudScalePreview
         try
         {
             SceneManager.SetActiveScene(scene);
-            string folder = applied ? "../Backup/Artifacts/DropHudScaleApplied-20261024" : Folder;
+            string folder = applied ? "../Client/Temp/DropHudScaleApplied-20261024" : Folder;
             Directory.CreateDirectory(folder);
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.62f, .64f, .65f);

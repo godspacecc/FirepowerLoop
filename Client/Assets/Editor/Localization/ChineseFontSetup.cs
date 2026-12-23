@@ -74,7 +74,7 @@ namespace Game
                     "保留旧有效字符；按现有规则去重、排序并过滤不可渲染字符。\n" +
                     "范围：本地化文件、UI Prefab、游戏场景的原始文本，可能含字段名，也可能漏掉转义文字；这不是显示字符完整性保证。\n" +
                     "仅更新3500hz.txt，不重建或应用字体。";
-                string reportDirectory = Path.GetFullPath(Path.Combine(Application.dataPath, "../..", "Backup/Artifacts",
+                string reportDirectory = Path.GetFullPath(Path.Combine(Application.dataPath, "../..", "Client/Temp",
                     "FontCharsetPreview-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N").Substring(0, 8)));
                 Directory.CreateDirectory(reportDirectory);
                 string reportPath = Path.Combine(reportDirectory, "charset-preview.txt");
@@ -139,7 +139,7 @@ namespace Game
         /// <summary>预览图与恢复备份统一保存在仓库Artifacts批次目录。</summary>
         private static string CreateFontArtifactDirectory(string prefix)
         {
-            string path = Path.GetFullPath(Path.Combine(Application.dataPath, "../..", "Backup/Artifacts",
+            string path = Path.GetFullPath(Path.Combine(Application.dataPath, "../..", "Client/Temp",
                 prefix + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N").Substring(0, 8)));
             Directory.CreateDirectory(path);
             return path;

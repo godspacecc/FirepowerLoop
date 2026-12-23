@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 /// <summary>将概念插画与原生文字/按钮临时组合成完整屏幕，不导入或替换正式资源。</summary>
 public static class EntryConceptUiPreview
 {
-    private const string Folder = "../Backup/Artifacts/EntryScreensConcept-v2-20261024";
+    private const string Folder = "../Client/Temp/EntryScreensConcept-v2-20261024";
     private static readonly Color Amber = new Color(1, .69f, .18f);
     private static readonly Color Ink = new Color(.025f, .055f, .07f);
     public static string Run()

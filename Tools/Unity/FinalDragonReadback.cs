@@ -47,7 +47,7 @@ public static class FinalDragonReadback
             }
             if(maxPosition>.0001f||maxAngle>.1f)throw new Exception($"姿态偏差超限：{maxPosition}m/{maxAngle}deg");
             string result=$"PASS: 118 mesh vertex/normal/index arrays identical; 118 renderer colors identical; {samples} clip samples across 8 clips; max position delta={maxPosition}; max angle delta={maxAngle}; all actor roots unchanged.";
-            File.WriteAllText(Path.Combine(Application.dataPath,"../../Backup/Artifacts/FinalDragonApplied-20261026/readback.txt"),result);return result;
+            File.WriteAllText(Path.Combine(Application.dataPath,"../../Client/Temp/FinalDragonApplied-20261026/readback.txt"),result);return result;
         }
         finally
         {

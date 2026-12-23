@@ -12,7 +12,7 @@ parser.add_argument('--ffmpeg', type=Path, required=True)
 parser.add_argument('--formal', action='store_true')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
-folder = root / ('Backup/Artifacts/FinalDragonApplied-20261026' if args.formal else 'Backup/Artifacts/FinalDragonModel-v1-20261026')
+folder = root / ('Client/Temp/FinalDragonApplied-20261026' if args.formal else 'Client/Temp/FinalDragonModel-v1-20261026')
 frames = sorted((folder / 'frames').glob('[0-9][0-9][0-9].png'))
 assert len(frames) == 240, f'需要240帧，实际{len(frames)}'
 assert [p.stem for p in frames] == [f'{i:03}' for i in range(240)]

@@ -15,7 +15,7 @@ namespace Shared.UnityTools
     {
         internal const string Menu = "Tools/打包/资源/生成资源包";
         internal static string StandaloneOutputRoot => Path.GetFullPath(Path.Combine(Application.dataPath,
-            "../..", "Backup", "Artifacts", "UnityTools", "StandalonePackages"));
+            "../..", "Client", "Build", "UnityTools", "StandalonePackages"));
 
         [Serializable]
         private sealed class Manifest
@@ -55,7 +55,7 @@ namespace Shared.UnityTools
 
         internal static void WriteReports(string directory, string package, string version, string platform)
         {
-            string output = Path.GetFullPath(Path.Combine(Application.dataPath, "../..", "Backup", "Artifacts",
+            string output = Path.GetFullPath(Path.Combine(Application.dataPath, "../..", "Client", "Build",
                 "UnityTools", "Resources", platform, package, version));
             Directory.CreateDirectory(output);
             var issues = new List<string>();
