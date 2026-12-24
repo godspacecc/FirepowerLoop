@@ -79,6 +79,7 @@ namespace Game
             switch (actionId)
             {
                 case HotKeyActionIds.TogglePause: return Texts.HotkeyTogglePause;
+                case HotKeyActionIds.Reload: return Loc.T("ui.hotkey.reload");
                 case HotKeyActionIds.ToggleRuntimeLog: return Texts.HotkeyToggleRuntimeLog;
                 default: return Texts.HotkeyUnknown;
             }

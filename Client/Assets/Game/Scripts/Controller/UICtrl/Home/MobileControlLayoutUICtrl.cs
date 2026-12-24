@@ -27,7 +27,7 @@ namespace Game
             UI.MovePreview.Selected = () => { if (!trial) SelectMove(); };
             UI.MovePreview.Dragged = DragStick;
             var buttons = ButtonPreviews();
-            iconButtonColors = new[] { UI.PausePreview }
+            iconButtonColors = new[] { UI.PausePreview, UI.ReloadPreview }
                 .Select(handle => handle.GetComponent<UnityEngine.UI.Image>().color).ToArray();
             for (var i = 0; i < buttons.Length; i++) BindButton(buttons[i], (MobileLayoutButton)i);
             UI.SizeSlider.onValueChanged.AddListener(value =>
@@ -75,7 +75,7 @@ namespace Game
             };
         }
         private MobileLayoutStickHandle[] ButtonPreviews() => new[]
-        { UI.PausePreview };
+        { UI.PausePreview, UI.ReloadPreview };
         private void ResetGestures()
         {
             UI.MovePreview.ResetGesture();
@@ -126,7 +126,12 @@ namespace Game
             if (lastAreaSize.x <= 0 || lastAreaSize.y <= 0) return;
             var buttons = ButtonPreviews();
             MobileControlLayoutGeometry.RenderButton(UI.LayoutArea, (RectTransform)UI.PausePreview.transform, draft.Pause);
-            var obstacles = new[] { MobileControlLayoutGeometry.Bounds(UI.LayoutArea, (RectTransform)UI.PausePreview.transform) };
+            MobileControlLayoutGeometry.RenderButton(UI.LayoutArea, (RectTransform)UI.ReloadPreview.transform, draft.Reload);
+            var obstacles = new[]
+            {
+                MobileControlLayoutGeometry.Bounds(UI.LayoutArea, (RectTransform)UI.PausePreview.transform),
+                MobileControlLayoutGeometry.Bounds(UI.LayoutArea, (RectTransform)UI.ReloadPreview.transform)
+            };
             for (var i = 0; i < buttons.Length; i++)
                 buttons[i].GetComponent<UnityEngine.UI.Image>().color = buttonSelected == (MobileLayoutButton)i
                     ? new Color(.9f, .4f, .2f, .95f) : i < iconButtonColors.Length

@@ -6,6 +6,7 @@ namespace Game
     public static class HotKeyActionIds
     {
         public const string TogglePause = "game.pause.toggle";
+        public const string Reload = "game.reload";
         public const string ToggleRuntimeLog = "runtime-log.toggle";
     }
 
@@ -21,6 +22,12 @@ namespace Game
                 ActionId = HotKeyActionIds.TogglePause,
                 Context = HotKeyContext.Gameplay,
                 BindingPath = Escape
+            },
+            new HotKeyBinding
+            {
+                ActionId = HotKeyActionIds.Reload,
+                Context = HotKeyContext.Gameplay,
+                BindingPath = "<Keyboard>/r"
             },
             new HotKeyBinding
             {

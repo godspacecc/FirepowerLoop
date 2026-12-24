@@ -168,6 +168,13 @@ namespace Game.Tests
 
             Assert.IsTrue(system.BeginRebind(HotKeyActionIds.ToggleRuntimeLog).Success);
             Assert.IsTrue(system.ReceiveBindingPath("<Keyboard>/f2").Success);
+            var model = Game.Interface.GetModel<HotKeyModel>();
+            Assert.That(model.TryGet(HotKeyActionIds.Reload, out var reload), Is.True);
+            Assert.That(reload.BindingPath, Is.EqualTo("<Keyboard>/r"));
+            Assert.That(system.BeginRebind(HotKeyActionIds.Reload).Success, Is.True);
+            Assert.That(system.ReceiveBindingPath("<Keyboard>/f3").Success, Is.True);
+            Assert.That(model.TryGet(HotKeyActionIds.Reload, out reload), Is.True);
+            Assert.That(reload.BindingPath, Is.EqualTo("<Keyboard>/f3"));
             Game.Interface.GetSystem<SettingsSystem>().Flush();
 
             Assert.That(store.SaveCount, Is.EqualTo(1));

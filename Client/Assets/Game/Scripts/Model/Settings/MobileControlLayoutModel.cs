@@ -33,7 +33,9 @@ namespace Game
     public enum MobileLayoutButton
     {
         /// <summary>手机操作界面上的暂停按钮。</summary>
-        Pause
+        Pause,
+        /// <summary>手机操作界面上的换弹按钮。</summary>
+        Reload
     }
 
     /// <summary>手机按钮布局数据，负责保存按钮的位置和尺寸。</summary>
@@ -84,25 +86,29 @@ namespace Game
         [JsonProperty("move")] public MobileStickLayoutData Move { get; set; } =
             new MobileStickLayoutData { X = .18f, Y = .24f };
         [JsonProperty("pause")] public MobileButtonLayoutData Pause { get; set; } = DefaultButton(MobileLayoutButton.Pause);
+        [JsonProperty("reload")] public MobileButtonLayoutData Reload { get; set; } = DefaultButton(MobileLayoutButton.Reload);
         [JsonProperty("status")] public MobileHudLayoutData Status { get; set; } = DefaultHud(MobileLayoutHud.Status);
         [JsonProperty("health")] public MobileHudLayoutData Health { get; set; } = DefaultHud(MobileLayoutHud.Health);
         [JsonProperty("weapon")] public MobileHudLayoutData Weapon { get; set; } = DefaultHud(MobileLayoutHud.Weapon);
 
         public MobileControlLayoutData Clone() => new MobileControlLayoutData
         {
-            Move = Move?.Clone(), Pause = Pause?.Clone(),
+            Move = Move?.Clone(), Pause = Pause?.Clone(), Reload = Reload?.Clone(),
             Status = Status?.Clone(), Health = Health?.Clone(), Weapon = Weapon?.Clone()
         }.Sanitize();
 
         public MobileButtonLayoutData Button(MobileLayoutButton id) => id switch
         {
             MobileLayoutButton.Pause => Pause,
+            MobileLayoutButton.Reload => Reload,
             _ => throw new ArgumentOutOfRangeException(nameof(id))
         };
 
         private static MobileButtonLayoutData DefaultButton(MobileLayoutButton id) => id switch
         {
             MobileLayoutButton.Pause => new MobileButtonLayoutData { X = 1818f / 1920f, Y = 1016f / 1080f },
+            // 默认与左侧移动摇杆左右对称，玩家仍可单独保存按钮位置。
+            MobileLayoutButton.Reload => new MobileButtonLayoutData { X = .82f, Y = .24f },
             _ => throw new ArgumentOutOfRangeException(nameof(id))
         };
 
@@ -148,6 +154,7 @@ namespace Game
             Move.Sanitize();
             MigrateDefaultStick(Move);
             Pause ??= DefaultButton(MobileLayoutButton.Pause);
+            Reload ??= DefaultButton(MobileLayoutButton.Reload);
             // 仅迁移旧默认按钮位置；保留玩家主动拖动保存的位置。
             MigrateDefaultButton(Pause, .95f, .93f, MobileLayoutButton.Pause);
             MigrateDefaultButton(Pause, .05f, .93f, MobileLayoutButton.Pause);

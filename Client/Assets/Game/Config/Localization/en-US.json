@@ -157,6 +157,7 @@
   "ui.settings.window_size": "Window Size",
   "ui.settings.follow_desktop": "Follow Desktop",
   "ui.hotkey.toggle_pause": "Pause / Resume",
+  "ui.hotkey.reload": "Reload",
   "ui.hotkey.toggle_runtime_log": "Runtime Log",
   "ui.hotkey.unknown": "Unknown Action",
   "ui.gameplay_guide.lines": "[WASD / Arrow Keys] Move\n[Left Shift] Sprint\n[Left Mouse] Attack\n[1 / 2] Switch Weapon\n[{0}] Inventory\n[{1}] Pause\n[B] Build\n[Z] Dismantle\n[R] Reload\n[X] Cancel\n[{2}] Hide / Show Hints",

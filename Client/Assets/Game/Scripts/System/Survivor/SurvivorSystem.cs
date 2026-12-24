@@ -84,6 +84,17 @@ namespace Game
         internal int WeaponLevel(string kind)=>WeaponSystem.WeaponLevel(kind);
         internal int NextEntityId()=>Model.NextEntityId();
         internal bool IsRunActive=>Model.Active&&Model.State!=null&&!Model.State.Finished;
+        /// <summary>热键和移动端按钮共用的主动换弹可用状态。</summary>
+        public bool CanRequestReload => IsRunActive && !Model.Paused &&
+            this.GetModel<AppStateModel>().CurrentState.Value == AppState.Playing &&
+            !UIHelper.HasUIOpen && WeaponLevel("Rifle") > 0 && Magazine.CanStartReload;
+        /// <summary>由输入层提交主动换弹意图，弹匣系统负责裁决并维护状态。</summary>
+        public bool TryRequestReload()
+        {
+            if (!CanRequestReload || !Magazine.TryStartReload()) return false;
+            Publish();
+            return true;
+        }
         /// <summary>恢复卡片只读详情仍通过原有协调层入口提供。</summary>
         public bool TryGetRecoveryUpgradeDetails(int id,out string kind,out float delay,out double current,out double next)
             =>Recovery.TryGetRecoveryUpgradeDetails(id,out kind,out delay,out current,out next);

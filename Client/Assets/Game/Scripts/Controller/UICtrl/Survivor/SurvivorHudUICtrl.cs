@@ -29,6 +29,7 @@ namespace Game
             this.RegisterEvent<MobileInputModeChangedEvent>(_=>{if(IsShow())RefreshJoystick();}).UnRegisterWhenGameObjectDestroyed(BaseUI);
             this.RegisterEvent<MobileControlLayoutChangedEvent>(_=>{if(IsShow())RefreshJoystick();}).UnRegisterWhenGameObjectDestroyed(BaseUI);
             UI.BtnPause.onClick.AddListener(() => this.GetSystem<HotKeySystem>().TryExecuteAction(HotKeyActionIds.TogglePause));
+            UI.BtnReload.onClick.AddListener(() => this.GetSystem<HotKeySystem>().TryExecuteAction(HotKeyActionIds.Reload));
             this.RegisterEvent<SurvivorChangedEvent>(_ => { if(IsShow()) Refresh(); }).UnRegisterWhenGameObjectDestroyed(BaseUI);
             this.RegisterEvent<LanguageChangedEvent>(_ => { if(IsShow()){Refresh();RenderSurvivorClock(this.GetSystem<SurvivorSystem>().DayNightPresentationSeconds,true);} }).UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
@@ -88,13 +89,20 @@ namespace Game
             // PC通过Esc暂停，触屏模式保留按钮；跟随输入模式切换即时刷新。
             bool mobile=this.GetSystem<MobileInputSystem>().IsMobileInputMode;
             UI.BtnPause.gameObject.SetActive(mobile);
+            UI.BtnReload.gameObject.SetActive(mobile && this.GetSystem<SurvivorSystem>().Snapshot.Active);
             var state=this.GetSystem<SurvivorSystem>().Snapshot;
             bool visible=IsShow()&&state.Active&&!state.Finished&&!state.Paused&&!UIHelper.HasUIOpen&&mobile;
             if(!visible&&UI.MoveJoystickRoot.activeSelf)UI.MoveJoystick.OnPointerUp(null);
             UI.MoveJoystickRoot.SetActive(visible);
             if(UI.JoystickLayoutArea.rect.width<=0||UI.JoystickLayoutArea.rect.height<=0)return;
             var layout=this.GetModel<MobileControlLayoutModel>().ToData();
-            var obstacles=new[]{MobileControlLayoutGeometry.Bounds(UI.JoystickLayoutArea,(RectTransform)UI.BtnPause.transform)};
+            MobileControlLayoutGeometry.RenderButton(UI.JoystickLayoutArea,(RectTransform)UI.BtnPause.transform,layout.Pause);
+            MobileControlLayoutGeometry.RenderButton(UI.JoystickLayoutArea,(RectTransform)UI.BtnReload.transform,layout.Reload);
+            var obstacles=new[]
+            {
+                MobileControlLayoutGeometry.Bounds(UI.JoystickLayoutArea,(RectTransform)UI.BtnPause.transform),
+                MobileControlLayoutGeometry.Bounds(UI.JoystickLayoutArea,(RectTransform)UI.BtnReload.transform)
+            };
             MobileControlLayoutGeometry.Render(UI.JoystickLayoutArea,(RectTransform)UI.MoveJoystickRoot.transform,UI.MoveOpacity,layout.Move,obstacles);
         }
         /// <summary>每次刷新都从当前状态更新文字和进度条，不在界面保存对局数据。</summary>
@@ -109,6 +117,7 @@ namespace Game
             UI.HealthBar.value=s.MaximumHealth>0?Mathf.Clamp01((float)s.Health/s.MaximumHealth):0;
             UI.ExperienceBar.value=s.RequiredExperience>0?Mathf.Clamp01((float)s.Experience/s.RequiredExperience):0;
             UI.BtnPause.interactable=!s.Paused;
+            UI.BtnReload.interactable=this.GetSystem<SurvivorSystem>().CanRequestReload;
             var weapons=this.GetSystem<SurvivorWeaponSystem>();weaponKinds=weapons.EquippedWeapons;
             UI.WeaponSlots.totalCount=weapons.WeaponSlotCapacity;UI.WeaponSlots.RefreshCells();
         }

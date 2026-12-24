@@ -247,6 +247,14 @@ namespace Game
         {
             var registry = this.GetUtility<HotKeyActionRegistry>();
             registry.Register(new HotKeyAction { ActionId = HotKeyActionIds.TogglePause, Context = HotKeyContext.Gameplay, Priority = 10, CanExecute = () => ResolveTogglePauseRoute().CanExecute, Execute = () => ExecuteTogglePauseRoute(ResolveTogglePauseRoute()) });
+            registry.Register(new HotKeyAction
+            {
+                ActionId = HotKeyActionIds.Reload,
+                Context = HotKeyContext.Gameplay,
+                Priority = 10,
+                CanExecute = () => this.GetSystem<SurvivorSystem>().CanRequestReload,
+                Execute = () => this.GetSystem<SurvivorSystem>().TryRequestReload()
+            });
             registry.Register(new HotKeyAction { ActionId = HotKeyActionIds.ToggleRuntimeLog, Context = HotKeyContext.Global, Priority = 1, CanExecute = () => true, Execute = () =>
             {
                 var ctrl = UIHelper.GetUICtrl<RuntimeLogUICtrl>();

@@ -18,6 +18,9 @@ namespace Game
         public float ReloadDuration=>Model.ReloadDuration;
         public bool IsReloading=>Model.ReloadRemaining>0;
         public bool CanFire=>Model.ReloadRemaining<=0&&Model.Rounds>0;
+        /// <summary>本局弹匣有空位且当前可以开始换弹。</summary>
+        internal bool CanStartReload => config != null && Model.Capacity > 0 &&
+            Model.Rounds < Model.Capacity && !IsReloading;
 
         protected override void OnInit() { }
         protected override void OnDeinit()=>Stop();
@@ -52,6 +55,15 @@ namespace Game
             if(config==null||Model.ReloadRemaining>0||Model.Rounds<=0)return false;
             Model.Rounds--;
             if(Model.Rounds==0)Model.ReloadRemaining=Model.ReloadDuration=CurrentReloadSeconds();
+            return true;
+        }
+
+        /// <summary>主动开始整匣换弹；满匣或已有换弹时不重复启动计时。</summary>
+        public bool TryStartReload()
+        {
+            if (!CanStartReload) return false;
+
+            Model.ReloadRemaining = Model.ReloadDuration = CurrentReloadSeconds();
             return true;
         }
 

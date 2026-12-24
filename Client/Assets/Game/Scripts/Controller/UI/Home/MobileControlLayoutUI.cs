@@ -4,7 +4,6 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>手机操作布局界面，负责承载布局预览和编辑控件。</summary>
     public class MobileControlLayoutUI : BaseUI
     {
         public Button CancelButton;
@@ -19,6 +18,7 @@ namespace Game
         public Slider OpacitySlider;
         public TextMeshProUGUI OpacityValue;
         public MobileLayoutStickHandle PausePreview;
+        public MobileLayoutStickHandle ReloadPreview;
         public RectTransform PreviewViewport;
         public Button ResetButton;
         public Button SaveButton;

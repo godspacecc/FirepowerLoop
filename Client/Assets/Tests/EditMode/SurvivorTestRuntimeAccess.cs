@@ -159,6 +159,12 @@ namespace Game.Tests
             var player=TryGet(()=>architecture.GetSystem<SurvivorPlayerSystem>());
             var recovery=TryGet(()=>architecture.GetSystem<SurvivorRecoverySystem>());
             var status=TryGet(()=>architecture.GetSystem<SurvivorStatusEffectSystem>());
+            if(name=="Fire")
+            {
+                var input=Get<PlayerInputCtrl>(system,"input");
+                architecture.GetSystem<SurvivorWeaponSystem>().TickPrimaryWeapon(input.MoveInput);
+                return null;
+            }
 
             switch(name)
             {

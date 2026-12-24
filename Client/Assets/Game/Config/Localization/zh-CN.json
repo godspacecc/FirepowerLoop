@@ -157,6 +157,7 @@
   "ui.settings.window_size": "窗口大小",
   "ui.settings.follow_desktop": "跟随桌面",
   "ui.hotkey.toggle_pause": "暂停 / 继续",
+  "ui.hotkey.reload": "换弹",
   "ui.hotkey.toggle_runtime_log": "运行日志",
   "ui.hotkey.unknown": "未知动作",
   "ui.gameplay_guide.lines": "[WASD / 方向键] 移动\n[左 Shift] 冲刺\n[鼠标左键] 攻击\n[1 / 2] 切换武器\n[{0}] 背包\n[{1}] 暂停\n[B] 建造\n[Z] 拆除\n[R] 装填\n[X] 取消\n[{2}] 隐藏/显示提示",

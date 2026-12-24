@@ -25,7 +25,10 @@ namespace Game.Tests
             var saved = JObject.FromObject(data.Clone());
             Assert.That((float?)saved["pause"]?["x"], Is.EqualTo(.7f));
             Assert.That(saved["move"], Is.Not.Null);
-            foreach (var key in new[] { "aim", "bomb", "dash", "fieldUpgrade", "donateLife", "inventory", "build", "attack", "reload", "exitFirstPerson", "firstPersonFire" })
+            var defaultMove = new MobileControlLayoutData().Move;
+            Assert.That((float?)saved["reload"]?["x"], Is.EqualTo(1f - defaultMove.X).Within(.0001f));
+            Assert.That((float?)saved["reload"]?["y"], Is.EqualTo(defaultMove.Y));
+            foreach (var key in new[] { "aim", "bomb", "dash", "fieldUpgrade", "donateLife", "inventory", "build", "attack", "exitFirstPerson", "firstPersonFire" })
                 Assert.That(saved[key], Is.Null, key);
         }
 
@@ -37,13 +40,13 @@ namespace Game.Tests
             {
                 var collector = root.GetComponent<ReferenceCollector>();
                 var ui = root.GetComponent<MobileControlLayoutUI>();
-                foreach (var key in new[] { "PausePreview", "MovePreview", "PreviewViewport" })
+                foreach (var key in new[] { "PausePreview", "ReloadPreview", "MovePreview", "PreviewViewport" })
                 {
                     Assert.That(collector.data.Any(item => item.key == key), Is.True, key);
                     var value = typeof(MobileControlLayoutUI).GetField(key)?.GetValue(ui) as Object;
                     Assert.That(value, Is.Not.Null, key);
                 }
-                foreach (var key in new[] { "AimButton", "AimPreview", "AimPreviewOpacity", "BombPreview", "DashPreview", "DonateLifePreview", "FieldUpgradePreview", "ExitFirstPersonPreview", "FirstPersonFirePreview", "ModeButton", "ModeText", "InventoryPreview", "BuildPreview", "AttackPreview", "ReloadPreview", "StatusPreview", "HealthPreview", "WeaponPreview" })
+                foreach (var key in new[] { "AimButton", "AimPreview", "AimPreviewOpacity", "BombPreview", "DashPreview", "DonateLifePreview", "FieldUpgradePreview", "ExitFirstPersonPreview", "FirstPersonFirePreview", "ModeButton", "ModeText", "InventoryPreview", "BuildPreview", "AttackPreview", "StatusPreview", "HealthPreview", "WeaponPreview" })
                     Assert.That(collector.data.Any(item => item.key == key), Is.False, key);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
@@ -158,7 +161,7 @@ namespace Game.Tests
             try
             {
                 ctrl.Show();
-                var previews = new[] { ui.PausePreview };
+                var previews = new[] { ui.PausePreview, ui.ReloadPreview };
                 var area = ui.LayoutArea;
                 for (var i = 0; i < previews.Length; i++)
                 {
@@ -180,8 +183,10 @@ namespace Game.Tests
                 ctrl.Show();
                 ui.ResetButton.onClick.Invoke(); ui.CancelButton.onClick.Invoke();
                 Assert.That(architecture.GetModel<MobileControlLayoutModel>().ToData().Pause.X, Is.EqualTo(.6f).Within(.001f));
+                Assert.That(architecture.GetModel<MobileControlLayoutModel>().ToData().Reload.X, Is.EqualTo(.66f).Within(.001f));
                 ctrl.Show(); ui.ResetButton.onClick.Invoke(); ui.SaveButton.onClick.Invoke();
                 Assert.That(architecture.GetModel<MobileControlLayoutModel>().ToData().Pause.X, Is.EqualTo(1818f / 1920f));
+                Assert.That(architecture.GetModel<MobileControlLayoutModel>().ToData().Reload.X, Is.EqualTo(new MobileControlLayoutData().Reload.X));
             }
             finally { Object.DestroyImmediate(root); }
         }

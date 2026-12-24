@@ -637,6 +637,7 @@ namespace Game.Tests
             draftSystem=architecture.GetSystem<SurvivorDraftSystem>();
             Assert.That(provider.TryGetSurvivor(out config,out var error),Is.True,error);Assert.That(provider.TryGetArcadeCatalog(out var catalog,out error),Is.True,error);Assert.That(provider.TryGetEnemy(config.EnemyId,out var enemy,out error),Is.True,error);
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);view=new TestView();input=new PlayerInputCtrl();root=Path.Combine(Path.GetTempPath(),"SurvivorRuntimeTests-"+Guid.NewGuid().ToString("N"));
+            architecture.RegisterSystem(system);
             var support=catalog.SupportVisuals.Single(x=>x.ProductId=="arcade.support.drone");
             var droneVisual=new ArcadePowerupDefinition("survivor.drone",global::ArcadePowerupBehavior.Drone,support.ActiveVisualPrefabAddress,false,new Vector3(0,1.6f,0),0,0,0,0,0,0);
             weaponSystem.Configure(config,catalog,catalog.Weapons.Single(x=>x.Id==config.WeaponId),droneVisual,Array.Empty<ArcadeObstacleDefinition>(),view,view,view);
@@ -833,6 +834,28 @@ namespace Game.Tests
             system.SetPaused(false);Call("TickFrame",.05f);Assert.That(magazineModel.ReloadRemaining,Is.LessThan(2f));
             system.Stop();Assert.That(magazineModel.Rounds,Is.Zero);Assert.That(magazineModel.ReloadRemaining,Is.Zero);
             model.State=new SurvivorRunState(10,5);CallMagazine("RefreshCapacity");Assert.That(magazineModel.Rounds,Is.EqualTo(30));
+        }
+        /// <summary>半匣主动换弹沿用原计时，满匣、暂停和重复请求均被拦截。</summary>
+        [Test] public void ManualReloadRefillsPartialMagazineAndRejectsInvalidRequests()
+        {
+            UIHelper.ResetForTests();
+            var app = new AppStateModel();
+            architecture.RegisterModel(app);
+            app.CurrentState.Value = AppState.Playing;
+            Assert.That(system.TryRequestReload(), Is.False);
+            Assert.That(magazineSystem.TryConsumeRound(), Is.True);
+            system.SetPaused(true);
+            Assert.That(system.TryRequestReload(), Is.False);
+            system.SetPaused(false);
+            Assert.That(system.TryRequestReload(), Is.True);
+            Assert.That(magazineSystem.CanFire, Is.False);
+            magazineSystem.AdvanceReload(.5f);
+            var remaining = magazineSystem.ReloadTimeRemaining;
+            Assert.That(system.TryRequestReload(), Is.False);
+            Assert.That(magazineSystem.ReloadTimeRemaining, Is.EqualTo(remaining));
+            magazineSystem.AdvanceReload(remaining);
+            Assert.That(magazineSystem.Rounds, Is.EqualTo(magazineSystem.Capacity));
+            Assert.That(magazineSystem.CanFire, Is.True);
         }
         [Test] public void MissingTargetAndProjectileBudgetDoNotConsumeAmmoAndDroneKeepsFiring()
         {
