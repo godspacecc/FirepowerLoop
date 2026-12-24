@@ -29,10 +29,35 @@
 
 ## 技能、进度与版本控制
 
+### 技能路由硬门
+
+- 每个任务开始时，先依据用户目标、主要动作和预计触及的文件范围，选择一个首选 Skill；需要时再选择最少的伴随 Skill。不能把“Skill 可用”当成“Skill 已选择”。
+- 首选 Skill 的判断优先使用下表。若一个任务命中多个类别，按“产品行为／架构 → Bug 诊断 → 配置或资源 → UI → 运行时代码 → 验证收尾”的顺序确定主 Skill，其余只作为伴随 Skill。
+- 在开始任何写入前，必须在进度说明中列出“已选 Skill”和选择理由，并先读取对应 `SKILL.md`。用户无需手动指定 Skill；没有匹配项时使用 `using-project-skills` 判断并说明没有专用 Skill。
+- 技能路由只决定工作方法，不代表用户已经授权修改、测试、构建、提交或发布。产品选择和视觉确认仍按本文件执行。
+
+| 任务信号 | 首选 Skill | 常用伴随 Skill |
+| --- | --- | --- |
+| 新增或改变玩家可见行为、玩法、规则 | `brainstorming` | `code-role`、`writing-plans`、`executing-plans` |
+| 需求含未决产品选择或隐藏约束 | `grill-me` | `grilling`、`brainstorming` |
+| 复杂架构、跨模块边界或领域建模 | `brainstorming` | `codebase-design`、`domain-modeling`、`writing-plans` |
+| Bug、报错、测试失败、非预期行为 | `systematic-debugging` | `diagnosing-bugs`、对应领域 Skill |
+| Unity 运行时代码、QFramework、生命周期 | `code-role` | `verification-before-completion` |
+| Unity UI、UGUI、Prefab、UIRoot、输入 | `unity-ui` | `ui-prefab-authoring`、`code-role` |
+| YooAsset 地址、标签、收集、预加载 | `resource-load-check` | `code-role` 或 `unity-ui` |
+| Luban schema、CSV、生成产物 | `luban-config` | `verification-before-completion` |
+| 红点系统 | `red-point` | `code-role`、`unity-ui` |
+| 代码审查 | `requesting-code-review` | `receiving-code-review`、对应领域 Skill |
+| 复杂任务已完成设计，需要拆分实施计划 | `writing-plans` | `executing-plans`、对应领域 Skill |
+| 用户已确认方案，恢复或继续既有任务 | `continuing-confirmed-work` | 对应领域 Skill、`verification-before-completion` |
+| 阶段、Milestone、Epic、风险、QA、发布准备 | `studio-mode` | `agent-team-orchestration` |
+| 完成前证据核对 | `verification-before-completion` | `continuing-confirmed-work` |
+| 官方资料、版本事实或外部研究 | `research` | `wait-what` |
+
 - 新增或改变玩家可见玩法/行为，或存在尚未确定的设计选择时，使用 `brainstorming`。已明确授权的有界任务按既定范围推进；新增架构、扩展范围或改变已确认方案时再停下来讨论。
 - 关键实现确实陌生或高风险、现有代码与本地文档不足以确定方案时，再查找相近开源实现并核对许可证；常规维护不要求额外检索。
 - 收到 bug、报错、测试失败、集成问题或非预期行为时，必须先读取并遵循 `systematic-debugging`，再修改代码。由 Codex 根据证据判断问题领域并选择后续相关技能，不要求用户先分类。
-- 任务开始时使用 `using-project-skills` 选择当前确实相关的技能。项目接入的 Codex Game Studios Unity 子集位于 `plugins/codex-game-studios/`；通过 `$cgs-unity` skill 按需应用其中一个 Unity 角色卡。角色卡是当前会话中的专业参考，不是自动子代理；除非用户明确要求，不并行启动多个角色。
+- 任务开始时按上面的技能路由硬门选择当前确实相关的 Skill，并使用 `using-project-skills` 完成判断。项目接入的 Codex Game Studios Unity 子集位于 `plugins/codex-game-studios/`；通过 `$cgs-unity` skill 按需应用其中一个 Unity 角色卡。角色卡是当前会话中的专业参考，不是自动子代理；除非用户明确要求，不并行启动多个角色。
 - Unity 角色卡必须服从本文件、当前会话权限和已选项目技能，不能扩展任务范围、重复索要已获确认的审批，或更改项目技术基线。完整规则和来源见插件 README。
 - 收到方案/预览确认或修正，或恢复多项已确认工作时，使用 `continuing-confirmed-work`。项目进度入口为 [执行总清单](Docs/02-生产计划/执行总清单.md)；优先读取相关活跃事项和引用的确认记录，不把无关历史任务当成当前范围。
 - 零散小改动（如文案／注释调整、单点修正）不因单次改动完成、验证通过或会话结束而自动提交推送；先留在工作区，待并入相关工作组成完整、已确认的任务包或计划里程碑后再处理。只有该任务包／里程碑全部完成并验证通过，或用户明确要求提交／推送时，才使用中文提交信息提交并推送到当前分支对应的远端。本项目已授权的远端为 `origin`（`https://github.com/godspacecc/FirepowerLoop.git`）。仅提交该任务包范围内的改动，不夹带其它未完成工作。

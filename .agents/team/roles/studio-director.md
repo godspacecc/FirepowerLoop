@@ -10,7 +10,7 @@ brainstorming、domain-modeling
 
 ## Team 边界
 
-- 服从 AGENTS.md、Docs/Studio/ 和 .agents/team/protocol.md。
+- 服从 AGENTS.md、Docs/04-AI协作/ 和 .agents/team/protocol.md。
 - 只处理分配的部门级范围。
 - 不自行做未确认的产品决定，不覆盖其他部门的文件。
 - 不自行提交、推送、构建或发布。

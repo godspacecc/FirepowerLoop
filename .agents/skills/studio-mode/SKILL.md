@@ -5,25 +5,25 @@ description: Use when managing a FirepowerLoop Milestone, Epic, Story, project p
 
 # FirepowerLoop Studio Mode
 
-Use the Unity-only Studio Mode documents under `Docs/Studio/` to manage long-running project production. This skill coordinates project state and documentation. It does not define gameplay, override `AGENTS.md`, or authorize code changes, tests, builds, commits, pushes, or release actions.
+Use the Unity-only Studio Mode documents under `Docs/04-AI协作/` to manage long-running project production. This skill coordinates project state and documentation. It does not define gameplay, override `AGENTS.md`, or authorize code changes, tests, builds, commits, pushes, or release actions.
 
 ## Start
 
-1. Read `AGENTS.md`, `Docs/Studio/README.md`, `Docs/Studio/stage-model.md`, and the related item in `Docs/Plans/执行总清单.md`.
+1. Read `AGENTS.md`, `Docs/04-AI协作/README.md`, `Docs/04-AI协作/stage-model.md`, and the related item in `Docs/02-生产计划/执行总清单.md`.
 2. Identify the current stage, Milestone, Epic, active Story, risks, dependencies, and required decision.
-3. Choose the smallest workflow from `Docs/Studio/workflow-catalog.md`.
+3. Choose the smallest workflow from `Docs/04-AI协作/workflow-catalog.md`.
 
 ## Cross-task design
 
-Use `brainstorming`, `domain-modeling`, and `codebase-design` for decisions that affect multiple tasks. Store durable decisions in `Docs/Studio/Design/`, `Architecture/`, or `Decisions/`. Do not create a durable design document for a one-off mechanical change.
+Use `brainstorming`, `domain-modeling`, and `codebase-design` for decisions that affect multiple tasks. Store durable decisions in `Docs/04-AI协作/Design/`, `Architecture/`, or `Decisions/`. Do not create a durable design document for a one-off mechanical change.
 
 ## Production planning
 
-Use the templates under `Docs/Studio/Production/` for Milestones and Stories. Break confirmed work into Team Tasks and Agent Work Items using `.agents/team/templates/`. Keep `Docs/Plans/执行总清单.md` as the project progress source.
+Use the templates under `Docs/04-AI协作/Production/` for Milestones and Stories. Break confirmed work into Team Tasks and Agent Work Items using `.agents/team/templates/`. Keep `Docs/02-生产计划/执行总清单.md` as the project progress source.
 
 ## Phase gates
 
-Use `Docs/Studio/phase-gates.md` when entering or leaving a stage. Record evidence, unmet conditions, and user decisions. A phase gate is a status check, not an approval shortcut.
+Use `Docs/04-AI协作/phase-gates.md` when entering or leaving a stage. Record evidence, unmet conditions, and user decisions. A phase gate is a status check, not an approval shortcut.
 
 ## Team coordination
 
@@ -35,7 +35,7 @@ Use the QA and release documents to separate checked, verified, unverified, and 
 
 ## Completion
 
-Before reporting a Milestone, Epic, Story, or phase complete, use `verification-before-completion`, synchronize the corresponding item in `Docs/Plans/执行总清单.md`, and state remaining risks and unverified boundaries.
+Before reporting a Milestone, Epic, Story, or phase complete, use `verification-before-completion`, synchronize the corresponding item in `Docs/02-生产计划/执行总清单.md`, and state remaining risks and unverified boundaries.
 
 ## Bug 诊断到实施的交接门
 

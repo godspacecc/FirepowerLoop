@@ -27,7 +27,7 @@ Default to `solo`. Use `focused` or `full` only when the user requested a team o
 8. Review results against `AGENTS.md` and the relevant project skills.
 9. Integrate shared changes as Team Lead.
 10. Run only the checks allowed by the task.
-11. Use `verification-before-completion` and update `Docs/Plans/执行总清单.md` when the task belongs to an existing confirmed item.
+11. Use `verification-before-completion` and update `Docs/02-生产计划/执行总清单.md` when the task belongs to an existing confirmed item.
 12. Summarize the Team with `.agents/team/templates/team-report.md`.
 
 ## Hard limits
@@ -37,7 +37,3 @@ Default to `solo`. Use `focused` or `full` only when the user requested a team o
 - Do not parallel-edit the same file, Unity scene, Prefab, `.meta`, generated output, or resource address configuration.
 - Do not use the team to bypass visual confirmation, resource-load-check, Luban generation, test filters, or Git rules.
 - Team participation does not authorize commits, pushes, builds, or publication.
-
-
-
-

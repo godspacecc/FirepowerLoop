@@ -65,13 +65,13 @@ Team Lead 必须：
 
 ## 7. 标准任务文件
 
-Team Lead 可以从 `.agents/team/templates/task-brief.md` 建立任务简报，从 `task-status.yaml` 记录状态，并用 `team-report.md` 汇总结果。它们是 Team 工作文件，不替代 `Docs/Plans/执行总清单.md`。
+Team Lead 可以从 `.agents/team/templates/task-brief.md` 建立任务简报，从 `task-status.yaml` 记录状态，并用 `team-report.md` 汇总结果。它们是 Team 工作文件，不替代 `Docs/02-生产计划/执行总清单.md`。
 
 任务简报至少要写明目标、排除范围、角色、文件所有权、依赖、交付物和验证计划。
 
 ## 8. 项目总清单衔接
 
-属于已确认项目任务的 Team 工作必须在完成或阻塞时同步到 `Docs/Plans/执行总清单.md` 对应事项。Team 状态文件可以记录细节，但不能成为第二个项目进度真相源。
+属于已确认项目任务的 Team 工作必须在完成或阻塞时同步到 `Docs/02-生产计划/执行总清单.md` 对应事项。Team 状态文件可以记录细节，但不能成为第二个项目进度真相源。
 
 推荐同步内容：
 
