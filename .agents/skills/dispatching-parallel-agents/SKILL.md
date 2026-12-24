@@ -1,11 +1,11 @@
 ---
 name: dispatching-parallel-agents
-description: Use when the user requests agent delegation or a confirmed plan explicitly authorizes independent specialist agents.
+description: Use to dispatch independent specialists for work that meets the Team criteria in AGENTS.md.
 ---
 
-# Explicit Agent Delegation
+# Parallel Agent Delegation
 
-Use this skill only when the user asks to delegate work or the confirmed plan authorizes specialist-agent collaboration. A set of available Codex roles does not itself authorize spawning agents.
+Apply the automatic Team criteria in `AGENTS.md` before delegating.
 
 ## Before Delegating
 
@@ -24,6 +24,6 @@ Use this skill only when the user asks to delegate work or the confirmed plan au
 
 ## FirepowerLoop Team protocol
 
-When the user requests a Team, read .agents/team/README.md, .agents/team/protocol.md, and agent-team-orchestration. Use the smallest mode and return each child result in the protocol format.
+When the Team criteria are met, read `.agents/team/README.md`, `.agents/team/protocol.md`, and `agent-team-orchestration`. Use the smallest mode and return each child result in the protocol format.
 
 

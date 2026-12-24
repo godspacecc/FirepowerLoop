@@ -11,7 +11,7 @@ Review is read-only unless the user separately authorizes fixes.
 
 1. Read the requested requirements and applicable repository instructions.
 2. Inspect the exact diff and relevant call paths. Check correctness, behavior changes, lifecycle, resource ownership, configuration generation, and missing failure handling where relevant.
-3. Apply a specialist role card from `plugins/codex-game-studios/references/role-cards/` only if the user or confirmed plan calls for that perspective. It is an in-session reference, not an agent review or delegation. Otherwise perform the review in the current session.
+3. For Unity reviews, select the matching role card through `cgs-unity`. Apply the Team criteria in `AGENTS.md` to decide whether independent review work should be delegated.
 4. Report concrete findings first, with severity, file and line, why the behavior is wrong, and a likely reproduction or impact. Separate verified issues from questions and optional improvements.
 5. If there are no findings, state the reviewed scope and evidence. Do not claim the whole project is free of defects.
 

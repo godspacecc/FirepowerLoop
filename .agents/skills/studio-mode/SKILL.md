@@ -27,7 +27,7 @@ Use `Docs/04-AI协作/phase-gates.md` when entering or leaving a stage. Record e
 
 ## Team coordination
 
-For independent specialist collaboration, use `agent-team-orchestration`, `.agents/team/README.md`, and `.agents/team/protocol.md`. Use `solo` unless the user requests a Team or the confirmed plan authorizes delegation.
+Evaluate the Team criteria in `AGENTS.md` once the work is scoped. When they are met, use `agent-team-orchestration`, `.agents/team/README.md`, and `.agents/team/protocol.md` to start the smallest suitable Team. Otherwise use `solo`.
 
 ## QA and release
 

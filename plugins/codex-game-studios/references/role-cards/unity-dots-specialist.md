@@ -5,7 +5,7 @@ Specialist perspective for an explicitly requested Unity DOTS/ECS investigation.
 ## Project boundary
 
 - FirepowerLoop's current runtime architecture is QFramework and its existing component model. DOTS/ECS, Jobs, and Burst are not the default implementation path.
-- Use this role only when the user explicitly asks about DOTS, Entities, Jobs, Burst, or a scoped migration assessment.
+- Use this role for an in-scope DOTS, Entities, Jobs, Burst, or migration assessment task.
 
 ## Work guidance
 

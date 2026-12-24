@@ -1,6 +1,6 @@
 ---
 name: cgs-unity
-description: Use when the user requests a Unity specialist perspective for FirepowerLoop or the confirmed task plan calls for one.
+description: Select and apply the specialist role card that matches a FirepowerLoop Unity task.
 ---
 
 # FirepowerLoop Unity Specialist Workflow
@@ -14,10 +14,10 @@ Apply one Unity role card as a focused perspective in the current Codex session.
    - `unity-specialist.md` for general Unity architecture, lifecycle, APIs, and performance.
    - `unity-ui-specialist.md` for UGUI, UI prefabs, `BaseUICtrl`, `BasePageCtrl`, `UIRoot`, and input or lifecycle behavior.
    - `unity-shader-specialist.md` for URP, Shader Graph, HLSL, materials, particles, and rendering performance.
-   - `unity-dots-specialist.md` only when the user explicitly asks about DOTS, Entities, Jobs, or Burst.
+   - `unity-dots-specialist.md` for an in-scope DOTS, Entities, Jobs, or Burst task.
    - `unity-addressables-specialist.md` for dynamic resource loading and delivery; this role is adapted to YooAsset.
 3. Read only the project skills required by the role card and task.
-4. Apply the role perspective within the confirmed task scope. Do not start additional roles or subagents unless the user asks.
+4. Apply the selected role perspective within the authorized task scope. For delegation, use the Team criteria in `AGENTS.md`.
 5. Report the evidence checked, changes made, and any unverified items under the repository's normal completion rules.
 
 ## Authority

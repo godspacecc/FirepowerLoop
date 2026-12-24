@@ -1,6 +1,6 @@
 ---
 name: agent-team-orchestration
-description: Use when the user explicitly requests a FirepowerLoop Agent Team or a confirmed plan authorizes independent specialist agents.
+description: Use when FirepowerLoop work meets the automatic Team criteria in AGENTS.md.
 ---
 
 # FirepowerLoop Agent Team Orchestration
@@ -13,7 +13,7 @@ Use the Unity-only team definitions under `.agents/team/` to coordinate independ
 - `focused` for a bounded feature with 2 to 4 independent specialists.
 - `full` for multi-module work that needs design, implementation, resource/config and QA viewpoints.
 
-Default to `solo`. Use `focused` or `full` only when the user requested a team or a confirmed plan authorizes delegation.
+Use the smallest mode that meets the Team criteria in `AGENTS.md` and fits the available agent tools. Use `solo` when those criteria are unmet.
 
 ## Team Lead workflow
 

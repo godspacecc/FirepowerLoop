@@ -8,7 +8,7 @@
 - `focused`：Team Lead 加 2 至 4 个互相独立的角色，适合有界新功能。
 - `full`：Team Lead 加设计、程序、Unity 专项、资源配置和 QA，适合多模块任务。
 
-默认使用 `solo`。只有用户明确要求 Agent Team，或确认的计划授权并行协作时，才进入 `focused` 或 `full`。
+根据 `AGENTS.md` 的自动组队条件选择 `solo`、`focused` 或 `full`。符合条件时选择能完成任务的最小团队。
 
 ## 角色
 

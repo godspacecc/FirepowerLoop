@@ -1,6 +1,6 @@
 # Review Handoff Brief
 
-Use this brief only when the user or confirmed plan explicitly authorizes a separate reviewer agent.
+Use this brief when the Team criteria in `AGENTS.md` call for a separate reviewer agent.
 
 ```text
 Review the requested change read-only. Follow the repository root AGENTS.md and the task requirements.
