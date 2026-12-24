@@ -39,9 +39,6 @@ namespace Game
         private bool dialoguePresentationHidden;
         /// <summary>最后实际应用的视角；结束交谈时据此保留第一人称对全身模型的隐藏。</summary>
         private PlayerCameraMode presentationMode;
-        // 与地图玩家镜头同寿命，释放时恢复所有临时遮挡材质。
-        private TopDownOcclusionCtrl occlusion;
-
         public PlayerCameraCtrl(Camera camera, Transform target, TopDownCameraProfile topDownProfile)
             : this(camera, target, topDownProfile, null) { }
 
@@ -51,7 +48,6 @@ namespace Game
             this.target = target;
             this.topDownProfile = topDownProfile;
             this.shoulderProfile = shoulderProfile;
-            occlusion = new TopDownOcclusionCtrl(camera, target);
         }
 
         public float AppliedPitch { get; private set; }
@@ -156,7 +152,6 @@ namespace Game
             }
             else
             {
-                occlusion.Dispose();
                 shoulderAimBlend = shoulderAimRequested && !dialogueFocus.HasValue ? 1f : 0f;
                 ApplyShoulderSettings(shoulderYawDegrees, shoulderPitchDegrees);
                 UpdateShoulderCamera(shoulderYawDegrees, -1f);
@@ -181,11 +176,8 @@ namespace Game
             {
                 ApplyTopDownSettings();
                 MoveToDesiredPosition(CalculateTopDownDesiredPosition());
-                if (arcadeMode) occlusion.Dispose();
-                else occlusion.Tick(Time.unscaledDeltaTime);
                 return;
             }
-            occlusion.Dispose();
             var deltaTime = lastShoulderFrame == Time.frameCount ? 0f : Time.deltaTime;
             AdvanceShoulderAim(deltaTime);
             ApplyShoulderSettings(shoulderYawDegrees, shoulderPitchDegrees);
@@ -235,7 +227,6 @@ namespace Game
         /// <summary>模式进入及每帧末刷新；直接跟随眼睛高度，避免动画与第三人称阻尼带来晕动。</summary>
         private void UpdateFirstPersonCamera(float yawDegrees, float pitchDegrees)
         {
-            occlusion.Dispose();
             AppliedPitch = Mathf.Clamp(pitchDegrees, -80f, 80f);
             AppliedDistance = 0f;
             ApplyLens(shoulderProfile.FirstPersonFieldOfView, shoulderProfile.FirstPersonNearClipPlane, shoulderProfile.FarClipPlane);
@@ -410,7 +401,6 @@ namespace Game
             RestoreLocalPresentation();
             localRenderers.Clear();
             localCanvases.Clear();
-            occlusion.Dispose();
             foreach (var entry in originalColliderTags)
                 if (entry.Key != null && entry.Key.CompareTag("Player")) entry.Key.tag = entry.Value;
             originalColliderTags.Clear();

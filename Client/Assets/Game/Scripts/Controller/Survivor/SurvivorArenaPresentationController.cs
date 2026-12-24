@@ -408,7 +408,7 @@ namespace Game
             CreateBoundary("SouthBoundary", new Vector3(0,wallHeight*.5f,-halfHeight-wallThickness*.5f), new Vector3(halfWidth*2+wallThickness*2,wallHeight,wallThickness));
             CreateBoundary("EastBoundary", new Vector3(halfWidth+wallThickness*.5f,wallHeight*.5f,0), new Vector3(wallThickness,wallHeight,halfHeight*2));
             CreateBoundary("WestBoundary", new Vector3(-halfWidth-wallThickness*.5f,wallHeight*.5f,0), new Vector3(wallThickness,wallHeight,halfHeight*2));
-            if (obstacles == null || hasEarlyStage || obstacles.Count == 0) return;
+            if (obstacles == null || obstacles.Count == 0) return;
             var placements = new List<ObstaclePlacement>(obstacles.Count);
             for (int index = 0; index < obstacles.Count; index++)
             {
@@ -418,7 +418,8 @@ namespace Game
                 var collider = obstacle.GetComponent<BoxCollider>(); collider.center = new Vector3(0,size.y*.5f,0); collider.size = size;
                 placements.Add(new ObstaclePlacement(obstacle.transform,size.x,size.z,index));
             }
-            LoadObstacleVisuals(arenaNumber, placements, ++obstacleGeneration).Forget();
+            // 早期场地由环境预制件提供外观，实体碰撞仍按布局障碍创建。
+            if (!hasEarlyStage) LoadObstacleVisuals(arenaNumber, placements, ++obstacleGeneration).Forget();
         }
 
         private async UniTaskVoid LoadObstacleVisuals(int arena, IReadOnlyList<ObstaclePlacement> placements, int generation)
