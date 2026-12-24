@@ -2,9 +2,75 @@
 
 低多边形风格的俯视角僵尸生存射击游戏。
 
+## 项目流程与系统架构
+
+![FirepowerLoop 项目流程与系统架构](Docs/架构图/firepowerloop-architecture-preview.svg)
+
+这棵树按玩家游玩情景组织。左侧纵向主干表示阶段顺序，右侧横向分支表示参与该阶段的大功能或系统。系统名称使用“中文职责名（实际类名）”，点击类名可以直接进入代码入口。
+
+- 游戏启动（Boot）
+  - 资源服务器配置（[ResourceServerPreference](Client/Assets/Boot/Runtime/ResourceServerPreference.cs)）
+  - 应用更新流程（[ApkUpdateFlow](Client/Assets/Boot/Runtime/ApkUpdateFlow.cs) / [WindowsUpdateFlow](Client/Assets/Boot/Runtime/WindowsUpdateFlow.cs)）
+  - 资源启动与下载（[ResourceBoot](Client/Assets/Boot/Res/ResourceBoot.cs) / [ResourcePlayMode](Client/Assets/Boot/Res/ResourcePlayMode.cs)）
+  - 场景加载交接（[ResourceSceneLoader](Client/Assets/Boot/Res/ResourceSceneLoader.cs)）
+  - 资源版本激活（[ResourceVersionActivation](Client/Assets/Boot/Res/ResourceVersionActivation.cs)）
+  - 启动失败恢复（[BootFailure](Client/Assets/Boot/Runtime/BootFailure.cs)）
+  - 启动诊断与日志（[BootDiagnosticUpload](Client/Assets/Boot/Runtime/BootDiagnosticUpload.cs) / [BootErrorLogStore](Client/Assets/Boot/Runtime/BootErrorLogStore.cs)）
+- 游戏大厅
+  - 资源更新（[ResourceUpdateSystem](Client/Assets/Game/Scripts/System/ResourceUpdate/ResourceUpdateSystem.cs)）
+- 游戏设置
+  - 通用设置（[SettingsSystem](Client/Assets/Game/Scripts/System/Settings/SettingsSystem.cs)）
+  - 音频设置（[AudioSystem](Client/Assets/Game/Scripts/System/Audio/AudioSystem.cs)）
+  - 操作设置（[HotKeySystem](Client/Assets/Game/Scripts/System/Input/HotKeySystem.cs) / [MobileInputSystem](Client/Assets/Game/Scripts/System/Player/MobileInputSystem.cs)）
+  - 网络设置（[NetworkConfigProvider](Client/Assets/Game/Scripts/Utility/Network/Adapter/NetworkConfigProvider.cs) / [ResourceServerConfigProvider](Client/Assets/Game/Scripts/Utility/ResourceUpdate/ResourceServerConfigProvider.cs)）
+- 游戏商店
+  - 角色商店（[SurvivorEconomySystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorEconomySystem.cs)）
+- 游戏联机
+  - 网络运行时（[NetworkRuntime](Client/Assets/Game/Scripts/Utility/Network/Adapter/NetworkRuntime.cs)）
+  - 账号系统（[OnlineAccountSystem](Client/Assets/Game/Scripts/System/Online/OnlineAccountSystem.cs)）
+  - 房间系统（[OnlineRoomSystem](Client/Assets/Game/Scripts/System/Online/OnlineRoomSystem.cs)）
+  - 房间聊天（[OnlineRoomChatSystem](Client/Assets/Game/Scripts/System/Online/OnlineRoomChatSystem.cs)）
+- 游戏准备
+  - 角色选择与拥有校验（[SurvivorEconomySystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorEconomySystem.cs)）
+  - 对局准入与配置校验（[SurvivorSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorSystem.cs)）
+- 游戏加载
+  - 玩法资源准备（[OptionalGameplayResourceSystem](Client/Assets/Game/Scripts/System/ResourceUpdate/OptionalGameplayResourceSystem.cs)）
+  - 地图加载（[MapSceneSystem](Client/Assets/Game/Scripts/System/Map/MapSceneSystem.cs)）
+  - 战斗表现预热（[SurvivorSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorSystem.cs)）
+  - 加载流程编排（[SurvivorSceneFlowSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorSceneFlowSystem.cs)）
+- 游戏场景
+  - 场景环境（[SurvivorArenaPresentationController](Client/Assets/Game/Scripts/Controller/Survivor/SurvivorArenaPresentationController.cs)）
+  - 昼夜效果（[DayNightView](Client/Assets/Game/Scripts/Controller/View/Environment/DayNightView.cs) / [SurvivorDayNightRules](Client/Assets/Game/Scripts/Utility/Arcade/SurvivorDayNightRules.cs)）
+  - 战斗表现组合（[SurvivorCombatViewController](Client/Assets/Game/Scripts/Controller/Survivor/SurvivorCombatViewController.cs)）
+- 游戏战斗
+  - 对局编排（[SurvivorSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorSystem.cs)）
+  - 玩家战斗（[SurvivorPlayerSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorPlayerSystem.cs)）
+  - 武器与弹药（[SurvivorWeaponSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorWeaponSystem.cs) / [SurvivorMagazineSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorMagazineSystem.cs)）
+  - 投掷物与支援（[SurvivorThrowableSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorThrowableSystem.cs) / [SurvivorSupportWeaponSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorSupportWeaponSystem.cs) / [SurvivorDroneSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorDroneSystem.cs)）
+  - 状态与改装（[SurvivorStatusEffectSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorStatusEffectSystem.cs) / [SurvivorWeaponModifierSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorWeaponModifierSystem.cs)）
+- 升级强化
+  - 强化候选（[SurvivorDraftSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorDraftSystem.cs)）
+  - 玩家强化（[SurvivorUpgradeSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorUpgradeSystem.cs)）
+  - 武器强化（[SurvivorWeaponUpgradeSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorWeaponUpgradeSystem.cs)）
+  - 武器改装（[SurvivorWeaponModifierSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorWeaponModifierSystem.cs)）
+- 游戏敌人
+  - 敌群编排（[SurvivorHordeSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorHordeSystem.cs)）
+  - 敌人逻辑（[SurvivorEnemySystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorEnemySystem.cs)）
+  - 敌人入场（[SurvivorEnemyEntrySystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorEnemyEntrySystem.cs)）
+  - 敌人能力（[SurvivorEnemyAbilitySystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorEnemyAbilitySystem.cs)）
+  - 敌人光环（[SurvivorEnemyAuraSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorEnemyAuraSystem.cs)）
+- 战斗奖励
+  - 掉落与拾取（[SurvivorPickupSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorPickupSystem.cs)）
+  - 局内金币与奖励入账（[SurvivorEconomySystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorEconomySystem.cs)）
+- 游戏结算
+  - 结果生成与保存（[SurvivorSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorSystem.cs) / [SurvivorRecoverySystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorRecoverySystem.cs)）
+  - 退出与重开流程（[SurvivorSceneFlowSystem](Client/Assets/Game/Scripts/System/Survivor/SurvivorSceneFlowSystem.cs)）
+
+系统代码入口与现有资料统一收录在[系统架构索引](Docs/01-知识库-当前项目/系统架构索引.md)。该索引会在后续补充独立的系统设计页。
+
 ## 当前可玩内容
 
-从主菜单开始游戏后，玩家选择角色并进入农场。角色自动攻击敌人，玩家在战斗中移动收集掉落；掉落分为经验和金币，经验用于升级并选择本局强化，金币可在局外商店购买角色。生命耗尽后进入结算，可以再来一局或返回主菜单。
+从主菜单开始游戏后，玩家选择角色并进入农场。角色自动攻击敌人，玩家在战斗中移动收集掉落；经验用于升级并选择本局强化，金币用于本局内的奖励与经济规则。生命耗尽后进入结算，可以再来一局或返回主菜单。
 
 ## 开发与启动
 
