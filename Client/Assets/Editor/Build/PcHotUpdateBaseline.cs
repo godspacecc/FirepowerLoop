@@ -113,12 +113,12 @@ namespace Game.Editor
         }
 
         /// <summary>新外部类型/成员可能已被旧宿主裁掉；只允许初始Game已使用的需求集合。</summary>
-        internal static void ValidateManagedReferences(string baselineGame, string currentGame)
+        internal static void ValidateManagedReferences(string baselineGame, string currentGame, string rebuildHint = RebuildHint)
         {
             var supported = ExternalRequirements(baselineGame);
             string added = ExternalRequirements(currentGame).FirstOrDefault(requirement => !supported.Contains(requirement));
             if (added != null)
-                throw new InvalidOperationException("热更Game新增外部类型或成员需求，无法确认旧宿主已保留：" + added + "\n" + RebuildHint);
+                throw new InvalidOperationException("热更Game新增外部类型或成员需求，无法确认旧宿主已保留：" + added + "\n" + rebuildHint);
         }
 
         /// <summary>从真实DLL读取外部引用与具体泛型调用，不执行Game或生成新的宿主裁剪文件。</summary>

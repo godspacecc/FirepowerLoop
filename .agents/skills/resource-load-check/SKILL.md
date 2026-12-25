@@ -38,6 +38,10 @@ var result = setting.GetType().GetMethod("BeginCollect").Invoke(
 // 读取result.CollectAssets，比较实际请求地址与Address、AssetInfo.AssetPath、AssetTags。
 ```
 
+## 强制执行门禁
+
+动态资源任务必须同时检查配置地址、正式 Prefab、Renderer 材质、Shader、YooAsset 收集项、下载标签和运行时释放路径。配置地址未落到 `Assets/Game/Prefabs/`、表现由 `CreatePrimitive` 生成、依赖 Unity 默认材质或资源未进入正式收集结果时，检查必须失败。编辑器诊断和目标包预检使用同一套检查结果，不能只依赖人工阅读本文件。
+
 ## 证据与验证边界
 
 | 已有证据 | 可以认定 | 仍不能认定 |

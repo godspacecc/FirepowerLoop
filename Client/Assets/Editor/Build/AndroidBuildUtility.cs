@@ -542,6 +542,7 @@ namespace Game.Editor
                 timing.Run("ValidateAndroidHostConfig", ValidateAndroidHostConfig);
                 previous.ApplyTestBuildOptions();
                 var baseline = timing.Run("ValidateApkBaseline", () => AndroidQuickBuildUtility.LoadForHotUpdate(state));
+                timing.Run("PrepareHotUpdateResourceInputs", PrepareHotUpdateResourceInputs);
                 var compilationInputs = AndroidQuickBuildUtility.CaptureCompilationFingerprint();
 
                 timing.Run("CompileHotUpdateDll", () => HybridCLRBuildUtility.CompileHotUpdateDll(BuildTarget.Android));
@@ -564,7 +565,8 @@ namespace Game.Editor
                 timing.Run("RevalidateAndroidBootBaselineBeforePublish", () => AndroidBootBuildGuard.ValidateBeforeHotUpdate(
                     state, Directory.GetParent(Application.dataPath).FullName));
                 timing.Run("RevalidateApkBaseline", () => AndroidQuickBuildUtility.LoadForHotUpdate(state));
-                AndroidQuickBuildUtility.RequireSameInputs(compilationInputs, AndroidQuickBuildUtility.CaptureCompilationFingerprint());
+                timing.Run("RevalidateHotUpdateInputs", () =>
+                    AndroidQuickBuildUtility.RequireSameInputs(compilationInputs, AndroidQuickBuildUtility.CaptureCompilationFingerprint()));
                 if (generatedInputs != AndroidQuickBuildUtility.CaptureGeneratedFingerprint())
                     throw new InvalidOperationException("热更新期间代码或生成资料变化，请重新生成热更新。");
                 resources.ValidateDirectory(package.OutputPackageDirectory);
@@ -741,6 +743,15 @@ namespace Game.Editor
             if (Directory.GetFiles(directory, "*.dll", SearchOption.TopDirectoryOnly).Length == 0)
                 throw new InvalidOperationException($"Android Player AOT 输出为空: {directory}");
             Debug.Log($"[AndroidBuildUtility] Android AOT 输出校验通过：{directory}");
+        }
+
+        /// <summary>先读取资源并落盘 Unity 待保存的更改，再由调用方冻结输入。</summary>
+        private static void PrepareHotUpdateResourceInputs()
+        {
+            if (!YooAssetBuildUtility.ValidateRequiredRuntimePrefabSources(out var error))
+                throw new InvalidOperationException(error);
+            // SBP 会在写入 Bundle 前保存资源。提前保存，避免将已有的序列化变更归为构建期间修改。
+            AssetDatabase.SaveAssets();
         }
 
         private static YooAssetBuildUtility.BuildResult BuildPackageOrThrow(string version, bool fullBuiltin)

@@ -85,11 +85,15 @@ namespace Game
         public static IReadOnlyList<EditorDiagnosticIssue> ScanProject()
         {
             string[] required = new[] { "Scenes/Main", "tbitem.bytes", "Game.dll.bytes", "HybridCLRAssemblyList.bytes" };
-            return Shared.UnityTools.ResourceInspection.Scan(GetSceneAssetPaths(), GetPrefabAssetPaths(),
+            var issues = Shared.UnityTools.ResourceInspection.Scan(GetSceneAssetPaths(), GetPrefabAssetPaths(),
                     "DefaultPackage", required.Select(address => (string.Empty, address)), urp: true)
                 .Select(finding => new EditorDiagnosticIssue(
                     (EditorDiagnosticIssueType)Enum.Parse(typeof(EditorDiagnosticIssueType), finding.Kind),
-                    finding.Path, finding.Object, finding.Message)).ToArray();
+                    finding.Path, finding.Object, finding.Message)).ToList();
+            if (!global::Game.Editor.PrefabMaterialValidator.TryValidateConfiguredPrefabAddresses(out var error))
+                issues.Add(new EditorDiagnosticIssue(EditorDiagnosticIssueType.Collection,
+                    "Assets/AssetBundleCollectorSetting.asset", "据点防守", error));
+            return issues;
         }
 
         public static IReadOnlyList<EditorDiagnosticIssue> ScanPrefabAssets(IEnumerable<string> prefabPaths)

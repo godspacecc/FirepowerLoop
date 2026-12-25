@@ -465,6 +465,7 @@ namespace Game.Editor
             try
             {
                 locations = FixedRuntimePrefabLocations
+                    .Concat(PrefabMaterialValidator.GetDefensePrefabAddresses())
                     .Distinct(StringComparer.Ordinal)
                     .OrderBy(value => value, StringComparer.Ordinal)
                     .ToArray();

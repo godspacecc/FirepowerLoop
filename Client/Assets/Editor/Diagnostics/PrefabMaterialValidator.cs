@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using YooAsset.Editor;
 
 namespace Game.Editor
 {
@@ -82,6 +84,7 @@ namespace Game.Editor
         /// </summary>
         public static bool TryValidateGamePrefabs(out string error)
         {
+            error = null;
             IReadOnlyList<PrefabMaterialIssue> issues;
             try
             {
@@ -92,11 +95,14 @@ namespace Game.Editor
                 error = $"Prefab 材质校验未完成：{exception.Message}";
                 return false;
             }
-            if (issues.Count == 0)
+            if (issues.Count == 0 && TryValidateConfiguredPrefabAddresses(out error))
             {
                 error = null;
                 return true;
             }
+
+            if (issues.Count == 0)
+                return false;
 
             var builder = new StringBuilder();
             builder.AppendLine($"Prefab 材质校验失败，共发现 {issues.Count} 个问题：");
@@ -107,6 +113,60 @@ namespace Game.Editor
 
             error = builder.ToString().TrimEnd();
             return false;
+        }
+
+        /// <summary>读取运行时实际消费的导表数据和固定场景地址。</summary>
+        internal static IEnumerable<string> GetDefensePrefabAddresses()
+        {
+            yield return ResourceAddress.DefenseBasePrefab;
+            yield return ResourceAddress.DefenseBuildPointPrefab;
+            var configRoot = Path.Combine(Application.dataPath, "Game/Config");
+            var facilities = new global::TbDefenseFacility(new Luban.ByteBuf(File.ReadAllBytes(
+                Path.Combine(configRoot, "tbdefensefacility.bytes"))));
+            var supplies = new global::TbDefenseSupply(new Luban.ByteBuf(File.ReadAllBytes(
+                Path.Combine(configRoot, "tbdefensesupply.bytes"))));
+            foreach (var facility in facilities.DataList) yield return facility.PrefabAddress;
+            foreach (var supply in supplies.DataList) yield return supply.PickupPrefabAddress;
+        }
+
+        /// <summary>以正式 YooAsset 收集结果校验据点配置及固定资源。</summary>
+        public static bool TryValidateConfiguredPrefabAddresses(out string error)
+        {
+            try
+            {
+                var rows = AssetBundleCollectorSettingData.Setting.BeginCollect("DefaultPackage", true, false).CollectAssets;
+                var failures = new List<string>();
+                foreach (var address in GetDefensePrefabAddresses().Distinct(StringComparer.Ordinal))
+                {
+                    if (string.IsNullOrWhiteSpace(address) || !address.StartsWith("Prefabs/", StringComparison.Ordinal))
+                    {
+                        failures.Add("据点防守 Prefab 地址无效：" + address);
+                        continue;
+                    }
+                    var matches = rows.Where(row => row.Address == address).ToArray();
+                    string path = "Assets/Game/" + address + ".prefab";
+                    if (matches.Length != 1 || matches[0].AssetInfo.AssetPath != path ||
+                        matches[0].CollectorType != ECollectorType.MainAssetCollector ||
+                        !matches[0].AssetTags.Contains("survivor"))
+                    {
+                        failures.Add(address + " 必须由 DefaultPackage 唯一收集，且带有 survivor 标签。");
+                        continue;
+                    }
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                    if (prefab == null || prefab.GetComponentsInChildren<Renderer>(true).Length == 0)
+                        failures.Add(path + " 缺少可见 Prefab 或 Renderer。");
+                    else
+                        failures.AddRange(ScanGameObject(prefab, path).Select(issue => issue.ToString()));
+                }
+
+                error = failures.Count == 0 ? null : string.Join("\n", failures);
+                return failures.Count == 0;
+            }
+            catch (Exception ex)
+            {
+                error = "据点防守资源预检失败：" + ex.GetBaseException().Message;
+                return false;
+            }
         }
 
         /// <summary>

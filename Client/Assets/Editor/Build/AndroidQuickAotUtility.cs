@@ -62,7 +62,8 @@ namespace Game.Editor
         public static void ValidateGame(string baseline, string current)
         {
             if (File.ReadAllBytes(baseline).SequenceEqual(File.ReadAllBytes(current))) return;
-            PcHotUpdateBaseline.ValidateManagedReferences(baseline, current);
+            PcHotUpdateBaseline.ValidateManagedReferences(baseline, current,
+                "如果这些依赖必须保留，请构建新的 Android 宿主，并让测试端安装对应 APK 后再制作热更新。");
             using (var module = ModuleDefMD.Load(File.ReadAllBytes(current)))
                 foreach (var method in module.GetTypes().SelectMany(t => t.Methods))
                     if (method.IsPinvokeImpl || method.CustomAttributes.Any(a => a.TypeFullName.Contains("MonoPInvokeCallback") || a.TypeFullName.Contains("UnmanagedCallersOnly")) ||
