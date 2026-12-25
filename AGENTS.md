@@ -2,7 +2,7 @@
 
 ## 项目范围与技术基线
 
-- 当前主线只开发街机幸存者玩法及其本局强化，同时保留可复用的联机通信、账号、设置、匹配、房间和聊天。旧单人闯关、经典挑战及进房后的双人战斗保留在 `origin/codex/deferred-game-modes`。不新增基地、远征、局外奖励或成长钱包；不读取、迁移或导入 AnotherDay 的玩家数据。
+- 当前主线开发街机幸存者及本局强化，以及据点防守及其本局建造、研究和补给，保留可复用的联机通信、账号、设置、匹配、房间和聊天。旧单人闯关、经典挑战及进房后的双人战斗保留在 `origin/codex/deferred-game-modes`。不新增局外基地、远征、局外奖励或成长钱包；不读取、迁移或导入 AnotherDay 的玩家数据。
 - Unity 工程位于 `Client`。以 `Client/ProjectSettings/ProjectVersion.txt` 和 `Client/Packages/manifest.json` 为当前版本与依赖事实；目前使用 Unity 2022.3.55f1c1、URP 14.0.11、QFramework、YooAsset、Luban 和 HybridCLR。不要默认更换 Unity、渲染管线、资源管理或运行时 UI 架构；Addressables、DOTS/ECS 或 UI Toolkit 迁移须有明确任务范围。
 - 主线代码沿用 QFramework 的 Model/System/Controller/View 职责；现有 UGUI、`BaseUICtrl` 和 `UIRoot` 管理运行时界面。项目技能中的 AnotherDay 历史背景不构成新增搜打撤玩法的授权。
 
