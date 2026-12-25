@@ -1,4 +1,4 @@
-2026-10-22更新，已确认制作与定向证据见[执行总清单](../../Plans/执行总清单.md)。
+2026-10-22更新，已确认制作与定向证据见[历史制作记录](https://github.com/godspacecc/FirepowerLoop/blob/1b763eeb5f3cade4f6e94f04dd4ce105138ce84e/Docs/02-%E7%94%9F%E4%BA%A7%E8%AE%A1%E5%88%92/%E6%89%A7%E8%A1%8C%E6%80%BB%E6%B8%85%E5%8D%95.md)。
 
 **第1关是海岛（Island），配置编号1，共4轮、4张独立地图，位于本局第1场，没有Boss。**
 

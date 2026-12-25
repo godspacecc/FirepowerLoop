@@ -20,4 +20,4 @@ Do not create approval gates for routine implementation choices after the user h
 
 ## 引入的规格方法
 
-计划可吸收 	o-spec 的做法，明确目标、范围、验收条件、依赖和未决决策。FirepowerLoop 的总清单仍是任务状态的权威来源。
+计划可吸收 	o-spec 的做法，明确目标、范围、验收条件、依赖和未决决策。在会话文档中引用实施计划和当前接续点。

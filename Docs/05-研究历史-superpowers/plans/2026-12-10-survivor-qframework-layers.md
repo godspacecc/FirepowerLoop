@@ -152,7 +152,7 @@
 **Files:**
 - Modify after cleanup baseline: `SurvivorSystem.cs` and remaining `SurvivorSystem.*.cs`
 - Modify: `Client/Assets/Game/Scripts/Game.cs`, `SurvivorModel.cs`
-- Modify/Test: focused Survivor tests and `Docs/02-生产计划/执行总清单.md`
+- Historical scope: focused Survivor tests and the [execution record at the time](https://github.com/godspacecc/FirepowerLoop/blob/1b763eeb5f3cade4f6e94f04dd4ce105138ce84e/Docs/02-%E7%94%9F%E4%BA%A7%E8%AE%A1%E5%88%92/%E6%89%A7%E8%A1%8C%E6%80%BB%E6%B8%85%E5%8D%95.md).
 
 **Interfaces:**
 - `SurvivorSystem.TickFrame` keeps the exact current pause gate and phase order, calling registered Systems explicitly.

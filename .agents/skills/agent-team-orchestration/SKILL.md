@@ -27,7 +27,7 @@ Use the smallest mode that meets the Team criteria in `AGENTS.md` and fits the a
 8. Review results against `AGENTS.md` and the relevant project skills.
 9. Integrate shared changes as Team Lead.
 10. Run only the checks allowed by the task.
-11. Use `verification-before-completion` and update `Docs/02-生产计划/执行总清单.md` when the task belongs to an existing confirmed item.
+11. Use `verification-before-completion` and record the team's result and remaining work in the current session document.
 12. Summarize the Team with `.agents/team/templates/team-report.md`.
 
 ## Hard limits

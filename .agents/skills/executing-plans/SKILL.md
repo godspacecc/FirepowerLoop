@@ -21,4 +21,4 @@ The plan organizes execution; it does not expand the user's authorization. Follo
 
 ## 规格与任务拆分
 
-可将 spec、ticket 和大型任务拆为有依赖关系的可独立验证交付项，但 FirepowerLoop 的 Docs/02-生产计划/执行总清单.md 仍是唯一任务状态来源。
+可将 spec、ticket 和大型任务拆为有依赖关系的可独立验证交付项。在会话文档中记录当前状态、验证结果和接续点。

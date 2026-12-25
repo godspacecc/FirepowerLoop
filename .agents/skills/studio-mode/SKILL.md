@@ -9,7 +9,7 @@ Use the Unity-only Studio Mode documents under `Docs/04-AI协作/` to manage lon
 
 ## Start
 
-1. Read `AGENTS.md`, `Docs/04-AI协作/README.md`, `Docs/04-AI协作/stage-model.md`, and the related item in `Docs/02-生产计划/执行总清单.md`.
+1. Read `AGENTS.md`, `Docs/04-AI协作/README.md`, `Docs/04-AI协作/stage-model.md`, and the relevant production documents and any session document being resumed.
 2. Identify the current stage, Milestone, Epic, active Story, risks, dependencies, and required decision.
 3. Choose the smallest workflow from `Docs/04-AI协作/workflow-catalog.md`.
 
@@ -19,7 +19,7 @@ Use `brainstorming`, `domain-modeling`, and `codebase-design` for decisions that
 
 ## Production planning
 
-Use the templates under `Docs/04-AI协作/Production/` for Milestones and Stories. Break confirmed work into Team Tasks and Agent Work Items using `.agents/team/templates/`. Keep `Docs/02-生产计划/执行总清单.md` as the project progress source.
+Use the templates under `Docs/04-AI协作/Production/` for Milestones and Stories. Break confirmed work into Team Tasks and Agent Work Items using `.agents/team/templates/`. Record work in progress in the current session document.
 
 ## Phase gates
 
@@ -35,7 +35,7 @@ Use the QA and release documents to separate checked, verified, unverified, and 
 
 ## Completion
 
-Before reporting a Milestone, Epic, Story, or phase complete, use `verification-before-completion`, synchronize the corresponding item in `Docs/02-生产计划/执行总清单.md`, and state remaining risks and unverified boundaries.
+Before reporting a Milestone, Epic, Story, or phase complete, use `verification-before-completion`, record the result in the current session document, and state remaining risks and unverified boundaries.
 
 ## Bug 诊断到实施的交接门
 

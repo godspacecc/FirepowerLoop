@@ -10,7 +10,7 @@ For every code, design, review, troubleshooting, or documentation task, start fr
 ## 路由步骤
 
 1. 根据用户目标、工作阶段和预计触及的文件范围查表，选择一个首选 Skill。任务意图优先于技术领域。修已有 Bug 时先诊断。修复方案涉及新的产品选择时，再进入方案确认。
-2. 按实际需要加载伴随 Skill。恢复已确认事项时接续总清单。需要编写多步骤实施计划时使用规划 Skill，有了已确认计划后进入实施。
+2. 按实际需要加载伴随 Skill。新会话开工、接续或结项时按 `continuing-confirmed-work` 处理会话文档。需要编写多步骤实施计划时使用规划 Skill，有了已确认计划后进入实施。
 3. Unity 任务通过 [cgs-unity](../../../plugins/codex-game-studios/skills/cgs-unity/SKILL.md) 自动选择一张匹配主要技术问题的角色卡。插件入口不可用时读取仓库中的 Skill。
 4. 命中表中的生产管理条件时自动使用 `studio-mode`。独立评估 [AGENTS.md](../../../AGENTS.md) 的组队条件，符合时使用 `agent-team-orchestration`。只读探索明确范围后，可更新选择。
 5. 在进度说明中简要交代已选 Skill、理由，以及适用的 Unity 角色、Studio Mode 和 Team 模式。写入前读取所选 Skill 的入口。没有专用 Skill 时按项目规则继续。
@@ -32,7 +32,7 @@ For every code, design, review, troubleshooting, or documentation task, start fr
 | 红点系统 | `red-point` | `code-role`、`unity-ui` |
 | 代码审查 | `requesting-code-review` | `receiving-code-review`、对应领域 Skill |
 | 复杂任务已完成设计，需要拆分实施计划 | `writing-plans` | `executing-plans`、对应领域 Skill |
-| 用户已确认方案，恢复或继续既有任务 | `continuing-confirmed-work` | 对应领域 Skill、`verification-before-completion` |
+| 新会话开工、方案确认或修正、恢复既有任务、用户确认结项 | `continuing-confirmed-work` | 对应领域 Skill、`verification-before-completion` |
 | 项目阶段、里程碑、跨任务依赖、生产风险、QA 或发布准备 | `studio-mode` | 按当前工作选择领域 Skill |
-| 完成前证据核对 | `verification-before-completion` | `continuing-confirmed-work` |
+| 完成前证据核对 | `verification-before-completion` | 有会话文档待更新时使用 `continuing-confirmed-work` |
 | 官方资料、版本事实或外部研究 | `research` | `wait-what` |

@@ -12,7 +12,7 @@ Studio Mode 可以服务于任何 FirepowerLoop 工作，包括街机幸存者�
 用户最新指令
   > AGENTS.md
     > Docs/04-AI协作 长期决策
-      > Docs/02-生产计划/执行总清单.md 当前进度
+      > Docs/AI协作指南.md 会话交接规则
         > Team 任务简报和 Agent 结果
 ```
 

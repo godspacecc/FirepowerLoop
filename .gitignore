@@ -178,3 +178,6 @@ Client/UserSettings/
 
 # Brainstorming visual companion session pages and state are temporary local files.
 /.superpowers/brainstorm/
+
+# 可跨会话续用的本地临时工作文档
+/Docs/04-AI协作/会话记录/
