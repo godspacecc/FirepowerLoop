@@ -729,6 +729,9 @@ namespace Game
             muzzleFlash.Play(true);
         }
 
+        /// <summary>向战斗特效提供现有枪口粒子供复制。</summary>
+        internal ParticleSystem MuzzleFlashTemplate => muzzleFlash;
+
         /// <summary>两种普通枪按稳定身份选择短促闪光；其余共享武器恢复原模板参数，不继承上把枪。</summary>
         private void ConfigureArcadeGunMuzzle(string weaponId)
         {

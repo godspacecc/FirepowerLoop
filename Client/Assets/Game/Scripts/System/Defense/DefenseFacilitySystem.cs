@@ -5,6 +5,19 @@ using UnityEngine;
 
 namespace Game
 {
+    /// <summary>一次已结算的炮塔射击，提供独立于设施和敌人生命周期的表现坐标。</summary>
+    internal readonly struct DefenseTurretFiredEvent
+    {
+        internal readonly Vector2 Origin;
+        internal readonly Vector2 Target;
+
+        internal DefenseTurretFiredEvent(Vector2 origin, Vector2 target)
+        {
+            Origin = origin;
+            Target = target;
+        }
+    }
+
     /// <summary>据点防守设施规则系统，管理固定点位和单座设施状态。</summary>
     public sealed class DefenseFacilitySystem : AbstractSystem
     {
@@ -164,6 +177,7 @@ namespace Game
                 if (targetIds.Count == 0) continue;
                 int nearest = 0;
                 float distance = float.PositiveInfinity;
+                Vector2 targetPosition = default;
                 foreach (int id in targetIds)
                 {
                     if (!Enemies.TryGetTarget(id, out var target)) continue;
@@ -171,10 +185,12 @@ namespace Game
                     if (candidate >= distance || candidate > level.AttackRange * level.AttackRange) continue;
                     nearest = id;
                     distance = candidate;
+                    targetPosition = target.Position;
                 }
                 if (nearest == 0) continue;
                 Enemies.ApplyDamage(nearest, level.Damage, point.Position);
                 facility.AttackCooldown = level.AttackIntervalSeconds;
+                this.SendEvent(new DefenseTurretFiredEvent(point.Position, targetPosition));
             }
         }
 

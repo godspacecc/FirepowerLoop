@@ -18,6 +18,7 @@ namespace Game
         private SurvivorSupportWeaponPresentationController supportWeaponPresentation;
         private SurvivorThrowablePresentationController throwablePresentation;
         private SurvivorPickupFeedbackPresentationController pickupPresentation;
+        private IUnRegister turretFireSubscription;
 
         public bool IsActive => root != null;
 
@@ -77,6 +78,10 @@ namespace Game
                 supportWeaponPresentation.Begin(root.transform);
                 throwablePresentation.Begin(root.transform);
                 pickupPresentation.Begin(mapRoot, playerMotor, lootPresentation);
+                var rifleVisual = architecture.GetSystem<SurvivorWeaponSystem>().PrimaryWeapon.ProjectileVisualResourceName;
+                turretFireSubscription = architecture.RegisterEvent<DefenseTurretFiredEvent>(shot =>
+                    projectileEffectsPresentation.PlayTurretShot(architecture.GetModel<SurvivorModel>().NextEntityId(),
+                        shot, rifleVisual, (playerMotor as PlayerViewCtrl)?.MuzzleFlashTemplate));
             }
             catch
             {
@@ -90,11 +95,14 @@ namespace Game
         {
             playerPresentation?.TickPlayerFeedback(deltaTime);
             supportWeaponPresentation?.TickFeedback(deltaTime);
+            projectileEffectsPresentation?.TickTurretShots(deltaTime);
         }
 
         /// <summary>停止本局画面效果，并清理地图对象和控制器引用。</summary>
         public void End()
         {
+            turretFireSubscription?.UnRegister();
+            turretFireSubscription = null;
             pickupPresentation?.End();
             throwablePresentation?.End();
             supportWeaponPresentation?.End();

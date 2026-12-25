@@ -13,6 +13,8 @@ namespace Game
         private const string SharedVisualAddress = "Prefabs/SceneObjects/Arcade/ArcadeObstacleVisualSet";
         private const int ProjectileBlastCapacity = 12;
         private const float ProjectileMuzzleBlendDistance = 2f;
+        /// <summary>炮塔弹道表现的飞行时间，与即时命中结算独立。</summary>
+        private const float TurretShotDuration = .15f;
 
         private Transform combatRoot;
         private Transform mapRoot;
@@ -21,12 +23,26 @@ namespace Game
         private readonly HashSet<int> observedProjectileIds = new();
         private readonly Dictionary<int, ProjectileMuzzleDeparture> projectileMuzzleDepartures = new();
         private readonly List<ProjectileBlastEntry> projectileBlastPool = new();
+        private readonly List<TurretShot> turretShots = new();
+        private readonly Stack<ParticleSystem> turretFlashPool = new();
         private int projectileBlastCursor;
         private int templateGeneration;
         private ProjectileTemplateLoad templateLoad;
         private float lastExplosionSoundTime = float.NegativeInfinity;
         private float lastSciFiExplosionSoundTime = float.NegativeInfinity;
         private Transform projectileBlastTemplate;
+
+        /// <summary>炮塔射击的临时表现，保存发射与命中位置及池化对象。</summary>
+        private struct TurretShot
+        {
+            public int Id;
+            public Vector3 Muzzle;
+            public Vector3 Target;
+            public Vector3 Direction;
+            public string Resource;
+            public ParticleSystem Flash;
+            public float Elapsed;
+        }
 
         /// <summary>投射物效果资源加载状态，负责保存模板加载结果和等待操作。</summary>
         private sealed class ProjectileTemplateLoad
@@ -177,6 +193,56 @@ namespace Game
                 false, .55f, out _);
         }
 
+        /// <summary>从炮塔占位模型边缘发射，复用玩家步枪弹丸和枪口粒子。</summary>
+        internal void PlayTurretShot(int id, DefenseTurretFiredEvent fired, string resource, ParticleSystem flashTemplate)
+        {
+            if (combatRoot == null || mapRoot == null || projectilePresentation == null) return;
+            var aim = fired.Target - fired.Origin;
+            var muzzle = ToWorld(fired.Origin + aim.normalized * Mathf.Min(.42f, aim.magnitude * .5f), 1.35f);
+            var target = ToWorld(fired.Target, .75f);
+            var direction = (target - muzzle).normalized;
+            if (!projectilePresentation.TrySetProjectile(id, muzzle, direction, resource, false, .7f, out _)) return;
+
+            ParticleSystem flash = null;
+            if (flashTemplate != null)
+            {
+                flash = turretFlashPool.Count > 0 ? turretFlashPool.Pop() :
+                    UnityEngine.Object.Instantiate(flashTemplate, combatRoot, false);
+                flash.transform.SetPositionAndRotation(muzzle, Quaternion.LookRotation(direction));
+                flash.gameObject.SetActive(true);
+                flash.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                flash.Play(true);
+            }
+            turretShots.Add(new TurretShot { Id = id, Muzzle = muzzle, Target = target, Direction = direction,
+                Resource = resource, Flash = flash });
+        }
+
+        /// <summary>随战斗帧推进短弹道，到达目标后归还弹丸与枪口粒子。</summary>
+        internal void TickTurretShots(float deltaTime)
+        {
+            for (int i = turretShots.Count - 1; i >= 0; i--)
+            {
+                var shot = turretShots[i];
+                shot.Elapsed += deltaTime;
+                if (shot.Elapsed >= TurretShotDuration)
+                {
+                    projectilePresentation.RemoveProjectile(shot.Id);
+                    if (shot.Flash != null)
+                    {
+                        shot.Flash.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                        shot.Flash.gameObject.SetActive(false);
+                        turretFlashPool.Push(shot.Flash);
+                    }
+                    turretShots.RemoveAt(i);
+                    continue;
+                }
+                turretShots[i] = shot;
+                projectilePresentation.TrySetProjectile(shot.Id,
+                    Vector3.Lerp(shot.Muzzle, shot.Target, shot.Elapsed / TurretShotDuration),
+                    shot.Direction, shot.Resource, false, .7f, out _);
+            }
+        }
+
         /// <summary>移除规则实体的表现映射和过渡起点。</summary>
         public void RemoveProjectile(int id)
         {
@@ -213,6 +279,12 @@ namespace Game
         /// <summary>释放所有本地池与 ProjectileCtrl 实例，清除跨局 ID。</summary>
         public void End()
         {
+            foreach (var shot in turretShots)
+                if (shot.Flash != null) DestroyObject(shot.Flash.gameObject);
+            foreach (var flash in turretFlashPool)
+                if (flash != null) DestroyObject(flash.gameObject);
+            turretShots.Clear();
+            turretFlashPool.Clear();
             templateGeneration++;
             ClearTemplates();
             ReleaseTemplateLoad(templateLoad);

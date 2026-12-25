@@ -364,6 +364,9 @@ namespace Game
             ViewRef?.PlayProjectileFireFeedback();
         }
 
+        /// <summary>获取当前角色已经随模型加载的枪口粒子模板。</summary>
+        internal ParticleSystem MuzzleFlashTemplate => ViewRef?.MuzzleFlashTemplate;
+
         public void PlayBowFireFeedback()
         {
             ViewRef?.PlayBowFireFeedback();
