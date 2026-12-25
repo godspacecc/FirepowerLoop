@@ -60,6 +60,7 @@ function Resolve-AndValidateContext {
         SourcePublishBat = Convert-ToFullPath (Join-Path $normalizedRoot "Publish-win-x64.bat")
         SourceStartBat = Convert-ToFullPath (Join-Path $normalizedRoot "Tools\start-published-online-server.bat")
         SourceLauncher = Convert-ToFullPath (Join-Path $normalizedRoot "Tools\start-local-online-server.ps1")
+        SourceMongoSetup = Convert-ToFullPath (Join-Path $normalizedRoot "Tools\prepare-local-mongodb.ps1")
         SourceDiagnosticStats = Convert-ToFullPath (Join-Path $normalizedRoot "Tools\get-diagnostic-stats.ps1")
         SourceDeploymentGuide = Convert-ToFullPath (Join-Path $normalizedRoot "局域网部署说明.md")
         PublishRoot = $publishRoot
@@ -68,6 +69,7 @@ function Resolve-AndValidateContext {
         Tools = Convert-ToFullPath (Join-Path $publishRoot "Tools")
         PublishedStartBat = Convert-ToFullPath (Join-Path $publishRoot "启动联机服务器.bat")
         PublishedLauncher = Convert-ToFullPath (Join-Path $publishRoot "Tools\start-local-online-server.ps1")
+        PublishedMongoSetup = Convert-ToFullPath (Join-Path $publishRoot "Tools\prepare-local-mongodb.ps1")
         PublishedDiagnosticStats = Convert-ToFullPath (Join-Path $publishRoot "Tools\get-diagnostic-stats.ps1")
         PublishedDeploymentGuide = Convert-ToFullPath (Join-Path $publishRoot "局域网部署说明.md")
         LockPath = Convert-ToFullPath (Join-Path $normalizedRoot "Publish\win-x64.publish.lock")
@@ -94,6 +96,7 @@ function Resolve-AndValidateContext {
         @($context.SourcePublishBat, "源码目录发布 BAT"),
         @($context.SourceStartBat, "发布包启动 BAT 模板"),
         @($context.SourceLauncher, "PowerShell 启动器"),
+        @($context.SourceMongoSetup, "本机 MongoDB 配置脚本"),
         @($context.SourceDiagnosticStats, "诊断统计脚本"),
         @($context.SourceDeploymentGuide, "局域网部署说明")
     )
@@ -186,6 +189,7 @@ function New-OutputContext {
     $copy.Tools = Join-Path $copy.PublishRoot 'Tools'
     $copy.PublishedStartBat = Join-Path $copy.PublishRoot '启动联机服务器.bat'
     $copy.PublishedLauncher = Join-Path $copy.Tools 'start-local-online-server.ps1'
+    $copy.PublishedMongoSetup = Join-Path $copy.Tools 'prepare-local-mongodb.ps1'
     $copy.PublishedDiagnosticStats = Join-Path $copy.Tools 'get-diagnostic-stats.ps1'
     $copy.PublishedDeploymentGuide = Join-Path $copy.PublishRoot '局域网部署说明.md'
     return $copy
@@ -351,6 +355,7 @@ function Copy-DeploymentLaunchers {
     $safeTools = Assert-ChildPath -Path $Context.Tools -ExpectedParent $Context.PublishRoot
     New-Item -ItemType Directory -Force -Path $safeTools | Out-Null
     Copy-Item -LiteralPath $Context.SourceLauncher -Destination $Context.PublishedLauncher -Force
+    Copy-Item -LiteralPath $Context.SourceMongoSetup -Destination $Context.PublishedMongoSetup -Force
     Copy-Item -LiteralPath $Context.SourceDiagnosticStats -Destination $Context.PublishedDiagnosticStats -Force
     Copy-Item -LiteralPath $Context.SourceStartBat -Destination $Context.PublishedStartBat -Force
     Copy-Item -LiteralPath $Context.SourceDeploymentGuide -Destination $Context.PublishedDeploymentGuide -Force
@@ -369,6 +374,7 @@ function Validate-PublishOutput {
         (Join-Path $Context.Bin "Hotfix.deps.json"),
         (Join-Path $Context.Config "NLog\NLog.config"),
         $Context.PublishedLauncher,
+        $Context.PublishedMongoSetup,
         $Context.PublishedDiagnosticStats,
         $Context.PublishedStartBat,
         $Context.PublishedDeploymentGuide

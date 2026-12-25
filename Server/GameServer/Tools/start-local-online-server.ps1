@@ -16,6 +16,12 @@ $script:commandBuffer = [System.Text.StringBuilder]::new()
 $script:redirectedReadTask = $null
 $script:redirectedInputEnded = $false
 $script:diagnosticPort = 31012
+$script:localMongoProcess = $null
+$script:allowLocalMongoDownload = $false
+$localMongoScript = Join-Path $PSScriptRoot 'prepare-local-mongodb.ps1'
+if (Test-Path -LiteralPath $localMongoScript -PathType Leaf) {
+    . $localMongoScript
+}
 
 function Write-Info {
     param([string]$Message)
@@ -128,10 +134,29 @@ function Show-Controls {
 }
 
 function Invoke-Preflight {
-    if ([string]::IsNullOrWhiteSpace($env:FIREPOWERLOOP_MONGODB_URI)) {
-        throw "缺少 FIREPOWERLOOP_MONGODB_URI；请先配置本项目 MongoDB，旧身份文件须先显式迁移。"
-    }
     $root = Resolve-Root $GameServerRoot
+    $legacyStore = Join-Path $root 'Store/Online/identity-store.json'
+    if (Test-Path -LiteralPath $legacyStore -PathType Leaf) {
+        throw "发现旧账号文件 $legacyStore。请先按《账号基础与旧身份迁移》迁移并归档旧文件，再启动服务器。"
+    }
+
+    $localMongo = $null
+    if ([string]::IsNullOrWhiteSpace($env:FIREPOWERLOOP_MONGODB_URI)) {
+        if (-not (Test-Path -LiteralPath $localMongoScript -PathType Leaf)) {
+            throw '启动窗口未读到 MongoDB 连接地址，且缺少一键配置脚本。请补齐整个服务器目录，或设置 FIREPOWERLOOP_MONGODB_URI 后重新打开启动窗口。'
+        }
+        $localMongo = Get-LocalMongoLayout
+        if (-not $script:allowLocalMongoDownload -and -not (Test-Path -LiteralPath $localMongo.Executable -PathType Leaf)) {
+            throw @'
+本地联机需要 MongoDB 来保存玩家账号。启动窗口没有读到数据库连接地址。
+按 M 一键下载、配置并启动本机 MongoDB。配置成功后会自动重试启动联机服务器。
+已有 FirepowerLoop 专用 MongoDB 时，也可设置 Windows 用户环境变量 FIREPOWERLOOP_MONGODB_URI，再重开 Unity 或双击服务器包的启动 BAT。
+'@
+        }
+        if ($Port -eq $script:localMongoPort) {
+            throw "联机端口与本机 MongoDB 端口 $script:localMongoPort 冲突。请使用其他联机端口。"
+        }
+    }
     $bin = Join-Path $root "Bin"
     $app = Join-Path $bin "App.dll"
     $hotfix = Join-Path $bin "Hotfix.dll"
@@ -190,6 +215,7 @@ function Invoke-Preflight {
         Bin = $bin
         App = $app
         Hotfix = $hotfix
+        LocalMongo = $localMongo
         Command = "dotnet App.dll --AppType=Server --StartConfig=OnlineLocal --Console=1"
     }
 }
@@ -237,6 +263,13 @@ function Invoke-SourceBuild {
 
 function Start-Server {
     param([hashtable]$Context)
+    if ($null -ne $Context.LocalMongo) {
+        if ($null -eq $script:localMongoProcess -or $script:localMongoProcess.HasExited) {
+            Stop-LocalMongoDB $script:localMongoProcess
+            $script:localMongoProcess = $null
+            $script:localMongoProcess = Prepare-LocalMongoDB $Context.LocalMongo -AllowDownload:$script:allowLocalMongoDownload
+        }
+    }
     $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
     $startInfo.FileName = "dotnet"
     $startInfo.Arguments = "App.dll --AppType=Server --StartConfig=OnlineLocal --Console=1"
@@ -246,6 +279,10 @@ function Start-Server {
     $startInfo.RedirectStandardInput = $true
     $startInfo.RedirectStandardOutput = $false
     $startInfo.RedirectStandardError = $false
+    if ($null -ne $Context.LocalMongo) {
+        $startInfo.EnvironmentVariables['FIREPOWERLOOP_MONGODB_URI'] = "mongodb://127.0.0.1:$script:localMongoPort/?directConnection=true"
+        $startInfo.EnvironmentVariables['FIREPOWERLOOP_MONGODB_DATABASE'] = 'firepowerloop_accounts'
+    }
 
     Write-Info "命令: $($Context.Command)"
     Write-Info "WorkingDirectory: $($Context.Bin)"
@@ -320,6 +357,19 @@ function Request-Restart {
     }
 }
 
+function Request-LocalMongoSetup {
+    if ($script:state -eq 'Running') {
+        Write-Info '联机服务器正在运行。需要重启时请按 R。'
+        return
+    }
+    if (-not [string]::IsNullOrWhiteSpace($env:FIREPOWERLOOP_MONGODB_URI)) {
+        Write-Info '你已配置 FIREPOWERLOOP_MONGODB_URI。请检查该连接地址后按 R 重试。'
+        return
+    }
+    $script:allowLocalMongoDownload = $true
+    Request-Restart
+}
+
 function Dispatch-InputLine {
     param([AllowEmptyString()][string]$Line)
 
@@ -328,6 +378,10 @@ function Dispatch-InputLine {
     }
     if ([string]::Equals($Line.Trim(), "R", [System.StringComparison]::OrdinalIgnoreCase)) {
         Request-Restart
+        return
+    }
+    if ($Line.Trim() -eq 'M') {
+        Request-LocalMongoSetup
         return
     }
     if ($script:state -ne "Running" -or $null -eq $script:serverProcess) {
@@ -359,6 +413,10 @@ function Read-InteractiveInput {
     }
     if ($key.Key -eq [ConsoleKey]::R -and $script:commandBuffer.Length -eq 0) {
         Request-Restart
+        return $false
+    }
+    if ($key.Key -eq [ConsoleKey]::M -and $script:commandBuffer.Length -eq 0) {
+        Request-LocalMongoSetup
         return $false
     }
     if ($key.Key -eq [ConsoleKey]::Backspace) {
@@ -406,8 +464,13 @@ function Read-RedirectedInput {
 function Enter-WaitingAfterFailure {
     param([string]$Reason)
     Write-Host ""
-    Write-Host "[本地联机服务器] 服务器未运行：$Reason"
-    Write-Host "[本地联机服务器] 日志目录: $script:logsPath"
+    Write-Info "服务器未运行。"
+    foreach ($line in ($Reason -split '\r?\n')) {
+        Write-Info $line
+    }
+    if (-not [string]::IsNullOrWhiteSpace($script:logsPath)) {
+        Write-Info "日志目录: $script:logsPath"
+    }
     Show-Controls
     $script:state = "WaitingAfterFailure"
 }
@@ -438,6 +501,9 @@ try {
             }
             catch {
                 Enter-WaitingAfterFailure $_.Exception.Message
+            }
+            finally {
+                $script:allowLocalMongoDownload = $false
             }
         }
 
@@ -471,6 +537,9 @@ try {
 }
 finally {
     Stop-OwnedServer
+    if ($null -ne $script:localMongoProcess) {
+        Stop-LocalMongoDB $script:localMongoProcess
+    }
     if ($null -ne $originalTreatControlCAsInput) {
         [Console]::TreatControlCAsInput = $originalTreatControlCAsInput
     }
