@@ -18,6 +18,8 @@
 - 配置源位于 `Config/Defines` 和 `Config/DataCsv`；修改后用 `Config/gen.bat` 生成客户端和服务端输出，不手改生成 C# 或 bytes。协议只改 `Config/Proto`，再用 `Tools/gen-protocol.ps1` 生成。手写核心类、函数和字段补中文注释。
 - 修改运行时代码时按任务使用 `code-role`；Luban、UI、Prefab 列表或动态资源任务分别使用匹配的 `luban-config`、`unity-ui`、`ui-prefab-authoring`、`resource-load-check` 技能。仅加载当前任务适用的技能。
 - 界面是否允许打开由调用方在显示前按业务状态判断；`OnShow` 等回调负责呈现，不先打开再自行隐藏。只在实际可达的入口处理错误路径。
+- 默认按热更新目标设计改动。涉及代码、程序集、协议、资源收集规则、初始化链路或新加载依赖的新增与调整，必须在开发时标记为可能需要打包，并在更新前完成热更新预检。不得把是否需要打包留到发布失败后才判断。
+- 热更新预检至少核对本次改动是否改变客户端代码或生成物、协议、资源地址与收集规则、下载标签、预加载链路以及运行时版本依赖。具体领域继续按 `code-role`、`luban-config`、`resource-load-check` 和 `verification-before-completion` 的检查步骤执行。
 
 ## 资源和视觉
 
