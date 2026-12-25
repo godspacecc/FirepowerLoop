@@ -229,7 +229,7 @@ namespace Game
 
             if (seconds < 0 || seconds > SurvivorDayNightRules.CycleSeconds)
             {
-                message = "昼夜时间必须在 0 到 360 秒之间。";
+                message = $"昼夜时间必须在 0 到 {SurvivorDayNightRules.CycleSeconds} 秒之间。";
                 return false;
             }
 

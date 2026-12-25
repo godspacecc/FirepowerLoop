@@ -19,8 +19,15 @@ namespace Game
         // 移动端部分 GPU 可能裁掉运行时局部灯光，保留少量月光环境底值避免夜间完全黑屏。
         private static readonly Color NightAmbientFloor = new(.055f, .075f, .11f, 1f);
         private const float NightAmbientIntensityFloor = .22f;
-        private static readonly Color[] LightColors = { new(1,.96f,.85f), new(1,.61f,.32f), new(.48f,.62f,1), new(1,.75f,.58f), new(1,.96f,.85f) };
-        private static readonly float[] LightStrengths = { 1.5f,1.05f,.42f,.9f,1.5f };
+        // 调整夜间压暗程度时改这里，值越小，最深夜越亮。仅用于场景光照，索敌仍使用原昼夜权重。
+        // 当前值取自原 21:00 的夜晚权重，约为 85%。
+        private const float MaximumNightLightingWeight = .8535534f;
+        // 下面四组关键帧按正午、黄昏、午夜、黎明、次日正午排列。
+        // 第三项是午夜的主光颜色、主光强度、仰角和天空补光强度，取自确认预览中的原 21:00。
+        private static readonly Color[] LightColors = { new(1,.96f,.85f), new(1,.61f,.32f), new(.74f,.615f,.66f), new(1,.75f,.58f), new(1,.96f,.85f) };
+        private static readonly float[] LightStrengths = { 1.5f,1.05f,.735f,.9f,1.5f };
+        private static readonly float[] SunElevations = { 48f,20f,34f,48f,48f };
+        private static readonly float[] SkyStrengths = { .4f,.4f,.325f,.4f,.4f };
         private readonly Plane[] spawnFrustumPlanes = new Plane[6];
 
         private readonly Dictionary<Light, bool> originalLights = new();
@@ -339,8 +346,8 @@ namespace Game
             int segment = Mathf.Min(3, Mathf.FloorToInt(phase)); float blend = Mathf.SmoothStep(0, 1, phase - segment);
             sun.color = Color.Lerp(LightColors[segment], LightColors[segment+1], blend);
             baseSun = Mathf.Lerp(LightStrengths[segment], LightStrengths[segment+1], blend); sun.intensity = baseSun;
-            sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(segment == 1 ? 20 : 48, segment+1 == 1 ? 20 : 48, blend), -45, 0);
-            baseSky = Mathf.Lerp(segment == 2 ? .25f : .40f, segment+1 == 2 ? .25f : .40f, blend); skyFill.intensity = baseSky;
+            sun.transform.rotation = Quaternion.Euler(Mathf.Lerp(SunElevations[segment], SunElevations[segment+1], blend), -45, 0);
+            baseSky = Mathf.Lerp(SkyStrengths[segment], SkyStrengths[segment+1], blend); skyFill.intensity = baseSky;
         }
 
         public void SetSurvivorVisibility(float night, float radius, Vector2 center)
@@ -348,10 +355,13 @@ namespace Game
             if (float.IsNaN(night)||float.IsInfinity(night)||float.IsNaN(radius)||float.IsInfinity(radius)||radius<=0||float.IsNaN(center.x)||float.IsInfinity(center.x)||float.IsNaN(center.y)||float.IsInfinity(center.y)) return;
             buildingSightRadius = radius; buildingSightCenter = center;
             if (!ownsAmbient || sun == null) return;
-            night = Mathf.Clamp01(night); sun.intensity = Mathf.Lerp(baseSun,.015f,night); skyFill.intensity = Mathf.Lerp(baseSky,.005f,night);
-            RenderSettings.ambientMode = night <= 0 ? ambientMode : UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = Color.Lerp(ambientColor,NightAmbientFloor,night);
-            RenderSettings.ambientIntensity = Mathf.Lerp(ambientIntensity,NightAmbientIntensityFloor,night); RenderSettings.reflectionIntensity = Mathf.Lerp(reflectionIntensity,0,night);
+            float lightingWeight = Mathf.Clamp01(night) * MaximumNightLightingWeight;
+            sun.intensity = Mathf.Lerp(baseSun,.015f,lightingWeight);
+            skyFill.intensity = Mathf.Lerp(baseSky,.005f,lightingWeight);
+            RenderSettings.ambientMode = lightingWeight <= 0 ? ambientMode : UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = Color.Lerp(ambientColor,NightAmbientFloor,lightingWeight);
+            RenderSettings.ambientIntensity = Mathf.Lerp(ambientIntensity,NightAmbientIntensityFloor,lightingWeight);
+            RenderSettings.reflectionIntensity = Mathf.Lerp(reflectionIntensity,0,lightingWeight);
         }
 
         private void ReleaseDayNight()

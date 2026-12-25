@@ -50,15 +50,19 @@ namespace Game.Tests
             var flags=BindingFlags.Instance|BindingFlags.NonPublic;
             typeof(SurvivorSystem).GetField("battlePrepared",flags).SetValue(system,true);
 
-            var result=Game.Interface.GetSystem<TestCmdSystem>()
-                .ExecuteAsync("#survivor time 180",CancellationToken.None).GetAwaiter().GetResult();
+            var commands=Game.Interface.GetSystem<TestCmdSystem>();
+            TestCmdExecutionResult Execute(string seconds) =>
+                commands.ExecuteAsync("#survivor time "+seconds,CancellationToken.None).GetAwaiter().GetResult();
 
+            var result=Execute("720");
             Assert.That(result.Success,Is.True,result.Message);
+            Assert.That(system.DayNightPresentationSeconds,Is.EqualTo(720));
             Assert.That(model.State.ElapsedSeconds,Is.EqualTo(37));
-            Assert.That((double)typeof(SurvivorSystem).GetField("dayNightTimeOffset",flags).GetValue(system),Is.EqualTo(143).Within(.001));
-            var invalid=Game.Interface.GetSystem<TestCmdSystem>()
-                .ExecuteAsync("#survivor time 361",CancellationToken.None).GetAwaiter().GetResult();
+            var endOfCycle=Execute("1440");
+            Assert.That(endOfCycle.Success,Is.True,endOfCycle.Message);
+            var invalid=Execute("1441");
             Assert.That(invalid.Code,Is.EqualTo(TestCmdResultCode.UsageError));
+            Assert.That(invalid.Message,Does.Contain("0-1440秒"));
             Assert.That(model.State.ElapsedSeconds,Is.EqualTo(37));
         }
 
@@ -94,7 +98,10 @@ namespace Game.Tests
         {
             var table = new global::TbTestCmdEntry(new Luban.ByteBuf(File.ReadAllBytes("Assets/Game/Config/tbtestcmdentry.bytes")));
             Assert.That(table.GetOrDefault("appearance.gallery")?.CommandTemplate, Is.EqualTo("#gallery"));
-            Assert.That(table.GetOrDefault("survivor.day-night-time")?.CommandTemplate,Is.EqualTo("#survivor time 180"));
+            var dayNight=table.GetOrDefault("survivor.day-night-time");
+            Assert.That(dayNight?.CommandTemplate,Is.EqualTo("#survivor time 720"));
+            Assert.That(dayNight.UsageText,Does.Contain("0-1440秒"));
+            Assert.That(dayNight.ExampleText,Does.Contain("#survivor time 720"));
         }
 
         private string tempRoot;

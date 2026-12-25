@@ -9,7 +9,7 @@ namespace Game.Tests
     /// <summary>昼夜周期四个关键点与重复周期的规则边界。</summary>
     public sealed class SurvivorNightRangeTests
     {
-        [TestCase(0,24)][TestCase(90,18)][TestCase(180,12)][TestCase(270,18)][TestCase(360,24)]
+        [TestCase(0,24)][TestCase(360,18)][TestCase(720,12)][TestCase(1080,18)][TestCase(1440,24)]
         public void CycleRangeMatchesConfirmedPhases(double seconds,float expected)
         { Assert.That(SurvivorDayNightRules.Range(24,12,seconds),Is.EqualTo(expected).Within(.0001)); }
         /// <summary>复用真实配置测试夹具，直接执行权威开火与弹丸步骤。</summary>
@@ -22,7 +22,7 @@ namespace Game.Tests
         private const BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
         private static T Field<T>(object value,string name)=>(T)value.GetType().GetField(name,Hidden).GetValue(value);
         private static object Call(object value,string name,params object[] args)=>value.GetType().GetMethod(name,Hidden).Invoke(value,args);
-        [TestCase(0,true)][TestCase(90,true)][TestCase(180,false)][TestCase(270,true)]
+        [TestCase(0,true)][TestCase(360,true)][TestCase(720,false)][TestCase(1080,true)]
         public void RealFireTracksDayNightRange(float elapsed,bool fires)
         {
             WithRuntime((fixture,system,model,config)=>{
@@ -36,7 +36,7 @@ namespace Game.Tests
         public void ExistingShotsOutsideMovingNightBoundaryRespectOwner(string owner,bool removed)
         {
             WithRuntime((fixture,system,model,config)=>{
-                model.State.Advance(180,false);
+                model.State.Advance(720,false);
                 Call(system,"Shoot",new Vector2(0,13),Vector2.up,config.WeaponLevel(owner,1),owner);
                 Call(system,"AdvanceBullets",.01f);
                 Assert.That(Field<Dictionary<int,ArcadeProjectileRuntime>>(system,"bullets").Count==0,Is.EqualTo(removed));
@@ -45,7 +45,7 @@ namespace Game.Tests
         [Test] public void PiercingAndExplosionCannotDamageEnemyBeyondNightEdge()
         {
             WithRuntime((fixture,system,model,config)=>{
-                model.State.Advance(180,false);Call(fixture,"GrantModifier","RiflePierce");Call(fixture,"GrantModifier","RifleExplosion");
+                model.State.Advance(720,false);Call(fixture,"GrantModifier","RiflePierce");Call(fixture,"GrantModifier","RifleExplosion");
                 var enemies=Field<Dictionary<int,ArcadeEnemyRuntime>>(system,"enemies");
                 enemies.Add(90,new ArcadeEnemyRuntime{Id=90,Health=100,Position=new Vector2(0,11.5f)});
                 enemies.Add(91,new ArcadeEnemyRuntime{Id=91,Health=100,Position=new Vector2(0,12.1f)});

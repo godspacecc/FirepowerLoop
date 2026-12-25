@@ -26,28 +26,33 @@ namespace Game.Tests
         }
         private void Sample(double seconds)
         {
-            float night=(float)(.5-.5*System.Math.Cos(seconds/360*System.Math.PI*2));
+            float night=SurvivorDayNightRules.NightWeight(seconds);
             view.SetSurvivorTime(seconds);
             view.SetSurvivorVisibility(night,24-12*night,new Vector2(3,4));
         }
-        [Test] public void NightRemainsVisibleAndNewCycleReturnsToDay()
+        [Test] public void MidnightMatchesApprovedEveningLightAndNewCycleReturnsToDay()
         {
             view.BeginSurvivorDayNight(); Sample(0);
             var sun = RenderSettings.sun; float day = sun.intensity; var color = sun.color;
-            Sample(180); Assert.That(sun.intensity, Is.LessThan(day)); Assert.That(sun.intensity, Is.LessThan(.05f));
-            Assert.That(sun.color.b, Is.GreaterThan(sun.color.r));
-            Sample(360); Assert.That(sun.intensity, Is.EqualTo(day).Within(.0001)); Assert.That(sun.color, Is.EqualTo(color));
+            Sample(720);
+            var sky = root.transform.Find("SurvivorSkyFill").GetComponent<Light>();
+            Assert.That(sun.intensity, Is.LessThan(day));
+            Assert.That(sun.intensity, Is.EqualTo(.12044f).Within(.0001f));
+            Assert.That(sky.intensity, Is.EqualTo(.05186f).Within(.0001f));
+            Assert.That(sun.color, Is.EqualTo(new Color(.74f,.615f,.66f)));
+            Assert.That(Quaternion.Angle(sun.transform.rotation, Quaternion.Euler(34,-45,0)), Is.LessThan(.01f));
+            Sample(1440); Assert.That(sun.intensity, Is.EqualTo(day).Within(.0001)); Assert.That(sun.color, Is.EqualTo(color));
         }
         [Test] public void RepeatedAuthorityTimeFreezesLightAndPhaseBoundaryIsContinuous()
         {
-            view.BeginSurvivorDayNight(); Sample(179.999);
+            view.BeginSurvivorDayNight(); Sample(719.999);
             var sun = RenderSettings.sun; var color = sun.color; float brightness = sun.intensity;
-            Sample(179.999); Assert.That(sun.intensity, Is.EqualTo(brightness)); Assert.That(sun.color, Is.EqualTo(color));
-            Sample(180.001); Assert.That(Mathf.Abs(sun.intensity-brightness), Is.LessThan(.001f));
+            Sample(719.999); Assert.That(sun.intensity, Is.EqualTo(brightness)); Assert.That(sun.color, Is.EqualTo(color));
+            Sample(720.001); Assert.That(Mathf.Abs(sun.intensity-brightness), Is.LessThan(.001f));
         }
         [Test] public void EndRestoresExistingLightAndDoesNotEnablePreviouslyDisabledLight()
         {
-            original.enabled = false; view.BeginSurvivorDayNight(); Sample(180);
+            original.enabled = false; view.BeginSurvivorDayNight(); Sample(720);
             Assert.That(RenderSettings.sun, Is.Not.EqualTo(original));
             view.End(); view.End(); Assert.That(RenderSettings.sun, Is.EqualTo(original));
             Assert.That(original.enabled, Is.False); Assert.That(original.intensity, Is.EqualTo(.77f));
@@ -56,15 +61,17 @@ namespace Game.Tests
         {
             var mode=RenderSettings.ambientMode;var ambient=RenderSettings.ambientLight;
             float intensity=RenderSettings.ambientIntensity,reflection=RenderSettings.reflectionIntensity;
-            view.BeginSurvivorDayNight();Sample(180);
-            Assert.That(RenderSettings.ambientIntensity,Is.GreaterThan(0));Assert.That(RenderSettings.reflectionIntensity,Is.Zero);
+            view.BeginSurvivorDayNight();Sample(720);
+            Assert.That(RenderSettings.ambientLight,Is.EqualTo(Color.Lerp(ambient,new Color(.055f,.075f,.11f),.8535534f)));
+            Assert.That(RenderSettings.ambientIntensity,Is.EqualTo(Mathf.Lerp(intensity,.22f,.8535534f)).Within(.0001f));
+            Assert.That(RenderSettings.reflectionIntensity,Is.EqualTo(reflection*.1464466f).Within(.0001f));
             view.End();Assert.That(RenderSettings.ambientMode,Is.EqualTo(mode));Assert.That(RenderSettings.ambientLight,Is.EqualTo(ambient));
             Assert.That(RenderSettings.ambientIntensity,Is.EqualTo(intensity));Assert.That(RenderSettings.reflectionIntensity,Is.EqualTo(reflection));
         }
         [Test] public void OtherModesIgnoreTimeAndRepeatedSetupDoesNotLeakLights()
         {
-            Sample(180); Assert.That(RenderSettings.sun, Is.EqualTo(original)); Assert.That(original.enabled, Is.True);
-            view.BeginSurvivorDayNight(); Sample(180);
+            Sample(720); Assert.That(RenderSettings.sun, Is.EqualTo(original)); Assert.That(original.enabled, Is.True);
+            view.BeginSurvivorDayNight(); Sample(720);
             view.BeginSurvivorDayNight(); Sample(0);
             Assert.That(root.GetComponentsInChildren<Light>().Length, Is.EqualTo(2));
             Assert.That(original.enabled, Is.False); view.End(); Assert.That(original.enabled, Is.True);

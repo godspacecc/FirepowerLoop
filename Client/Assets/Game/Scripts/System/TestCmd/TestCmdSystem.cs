@@ -24,7 +24,8 @@ namespace Game
         private const string ServerLoginRequiredText = "请先登录后使用服务器指令。";
         private const string UsageCameraText = "用法：camera topdown / camera shoulder / camera firstperson";
         private const string UsageMobileInputText = "用法：mobileinput on / mobileinput off";
-        private const string UsageSurvivorTimeText = "用法：#survivor time <0-360秒>";
+        /// <summary>幸存者昼夜测试指令的参数范围与昼夜周期一致。</summary>
+        private static readonly string SurvivorTimeSyntax = $"#survivor time <0-{SurvivorDayNightRules.CycleSeconds}秒>";
 
         protected override void OnInit()
         {
@@ -358,7 +359,7 @@ namespace Game
             if (parts.Length == 3 && string.Equals(parts[1], "time", StringComparison.OrdinalIgnoreCase))
             {
                 if (!TryParseStrictInt(parts[2], out var seconds) || seconds < 0 || seconds > SurvivorDayNightRules.CycleSeconds)
-                    return Finish(original, Warning(TestCmdResultCode.UsageError, UsageSurvivorTimeText), true);
+                    return Finish(original, Warning(TestCmdResultCode.UsageError, $"用法：{SurvivorTimeSyntax}"), true);
                 bool changed = this.GetSystem<SurvivorSystem>().TrySetDayNightTimeForTests(seconds, out var timeMessage);
                 return Finish(original, changed
                     ? Result(true, true, TestCmdResultCode.SurvivorDayNightTimeChanged, timeMessage)
@@ -366,7 +367,7 @@ namespace Game
             }
 
             if (parts.Length != 3 || !string.Equals(parts[1], "spawn", StringComparison.OrdinalIgnoreCase))
-                return Finish(original, Warning(TestCmdResultCode.UsageError, "用法：#survivor spawn on / off；#survivor time <0-360秒>"), true);
+                return Finish(original, Warning(TestCmdResultCode.UsageError, $"用法：#survivor spawn on / off；{SurvivorTimeSyntax}"), true);
 
             bool enabled = string.Equals(parts[2], "on", StringComparison.OrdinalIgnoreCase);
             if (!enabled && !string.Equals(parts[2], "off", StringComparison.OrdinalIgnoreCase))
