@@ -11,8 +11,11 @@ namespace Game
         public readonly int EnemyId, BirthHealth, Damage;
         public readonly Vector2 Position;
 
-        public SurvivorEnemyDefeatedEvent(int enemyId,Vector2 position,int birthHealth,int damage)
-        {EnemyId=enemyId;Position=position;BirthHealth=birthHealth;Damage=damage;}
+        /// <summary>敌种配置编号，供据点防守查询掉落规则。</summary>
+        public readonly string ConfigId;
+
+        public SurvivorEnemyDefeatedEvent(int enemyId,Vector2 position,int birthHealth,int damage,string configId = null)
+        {EnemyId=enemyId;Position=position;BirthHealth=birthHealth;Damage=damage;ConfigId=configId;}
     }
 
     /// <summary>供武器系统查询的敌人战斗状态副本。</summary>

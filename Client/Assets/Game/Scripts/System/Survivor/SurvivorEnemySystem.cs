@@ -30,6 +30,10 @@ namespace Game
 
         private SurvivorModel Model=>this.GetModel<SurvivorModel>();
         private SurvivorEnemyModel State=>this.GetModel<SurvivorEnemyModel>();
+        private DefenseRunModel DefenseRun=>this.GetModel<DefenseRunModel>();
+        private DefenseEnemyTargetSystem DefenseTargets=>this.GetSystem<DefenseEnemyTargetSystem>();
+        private DefenseFacilitySystem DefenseFacilities=>this.GetSystem<DefenseFacilitySystem>();
+        private DefenseRunSystem DefenseRunSystem=>this.GetSystem<DefenseRunSystem>();
         private SurvivorPlayerSystem Player=>this.GetSystem<SurvivorPlayerSystem>();
         private SurvivorEnemyEntrySystem Entry=>this.GetSystem<SurvivorEnemyEntrySystem>();
         private SurvivorStatusEffectSystem StatusEffectOwner=>this.GetSystem<SurvivorStatusEffectSystem>();
@@ -135,12 +139,25 @@ namespace Game
             foreach(var field in sizedNavigation.Values)field.SetTarget(player);
         }
 
+        internal int ActiveEnemyCount => enemies.Count;
+
         /// <summary>创建普通敌人；找不到可用地面时本次不生成。</summary>
-        public bool TrySpawnEnemy(out string error)
+        public bool TrySpawnEnemy(out string error) => TrySpawnEnemyForMode(null, out error);
+
+        /// <summary>据点防守可以明确指定本波的敌人配置。</summary>
+        internal bool TrySpawnEnemyForMode(string enemyId, out string error)
         {
             error=null;
             if(enemyRoster==null&&!PrepareEnemyRoster(out error))return false;
-            var choice=enemyRoster.Select(Model.State.ElapsedSeconds,(float)Math.Min(enemyRandom.NextDouble(),.99999994));
+            var choice = string.IsNullOrEmpty(enemyId)
+                ? enemyRoster.Select(Model.State.ElapsedSeconds,(float)Math.Min(enemyRandom.NextDouble(),.99999994))
+                : enemyRoster.Entries.FirstOrDefault(entry => entry.EnemyId == enemyId ||
+                    entry.EnemyId.EndsWith("." + enemyId, StringComparison.Ordinal));
+            if (choice == null)
+            {
+                error = $"波次配置引用了不存在的敌人 {enemyId}";
+                return false;
+            }
             var selected=enemyConfigs[choice.EnemyId];
             float radius=catalog.Rule.EnemyContactRadius*choice.BodyRadiusMultiplier;
             if(!Entry.TrySampleSpawn(radius,player,config.MinimumSpawnDistance,out var groundEntry))return true;
@@ -192,7 +209,7 @@ namespace Game
             enemyView.RemoveEnemy(enemy.Id,true);
             Model.Kills++;
             StatusEffectOwner.RemoveTarget(enemy.Id);
-            this.SendEvent(new SurvivorEnemyDefeatedEvent(enemy.Id,enemy.Position,birthHealth,enemy.Damage));
+            this.SendEvent(new SurvivorEnemyDefeatedEvent(enemy.Id,enemy.Position,birthHealth,enemy.Damage,enemy.ConfigId));
             return false;
         }
 
@@ -376,40 +393,90 @@ namespace Game
         /// <summary>敌人爬出时沿指定路线移动；站稳后追向玩家，攻击前后停下。</summary>
         internal void TickEnemies(float dt)
         {
+            bool defending = DefenseRun?.Active == true;
+            if (defending) DefenseTargets.SetPlayerPosition(Player.Position);
             foreach(var field in sizedNavigation.Values)field.SetTarget(player);
             foreach(var enemy in enemies.Values)
             {
                 float moveSeconds=ElementMovementSeconds(enemy,dt);
-                if(Entry.Advance(enemy.Id,dt,out var entryPosition)){enemy.Position=entryPosition;continue;}
+                if(Entry.Advance(enemy.Id,dt,out var entryPosition))
+                {
+                    if (defending && DefenseFacilities.TryBlockMovement(enemy.Position, entryPosition, EnemyRadius(enemy),
+                            out var stopped, out _))
+                    {
+                        enemy.Position = stopped;
+                        Entry.Remove(enemy.Id);
+                    }
+                    else enemy.Position=entryPosition;
+                    continue;
+                }
                 TryGetTarget(enemy.Id,out var enemySnapshot);
+                var defenseTarget = default(DefenseTargetState);
+                bool usesDefenseTarget = defending && DefenseTargets.TryGetNearestTarget(enemy.Position, out defenseTarget);
+                Vector2 movementTarget = usesDefenseTarget ? DefenseFacilities.GetAttackPoint(defenseTarget, enemy.Position) : player;
                 if(Ability.TickEnemy(enemySnapshot,dt))
                 {
                     if(enemy.Health>0&&Ability.ShouldApproach(enemySnapshot))
-                        enemy.Position=NavigationFor(enemy).Move(enemy.Position,player,enemy.Speed*moveSeconds);
+                    {
+                        var destination = NavigationFor(enemy).Move(enemy.Position,movementTarget,enemy.Speed*moveSeconds);
+                        enemy.Position = defending && DefenseFacilities.TryBlockMovement(enemy.Position, destination,
+                            EnemyRadius(enemy), out var stopped, out _) ? stopped : destination;
+                    }
                     continue;
                 }
                 bool configured=enemyConfigs.TryGetValue(enemy.ConfigId??string.Empty,out var definition)&&enemy.ConfigId!=config.EnemyId;
-                float distance=Vector2.Distance(enemy.Position,player);
-                if(!configured)enemy.Position=navigation.Move(enemy.Position,player,enemy.Speed*moveSeconds);
+                float distance=Vector2.Distance(enemy.Position,movementTarget);
+                var origin = enemy.Position;
+                if(!configured)enemy.Position=navigation.Move(enemy.Position,movementTarget,enemy.Speed*moveSeconds);
                 else if(!enemy.MeleeWindupActive&&enemy.MeleeRecoveryRemaining<=0)
                 {
                     float approach=FirepowerLoop.Arcade.ArcadeMeleeRules.ApproachSeconds(distance,MeleeReach(enemy,definition),enemy.Speed*(dt>0?moveSeconds/dt:1),dt,enemy.MeleeRecoveryRemaining);
-                    enemy.Position=NavigationFor(enemy).Move(enemy.Position,player,enemy.Speed*(dt>0?moveSeconds/dt:1)*approach);
+                    var field = NavigationFor(enemy);
+                    if (usesDefenseTarget) field.SetTarget(movementTarget);
+                    enemy.Position=field.Move(enemy.Position,movementTarget,enemy.Speed*(dt>0?moveSeconds/dt:1)*approach);
+                    if (usesDefenseTarget) field.SetTarget(player);
                 }
-                if(configured)TickMeleeEnemy(enemy,dt);
+                if (defending && DefenseFacilities.TryBlockMovement(origin, enemy.Position, EnemyRadius(enemy),
+                        out var blockedPosition, out var barricade))
+                {
+                    enemy.Position = blockedPosition;
+                    usesDefenseTarget = true;
+                    defenseTarget = barricade;
+                    movementTarget = DefenseFacilities.GetAttackPoint(barricade, blockedPosition);
+                }
+                if(configured)
+                {
+                    if (usesDefenseTarget) TickMeleeTarget(enemy, dt, defenseTarget);
+                    else TickMeleeEnemy(enemy, dt);
+                }
+                else if(usesDefenseTarget&&Vector2.Distance(enemy.Position,movementTarget)<=catalog.Rule.EnemyContactRadius)
+                {
+                    if (ApplyDefenseTargetDamage(defenseTarget, enemy.Damage, enemy.Position)) enemy.AttackSequence++;
+                }
                 else if(!Player.IsInvulnerable&&Vector2.Distance(enemy.Position,player)<=catalog.Rule.PlayerRadius+catalog.Rule.EnemyContactRadius)
                 {if(Player.TryApplyDamage(enemy.Damage,enemy.Position))enemy.AttackSequence++;}
             }
             Ability.FlushDeaths();
         }
 
+        private bool ApplyDefenseTargetDamage(DefenseTargetState target, int damage, Vector2 source)
+        {
+            if (target.Kind == DefenseTargetKind.Facility) return DefenseFacilities.TryApplyDamage(target.Id, damage);
+            if (target.Kind == DefenseTargetKind.Base) return DefenseRunSystem.TryApplyBaseDamage(damage);
+            return !Player.IsInvulnerable && Player.TryApplyDamage(damage, source);
+        }
+
         /// <summary>近战敌人按配置准备攻击；玩家离开范围会取消，命中后进入收招。</summary>
-        private void TickMeleeEnemy(ArcadeEnemyRuntime enemy,float dt)
+        private void TickMeleeEnemy(ArcadeEnemyRuntime enemy,float dt) => TickMeleeTarget(enemy, dt, null);
+
+        /// <summary>复用近战前摇和冷却，对当前目标结算伤害。</summary>
+        private void TickMeleeTarget(ArcadeEnemyRuntime enemy,float dt,DefenseTargetState? defenseTarget)
         {
             var definition=enemyConfigs[enemy.ConfigId];
             enemy.AttackCooldown=Math.Max(0,enemy.AttackCooldown-dt);
             enemy.MeleeRecoveryRemaining=Math.Max(0,enemy.MeleeRecoveryRemaining-dt);
-            if(enemy.OutsideEntry.Active||Vector2.Distance(enemy.Position,player)>MeleeReach(enemy,definition)+.0001f)
+            var contact = defenseTarget.HasValue ? DefenseFacilities.GetAttackPoint(defenseTarget.Value, enemy.Position) : player;
+            if(enemy.OutsideEntry.Active||Vector2.Distance(enemy.Position,contact)>MeleeReach(enemy,definition)+.0001f)
             {enemy.MeleeWindupActive=false;enemy.MeleeWindupRemaining=0;return;}
             if(enemy.MeleeRecoveryRemaining>0||enemy.AttackCooldown>0)return;
             if(!enemy.MeleeWindupActive)
@@ -418,6 +485,11 @@ namespace Game
             if(enemy.MeleeWindupRemaining>0)return;
             enemy.MeleeWindupActive=false;enemy.MeleeRecoveryRemaining=FirepowerLoop.Arcade.ArcadeMeleeRules.RecoverySeconds;
             enemy.AttackCooldown=Shape(enemy.ConfigId)?.AttackCooldownSeconds??definition.AttackCooldownSeconds;enemy.AttackSequence++;
+            if (defenseTarget.HasValue)
+            {
+                ApplyDefenseTargetDamage(defenseTarget.Value, enemy.Damage, enemy.Position);
+                return;
+            }
             if(Player.IsInvulnerable)return;
             Player.TryApplyDamage(enemy.Damage,enemy.Position);
         }

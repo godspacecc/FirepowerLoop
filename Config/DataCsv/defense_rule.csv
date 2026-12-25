@@ -1,0 +1,4 @@
+##var,Id,MapId,TotalWaves,BaseMaxHealth,InitialSupply
+##type,string,string,int,int,int
+##,标识,地图标识,总波数,据点最大生命,初始材料
+,defense.default,arena.1.round.1,5,1000,0

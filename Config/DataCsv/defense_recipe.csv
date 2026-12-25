@@ -1,0 +1,4 @@
+##var,Id,DisplayKey,Cost,ResultType,ResultCount
+##type,string,string,string,string,int
+##,标识,显示键,制作消耗,产物类型,产物数量
+,medkit,defense.recipe.medkit,building_material:10,HealPlayer,1

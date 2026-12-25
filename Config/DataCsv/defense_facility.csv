@@ -1,0 +1,5 @@
+##var,Id,DisplayKey,PrefabAddress,Category,MaxLevel,ResearchId,BuildCost,CanBuildDuringWave
+##type,string,string,string,string,int,string,string,bool
+##,标识,显示键,预制体地址,类别,最大等级,研究标识,建造消耗,战斗中可建造
+,barricade,defense.facility.barricade,Defense/Facility/Barricade,Blocker,1,,building_material:10,true
+,turret,defense.facility.turret,Defense/Facility/Turret,Attack,3,research.turret.damage,building_material:20,true

@@ -1,0 +1,9 @@
+##var,Id,RuleId,SourceType,SourceId,MinCount,MaxCount,Chance,PositionX,PositionY
+##type,string,string,string,string,int,int,float,float,float
+##,标识,规则标识,来源类型,来源标识,最小数量,最大数量,概率,物资点横坐标,物资点纵坐标
+,map.material.01,defense.default,MapPickup,map_material_01,20,20,1,-12,-13
+,map.material.02,defense.default,MapPickup,map_material_02,30,30,1,-8,-9
+,map.material.03,defense.default,MapPickup,map_material_03,30,30,1,3,-8
+,map.material.04,defense.default,MapPickup,map_material_04,30,30,1,8,5
+,map.material.05,defense.default,MapPickup,map_material_05,30,30,1,-7,10
+,enemy.material,defense.default,EnemyDrop,shambler,1,2,0.25,0,0

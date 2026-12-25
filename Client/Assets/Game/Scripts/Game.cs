@@ -67,6 +67,12 @@ namespace Game
             RegisterModel(new SurvivorWeaponModifierModel());
             RegisterModel(new SurvivorPickupModel());
             RegisterModel(new SurvivorStatusEffectModel());
+            RegisterModel(new DefenseRunModel());
+            RegisterModel(new DefenseWaveModel());
+            RegisterModel(new DefenseSupplyModel());
+            RegisterModel(new DefenseFacilityModel());
+            RegisterModel(new DefenseResearchModel());
+            RegisterModel(new DefenseCraftingModel());
         }
 
         private void RegisterUtilities()
@@ -174,6 +180,13 @@ namespace Game
             RegisterSystem(new SurvivorPickupSystem());
             RegisterSystem(new SurvivorSystem());
             RegisterSystem(new SurvivorSceneFlowSystem());
+            RegisterSystem(new DefenseWaveSystem());
+            RegisterSystem(new DefenseSupplySystem());
+            RegisterSystem(new DefenseFacilitySystem());
+            RegisterSystem(new DefenseResearchSystem());
+            RegisterSystem(new DefenseCraftingSystem());
+            RegisterSystem(new DefenseEnemyTargetSystem());
+            RegisterSystem(new DefenseRunSystem());
         }
 
         /// <summary>注册联机基础设施、账号、房间和聊天服务。</summary>

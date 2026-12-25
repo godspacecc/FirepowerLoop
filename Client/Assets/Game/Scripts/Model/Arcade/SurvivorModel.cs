@@ -68,6 +68,8 @@ namespace Game
         internal int NextEntityId()=>++EntitySequence;
         internal int NextEntityIdChecked()=>EntitySequence=checked(EntitySequence+1);
         internal void ResetEntityIds()=>EntitySequence=0;
+        /// <summary>将后续对象编号推进到已恢复对象之后。</summary>
+        internal void ReserveEntityId(int id) => EntitySequence = System.Math.Max(EntitySequence, id);
         public SurvivorResultData ResultSnapshot => Result==null?null:new SurvivorResultData { RunId=Result.RunId,Score=Result.Score,Gold=Result.Gold,SurvivalSeconds=Result.SurvivalSeconds,Kills=Result.Kills,Level=Result.Level,Outcome=Result.Outcome };
         protected override void OnInit() { }
     }

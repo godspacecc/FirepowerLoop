@@ -1,0 +1,127 @@
+using System.Collections.Generic;
+
+namespace Game
+{
+    /// <summary>据点防守配置目录，隔离 Luban 生成类型与运行时规则。</summary>
+    public sealed class DefenseConfigCatalogDefinition
+    {
+        public DefenseRuleDefinition Rule { get; internal set; }
+        public IReadOnlyList<DefenseWaveDefinition> Waves { get; internal set; }
+        public IReadOnlyList<DefenseSupplyDefinition> Supplies { get; internal set; }
+        public IReadOnlyList<DefenseSupplySourceDefinition> SupplySources { get; internal set; }
+        public IReadOnlyList<DefenseBuildPointDefinition> BuildPoints { get; internal set; }
+        public IReadOnlyList<DefenseFacilityDefinition> Facilities { get; internal set; }
+        public IReadOnlyList<DefenseFacilityLevelDefinition> FacilityLevels { get; internal set; }
+        public IReadOnlyList<DefenseResearchDefinition> Researches { get; internal set; }
+        public IReadOnlyList<DefenseRecipeDefinition> Recipes { get; internal set; }
+    }
+
+    public readonly struct DefenseRuleDefinition
+    {
+        public DefenseRuleDefinition(string id, string mapId, int totalWaves, int baseMaxHealth, int initialSupply)
+        { Id = id; MapId = mapId; TotalWaves = totalWaves; BaseMaxHealth = baseMaxHealth; InitialSupply = initialSupply; }
+        public string Id { get; }
+        public string MapId { get; }
+        public int TotalWaves { get; }
+        public int BaseMaxHealth { get; }
+        public int InitialSupply { get; }
+    }
+
+    public readonly struct DefenseWaveDefinition
+    {
+        public DefenseWaveDefinition(string id, string ruleId, int waveIndex, float preparationSeconds, float durationSeconds, int enemyCount, float spawnIntervalSeconds, string enemyWeights)
+        { Id = id; RuleId = ruleId; WaveIndex = waveIndex; PreparationSeconds = preparationSeconds; DurationSeconds = durationSeconds; EnemyCount = enemyCount; SpawnIntervalSeconds = spawnIntervalSeconds; EnemyWeights = enemyWeights; }
+        public string Id { get; }
+        public string RuleId { get; }
+        public int WaveIndex { get; }
+        public float PreparationSeconds { get; }
+        public float DurationSeconds { get; }
+        public int EnemyCount { get; }
+        public float SpawnIntervalSeconds { get; }
+        public string EnemyWeights { get; }
+    }
+
+    public readonly struct DefenseSupplyDefinition
+    {
+        public DefenseSupplyDefinition(string id, string displayKey, string pickupPrefabAddress, int stackLimit)
+        { Id = id; DisplayKey = displayKey; PickupPrefabAddress = pickupPrefabAddress; StackLimit = stackLimit; }
+        public string Id { get; }
+        public string DisplayKey { get; }
+        public string PickupPrefabAddress { get; }
+        public int StackLimit { get; }
+    }
+
+    public readonly struct DefenseSupplySourceDefinition
+    {
+        public DefenseSupplySourceDefinition(string id, string ruleId, string sourceType, string sourceId, int minCount, int maxCount, float chance, float positionX, float positionY)
+        { Id = id; RuleId = ruleId; SourceType = sourceType; SourceId = sourceId; MinCount = minCount; MaxCount = maxCount; Chance = chance; PositionX = positionX; PositionY = positionY; }
+        public string Id { get; }
+        public string RuleId { get; }
+        public string SourceType { get; }
+        public string SourceId { get; }
+        public int MinCount { get; }
+        public int MaxCount { get; }
+        public float Chance { get; }
+        public float PositionX { get; }
+        public float PositionY { get; }
+    }
+
+    public readonly struct DefenseBuildPointDefinition
+    {
+        public DefenseBuildPointDefinition(string id, string mapId, string position, string allowedFacilityIds)
+        { Id = id; MapId = mapId; Position = position; AllowedFacilityIds = allowedFacilityIds; }
+        public string Id { get; }
+        public string MapId { get; }
+        public string Position { get; }
+        public string AllowedFacilityIds { get; }
+    }
+
+    public readonly struct DefenseFacilityDefinition
+    {
+        public DefenseFacilityDefinition(string id, string displayKey, string prefabAddress, string category, int maxLevel, string researchId, string buildCost, bool canBuildDuringWave)
+        { Id = id; DisplayKey = displayKey; PrefabAddress = prefabAddress; Category = category; MaxLevel = maxLevel; ResearchId = researchId; BuildCost = buildCost; CanBuildDuringWave = canBuildDuringWave; }
+        public string Id { get; }
+        public string DisplayKey { get; }
+        public string PrefabAddress { get; }
+        public string Category { get; }
+        public int MaxLevel { get; }
+        public string ResearchId { get; }
+        public string BuildCost { get; }
+        public bool CanBuildDuringWave { get; }
+    }
+
+    public readonly struct DefenseFacilityLevelDefinition
+    {
+        public DefenseFacilityLevelDefinition(string id, string facilityId, int level, string upgradeCost, int maxHealth, int damage, float attackRange, float attackIntervalSeconds)
+        { Id = id; FacilityId = facilityId; Level = level; UpgradeCost = upgradeCost; MaxHealth = maxHealth; Damage = damage; AttackRange = attackRange; AttackIntervalSeconds = attackIntervalSeconds; }
+        public string Id { get; }
+        public string FacilityId { get; }
+        public int Level { get; }
+        public string UpgradeCost { get; }
+        public int MaxHealth { get; }
+        public int Damage { get; }
+        public float AttackRange { get; }
+        public float AttackIntervalSeconds { get; }
+    }
+
+    public readonly struct DefenseResearchDefinition
+    {
+        public DefenseResearchDefinition(string id, string displayKey, string cost, string targetFacilityIds)
+        { Id = id; DisplayKey = displayKey; Cost = cost; TargetFacilityIds = targetFacilityIds; }
+        public string Id { get; }
+        public string DisplayKey { get; }
+        public string Cost { get; }
+        public string TargetFacilityIds { get; }
+    }
+
+    public readonly struct DefenseRecipeDefinition
+    {
+        public DefenseRecipeDefinition(string id, string displayKey, string cost, string resultType, int resultCount)
+        { Id = id; DisplayKey = displayKey; Cost = cost; ResultType = resultType; ResultCount = resultCount; }
+        public string Id { get; }
+        public string DisplayKey { get; }
+        public string Cost { get; }
+        public string ResultType { get; }
+        public int ResultCount { get; }
+    }
+}

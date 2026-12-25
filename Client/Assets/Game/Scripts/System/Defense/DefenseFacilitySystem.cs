@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using QFramework;
+using UnityEngine;
+
+namespace Game
+{
+    /// <summary>据点防守设施规则系统，管理固定点位和单座设施状态。</summary>
+    public sealed class DefenseFacilitySystem : AbstractSystem
+    {
+        /// <summary>首版路障占地的半宽与半深，与占位模型共用。</summary>
+        internal static readonly Vector2 BarricadeHalfExtents = new Vector2(.8f, .325f);
+        private DefenseFacilityModel Model => this.GetModel<DefenseFacilityModel>();
+        private DefenseSupplySystem Supplies => this.GetSystem<DefenseSupplySystem>();
+        private DefenseResearchSystem Research => this.GetSystem<DefenseResearchSystem>();
+        private SurvivorEnemySystem Enemies => this.GetSystem<SurvivorEnemySystem>();
+        private readonly List<int> targetIds = new List<int>();
+        private DefenseConfigCatalogDefinition config;
+
+        protected override void OnInit() { }
+
+        protected override void OnDeinit() => Stop();
+
+        public void BeginRun() => Model.Clear();
+
+        public void Stop() => Model.Clear();
+
+        /// <summary>绑定本局已经校验的设施配置。</summary>
+        public void Configure(DefenseConfigCatalogDefinition catalog)
+            => config = catalog ?? throw new ArgumentNullException(nameof(catalog));
+
+        /// <summary>登记地图固定点位；重复登记会拒绝，避免覆盖运行中设施。</summary>
+        public bool RegisterBuildPoint(string pointId)
+            => RegisterBuildPoint(pointId, Vector2.zero);
+
+        public bool RegisterBuildPoint(string pointId, Vector2 position)
+        {
+            if (string.IsNullOrEmpty(pointId) || Model.BuildPoints.ContainsKey(pointId)) return false;
+            Model.BuildPoints.Add(pointId, new DefenseBuildPointState { PointId = pointId, Position = position });
+            return true;
+        }
+
+        /// <summary>在空点位建造设施；战斗中是否允许由配置决定。</summary>
+        public bool TryBuild(string pointId, string facilityId, bool inAssault)
+        {
+            if (config == null || string.IsNullOrEmpty(pointId) || string.IsNullOrEmpty(facilityId) ||
+                !Model.BuildPoints.TryGetValue(pointId, out var point) || !string.IsNullOrEmpty(point.FacilityInstanceId)) return false;
+            var run = this.GetModel<DefenseRunModel>();
+            if (run.Phase != DefenseRunPhase.Playing) return false;
+            bool allowed = false;
+            foreach (var configuredPoint in config.BuildPoints)
+            {
+                if (configuredPoint.Id != pointId || configuredPoint.MapId != run.MapId) continue;
+                allowed = Array.IndexOf(configuredPoint.AllowedFacilityIds.Split(';'), facilityId) >= 0;
+                break;
+            }
+            if (!allowed) return false;
+            var level = FindLevel(facilityId, 1);
+            var definition = FindFacility(facilityId);
+            if (string.IsNullOrEmpty(definition.Id) || string.IsNullOrEmpty(level.Id) || inAssault && !definition.CanBuildDuringWave || !TryParseCost(definition.BuildCost, out var supplyId, out var cost) || !Supplies.TrySpend(supplyId, cost)) return false;
+            var instanceId = Guid.NewGuid().ToString("N");
+            Model.Facilities[instanceId] = new DefenseFacilityState { InstanceId = instanceId, FacilityId = facilityId, PointId = pointId, Level = 1, Health = level.MaxHealth, MaxHealth = level.MaxHealth };
+            point.FacilityInstanceId = instanceId;
+            return true;
+        }
+
+        /// <summary>摧毁设施并释放固定点位，旧设施升级随实例一起清除。</summary>
+        public bool Destroy(string instanceId)
+        {
+            if (!Model.Facilities.TryGetValue(instanceId, out var facility)) return false;
+            Model.Facilities.Remove(instanceId);
+            if (Model.BuildPoints.TryGetValue(facility.PointId, out var point)) point.FacilityInstanceId = null;
+            return true;
+        }
+
+        /// <summary>对设施造成伤害，生命归零时释放点位。</summary>
+        public bool TryApplyDamage(string instanceId, int damage)
+        {
+            if (damage <= 0 || !Model.Facilities.TryGetValue(instanceId, out var facility)) return false;
+            facility.Health = Math.Max(0, facility.Health - damage);
+            if (facility.Health == 0) Destroy(instanceId);
+            return true;
+        }
+
+        /// <summary>沿敌人的本帧移动路径查找第一个活着的路障，截停在其外缘。</summary>
+        internal bool TryBlockMovement(Vector2 origin, Vector2 destination, float radius,
+            out Vector2 position, out DefenseTargetState blocker)
+        {
+            position = destination;
+            blocker = default;
+            var delta = destination - origin;
+            if (delta.sqrMagnitude <= .000001f) return false;
+            var extent = BarricadeHalfExtents + Vector2.one * Mathf.Max(0f, radius);
+            float nearest = float.PositiveInfinity;
+            foreach (var facility in Model.Facilities.Values)
+            {
+                if (facility.Health <= 0 || facility.FacilityId != "barricade" ||
+                    !Model.BuildPoints.TryGetValue(facility.PointId, out var point)) continue;
+                var offset = origin - point.Position;
+                // 路障若建在敌人身上，允许敌人离开已有重叠区。
+                if (Mathf.Abs(offset.x) < extent.x && Mathf.Abs(offset.y) < extent.y) continue;
+                float enter = 0f, exit = 1f;
+                if (!ClipMovementAxis(offset.x, delta.x, extent.x, ref enter, ref exit) ||
+                    !ClipMovementAxis(offset.y, delta.y, extent.y, ref enter, ref exit) ||
+                    exit <= enter || enter >= nearest) continue;
+                nearest = enter;
+                blocker = new DefenseTargetState(DefenseTargetKind.Facility, facility.InstanceId, point.Position);
+            }
+            if (float.IsPositiveInfinity(nearest)) return false;
+            position = origin + delta * Mathf.Max(0f, nearest - .001f / delta.magnitude);
+            return true;
+        }
+
+        /// <summary>返回近战实际接触的路障表面位置。</summary>
+        internal Vector2 GetAttackPoint(DefenseTargetState target, Vector2 origin)
+        {
+            if (target.Kind != DefenseTargetKind.Facility ||
+                !Model.Facilities.TryGetValue(target.Id, out var facility) || facility.FacilityId != "barricade")
+                return target.Position;
+            var offset = origin - target.Position;
+            return target.Position + new Vector2(
+                Mathf.Clamp(offset.x, -BarricadeHalfExtents.x, BarricadeHalfExtents.x),
+                Mathf.Clamp(offset.y, -BarricadeHalfExtents.y, BarricadeHalfExtents.y));
+        }
+
+        private static bool ClipMovementAxis(float origin, float movement, float extent, ref float enter, ref float exit)
+        {
+            if (Mathf.Abs(movement) < .000001f) return Mathf.Abs(origin) < extent;
+            float near = (-extent - origin) / movement;
+            float far = (extent - origin) / movement;
+            enter = Mathf.Max(enter, Mathf.Min(near, far));
+            exit = Mathf.Min(exit, Mathf.Max(near, far));
+            return enter <= exit;
+        }
+
+        /// <summary>只升级指定设施实例；研究资格和材料都通过独立系统校验。</summary>
+        public bool TryUpgrade(string instanceId)
+        {
+            if (config == null || string.IsNullOrEmpty(instanceId) || !Model.Facilities.TryGetValue(instanceId, out var facility) || facility.Health <= 0) return false;
+            var definition = FindFacility(facility.FacilityId);
+            if (string.IsNullOrEmpty(definition.Id) || facility.Level >= definition.MaxLevel || !Research.CanUpgrade(facility.FacilityId)) return false;
+            var nextLevel = FindLevel(facility.FacilityId, facility.Level + 1);
+            if (string.IsNullOrEmpty(nextLevel.Id) || !TryParseCost(nextLevel.UpgradeCost, out var supplyId, out var cost) || !Supplies.TrySpend(supplyId, cost)) return false;
+            facility.Level = nextLevel.Level;
+            facility.MaxHealth = nextLevel.MaxHealth;
+            facility.Health = nextLevel.MaxHealth;
+            return true;
+        }
+
+        /// <summary>推进炮塔攻击，设施规则自行决定冷却和伤害。</summary>
+        public void Tick(float seconds)
+        {
+            if (seconds <= 0 || config == null) return;
+            foreach (var facility in Model.Facilities.Values)
+            {
+                if (facility.Health <= 0) continue;
+                var definition = FindFacility(facility.FacilityId);
+                if (definition.Category != "Attack") continue;
+                var level = FindLevel(facility.FacilityId, facility.Level);
+                if (string.IsNullOrEmpty(level.Id) || !Model.BuildPoints.TryGetValue(facility.PointId, out var point)) continue;
+                facility.AttackCooldown = Math.Max(0, facility.AttackCooldown - seconds);
+                if (facility.AttackCooldown > 0) continue;
+                Enemies.QueryTargets(point.Position, level.AttackRange, targetIds);
+                if (targetIds.Count == 0) continue;
+                int nearest = 0;
+                float distance = float.PositiveInfinity;
+                foreach (int id in targetIds)
+                {
+                    if (!Enemies.TryGetTarget(id, out var target)) continue;
+                    float candidate = (target.Position - point.Position).sqrMagnitude;
+                    if (candidate >= distance || candidate > level.AttackRange * level.AttackRange) continue;
+                    nearest = id;
+                    distance = candidate;
+                }
+                if (nearest == 0) continue;
+                Enemies.ApplyDamage(nearest, level.Damage, point.Position);
+                facility.AttackCooldown = level.AttackIntervalSeconds;
+            }
+        }
+
+        private DefenseFacilityDefinition FindFacility(string id)
+        {
+            foreach (var item in config.Facilities) if (item.Id == id) return item;
+            return default;
+        }
+
+        private DefenseFacilityLevelDefinition FindLevel(string facilityId, int level)
+        {
+            foreach (var item in config.FacilityLevels) if (item.FacilityId == facilityId && item.Level == level) return item;
+            return default;
+        }
+
+        private static bool TryParseCost(string value, out string supplyId, out int amount)
+        {
+            supplyId = null; amount = 0;
+            if (string.IsNullOrWhiteSpace(value)) return true;
+            var parts = value.Split(':');
+            if (parts.Length != 2 || !int.TryParse(parts[1], out amount) || amount <= 0) return false;
+            supplyId = parts[0];
+            return !string.IsNullOrEmpty(supplyId);
+        }
+    }
+}

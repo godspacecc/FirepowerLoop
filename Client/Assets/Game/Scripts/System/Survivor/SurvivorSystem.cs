@@ -259,6 +259,9 @@ namespace Game
         /// <summary>退出应用前静默保存当前对局，保存失败时拦截退出。</summary>
         public bool TryFinishForApplicationQuit()
         {
+            var defense = this.GetSystem<DefenseRunSystem>();
+            if (defense?.Phase == DefenseRunPhase.Playing)
+                return defense.TrySave(this.GetSystem<OnlineAccountSystem>().Snapshot.PlayerId, out _);
             return !Model.Active || TryFinish(out _, publish: false);
         }
 
@@ -266,6 +269,25 @@ namespace Game
         public bool TryFinish(out string error, bool publish = true)
         {
             error=null;var m=Model;if(m.State==null){error="当前没有幸存者局";return false;}
+            var defense = this.GetSystem<DefenseRunSystem>();
+            if (defense?.IsActive == true)
+            {
+                m.State.Finish();
+                m.Paused = true;
+                input.Disable();
+                m.Result ??= new SurvivorResultData
+                {
+                    RunId = runId,
+                    SurvivalSeconds = m.State.ElapsedSeconds,
+                    Kills = m.Kills,
+                    Level = m.State.Level,
+                    Outcome = defense.Phase == DefenseRunPhase.Victory ? "victory" : "failed"
+                };
+                if (!saved) saved = defense.TryClearCompletedSave(out error);
+                LastError = error;
+                if (publish) Publish();
+                return saved;
+            }
             if(m.Result==null){m.State.Finish();UpgradeSystem.Finish();WeaponUpgradeSystem.Finish();DraftSystem.Finish();m.Paused=true;input.Disable();m.Result=new SurvivorResultData{RunId=runId,Score=0,Gold=m.RunGold,SurvivalSeconds=m.State.ElapsedSeconds,Kills=m.Kills,Level=m.State.Level,Outcome=Player.Health<=0?"failed":"abandoned"};}
             if(!saved)saved=store.TrySave(m.Result,out error);LastError=error;if(publish)Publish();return saved;
         }
@@ -393,6 +415,8 @@ namespace Game
             if(!string.IsNullOrEmpty(arenaView.RoundLayoutLoadError)){if(LastError!=arenaView.RoundLayoutLoadError){LastError=arenaView.RoundLayoutLoadError;m.Paused=true;Publish();}return;}
             if(!arenaView.IsRoundLayoutReady||!throwableView.IsSurvivorMolotovReady||!throwableView.IsSurvivorSlimeBottleReady||m.Paused||this.GetModel<AppStateModel>().CurrentState.Value!=AppState.Playing||UIHelper.HasUIOpen)return;
             if(frameSeconds<=0)return;
+            var defense = this.GetSystem<DefenseRunSystem>();
+            bool defending = defense?.IsActive == true;
             Recovery.BeginFrame();
             float dt=Mathf.Min(frameSeconds,.05f);
             view.TickPresentationFeedback(dt);
@@ -404,7 +428,7 @@ namespace Game
             ProjectVisibility();
             arenaView.TickSurvivorBuildingVisibility(dt);
             EnemySystem.UpdateNavigationTargets();
-            if (spawningEnabled)
+            if (spawningEnabled && !defending)
             {
                 bool usesHorde = Horde.Tick(dt);
                 if (m.Paused) return;
@@ -425,6 +449,18 @@ namespace Game
             Throwable.Tick(dt);
             Support.Tick(dt);
             WeaponSystem.AdvanceProjectileFrame(dt);
+            if (defending)
+            {
+                defense.Tick(dt);
+                Player.PresentCombatState();
+                if (!EnemySystem.SyncEnemyPresentations()) return;
+                WeaponSystem.PresentProjectiles();
+                if (defense.Phase == DefenseRunPhase.Victory || defense.Phase == DefenseRunPhase.Failed)
+                    TryFinish(out _);
+                else
+                    Publish();
+                return;
+            }
             EnsurePickupSystemConfigured();
             bool collectAll=Pickup.AdvanceGlobalPickup(m.State.ElapsedSeconds,m.CurrentEntityId);
             TickExperienceDrops(collectAll);

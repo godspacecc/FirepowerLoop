@@ -48,6 +48,15 @@ public partial class Tables
     public TbSurvivorStatusEffect TbSurvivorStatusEffect {get; }
     public TbSurvivorEffectApplication TbSurvivorEffectApplication {get; }
     public TbSurvivorCharacter TbSurvivorCharacter {get; }
+    public TbDefenseRule TbDefenseRule {get; }
+    public TbDefenseWave TbDefenseWave {get; }
+    public TbDefenseSupply TbDefenseSupply {get; }
+    public TbDefenseSupplySource TbDefenseSupplySource {get; }
+    public TbDefenseBuildPoint TbDefenseBuildPoint {get; }
+    public TbDefenseFacility TbDefenseFacility {get; }
+    public TbDefenseFacilityLevel TbDefenseFacilityLevel {get; }
+    public TbDefenseResearch TbDefenseResearch {get; }
+    public TbDefenseRecipe TbDefenseRecipe {get; }
 
     public Tables(System.Func<string, ByteBuf> loader)
     {
@@ -86,6 +95,15 @@ public partial class Tables
         TbSurvivorStatusEffect = new TbSurvivorStatusEffect(loader("tbsurvivorstatuseffect"));
         TbSurvivorEffectApplication = new TbSurvivorEffectApplication(loader("tbsurvivoreffectapplication"));
         TbSurvivorCharacter = new TbSurvivorCharacter(loader("tbsurvivorcharacter"));
+        TbDefenseRule = new TbDefenseRule(loader("tbdefenserule"));
+        TbDefenseWave = new TbDefenseWave(loader("tbdefensewave"));
+        TbDefenseSupply = new TbDefenseSupply(loader("tbdefensesupply"));
+        TbDefenseSupplySource = new TbDefenseSupplySource(loader("tbdefensesupplysource"));
+        TbDefenseBuildPoint = new TbDefenseBuildPoint(loader("tbdefensebuildpoint"));
+        TbDefenseFacility = new TbDefenseFacility(loader("tbdefensefacility"));
+        TbDefenseFacilityLevel = new TbDefenseFacilityLevel(loader("tbdefensefacilitylevel"));
+        TbDefenseResearch = new TbDefenseResearch(loader("tbdefenseresearch"));
+        TbDefenseRecipe = new TbDefenseRecipe(loader("tbdefenserecipe"));
         ResolveRef();
     }
     
@@ -126,6 +144,15 @@ public partial class Tables
         TbSurvivorStatusEffect.ResolveRef(this);
         TbSurvivorEffectApplication.ResolveRef(this);
         TbSurvivorCharacter.ResolveRef(this);
+        TbDefenseRule.ResolveRef(this);
+        TbDefenseWave.ResolveRef(this);
+        TbDefenseSupply.ResolveRef(this);
+        TbDefenseSupplySource.ResolveRef(this);
+        TbDefenseBuildPoint.ResolveRef(this);
+        TbDefenseFacility.ResolveRef(this);
+        TbDefenseFacilityLevel.ResolveRef(this);
+        TbDefenseResearch.ResolveRef(this);
+        TbDefenseRecipe.ResolveRef(this);
     }
 }
 

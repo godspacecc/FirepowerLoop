@@ -46,4 +46,13 @@
     <table name="TbSurvivorEffectApplication" value="SurvivorEffectApplicationConfig" input="survivor_effect_application.csv" group="e"/>
     <table name="TbSurvivorCharacter" value="SurvivorCharacterConfig" input="survivor_character.csv" group="e"/>
     <table name="TbSurvivorCharacterIcon" value="SurvivorCharacterIconConfig" input="survivor_character_icon.csv" group="c"/>
+    <table name="TbDefenseRule" value="DefenseRuleConfig" input="defense_rule.csv" group="e"/>
+    <table name="TbDefenseWave" value="DefenseWaveConfig" input="defense_wave.csv" group="e"/>
+    <table name="TbDefenseSupply" value="DefenseSupplyConfig" input="defense_supply.csv" group="e"/>
+    <table name="TbDefenseSupplySource" value="DefenseSupplySourceConfig" input="defense_supply_source.csv" group="e"/>
+    <table name="TbDefenseBuildPoint" value="DefenseBuildPointConfig" input="defense_build_point.csv" group="e"/>
+    <table name="TbDefenseFacility" value="DefenseFacilityConfig" input="defense_facility.csv" group="e"/>
+    <table name="TbDefenseFacilityLevel" value="DefenseFacilityLevelConfig" input="defense_facility_level.csv" group="e"/>
+    <table name="TbDefenseResearch" value="DefenseResearchConfig" input="defense_research.csv" group="e"/>
+    <table name="TbDefenseRecipe" value="DefenseRecipeConfig" input="defense_recipe.csv" group="e"/>
 </tables>

@@ -1,0 +1,7 @@
+##var,Id,FacilityId,Level,UpgradeCost,MaxHealth,Damage,AttackRange,AttackIntervalSeconds
+##type,string,string,int,string,int,int,float,float
+##,标识,设施标识,等级,升级消耗,最大生命,伤害,攻击范围,攻击间隔
+,barricade.1,barricade,1,,250,0,0,0
+,turret.1,turret,1,,150,10,8,1
+,turret.2,turret,2,building_material:25,180,15,8,0.9
+,turret.3,turret,3,building_material:40,220,22,9,0.8

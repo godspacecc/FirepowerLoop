@@ -1,0 +1,4 @@
+##var,Id,DisplayKey,PickupPrefabAddress,StackLimit
+##type,string,string,string,int
+##,标识,显示键,拾取物地址,堆叠上限
+,building_material,defense.supply.material,Defense/Supply/Material,999

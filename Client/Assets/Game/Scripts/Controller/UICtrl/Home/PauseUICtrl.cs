@@ -64,7 +64,10 @@ namespace Game
         /// <summary>街机暂停菜单提供继续和离开选项；离开完成前不重复响应点击。</summary>
         private void RefreshMenuActions()
         {
-            UI.OnlineActionText.text = Texts.PauseMainMenu;
+            bool defending = this.GetModel<DefenseRunModel>()?.Active == true;
+            bool replayWave = defending && this.GetModel<DefenseWaveModel>().Phase == DefenseWavePhase.Assault;
+            UI.OnlineActionText.text = defending
+                ? Loc.T(replayWave ? "ui.defense.save_exit_replay" : "ui.defense.save_exit") : Texts.PauseMainMenu;
             UI.BtnOnline.interactable = !leavingMap;
             UI.BtnContinue.interactable = !leavingMap && HasRecoverableWorld;
         }
@@ -73,6 +76,11 @@ namespace Game
         private void ReturnToMenu()
         {
             if (leavingMap) return;
+            if (this.GetModel<DefenseRunModel>().Active)
+            {
+                SaveDefenseAsync().Forget();
+                return;
+            }
             if (this.GetSystem<SurvivorSystem>().Snapshot.Active)
             {
                 LeaveSurvivorAsync().Forget();
@@ -81,6 +89,29 @@ namespace Game
 
             Hide();
             UIHelper.ShowUI<StartUICtrl>();
+        }
+
+        private async UniTask SaveDefenseAsync()
+        {
+            if (leavingMap) return;
+            var owner = UI;
+            leavingMap = true;
+            RefreshMenuActions();
+            try
+            {
+                var account = this.GetSystem<OnlineAccountSystem>().Snapshot;
+                var result = await this.GetSystem<SurvivorSceneFlowSystem>().SaveDefenseAndReturnToMenuAsync(account.PlayerId);
+                if (!result.Success)
+                {
+                    if (owner != null && owner == UI) Show();
+                    Notify.ShowFloatTips(SurvivorErrorText.Format(result.ErrorCode, result.ErrorDetail));
+                }
+            }
+            finally
+            {
+                leavingMap = false;
+                if (owner != null && owner == UI && IsShow()) RefreshMenuActions();
+            }
         }
         /// <summary>退出幸存者对局时只结束当前对局，不保存或回退闯关进度。</summary>
         private async UniTask LeaveSurvivorAsync()

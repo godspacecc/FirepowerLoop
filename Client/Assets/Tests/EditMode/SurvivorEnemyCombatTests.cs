@@ -143,7 +143,9 @@ namespace Game.Tests
         }
         [Test] public void ZombieGrabDamagesAfterWindupAndCancelsOutOfRange()
         {
-            Prepare();var e=new ArcadeEnemyRuntime{Id=11,ConfigId="enemy.arcade.zombie.shambler",Position=new Vector2(.7f,0),Damage=10};
+            Prepare();
+            Set("player", Vector2.zero);
+            var e=new ArcadeEnemyRuntime{Id=11,ConfigId="enemy.arcade.zombie.shambler",Position=new Vector2(.7f,0),Damage=10};
             Call("TickMeleeEnemy",e,.1f);Assert.That(playerModel.Health,Is.EqualTo(100));Assert.That(e.MeleeWindupRemaining,Is.GreaterThan(0));
             e.Position=new Vector2(3,0);Call("TickMeleeEnemy",e,1f);Assert.That(playerModel.Health,Is.EqualTo(100));Assert.That(e.MeleeWindupActive,Is.False);
             e.Position=new Vector2(.7f,0);Call("TickMeleeEnemy",e,.1f);Call("TickMeleeEnemy",e,.5f);Assert.That(playerModel.Health,Is.EqualTo(90));

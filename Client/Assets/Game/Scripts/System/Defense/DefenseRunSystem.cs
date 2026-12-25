@@ -1,0 +1,266 @@
+using QFramework;
+using UnityEngine;
+
+namespace Game
+{
+    /// <summary>据点防守对局协调系统，只负责生命周期和模块调用顺序。</summary>
+    public sealed class DefenseRunSystem : AbstractSystem
+    {
+        private DefenseRunModel Model => this.GetModel<DefenseRunModel>();
+        private DefenseWaveSystem Waves => this.GetSystem<DefenseWaveSystem>();
+        private DefenseSupplySystem Supplies => this.GetSystem<DefenseSupplySystem>();
+        private DefenseFacilitySystem Facilities => this.GetSystem<DefenseFacilitySystem>();
+        private DefenseResearchSystem Research => this.GetSystem<DefenseResearchSystem>();
+        private DefenseCraftingSystem Crafting => this.GetSystem<DefenseCraftingSystem>();
+        private DefenseEnemyTargetSystem Targets => this.GetSystem<DefenseEnemyTargetSystem>();
+        private SurvivorEnemySystem Enemies => this.GetSystem<SurvivorEnemySystem>();
+        /// <summary>本局复用的幸存者拾取半径。</summary>
+        private float pickupRadius;
+        /// <summary>当前进攻开始前的休整快照，进攻中的任何变动都不会写入这个快照。</summary>
+        private DefenseRunSaveData waveCheckpoint;
+        private DefenseWaveModel Wave => this.GetModel<DefenseWaveModel>();
+
+        protected override void OnInit() { }
+
+        protected override void OnDeinit() => Stop();
+
+        /// <summary>当前战斗由据点防守规则接管。</summary>
+        public bool IsActive => Model.Active;
+        /// <summary>已结算的据点防守结果。</summary>
+        internal DefenseRunPhase Phase => Model.Phase;
+
+        /// <summary>结算后只清理属于当前局的续玩档。</summary>
+        internal bool TryClearCompletedSave(out string error)
+        {
+            var account = this.GetSystem<OnlineAccountSystem>().Snapshot;
+            var store = new DefenseRunFileStore(account.PlayerId);
+            if (!store.TryRead(out var data, out error)) return false;
+            return data?.RunId != Model.RunId || store.TryDelete(out error);
+        }
+
+        /// <summary>创建据点防守本局的独立状态，不启动现有幸存者升级或抽卡流程。</summary>
+        public bool StartNew(string runId, int characterId, DefenseConfigCatalogDefinition config, out string error)
+        {
+            error = null;
+            if (Model.Active) { error = "据点防守对局已经开始"; return false; }
+            if (config == null || string.IsNullOrEmpty(config.Rule.Id)) { error = "据点防守配置不可用"; return false; }
+            if (!this.GetUtility<IRuntimeConfigProvider>().TryGetSurvivor(out var combatConfig, out error)) return false;
+            pickupRadius = combatConfig.PickupRadius;
+            Model.Clear();
+            waveCheckpoint = null;
+            Model.Active = true;
+            Model.RunId = string.IsNullOrEmpty(runId) ? System.DateTime.UtcNow.Ticks.ToString() : runId;
+            Model.RuleId = config.Rule.Id;
+            Model.MapId = config.Rule.MapId;
+            Model.CharacterId = characterId;
+            Model.BaseMaxHealth = config.Rule.BaseMaxHealth;
+            Model.BaseHealth = Model.BaseMaxHealth;
+            Model.Phase = DefenseRunPhase.Preparing;
+            Waves.Configure(config);
+            Supplies.Configure(config);
+            Facilities.Configure(config);
+            Research.Configure(config);
+            Crafting.Configure(config);
+            Supplies.BeginRun();
+            Supplies.Add(config.Supplies.Count > 0 ? config.Supplies[0].Id : string.Empty, config.Rule.InitialSupply);
+            foreach (var source in config.SupplySources)
+                if (source.RuleId == config.Rule.Id && source.SourceType == "MapPickup")
+                    Supplies.RegisterPickup(source.SourceId, source.MaxCount, new Vector2(source.PositionX, source.PositionY));
+            Facilities.BeginRun();
+            Research.BeginRun();
+            Crafting.BeginRun();
+            Waves.BeginRun();
+            foreach (var point in config.BuildPoints)
+                if (point.MapId == config.Rule.MapId && TryParsePosition(point.Position, out var position))
+                    Facilities.RegisterBuildPoint(point.Id, position);
+            Targets.BeginRun(Vector2.zero, Vector2.zero);
+            Model.Phase = DefenseRunPhase.Playing;
+            return true;
+        }
+
+        private static bool TryParsePosition(string value, out Vector2 position)
+        {
+            position = default;
+            if (string.IsNullOrWhiteSpace(value)) return false;
+            var parts = value.Split('|');
+            if (parts.Length != 2 || !float.TryParse(parts[0], out var x) || !float.TryParse(parts[1], out var y)) return false;
+            position = new Vector2(x, y);
+            return true;
+        }
+
+        /// <summary>处理敌人对据点的伤害，生命归零后结束本局。</summary>
+        public bool TryApplyBaseDamage(int damage)
+        {
+            if (!Model.Active || damage <= 0 || Model.BaseHealth <= 0) return false;
+            Model.BaseHealth = System.Math.Max(0, Model.BaseHealth - damage);
+            if (Model.BaseHealth == 0) Model.Phase = DefenseRunPhase.Failed;
+            return true;
+        }
+
+        /// <summary>推进据点防守自身的波次时钟；街机幸存者不会调用此入口。</summary>
+        public void Tick(float seconds)
+        {
+            if (!Model.Active || Model.Phase != DefenseRunPhase.Playing) return;
+            if (this.GetSystem<SurvivorPlayerSystem>().Health <= 0)
+            {
+                Model.Phase = DefenseRunPhase.Failed;
+                return;
+            }
+            if (Waves.TryConsumeSpawn(seconds, out var enemyId))
+            {
+                var before = Enemies.ActiveEnemyCount;
+                if (!Enemies.TrySpawnEnemyForMode(enemyId, out var error))
+                    Log.Error($"[DefenseRunSystem] 刷怪失败：{error}");
+                if (Enemies.ActiveEnemyCount > before) Waves.ConfirmSpawn();
+            }
+            Facilities.Tick(seconds);
+            Supplies.CollectNearby(this.GetSystem<SurvivorPlayerSystem>().Position, pickupRadius);
+            var aliveEnemies = Enemies.ActiveEnemyCount;
+            Wave.AliveEnemyCount = aliveEnemies;
+            if (Wave.Phase == DefenseWavePhase.Rest && Wave.PhaseRemainingSeconds <= seconds)
+                waveCheckpoint = CaptureRestCheckpoint(Waves.PreparationSeconds(Wave.WaveIndex));
+            if (Waves.Tick(seconds, aliveEnemies))
+                Model.Phase = WavesSnapshotIsComplete() ? DefenseRunPhase.Victory : DefenseRunPhase.Playing;
+        }
+
+        private bool WavesSnapshotIsComplete()
+            => this.GetModel<DefenseWaveModel>().Phase == DefenseWavePhase.Completed;
+
+        /// <summary>休整时保存当前进度，进攻时保存本波开打前的检查点。</summary>
+        public bool TrySave(long playerId, out string error)
+        {
+            error = null;
+            if (!Model.Active || Model.Phase == DefenseRunPhase.Victory || Model.Phase == DefenseRunPhase.Failed)
+            { error = "当前没有可续玩的据点防守对局"; return false; }
+            var data = Wave.Phase == DefenseWavePhase.Rest
+                ? CaptureRestCheckpoint(Wave.PhaseRemainingSeconds)
+                : waveCheckpoint;
+            if (data == null)
+            {
+                error = "当前波次尚无可用的休整检查点";
+                return false;
+            }
+            return new DefenseRunFileStore(playerId).TrySave(data, out error);
+        }
+
+        /// <summary>复制休整阶段的持久状态，供续玩或重打本波使用。</summary>
+        private DefenseRunSaveData CaptureRestCheckpoint(float preparationSeconds)
+        {
+            var data = new DefenseRunSaveData
+            {
+                RunId = Model.RunId, RuleId = Model.RuleId, MapId = Model.MapId, CharacterId = Model.CharacterId,
+                BaseHealth = Model.BaseHealth, BaseMaxHealth = Model.BaseMaxHealth,
+                Wave = new DefenseWaveSaveData
+                {
+                    WaveIndex = Wave.WaveIndex,
+                    Phase = DefenseWavePhase.Rest,
+                    PhaseRemainingSeconds = preparationSeconds,
+                },
+                Supply = new DefenseSupplySaveData(),
+                Facility = new DefenseFacilitySaveData(),
+                Research = new DefenseResearchSaveData(),
+            };
+            var player = this.GetModel<SurvivorPlayerModel>();
+            var magazine = this.GetModel<SurvivorMagazineModel>();
+            data.Player = new DefensePlayerSaveData
+            {
+                X = player.Position.x, Y = player.Position.y, Health = player.Health,
+                FacingX = player.Facing.x, FacingY = player.Facing.y, HurtClock = player.HurtClock,
+                Rounds = magazine.Rounds, ReloadRemaining = magazine.ReloadRemaining, ReloadDuration = magazine.ReloadDuration
+            };
+            foreach (var item in this.GetModel<DefenseCraftingModel>().Items) data.CraftedItems.Add(item.Key, item.Value);
+            foreach (var item in this.GetModel<DefenseSupplyModel>().Inventory) data.Supply.Inventory[item.Key] = item.Value;
+            foreach (var item in this.GetModel<DefenseSupplyModel>().PickupRemaining) data.Supply.PickupRemaining[item.Key] = item.Value;
+            foreach (var item in this.GetModel<DefenseSupplyModel>().PickupPositions)
+                data.Supply.PickupPositions[item.Key] = new DefensePickupLocation { X = item.Value.x, Y = item.Value.y };
+            foreach (var item in this.GetModel<DefenseFacilityModel>().Facilities.Values)
+                data.Facility.Facilities.Add(new DefenseFacilitySaveEntry { InstanceId = item.InstanceId, FacilityId = item.FacilityId, PointId = item.PointId, Level = item.Level, Health = item.Health, MaxHealth = item.MaxHealth, AttackCooldown = item.AttackCooldown });
+            data.Research.UnlockedResearchIds.AddRange(this.GetModel<DefenseResearchModel>().UnlockedResearchIds);
+            return data;
+        }
+
+        /// <summary>将已校验的存档恢复到独立据点防守 Model。</summary>
+        public bool TryRestore(DefenseRunSaveData data, DefenseConfigCatalogDefinition config, out string error)
+        {
+            error = null;
+            if (data == null || data.SaveVersion < 1 || data.SaveVersion > DefenseRunSaveData.CurrentVersion ||
+                string.IsNullOrEmpty(data.RunId) || data.Wave == null || config == null ||
+                data.Wave.WaveIndex < 1 || data.Wave.WaveIndex > config.Rule.TotalWaves)
+            {
+                error = "据点防守存档内容或版本无效";
+                return false;
+            }
+            if (!StartNew(data.RunId, data.CharacterId, config, out error)) return false;
+            Model.MapId = data.MapId;
+            Model.BaseHealth = data.BaseHealth;
+            Model.BaseMaxHealth = data.BaseMaxHealth;
+            Wave.WaveIndex = data.Wave.WaveIndex;
+            Wave.Phase = DefenseWavePhase.Rest;
+            float preparation = Waves.PreparationSeconds(Wave.WaveIndex);
+            Wave.PhaseRemainingSeconds = data.Wave.Phase == DefenseWavePhase.Rest
+                ? Mathf.Clamp(data.Wave.PhaseRemainingSeconds, 0f, preparation)
+                : preparation;
+            var supply = this.GetModel<DefenseSupplyModel>();
+            supply.Clear();
+            if (data.Supply != null)
+            {
+                foreach (var item in data.Supply.Inventory) supply.Inventory[item.Key] = item.Value;
+                foreach (var item in data.Supply.PickupRemaining) supply.PickupRemaining[item.Key] = item.Value;
+                if (data.Supply.PickupPositions != null)
+                    foreach (var item in data.Supply.PickupPositions)
+                        if (item.Value != null && supply.PickupRemaining.ContainsKey(item.Key))
+                            supply.PickupPositions[item.Key] = new Vector2(item.Value.X, item.Value.Y);
+                foreach (var source in config.SupplySources)
+                    if (source.SourceType == "MapPickup" && source.RuleId == config.Rule.Id &&
+                        supply.PickupRemaining.ContainsKey(source.SourceId))
+                        supply.PickupPositions.TryAdd(source.SourceId, new Vector2(source.PositionX, source.PositionY));
+            }
+            var facility = this.GetModel<DefenseFacilityModel>();
+            facility.Facilities.Clear();
+            if (data.Facility != null)
+                foreach (var item in data.Facility.Facilities)
+                {
+                    if (!facility.BuildPoints.TryGetValue(item.PointId, out var point) || string.IsNullOrEmpty(item.InstanceId)) continue;
+                    facility.Facilities[item.InstanceId] = new DefenseFacilityState { InstanceId = item.InstanceId, FacilityId = item.FacilityId, PointId = item.PointId, Level = item.Level, Health = item.Health, MaxHealth = item.MaxHealth, AttackCooldown = item.AttackCooldown };
+                    point.FacilityInstanceId = item.InstanceId;
+                }
+            var research = this.GetModel<DefenseResearchModel>();
+            research.Clear();
+            if (data.Research != null)
+                foreach (var researchId in data.Research.UnlockedResearchIds) research.UnlockedResearchIds.Add(researchId);
+            // 兼容早期存档中的掉落编号，避免重开本波时覆盖尚未拾取的旧掉落。
+            foreach (var id in supply.PickupRemaining.Keys)
+                if (id.StartsWith("enemy.", System.StringComparison.Ordinal) && int.TryParse(id.Substring(6), out int entityId))
+                    this.GetModel<SurvivorModel>().ReserveEntityId(entityId);
+            if (data.Player != null)
+            {
+                var player = this.GetModel<SurvivorPlayerModel>();
+                player.Position = new Vector2(data.Player.X, data.Player.Y);
+                player.Facing = new Vector2(data.Player.FacingX, data.Player.FacingY);
+                player.Health = Mathf.Clamp(data.Player.Health, 1, player.MaximumHealth);
+                player.HurtClock = Mathf.Max(0, data.Player.HurtClock);
+                var magazine = this.GetModel<SurvivorMagazineModel>();
+                magazine.Rounds = Mathf.Clamp(data.Player.Rounds, 0, magazine.Capacity);
+                magazine.ReloadDuration = Mathf.Max(0, data.Player.ReloadDuration);
+                magazine.ReloadRemaining = Mathf.Clamp(data.Player.ReloadRemaining, 0, magazine.ReloadDuration);
+            }
+            if (data.CraftedItems != null)
+                foreach (var item in data.CraftedItems)
+                    if (item.Value > 0) this.GetModel<DefenseCraftingModel>().Items[item.Key] = item.Value;
+            return true;
+        }
+
+        public void Stop()
+        {
+            if (!Model.Active) return;
+            waveCheckpoint = null;
+            Targets.Stop();
+            Crafting.Stop();
+            Model.Clear();
+            this.GetModel<DefenseWaveModel>().Clear();
+            this.GetModel<DefenseSupplyModel>().Clear();
+            this.GetModel<DefenseFacilityModel>().Clear();
+            this.GetModel<DefenseResearchModel>().Clear();
+        }
+    }
+}

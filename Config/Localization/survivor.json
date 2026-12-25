@@ -1,4 +1,39 @@
 {
+  "ui.defense.wave": { "zh-CN": "第 {0} 波 · {1}", "en-US": "Wave {0} · {1}" },
+  "ui.defense.rest": { "zh-CN": "休整 {0} 秒", "en-US": "Rest {0}s" },
+  "ui.defense.assault": { "zh-CN": "进攻", "en-US": "Assault" },
+  "ui.defense.base": { "zh-CN": "据点 {0} / {1}", "en-US": "Outpost {0} / {1}" },
+  "ui.defense.materials": { "zh-CN": "材料 {0}  ·  治疗包 {1}", "en-US": "Materials {0}  ·  Medkits {1}" },
+  "ui.defense.point_near": { "zh-CN": "固定建造点", "en-US": "Build Point" },
+  "ui.defense.point_far": { "zh-CN": "靠近固定建造点以建造", "en-US": "Approach a build point to build" },
+  "ui.defense.point_occupied": { "zh-CN": "设施等级 {0} · 耐久 {1}/{2}", "en-US": "Facility Lv. {0} · HP {1}/{2}" },
+  "ui.defense.barricade": { "zh-CN": "路障", "en-US": "Barricade" },
+  "ui.defense.turret": { "zh-CN": "炮塔", "en-US": "Turret" },
+  "ui.defense.research": { "zh-CN": "研究", "en-US": "Research" },
+  "ui.defense.upgrade": { "zh-CN": "升级设施", "en-US": "Upgrade" },
+  "ui.defense.craft": { "zh-CN": "制作治疗包", "en-US": "Craft Medkit" },
+  "ui.defense.use": { "zh-CN": "使用治疗包", "en-US": "Use Medkit" },
+  "ui.defense.cost": { "zh-CN": "{0}  {1}材料", "en-US": "{0}  {1} materials" },
+  "ui.defense.victory": { "zh-CN": "据点守住了", "en-US": "Outpost Defended" },
+  "ui.defense.defeat": { "zh-CN": "据点防守失败", "en-US": "Defense Failed" },
+  "ui.defense.save_exit": { "zh-CN": "保存并退出", "en-US": "Save and Exit" },
+  "ui.defense.save_exit_replay": { "zh-CN": "存档退出（重打本波）", "en-US": "Save & Exit (Replay Wave)" },
+  "ui.game_mode.new_game": {
+    "zh-CN": "新游戏",
+    "en-US": "New Game"
+  },
+  "ui.game_mode.survivor": {
+    "zh-CN": "街机幸存者",
+    "en-US": "Arcade Survivor"
+  },
+  "ui.game_mode.defense": {
+    "zh-CN": "据点防守",
+    "en-US": "Outpost Defense"
+  },
+  "ui.game_mode.replace_defense": {
+    "zh-CN": "开始新的据点防守后，上一次的据点防守存档会被替换。继续吗？",
+    "en-US": "Starting a new Outpost Defense run will replace your previous save. Continue?"
+  },
   "ui.start.new_game": {
     "zh-CN": "开始游戏",
     "en-US": "Start Game"

@@ -304,6 +304,36 @@ namespace Game
             catch (Exception exception) { error = "幸存者配置无效: " + exception.Message; return false; }
         }
 
+        public bool TryGetDefense(out DefenseConfigCatalogDefinition value, out string error)
+        {
+            value = null;
+            try
+            {
+                var tables = cachedTables ?? tablesFactory();
+                var rule = tables.TbDefenseRule.DataList.SingleOrDefault();
+                if (rule == null) { error = "TbDefenseRule 没有规则"; return false; }
+                value = new DefenseConfigCatalogDefinition
+                {
+                    Rule = new DefenseRuleDefinition(rule.Id, rule.MapId, rule.TotalWaves, rule.BaseMaxHealth, rule.InitialSupply),
+                    Waves = tables.TbDefenseWave.DataList.Select(row => new DefenseWaveDefinition(row.Id, row.RuleId, row.WaveIndex, row.PreparationSeconds, row.DurationSeconds, row.EnemyCount, row.SpawnIntervalSeconds, row.EnemyWeights)).ToArray(),
+                    Supplies = tables.TbDefenseSupply.DataList.Select(row => new DefenseSupplyDefinition(row.Id, row.DisplayKey, row.PickupPrefabAddress, row.StackLimit)).ToArray(),
+                    SupplySources = tables.TbDefenseSupplySource.DataList.Select(row => new DefenseSupplySourceDefinition(row.Id, row.RuleId, row.SourceType, row.SourceId, row.MinCount, row.MaxCount, row.Chance, row.PositionX, row.PositionY)).ToArray(),
+                    BuildPoints = tables.TbDefenseBuildPoint.DataList.Select(row => new DefenseBuildPointDefinition(row.Id, row.MapId, row.Position, row.AllowedFacilityIds)).ToArray(),
+                    Facilities = tables.TbDefenseFacility.DataList.Select(row => new DefenseFacilityDefinition(row.Id, row.DisplayKey, row.PrefabAddress, row.Category, row.MaxLevel, row.ResearchId, row.BuildCost, row.CanBuildDuringWave)).ToArray(),
+                    FacilityLevels = tables.TbDefenseFacilityLevel.DataList.Select(row => new DefenseFacilityLevelDefinition(row.Id, row.FacilityId, row.Level, row.UpgradeCost, row.MaxHealth, row.Damage, row.AttackRange, row.AttackIntervalSeconds)).ToArray(),
+                    Researches = tables.TbDefenseResearch.DataList.Select(row => new DefenseResearchDefinition(row.Id, row.DisplayKey, row.Cost, row.TargetFacilityIds)).ToArray(),
+                    Recipes = tables.TbDefenseRecipe.DataList.Select(row => new DefenseRecipeDefinition(row.Id, row.DisplayKey, row.Cost, row.ResultType, row.ResultCount)).ToArray(),
+                };
+                error = null;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                error = "据点防守配置无效: " + exception.Message;
+                return false;
+            }
+        }
+
         /// <summary>读取角色商品配置并检查编号、外观编号和价格；缺项或重复时返回错误。</summary>
         public bool TryGetSurvivorCharacters(out SurvivorCharacterProduct[] products,out SurvivorErrorCode errorCode,out string errorDetail)
         {

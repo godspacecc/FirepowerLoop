@@ -36,7 +36,8 @@ namespace Game
         protected override void OnInit()
         {
             UI.BtnContinue.gameObject.SetActive(false);
-            BindMenuButton(UI.BtnNewGame, OpenCharacterSelection);
+            BindMenuButton(UI.BtnNewGame, OpenModeSelection);
+            BindMenuButton(UI.BtnContinue, ContinueDefense);
             BindMenuButton(UI.BtnShop, OnShopClick);
             BindMenuButton(UI.BtnCheckUpdate, OnCheckUpdateClick);
             BindMenuButton(UI.BtnSetting, OnSettingClick);
@@ -67,8 +68,41 @@ namespace Game
         {
             EnsureUpdateCheckScope();
             RefreshUpdateText();
+            RefreshDefenseContinue();
             // 每次回到开始界面时检查版本；检查尚未结束时沿用结果，不弹窗也不安装。
             CheckUpdate(false).Forget();
+        }
+
+        private void RefreshDefenseContinue()
+        {
+            var playerId = this.GetSystem<OnlineAccountSystem>().Snapshot.PlayerId;
+            var store = new DefenseRunFileStore(playerId);
+            var hasSave = store.TryRead(out var save, out _) && save != null;
+            UI.BtnContinue.gameObject.SetActive(hasSave);
+            UI.BtnContinue.interactable = hasSave;
+        }
+
+        private void ContinueDefense()
+        {
+            if (!IsShow()) return;
+            ContinueDefenseAsync().Forget();
+        }
+
+        private async UniTask ContinueDefenseAsync()
+        {
+            var owner = BaseUI;
+            var playerId = this.GetSystem<OnlineAccountSystem>().Snapshot.PlayerId;
+            try
+            {
+                var result = await this.GetSystem<SurvivorSceneFlowSystem>().ContinueDefenseAsync(playerId);
+                if (!result.Success && result.ErrorCode != SurvivorErrorCode.EntryCancelled)
+                    Notify.ShowFloatTips(SurvivorErrorText.Format(result.ErrorCode, result.ErrorDetail));
+            }
+            catch (Exception exception)
+            {
+                Log.Error($"[StartUICtrl] 继续据点防守失败：{exception}");
+                if (owner != null && ReferenceEquals(owner, BaseUI) && IsShow()) Notify.ShowFloatTips(Texts.SurvivorErrorOpen);
+            }
         }
 
         /// <summary>隐藏开始界面时恢复检查按钮状态并取消本页发起的检查。</summary>
@@ -115,23 +149,70 @@ namespace Game
         }
 
         /// <summary>新局开始前先选择角色；提交开局前确认开始界面仍在显示。</summary>
-        private void OpenCharacterSelection()
+        private void OpenModeSelection()
         {
             if (!IsShow()) return;
-            UIHelper.ShowUI<SurvivorEntryUICtrl>().Configure(() => {
+            var menu = UIHelper.ShowUI<GameModeSelectUICtrl>();
+            if (menu.IsShow()) menu.Configure(ChooseGameMode);
+        }
+
+        /// <summary>存在可续玩对局时，在选角前确认是否替换旧档。</summary>
+        private void ChooseGameMode(bool defense)
+        {
+            if (!defense)
+            {
+                OpenCharacterSelection(false);
+                return;
+            }
+
+            var store = new DefenseRunFileStore(this.GetSystem<OnlineAccountSystem>().Snapshot.PlayerId);
+            if (!store.TryRead(out var save, out var error))
+            {
+                Notify.ShowFloatTips(SurvivorErrorText.Format(SurvivorErrorCode.Unexpected, error));
+                return;
+            }
+            if (save == null)
+            {
+                OpenCharacterSelection(true);
+                return;
+            }
+
+            Notify.ShowMessage(Texts.CommonConfirm, Loc.T("ui.game_mode.replace_defense"),
+                new List<MessageButtonConfig>
+                {
+                    new MessageButtonConfig { ButtonText = Texts.CommonCancel, Role = MessageButtonRole.Cancel },
+                    new MessageButtonConfig
+                    {
+                        ButtonText = Texts.CommonConfirm, Role = MessageButtonRole.Confirm,
+                        OnClick = () => OpenCharacterSelection(true, store, save.RunId)
+                    }
+                });
+        }
+
+        /// <summary>两个模式共用选角，确认时提交已经选定的模式。</summary>
+        private void OpenCharacterSelection(bool defense, DefenseRunFileStore oldStore = null, string oldRunId = null)
+        {
+            if (!IsShow()) return;
+            var entry = UIHelper.ShowUI<SurvivorEntryUICtrl>();
+            if (!entry.IsShow()) return;
+            entry.Configure(() => {
                 if (!IsShow()) return;
-                StartSurvivorAsync().Forget();
+                StartSurvivorAsync(defense, oldStore, oldRunId).Forget();
             });
         }
 
         /// <summary>请求开始本局；如果失败，向玩家显示原因。</summary>
-        private async UniTask StartSurvivorAsync()
+        private async UniTask StartSurvivorAsync(bool defense, DefenseRunFileStore oldStore, string oldRunId)
         {
             var owner = BaseUI;
             try
             {
                 var flow = this.GetSystem<SurvivorSceneFlowSystem>();
-                var result = await flow.StartAsync();
+                var result = defense ? await flow.StartDefenseAsync() : await flow.StartAsync();
+                if (result.Success && oldStore != null &&
+                    (!oldStore.TryRead(out var currentSave, out var error) ||
+                     (currentSave?.RunId == oldRunId && !oldStore.TryDelete(out error))))
+                    Notify.ShowFloatTips(SurvivorErrorText.Format(SurvivorErrorCode.Unexpected, error));
                 if (!result.Success && result.ErrorCode != SurvivorErrorCode.EntryCancelled)
                     Notify.ShowFloatTips(SurvivorErrorText.Format(result.ErrorCode,result.ErrorDetail));
             }

@@ -21,6 +21,10 @@ namespace Game
         bool TryGetSurvivor(out FirepowerLoop.Arcade.SurvivorConfiguration value, out string error)
         { value = null; error = "幸存者配置不可用"; return false; }
 
+        /// <summary>读取据点防守独立配置目录。</summary>
+        bool TryGetDefense(out DefenseConfigCatalogDefinition value, out string error)
+        { value = null; error = "据点防守配置不可用"; return false; }
+
         /// <summary>正式数据源要求完整敌池；旧提供者不伪造新配置。</summary>
         bool HasSurvivorEnemyRoster => false;
         bool TryGetSurvivorEnemyRoster(out SurvivorEnemyRoster value,out string error)

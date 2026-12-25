@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 
 namespace Game.Tests
 {
-    /// <summary>验证统一主菜单直接开局的资源门禁；使用临时存档，不加载地图或连接网络。</summary>
+    /// <summary>验证主菜单模式选择与选角导航，确认选角前不准备战场资源。</summary>
     public sealed class UnifiedMainMenuTests
     {
         private Game architecture;
@@ -66,7 +66,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void StartOpensSurvivorSelectionWithoutModePageOrCampaignDownload()
+        public void StartOpensModeSelectionAndReturnsFromCharacterSelection()
         {
             architecture.RegisterModel(new SurvivorModel());
             architecture.RegisterUtility<IRuntimeConfigProvider>(new LubanRuntimeConfigProvider(() =>
@@ -86,10 +86,17 @@ namespace Game.Tests
                     typeof(StartUICtrl).GetMethod("PlayMenuClick", BindingFlags.Instance | BindingFlags.NonPublic));
                 view.BtnNewGame.onClick.RemoveListener(sound);
                 view.BtnNewGame.onClick.Invoke();
+                var mode = UIHelper.GetUICtrl<GameModeSelectUICtrl>();
+                Assert.That(mode?.IsShow(), Is.True);
+                Assert.That(UIHelper.GetUICtrl<SurvivorEntryUICtrl>()?.IsShow(), Is.Not.True);
+                var modeView = uiRoot.GetComponentInChildren<GameModeSelectUI>(true);
+                Assert.That(modeView.BtnDefense.interactable, Is.True);
+                modeView.BtnSurvivor.onClick.Invoke();
                 Assert.That(UIHelper.GetUICtrl<SurvivorEntryUICtrl>()?.IsShow(), Is.True);
                 Assert.That(preparation.Requests, Is.Empty);
                 UIHelper.HideUI<SurvivorEntryUICtrl>();
-                view.BtnNewGame.onClick.Invoke();
+                Assert.That(mode.IsShow(), Is.True);
+                modeView.BtnSurvivor.onClick.Invoke();
                 Assert.That(UIHelper.GetUICtrl<SurvivorEntryUICtrl>()?.IsShow(), Is.True);
             }
             finally { LifeCycle.ClearForTests(); }

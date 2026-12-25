@@ -1,0 +1,8 @@
+##var,Id,RuleId,WaveIndex,PreparationSeconds,DurationSeconds,EnemyCount,SpawnIntervalSeconds,EnemyWeights
+##type,string,string,int,float,float,int,float,string
+##,标识,规则标识,波次,休整秒数,进攻秒数,敌人数,刷新间隔,敌人权重
+,defense.default.wave.1,defense.default,1,20,90,10,3,shambler:100
+,defense.default.wave.2,defense.default,2,20,90,15,2.5,shambler:100
+,defense.default.wave.3,defense.default,3,20,90,20,2,shambler:100
+,defense.default.wave.4,defense.default,4,20,90,25,1.8,shambler:100
+,defense.default.wave.5,defense.default,5,20,120,30,1.5,shambler:100

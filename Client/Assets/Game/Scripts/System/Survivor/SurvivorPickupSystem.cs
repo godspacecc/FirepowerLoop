@@ -28,6 +28,7 @@ namespace Game
         /// <summary>只根据敌人被击败时的数据生成金币和经验，不直接访问敌人。</summary>
         private void OnEnemyDefeated(SurvivorEnemyDefeatedEvent evt)
         {
+            if (this.GetModel<DefenseRunModel>()?.Active == true) return;
             TryDropGold(evt.Position,evt.BirthHealth,evt.Damage);
             TryDropExperience(evt.Position);
         }

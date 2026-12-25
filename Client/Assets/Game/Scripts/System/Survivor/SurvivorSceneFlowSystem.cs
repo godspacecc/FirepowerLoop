@@ -10,6 +10,8 @@ namespace Game
     {
         /// <summary>一次只处理一个开局或退出请求；系统关闭时取消未完成的请求。</summary>
         private bool busy;
+        /// <summary>当前据点防守地图的占位表现。</summary>
+        private readonly DefenseWorldViewCtrl defenseWorld = new DefenseWorldViewCtrl();
         /// <summary>同一场地故障只提示一次；退出失败时仍保留退出入口。</summary>
         private string shownBattleError;
         private readonly CancellationTokenSource lifetime = new CancellationTokenSource();
@@ -23,11 +25,24 @@ namespace Game
         {
             lifetime.Cancel();
             lifetime.Dispose();
+            defenseWorld.Stop();
         }
 
         /// <summary>系统持有完整开局互斥、加载界面及资源准备，不依赖菜单界面的存活状态。</summary>
         /// <param name="cancellationToken">请求取消本次开局时使用的信号。</param>
-        public async UniTask<SurvivorSceneFlowResult> StartAsync(CancellationToken cancellationToken = default)
+        public UniTask<SurvivorSceneFlowResult> StartAsync(CancellationToken cancellationToken = default)
+            => StartRunAsync(null, null, cancellationToken);
+
+        /// <summary>通过统一的场景流程启动据点防守新局。</summary>
+        public UniTask<SurvivorSceneFlowResult> StartDefenseAsync(CancellationToken cancellationToken = default)
+        {
+            if (!this.GetUtility<IRuntimeConfigProvider>().TryGetDefense(out var config, out var error))
+                return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.ResourcePreparationFailed, error));
+            return StartRunAsync(config, null, cancellationToken);
+        }
+
+        private async UniTask<SurvivorSceneFlowResult> StartRunAsync(
+            DefenseConfigCatalogDefinition defenseConfig, DefenseRunSaveData save, CancellationToken cancellationToken)
         {
             if (cancellationToken.IsCancellationRequested || lifetime.IsCancellationRequested)
             {
@@ -60,6 +75,7 @@ namespace Game
                     }
                     loadingRequest = loading.BeginSurvivorEntryPreparation();
                     UIHelper.HideUI<SurvivorEntryUICtrl>();
+                    UIHelper.HideUI<GameModeSelectUICtrl>();
                     UIHelper.HideUI<StartUICtrl>();
                     await UniTask.NextFrame(linked.Token);
                 }
@@ -75,7 +91,7 @@ namespace Game
                     return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled, "开局资源未准备完成");
                 linked.Token.ThrowIfCancellationRequested();
 
-                var result = await StartSurvivorSceneAsync(linked.Token, loading, loadingRequest);
+                var result = await StartSurvivorSceneAsync(linked.Token, loading, loadingRequest, defenseConfig, save);
                 ready = result.Success;
                 return result;
             }
@@ -106,7 +122,8 @@ namespace Game
 
         /// <summary>先准备所需资源，再检查开局配置并进入地图；任一步失败都会清理本次开局。</summary>
         private async UniTask<SurvivorSceneFlowResult> StartSurvivorSceneAsync(
-            CancellationToken cancellationToken, LoadingUICtrl loading, int loadingRequest)
+            CancellationToken cancellationToken, LoadingUICtrl loading, int loadingRequest,
+            DefenseConfigCatalogDefinition defenseConfig, DefenseRunSaveData save)
         {
             if (cancellationToken.IsCancellationRequested || lifetime.IsCancellationRequested)
                 return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled, "幸存者开局已取消");
@@ -128,6 +145,7 @@ namespace Game
                 entered = true;
                 cancellationToken.ThrowIfCancellationRequested();
                 loading?.ReportEntryPreparationText(loadingRequest, .82f, () => Texts.LoadingStagePlayers);
+                if (save != null) this.GetModel<SurvivorModel>().SelectedCharacter = save.CharacterId;
                 if (!system.TryStart(out errorCode,out errorDetail)) throw new SurvivorErrorException(errorCode,errorDetail);
                 // 地图加载完成不代表农场资源已就绪；资源出错时仍按本次进入失败处理。
                 loading?.ReportEntryPreparationText(loadingRequest, .85f, () => Texts.ArcadeIslandLoading);
@@ -155,15 +173,38 @@ namespace Game
                         throw new SurvivorErrorException(SurvivorErrorCode.ResourcePreparationFailed,"尸潮角色准备超时，请重试");
                     await UniTask.NextFrame(cancellationToken);
                 }
+                if (defenseConfig != null)
+                {
+                    var defense = this.GetSystem<DefenseRunSystem>();
+                    bool prepared = save == null
+                        ? defense.StartNew(null, this.GetModel<SurvivorModel>().RunCharacter, defenseConfig, out error)
+                        : defense.TryRestore(save, defenseConfig, out error);
+                    if (!prepared) throw new SurvivorErrorException(SurvivorErrorCode.Unexpected, error);
+                    var mapRoot = this.GetModel<MapSceneModel>().CurrentHandle?.Context?.DynamicObjectRoot;
+                    if (mapRoot == null)
+                        throw new SurvivorErrorException(SurvivorErrorCode.SceneLoadFailed, "缺少据点防守地图对象根");
+                    defenseWorld.Begin(mapRoot);
+                    RefreshDefenseWorld();
+                }
                 system.ConfirmBattlePrepared();
                 if (!this.GetSystem<AppStateSystem>().TryTransition(AppState.Playing))
                     throw new SurvivorErrorException(SurvivorErrorCode.Unexpected,"幸存者战场无法进入可操作状态");
                 UIHelper.ShowUI<SurvivorHudUICtrl>();
+                if (defenseConfig != null)
+                {
+                    var hud = UIHelper.ShowUI<DefenseHudUICtrl>();
+                    if (!hud.IsShow())
+                        throw new SurvivorErrorException(SurvivorErrorCode.ResourcePreparationFailed, "据点防守战斗界面加载失败");
+                }
                 return SurvivorSceneFlowResult.Ok();
             }
             catch (Exception exception)
             {
                 system.Stop();
+                if (defenseConfig != null) this.GetSystem<DefenseRunSystem>().Stop();
+                UIHelper.HideUI<SurvivorHudUICtrl>();
+                UIHelper.HideUI<DefenseHudUICtrl>();
+                defenseWorld.Stop();
                 if (entered && !lifetime.IsCancellationRequested)
                     await UnloadBattlefieldAsync(default);
                 if (exception is SurvivorErrorException survivorError)
@@ -194,6 +235,8 @@ namespace Game
             var result = await this.GetSystem<MapSceneSystem>().UnloadCurrentMapAsync(cancellationToken);
             if (!result.Success) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneLoadFailed,result.Error);
 
+            defenseWorld.Stop();
+            UIHelper.HideUI<DefenseHudUICtrl>();
             this.GetSystem<AppStateSystem>().TryTransition(AppState.Paused);
             UIHelper.HideUI<PauseUICtrl>();
             if (hadMap) await UniTask.NextFrame();
@@ -215,6 +258,7 @@ namespace Game
                 if (result.Success)
                 {
                     system.Stop();
+                    this.GetSystem<DefenseRunSystem>()?.Stop();
                     UIHelper.HideUI<SurvivorUpgradeUICtrl>();
                     UIHelper.HideUI<SurvivorHudUICtrl>();
                     UIHelper.HideUI<SurvivorResultUICtrl>();
@@ -224,11 +268,53 @@ namespace Game
             finally { busy = false; }
         }
 
+        /// <summary>保存据点防守进行中状态后退回主菜单，不把本局标记为放弃。</summary>
+        public async UniTask<SurvivorSceneFlowResult> SaveDefenseAndReturnToMenuAsync(long playerId, CancellationToken cancellationToken = default)
+        {
+            if (busy) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneBusy, "幸存者场景正在切换");
+            var defense = this.GetSystem<DefenseRunSystem>();
+            if (!defense.TrySave(playerId, out var saveError))
+                return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.Unexpected, saveError);
+            busy = true;
+            try
+            {
+                var result = await UnloadBattlefieldAsync(cancellationToken);
+                if (result.Success)
+                {
+                    this.GetSystem<SurvivorSystem>().Stop();
+                    defense.Stop();
+                    UIHelper.HideUI<SurvivorUpgradeUICtrl>();
+                    UIHelper.HideUI<SurvivorHudUICtrl>();
+                    UIHelper.HideUI<SurvivorResultUICtrl>();
+                }
+                return result;
+            }
+            finally { busy = false; }
+        }
+
+        /// <summary>读取据点防守存档，加载地图后恢复各模块状态并进入可操作状态。</summary>
+        public UniTask<SurvivorSceneFlowResult> ContinueDefenseAsync(long playerId, CancellationToken cancellationToken = default)
+        {
+            if (busy) return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneBusy, "幸存者场景正在切换"));
+            var store = new DefenseRunFileStore(playerId);
+            if (!store.TryRead(out var save, out var readError))
+                return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.Unexpected, readError));
+            if (save == null) return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled, "没有可继续的据点防守存档"));
+            var provider = this.GetUtility<IRuntimeConfigProvider>();
+            if (!provider.TryGetDefense(out var defenseConfig, out var configError))
+                return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.ResourcePreparationFailed, configError));
+            if (save.RuleId != defenseConfig.Rule.Id || save.MapId != defenseConfig.Rule.MapId)
+                return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.Unexpected, "据点防守存档与当前地图配置不匹配"));
+            return StartRunAsync(defenseConfig, save, cancellationToken);
+        }
+
         /// <summary>重开前先保存并清理当前对局，再按新局流程开始，避免沿用旧敌人和强化。</summary>
         public async UniTask<SurvivorSceneFlowResult> RestartAsync(CancellationToken cancellationToken = default)
         {
+            bool defending = this.GetSystem<DefenseRunSystem>()?.IsActive == true;
             var result = await ReturnToMenuAsync(cancellationToken);
-            return result.Success ? await StartAsync(cancellationToken) : result;
+            if (!result.Success) return result;
+            return defending ? await StartDefenseAsync(cancellationToken) : await StartAsync(cancellationToken);
         }
 
         /// <summary>只在有可选强化时打开升级界面；对局系统负责候选卡和暂停状态。</summary>
@@ -237,6 +323,7 @@ namespace Game
             var system = this.GetSystem<SurvivorSystem>();
             var snapshot = system.Snapshot;
             var error = system.LastError;
+            if (this.GetSystem<DefenseRunSystem>()?.IsActive == true) RefreshDefenseWorld();
             if (snapshot.Active && !snapshot.Finished && !busy && !string.IsNullOrEmpty(error))
             {
                 ShowBattleFailure(error);
@@ -246,6 +333,7 @@ namespace Game
             {
                 UIHelper.HideUI<SurvivorUpgradeUICtrl>();
                 UIHelper.HideUI<SurvivorHudUICtrl>();
+                UIHelper.HideUI<DefenseHudUICtrl>();
                 if (UIHelper.GetUICtrl<SurvivorResultUICtrl>()?.IsShow() != true)
                     UIHelper.ShowUI<SurvivorResultUICtrl>();
                 return;
@@ -254,6 +342,10 @@ namespace Game
                 UIHelper.GetUICtrl<SurvivorUpgradeUICtrl>()?.IsShow() != true)
                 UIHelper.ShowUI<SurvivorUpgradeUICtrl>();
         }
+
+        /// <summary>只从已提交的据点防守状态恢复场内表现。</summary>
+        private void RefreshDefenseWorld() => defenseWorld.Sync(this.GetModel<DefenseRunModel>(),
+            this.GetModel<DefenseFacilityModel>(), this.GetModel<DefenseSupplyModel>());
 
         /// <summary>场地损坏时显示错误弹窗和返回按钮，避免玩家停在无法继续的暂停界面。</summary>
         private void ShowBattleFailure(string error)
@@ -278,6 +370,7 @@ namespace Game
                 var result = await UnloadBattlefieldAsync(default);
                 if (!result.Success) { shownBattleError = null; ShowBattleFailure(SurvivorErrorText.Format(result.ErrorCode,result.ErrorDetail)); return; }
                 this.GetSystem<SurvivorSystem>().Stop();
+                this.GetSystem<DefenseRunSystem>()?.Stop();
                 UIHelper.HideUI<SurvivorUpgradeUICtrl>();
                 UIHelper.HideUI<SurvivorHudUICtrl>();
             }

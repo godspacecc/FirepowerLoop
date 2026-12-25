@@ -700,4 +700,77 @@
         <var name="AppearanceId" type="int"/>
         <var name="IconName" type="string"/>
     </bean>
+    <bean name="DefenseRuleConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="MapId" type="string"/>
+        <var name="TotalWaves" type="int"/>
+        <var name="BaseMaxHealth" type="int"/>
+        <var name="InitialSupply" type="int"/>
+    </bean>
+    <bean name="DefenseWaveConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="RuleId" type="string"/>
+        <var name="WaveIndex" type="int"/>
+        <var name="PreparationSeconds" type="float"/>
+        <var name="DurationSeconds" type="float"/>
+        <var name="EnemyCount" type="int"/>
+        <var name="SpawnIntervalSeconds" type="float"/>
+        <var name="EnemyWeights" type="string"/>
+    </bean>
+    <bean name="DefenseSupplyConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="DisplayKey" type="string"/>
+        <var name="PickupPrefabAddress" type="string"/>
+        <var name="StackLimit" type="int"/>
+    </bean>
+    <bean name="DefenseSupplySourceConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="RuleId" type="string"/>
+        <var name="SourceType" type="string"/>
+        <var name="SourceId" type="string"/>
+        <var name="MinCount" type="int"/>
+        <var name="MaxCount" type="int"/>
+        <var name="Chance" type="float"/>
+        <var name="PositionX" type="float"/>
+        <var name="PositionY" type="float"/>
+    </bean>
+    <bean name="DefenseBuildPointConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="MapId" type="string"/>
+        <var name="Position" type="string"/>
+        <var name="AllowedFacilityIds" type="string"/>
+    </bean>
+    <bean name="DefenseFacilityConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="DisplayKey" type="string"/>
+        <var name="PrefabAddress" type="string"/>
+        <var name="Category" type="string"/>
+        <var name="MaxLevel" type="int"/>
+        <var name="ResearchId" type="string"/>
+        <var name="BuildCost" type="string"/>
+        <var name="CanBuildDuringWave" type="bool"/>
+    </bean>
+    <bean name="DefenseFacilityLevelConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="FacilityId" type="string"/>
+        <var name="Level" type="int"/>
+        <var name="UpgradeCost" type="string"/>
+        <var name="MaxHealth" type="int"/>
+        <var name="Damage" type="int"/>
+        <var name="AttackRange" type="float"/>
+        <var name="AttackIntervalSeconds" type="float"/>
+    </bean>
+    <bean name="DefenseResearchConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="DisplayKey" type="string"/>
+        <var name="Cost" type="string"/>
+        <var name="TargetFacilityIds" type="string"/>
+    </bean>
+    <bean name="DefenseRecipeConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="DisplayKey" type="string"/>
+        <var name="Cost" type="string"/>
+        <var name="ResultType" type="string"/>
+        <var name="ResultCount" type="int"/>
+    </bean>
 </beans>
