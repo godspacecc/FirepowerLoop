@@ -26,7 +26,7 @@ namespace Game
         private void Begin()
         {
             if (!IsShow() || start == null) return;
-            if (!this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(this.GetModel<SurvivorModel>().SelectedCharacter, out errorCode,out errorDetail)) { Refresh(); return; }
+            if (!TrySelectFromButton(this.GetModel<SurvivorModel>().SelectedCharacter)) return;
             var callback = start;
             start = null;
             UI.BtnStart.interactable = false;
@@ -55,12 +55,14 @@ namespace Game
         /// <summary>每次打开时刷新角色列表。</summary>
         public void RefreshContent() { errorCode = SurvivorErrorCode.None; errorDetail = null; Refresh(); }
         /// <summary>读取失败保留未知余额并清除旧商品，绝不伪造零金币。</summary>
-        private void Refresh()
+        private void Refresh(bool showInlineError = true)
         {
             bool valid = this.GetSystem<SurvivorEconomySystem>().TryReadCharacterShop(out var snapshot, out var readErrorCode,out var readErrorDetail);
             products = valid ? snapshot.Products : Array.Empty<SurvivorCharacterProduct>();
             UI.BalanceText.text = Texts.ShopBalance(valid ? snapshot.Balance.ToString("N0") : "—");
-            UI.ErrorText.text = SurvivorErrorText.Format(valid ? errorCode : readErrorCode,valid ? errorDetail : readErrorDetail);
+            UI.ErrorText.text = showInlineError
+                ? SurvivorErrorText.Format(valid ? errorCode : readErrorCode, valid ? errorDetail : readErrorDetail)
+                : string.Empty;
             UI.Cards.totalCount = valid ? products.Length + 1 : 0;
             UI.Cards.RefreshCells();
             UI.BtnStart.interactable = valid && start != null;
@@ -87,8 +89,20 @@ namespace Game
         {
             var owner = args.GetArg<BaseUI>(1);
             if (!IsShow() || owner == null || !ReferenceEquals(owner, BaseUI)) return;
-            this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(args.GetArg<int>(0), out errorCode,out errorDetail);
-            Refresh();
+            if (TrySelectFromButton(args.GetArg<int>(0))) Refresh();
+        }
+
+        /// <summary>提交按钮操作，失败时刷新角色列表并用通用弹窗提示玩家。</summary>
+        private bool TrySelectFromButton(int appearanceId)
+        {
+            errorCode = SurvivorErrorCode.None;
+            errorDetail = null;
+            if (this.GetSystem<SurvivorEconomySystem>().TrySelectCharacter(appearanceId, out var selectionError, out var selectionDetail))
+                return true;
+
+            Refresh(showInlineError: false);
+            Notify.ShowMessage(Texts.CharacterSelectTitle, SurvivorErrorText.Format(selectionError, selectionDetail));
+            return false;
         }
         protected override void OnHide()
         {
