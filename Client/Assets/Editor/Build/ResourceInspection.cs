@@ -6,7 +6,6 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 using YooAsset.Editor;
 
 namespace Shared.UnityTools
@@ -149,8 +148,6 @@ namespace Shared.UnityTools
                             Add("MissingTmpFont", "TMP 文本未绑定字体。");
                         if (component is Animator animator && animator.runtimeAnimatorController == null)
                             Add("MissingAnimatorController", "Animator 未绑定控制器。");
-                        if (component is Image image && image.sprite == null)
-                            Add("MissingImageSprite", "Image 未绑定 Sprite。");
                         if (component is SpriteRenderer sprite && sprite.sprite == null)
                             Add("MissingSpriteRendererSprite", "SpriteRenderer 未绑定 Sprite。");
                         if (component.GetType().Name == "ReferenceCollector")
@@ -158,8 +155,7 @@ namespace Shared.UnityTools
 
                         var property = serialized.GetIterator();
                         while (property.NextVisible(true))
-                            if (property.propertyType == SerializedPropertyType.ObjectReference &&
-                                property.objectReferenceValue == null && property.objectReferenceInstanceIDValue != 0)
+                            if (IsBrokenObjectReference(property))
                                 Add("BrokenReference", component.GetType().Name + "." + property.propertyPath + " 引用已断开。");
 
                         if (path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase) && component is Renderer renderer)
@@ -181,6 +177,11 @@ namespace Shared.UnityTools
             return results.OrderBy(result => result.Path, StringComparer.Ordinal)
                 .ThenBy(result => result.Object, StringComparer.Ordinal).ThenBy(result => result.Kind, StringComparer.Ordinal).ToArray();
         }
+
+        /// <summary>识别曾经赋值、目前已失效的对象引用。允许可选字段留空。</summary>
+        internal static bool IsBrokenObjectReference(SerializedProperty property) =>
+            property != null && property.propertyType == SerializedPropertyType.ObjectReference &&
+            property.objectReferenceValue == null && property.objectReferenceInstanceIDValue != 0;
 
         private static void InspectBindings(SerializedObject data, Action<string, string> add)
         {

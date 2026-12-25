@@ -23,8 +23,6 @@ namespace Game
         MissingTmpFont,
         /// <summary>Animator 组件没有控制器。</summary>
         MissingAnimatorController,
-        /// <summary>Image 组件没有图片资源。</summary>
-        MissingImageSprite,
         /// <summary>SpriteRenderer 组件没有图片资源。</summary>
         MissingSpriteRendererSprite,
         /// <summary>ReferenceCollector 中存在重复键。</summary>
@@ -73,7 +71,6 @@ namespace Game
                 EditorDiagnosticIssueType.ReferenceCollectorNullObject => "ReferenceCollector 空对象",
                 EditorDiagnosticIssueType.MissingTmpFont => "TMP 字体缺失",
                 EditorDiagnosticIssueType.MissingAnimatorController => "Animator Controller 缺失",
-                EditorDiagnosticIssueType.MissingImageSprite => "Image Sprite 缺失",
                 EditorDiagnosticIssueType.MissingSpriteRendererSprite => "SpriteRenderer Sprite 缺失",
                 _ => issueType.ToString(),
             };
@@ -167,9 +164,12 @@ namespace Game
 
         public static IReadOnlyList<string> GetPrefabAssetPaths()
         {
+            // 候选素材未接入正式游戏，逐个检查前先将它们排除。
+            const string candidateArtPrefix = "Assets/Art/";
             return AssetDatabase.FindAssets("t:Prefab", new[] { "Assets" })
                 .Select(AssetDatabase.GUIDToAssetPath)
-                .Where(path => path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+                .Where(path => path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase) &&
+                    !path.StartsWith(candidateArtPrefix, StringComparison.OrdinalIgnoreCase))
                 .Distinct(StringComparer.Ordinal)
                 .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
@@ -343,13 +343,17 @@ namespace Game
             ICollection<EditorDiagnosticIssue> issues)
         {
             Image image = gameObject.GetComponent<Image>();
-            if (image != null && image.sprite == null)
+            if (image != null)
             {
-                issues.Add(new EditorDiagnosticIssue(
-                    EditorDiagnosticIssueType.MissingImageSprite,
-                    assetPath,
-                    hierarchyPath,
-                    "Image 缺少 Sprite。"));
+                using var serializedImage = new SerializedObject(image);
+                if (Shared.UnityTools.ResourceInspection.IsBrokenObjectReference(serializedImage.FindProperty("m_Sprite")))
+                {
+                    issues.Add(new EditorDiagnosticIssue(
+                        EditorDiagnosticIssueType.BrokenReference,
+                        assetPath,
+                        hierarchyPath,
+                        "Image.m_Sprite 引用已断开。"));
+                }
             }
 
             SpriteRenderer spriteRenderer = gameObject.GetComponent<SpriteRenderer>();
@@ -399,7 +403,6 @@ namespace Game
                 EditorDiagnosticIssueType.ReferenceCollectorNullObject => "ReferenceCollector 空对象",
                 EditorDiagnosticIssueType.MissingTmpFont => "TMP 字体缺失",
                 EditorDiagnosticIssueType.MissingAnimatorController => "Animator Controller 缺失",
-                EditorDiagnosticIssueType.MissingImageSprite => "Image Sprite 缺失",
                 EditorDiagnosticIssueType.MissingSpriteRendererSprite => "SpriteRenderer Sprite 缺失",
                 _ => issueType.ToString(),
             };

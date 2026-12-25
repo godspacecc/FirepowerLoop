@@ -56,9 +56,9 @@ namespace Game.Tests
                 animatorObject.transform.SetParent(root.transform);
                 animatorObject.AddComponent<Animator>();
 
-                var imageObject = new GameObject("Image", typeof(RectTransform));
+                var imageObject = new GameObject("ColorBackground", typeof(RectTransform));
                 imageObject.transform.SetParent(root.transform);
-                imageObject.AddComponent<Image>().sprite = null;
+                imageObject.AddComponent<Image>().color = Color.gray;
 
                 var spriteObject = new GameObject("Sprite");
                 spriteObject.transform.SetParent(root.transform);
@@ -68,12 +68,14 @@ namespace Game.Tests
                     .Select(GetIssueTypeName)
                     .ToArray();
 
-                CollectionAssert.Contains(issues, "ReferenceCollectorEmptyKey");
-                CollectionAssert.Contains(issues, "ReferenceCollectorNullObject");
-                CollectionAssert.Contains(issues, "MissingTmpFont");
-                CollectionAssert.Contains(issues, "MissingAnimatorController");
-                CollectionAssert.Contains(issues, "MissingImageSprite");
-                CollectionAssert.Contains(issues, "MissingSpriteRendererSprite");
+                CollectionAssert.AreEquivalent(new[]
+                {
+                    "ReferenceCollectorEmptyKey",
+                    "ReferenceCollectorNullObject",
+                    "MissingTmpFont",
+                    "MissingAnimatorController",
+                    "MissingSpriteRendererSprite",
+                }, issues);
             }
             finally
             {
