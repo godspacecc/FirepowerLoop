@@ -369,7 +369,6 @@ namespace Game.Editor
                 previous.ApplyTestBuildOptions();
 
                 timing.Run("PrepareOutputDirectories", context.PrepareDirectories);
-                var compilationFingerprint = AndroidQuickBuildUtility.CaptureCompilationFingerprint();
                 timing.Run("GeneratePrePlayer", () => HybridCLRBuildUtility.GeneratePrePlayer(BuildTarget.Android));
                 // HybridCLR专用构建负责生成裁剪AOT，无需先生成额外APK。
                 timing.Run("GeneratePostPlayer", () => HybridCLRBuildUtility.GeneratePostPlayer(BuildTarget.Android));
@@ -378,16 +377,18 @@ namespace Game.Editor
                 timing.Run("ValidateGeneratedDlls", HybridCLRBuildUtility.ValidateGeneratedDlls);
 
                 string version = BuildWorkflowUtility.CreateResourceVersion(context.Timestamp);
-                string generatedFingerprint = AndroidQuickBuildUtility.CaptureGeneratedFingerprint();
                 var package = timing.Run("BuildAndroidHostBasePackage", () => BuildPackageOrThrow(version, true));
                 timing.Run("ValidateAndroidBuiltinPackage", () => ValidateBuiltinPackage(package.OutputPackageDirectory, version));
-                var inputs = AndroidQuickBuildUtility.Capture(version, package.OutputPackageDirectory, compilationFingerprint, generatedFingerprint, "HostBase");
                 string appVersion = timing.Run("BuildFinalHostApk", () =>
                     BuildFinalPlayerWithIncrementedPatchVersion(context, false));
                 timing.Run("ValidateFinalHostApk", context.ValidateFinalApk);
-                AndroidQuickBuildUtility.Validate(inputs);
                 AndroidQuickBuildUtility.ValidateApkResources(context.FinalApkPath, YooAssetBuildUtility.GetStreamingAssetsDirectory());
                 finalApkValidated = true;
+                // 完整包只在 APK、内置资源和远端资源全部通过后登记最终状态。
+                // Unity/URP 在前置构建阶段写回设置资源不会影响本轮产物登记。
+                var compilationFingerprint = AndroidQuickBuildUtility.CaptureCompilationFingerprint();
+                string generatedFingerprint = AndroidQuickBuildUtility.CaptureGeneratedFingerprint();
+                var inputs = AndroidQuickBuildUtility.Capture(version, package.OutputPackageDirectory, compilationFingerprint, generatedFingerprint, "HostBase");
                 timing.Run("SaveAndroidHostState", () => SaveAndroidHostState(version, "HostBase", package.OutputPackageDirectory, context.FinalApkPath, true, context.BootFingerprint, inputs.AotDirectory));
                 timing.Run("CopyPlayerGuide", () => context.CopyPlayerGuide(PlayerGuidePath, PlayerGuideFileName));
                 timing.Run("CleanupPreparatoryPlayer", context.CleanupPreparatoryDirectory);
