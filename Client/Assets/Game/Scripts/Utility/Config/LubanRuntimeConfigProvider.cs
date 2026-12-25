@@ -312,6 +312,12 @@ namespace Game
                 var tables = cachedTables ?? tablesFactory();
                 var rule = tables.TbDefenseRule.DataList.SingleOrDefault();
                 if (rule == null) { error = "TbDefenseRule 没有规则"; return false; }
+                var invalidFacility = tables.TbDefenseFacility.DataList.FirstOrDefault(row => row.BuildSeconds <= 0);
+                if (invalidFacility != null) { error = $"TbDefenseFacility[{invalidFacility.Id}].BuildSeconds 必须大于 0"; return false; }
+                var invalidLevel = tables.TbDefenseFacilityLevel.DataList.FirstOrDefault(row => row.Level > 1 && row.UpgradeSeconds <= 0);
+                if (invalidLevel != null) { error = $"TbDefenseFacilityLevel[{invalidLevel.Id}].UpgradeSeconds 必须大于 0"; return false; }
+                var invalidResearch = tables.TbDefenseResearch.DataList.FirstOrDefault(row => row.ResearchSeconds <= 0);
+                if (invalidResearch != null) { error = $"TbDefenseResearch[{invalidResearch.Id}].ResearchSeconds 必须大于 0"; return false; }
                 value = new DefenseConfigCatalogDefinition
                 {
                     Rule = new DefenseRuleDefinition(rule.Id, rule.MapId, rule.TotalWaves, rule.BaseMaxHealth, rule.InitialSupply),
@@ -319,9 +325,9 @@ namespace Game
                     Supplies = tables.TbDefenseSupply.DataList.Select(row => new DefenseSupplyDefinition(row.Id, row.DisplayKey, row.PickupPrefabAddress, row.StackLimit)).ToArray(),
                     SupplySources = tables.TbDefenseSupplySource.DataList.Select(row => new DefenseSupplySourceDefinition(row.Id, row.RuleId, row.SourceType, row.SourceId, row.MinCount, row.MaxCount, row.Chance, row.PositionX, row.PositionY)).ToArray(),
                     BuildPoints = tables.TbDefenseBuildPoint.DataList.Select(row => new DefenseBuildPointDefinition(row.Id, row.MapId, row.Position, row.AllowedFacilityIds)).ToArray(),
-                    Facilities = tables.TbDefenseFacility.DataList.Select(row => new DefenseFacilityDefinition(row.Id, row.DisplayKey, row.PrefabAddress, row.Category, row.MaxLevel, row.ResearchId, row.BuildCost, row.CanBuildDuringWave)).ToArray(),
-                    FacilityLevels = tables.TbDefenseFacilityLevel.DataList.Select(row => new DefenseFacilityLevelDefinition(row.Id, row.FacilityId, row.Level, row.UpgradeCost, row.MaxHealth, row.Damage, row.AttackRange, row.AttackIntervalSeconds)).ToArray(),
-                    Researches = tables.TbDefenseResearch.DataList.Select(row => new DefenseResearchDefinition(row.Id, row.DisplayKey, row.Cost, row.TargetFacilityIds)).ToArray(),
+                    Facilities = tables.TbDefenseFacility.DataList.Select(row => new DefenseFacilityDefinition(row.Id, row.DisplayKey, row.PrefabAddress, row.Category, row.MaxLevel, row.ResearchId, row.BuildCost, row.CanBuildDuringWave, row.BuildSeconds)).ToArray(),
+                    FacilityLevels = tables.TbDefenseFacilityLevel.DataList.Select(row => new DefenseFacilityLevelDefinition(row.Id, row.FacilityId, row.Level, row.UpgradeCost, row.MaxHealth, row.Damage, row.AttackRange, row.AttackIntervalSeconds, row.UpgradeSeconds)).ToArray(),
+                    Researches = tables.TbDefenseResearch.DataList.Select(row => new DefenseResearchDefinition(row.Id, row.DisplayKey, row.Cost, row.TargetFacilityIds, row.ResearchSeconds)).ToArray(),
                     Recipes = tables.TbDefenseRecipe.DataList.Select(row => new DefenseRecipeDefinition(row.Id, row.DisplayKey, row.Cost, row.ResultType, row.ResultCount)).ToArray(),
                 };
                 error = null;

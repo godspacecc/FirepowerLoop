@@ -86,8 +86,8 @@ namespace Game
     /// <summary>据点防守进行中对局的普通数据快照。</summary>
     public sealed class DefenseRunSaveData
     {
-        /// <summary>第二版只写入休整检查点。</summary>
-        public const int CurrentVersion = 2;
+        /// <summary>第三版在休整检查点中记录已扣费工作的剩余时间。</summary>
+        public const int CurrentVersion = 3;
         public int SaveVersion { get; set; } = CurrentVersion;
         public string RunId { get; set; }
         public string RuleId { get; set; }
@@ -141,6 +141,16 @@ namespace Game
     public sealed class DefenseFacilitySaveData
     {
         public System.Collections.Generic.List<DefenseFacilitySaveEntry> Facilities { get; set; } = new System.Collections.Generic.List<DefenseFacilitySaveEntry>();
+        /// <summary>尚未建成但已经占用点位的设施。</summary>
+        public System.Collections.Generic.List<DefenseBuildSaveEntry> PendingBuilds { get; set; } = new();
+    }
+
+    /// <summary>已扣费且未完工的建筑及其剩余对局时间。</summary>
+    public sealed class DefenseBuildSaveEntry
+    {
+        public string PointId { get; set; }
+        public string FacilityId { get; set; }
+        public float RemainingSeconds { get; set; }
     }
 
     public sealed class DefenseFacilitySaveEntry
@@ -151,12 +161,19 @@ namespace Game
         public int Level { get; set; }
         public int Health { get; set; }
         public int MaxHealth { get; set; }
+        /// <summary>记录设施曾经掉血，以便满血续玩时也能恢复已经显示的血条。</summary>
+        public bool HasTakenDamage { get; set; }
+        /// <summary>已扣费的设施升级剩余时间。</summary>
+        public float UpgradeRemainingSeconds { get; set; }
         public float AttackCooldown { get; set; }
     }
 
     public sealed class DefenseResearchSaveData
     {
         public System.Collections.Generic.List<string> UnlockedResearchIds { get; set; } = new System.Collections.Generic.List<string>();
+        /// <summary>进行中的研究及其剩余对局时间。</summary>
+        public string PendingResearchId { get; set; }
+        public float RemainingSeconds { get; set; }
     }
 
 }

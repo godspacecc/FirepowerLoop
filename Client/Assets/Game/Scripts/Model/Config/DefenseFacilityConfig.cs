@@ -23,6 +23,7 @@ public sealed partial class DefenseFacilityConfig : Luban.BeanBase
         ResearchId = _buf.ReadString();
         BuildCost = _buf.ReadString();
         CanBuildDuringWave = _buf.ReadBool();
+        BuildSeconds = _buf.ReadInt();
     }
 
     public static DefenseFacilityConfig DeserializeDefenseFacilityConfig(ByteBuf _buf)
@@ -38,6 +39,7 @@ public sealed partial class DefenseFacilityConfig : Luban.BeanBase
     public readonly string ResearchId;
     public readonly string BuildCost;
     public readonly bool CanBuildDuringWave;
+    public readonly int BuildSeconds;
    
     public const int __ID__ = 1146606085;
     public override int GetTypeId() => __ID__;
@@ -57,6 +59,7 @@ public sealed partial class DefenseFacilityConfig : Luban.BeanBase
         + "ResearchId:" + ResearchId + ","
         + "BuildCost:" + BuildCost + ","
         + "CanBuildDuringWave:" + CanBuildDuringWave + ","
+        + "BuildSeconds:" + BuildSeconds + ","
         + "}";
     }
 }

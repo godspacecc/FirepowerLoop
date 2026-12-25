@@ -957,5 +957,9 @@
   "ui.defense.victory": "据点守住了",
   "ui.defense.defeat": "据点防守失败",
   "ui.defense.save_exit": "保存并退出",
-  "ui.defense.save_exit_replay": "存档退出（重打本波）"
+  "ui.defense.save_exit_replay": "存档退出（重打本波）",
+  "ui.defense.building": "建造中 · {0} 秒",
+  "ui.defense.researching": "研究中 · {0} 秒",
+  "ui.defense.research_complete": "研究完成",
+  "ui.defense.upgrading": "升级中 · {0} 秒"
 }

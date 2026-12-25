@@ -24,6 +24,10 @@ namespace Game
         public bool IsUnlocked(string researchId)
             => !string.IsNullOrEmpty(researchId) && Model.UnlockedResearchIds.Contains(researchId);
 
+        /// <summary>供 HUD 读取当前研究项目的剩余对局秒数。</summary>
+        public float RemainingSeconds(string researchId)
+            => Model.PendingResearchId == researchId ? Model.RemainingSeconds : 0f;
+
         public bool CanUpgrade(string facilityId)
         {
             if (config == null || string.IsNullOrEmpty(facilityId)) return false;
@@ -32,16 +36,29 @@ namespace Game
             return false;
         }
 
+        /// <summary>消耗材料并启动本局共享的研究。</summary>
         public bool TryResearch(string researchId)
         {
-            if (config == null || IsUnlocked(researchId)) return false;
+            if (config == null || IsUnlocked(researchId) || Model.PendingResearchId != null) return false;
             foreach (var research in config.Researches)
             {
-                if (research.Id != researchId || !TryParseCost(research.Cost, out var supplyId, out var cost) || !Supplies.TrySpend(supplyId, cost)) continue;
-                Model.UnlockedResearchIds.Add(researchId);
+                if (research.Id != researchId || research.ResearchSeconds <= 0 ||
+                    !TryParseCost(research.Cost, out var supplyId, out var cost) || !Supplies.TrySpend(supplyId, cost)) continue;
+                Model.PendingResearchId = researchId;
+                Model.RemainingSeconds = research.ResearchSeconds;
                 return true;
             }
             return false;
+        }
+
+        /// <summary>推进剩余时间，到期后才解锁设施升级。</summary>
+        internal void Tick(float seconds)
+        {
+            if (seconds <= 0 || Model.PendingResearchId == null) return;
+            Model.RemainingSeconds = Math.Max(0f, Model.RemainingSeconds - seconds);
+            if (Model.RemainingSeconds > 0f) return;
+            Model.UnlockedResearchIds.Add(Model.PendingResearchId);
+            Model.PendingResearchId = null;
         }
 
         private static bool TryParseCost(string value, out string supplyId, out int amount)

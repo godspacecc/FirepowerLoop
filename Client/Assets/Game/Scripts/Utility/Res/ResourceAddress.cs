@@ -32,6 +32,9 @@ namespace Game
     /// </summary>
     public static class ResourceAddress
     {
+        /// <summary>据点防守模式的固定据点与固定建造点资源地址。</summary>
+        public const string DefenseBasePrefab = "Prefabs/SceneObjects/Defense/DefenseBase";
+        public const string DefenseBuildPointPrefab = "Prefabs/SceneObjects/Defense/DefenseBuildPoint";
         private static readonly string[] ResourceExtensions =
         {
             ".prefab", ".png", ".jpg", ".jpeg", ".tga", ".psd", ".wav", ".mp3", ".ogg", ".aiff", ".unity"

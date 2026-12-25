@@ -25,6 +25,10 @@ namespace Game
         public string PointId;
         public string FacilityInstanceId;
         public Vector2 Position;
+        /// <summary>已扣费且尚未建成的设施配置标识。</summary>
+        public string PendingFacilityId;
+        /// <summary>建造剩余对局秒数。</summary>
+        public float BuildRemainingSeconds;
     }
 
     /// <summary>单座设施运行状态。</summary>
@@ -36,6 +40,10 @@ namespace Game
         public int Level;
         public int Health;
         public int MaxHealth;
+        /// <summary>设施曾经掉血，升级恢复生命时仍保留这段受伤记录。</summary>
+        public bool HasTakenDamage;
+        /// <summary>升级剩余对局秒数，期间继续使用当前等级。</summary>
+        public float UpgradeRemainingSeconds;
         public float AttackCooldown;
     }
 }

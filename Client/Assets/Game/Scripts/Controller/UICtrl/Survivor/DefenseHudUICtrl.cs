@@ -1,6 +1,7 @@
 using System;
 using QFramework;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Game
 {
@@ -110,18 +111,24 @@ namespace Game
                     foreach (var item in config.FacilityLevels)
                         if (item.FacilityId == facility.FacilityId && item.Level == facility.Level + 1) upgrade = Cost(item.UpgradeCost);
             }
-            LabelCost(UI.BarricadeText, "ui.defense.barricade", barricade);
-            LabelCost(UI.TurretText, "ui.defense.turret", turret);
-            LabelCost(UI.ResearchText, "ui.defense.research", unlock);
-            LabelCost(UI.UpgradeText, "ui.defense.upgrade", upgrade);
+            bool available = CanAct && config != null;
+            bool vacant = point != null && facility == null && point.PendingFacilityId == null;
+            bool researchComplete = research.IsUnlocked(TurretResearch);
+            float barricadeRemaining = point?.PendingFacilityId == "barricade" ? point.BuildRemainingSeconds : 0f;
+            float turretRemaining = point?.PendingFacilityId == "turret" ? point.BuildRemainingSeconds : 0f;
+            RefreshWorkButton(UI.BtnBarricade, UI.BarricadeText, "ui.defense.barricade", barricade,
+                available && vacant && materials >= barricade, "ui.defense.building", barricadeRemaining);
+            RefreshWorkButton(UI.BtnTurret, UI.TurretText, "ui.defense.turret", turret,
+                available && vacant && materials >= turret, "ui.defense.building", turretRemaining);
+            RefreshWorkButton(UI.BtnResearch, UI.ResearchText,
+                researchComplete ? "ui.defense.research_complete" : "ui.defense.research", researchComplete ? 0 : unlock,
+                available && !researchComplete && materials >= unlock, "ui.defense.researching",
+                research.RemainingSeconds(TurretResearch));
+            RefreshWorkButton(UI.BtnUpgrade, UI.UpgradeText, "ui.defense.upgrade", upgrade,
+                available && facility != null && upgrade > 0 && materials >= upgrade && research.CanUpgrade(facility.FacilityId),
+                "ui.defense.upgrading", facility?.UpgradeRemainingSeconds ?? 0f);
             LabelCost(UI.CraftText, "ui.defense.craft", craft);
             UI.UseText.text = Loc.T("ui.defense.use");
-            bool available = CanAct && config != null;
-            bool vacant = point != null && facility == null;
-            UI.BtnBarricade.interactable = available && vacant && materials >= barricade;
-            UI.BtnTurret.interactable = available && vacant && materials >= turret;
-            UI.BtnResearch.interactable = available && !research.IsUnlocked(TurretResearch) && materials >= unlock;
-            UI.BtnUpgrade.interactable = available && facility != null && upgrade > 0 && materials >= upgrade && research.CanUpgrade(facility.FacilityId);
             UI.BtnCraft.interactable = available && materials >= craft;
             var player = this.GetSystem<SurvivorPlayerSystem>();
             UI.BtnUse.interactable = available && crafting.Count(Medkit) > 0 && player.Health < player.MaximumHealth;
@@ -145,6 +152,18 @@ namespace Game
         {
             var name = Loc.T(key);
             label.text = cost > 0 ? string.Format(Loc.T("ui.defense.cost"), name, cost) : name;
+        }
+
+        /// <summary>进行中的操作在原按钮显示剩余秒数，并暂停接受重复操作。</summary>
+        private static void RefreshWorkButton(Button button, TMPro.TextMeshProUGUI label, string idleKey, int cost,
+            bool canStart, string workKey, float remainingSeconds)
+        {
+            bool working = remainingSeconds > 0f;
+            button.interactable = canStart && !working;
+            if (working)
+                label.text = Loc.T(workKey, Mathf.CeilToInt(remainingSeconds));
+            else
+                LabelCost(label, idleKey, cost);
         }
     }
 }

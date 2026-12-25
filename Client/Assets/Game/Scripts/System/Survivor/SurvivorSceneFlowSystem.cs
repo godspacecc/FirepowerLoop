@@ -10,7 +10,7 @@ namespace Game
     {
         /// <summary>一次只处理一个开局或退出请求；系统关闭时取消未完成的请求。</summary>
         private bool busy;
-        /// <summary>当前据点防守地图的占位表现。</summary>
+        /// <summary>当前据点防守地图的场内表现。</summary>
         private readonly DefenseWorldViewCtrl defenseWorld = new DefenseWorldViewCtrl();
         /// <summary>同一场地故障只提示一次；退出失败时仍保留退出入口。</summary>
         private string shownBattleError;
@@ -19,12 +19,14 @@ namespace Game
         protected override void OnInit()
         {
             this.RegisterEvent<SurvivorChangedEvent>(RefreshPresentation);
+            LifeCycle.RegisterLateUpdate(defenseWorld.FaceHealthBars);
         }
 
         protected override void OnDeinit()
         {
             lifetime.Cancel();
             lifetime.Dispose();
+            LifeCycle.UnregisterLateUpdate(defenseWorld.FaceHealthBars);
             defenseWorld.Stop();
         }
 
@@ -183,7 +185,19 @@ namespace Game
                     var mapRoot = this.GetModel<MapSceneModel>().CurrentHandle?.Context?.DynamicObjectRoot;
                     if (mapRoot == null)
                         throw new SurvivorErrorException(SurvivorErrorCode.SceneLoadFailed, "缺少据点防守地图对象根");
-                    defenseWorld.Begin(mapRoot);
+                    defenseWorld.Begin(mapRoot, defenseConfig);
+                    float defenseDeadline = UnityEngine.Time.realtimeSinceStartup + 30f;
+                    while (!defenseWorld.IsReady)
+                    {
+                        if (defenseWorld.LoadError != null)
+                            throw new SurvivorErrorException(SurvivorErrorCode.ResourcePreparationFailed, defenseWorld.LoadError);
+                        if (UnityEngine.Time.realtimeSinceStartup >= defenseDeadline)
+                            throw new SurvivorErrorException(SurvivorErrorCode.ResourcePreparationFailed, "据点防守 Prefab 准备超时，请重试");
+                        await UniTask.NextFrame(cancellationToken);
+                    }
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (mapRoot == null || this.GetModel<MapSceneModel>().CurrentHandle?.Context?.DynamicObjectRoot != mapRoot)
+                        throw new SurvivorErrorException(SurvivorErrorCode.SceneLoadFailed, "据点防守资源准备期间地图已切换");
                     RefreshDefenseWorld();
                 }
                 system.ConfirmBattlePrepared();

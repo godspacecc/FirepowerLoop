@@ -779,6 +779,46 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: startup
         UserData: 
+      - CollectPath: Assets/Game/Prefabs/SceneObjects/Defense/DefenseBase.prefab
+        CollectorGUID: 7a4045e6749f51948b967960d8d6dbbb
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: survivor
+        UserData:
+      - CollectPath: Assets/Game/Prefabs/SceneObjects/Defense/DefenseBuildPoint.prefab
+        CollectorGUID: 15fba651788d37143ac06ff43236c7a8
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: survivor
+        UserData:
+      - CollectPath: Assets/Game/Prefabs/SceneObjects/Defense/DefenseBarricade.prefab
+        CollectorGUID: 67cdd1571731e0441b922c12db5d1674
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: survivor
+        UserData:
+      - CollectPath: Assets/Game/Prefabs/SceneObjects/Defense/DefenseTurret.prefab
+        CollectorGUID: fdf3865a6641c0e44938255a62187d32
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: survivor
+        UserData:
+      - CollectPath: Assets/Game/Prefabs/SceneObjects/Defense/DefensePickup.prefab
+        CollectorGUID: 543ff73924fb1a3448b4895257f4d791
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: survivor
+        UserData:
     - GroupName: Music
       GroupDesc: "\u97F3\u4E50\u8D44\u6E90"
       AssetTags: 

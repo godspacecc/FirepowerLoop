@@ -24,6 +24,7 @@ public sealed partial class DefenseFacilityLevelConfig : Luban.BeanBase
         Damage = _buf.ReadInt();
         AttackRange = _buf.ReadFloat();
         AttackIntervalSeconds = _buf.ReadFloat();
+        UpgradeSeconds = _buf.ReadInt();
     }
 
     public static DefenseFacilityLevelConfig DeserializeDefenseFacilityLevelConfig(ByteBuf _buf)
@@ -39,6 +40,7 @@ public sealed partial class DefenseFacilityLevelConfig : Luban.BeanBase
     public readonly int Damage;
     public readonly float AttackRange;
     public readonly float AttackIntervalSeconds;
+    public readonly int UpgradeSeconds;
    
     public const int __ID__ = -1891251453;
     public override int GetTypeId() => __ID__;
@@ -58,6 +60,7 @@ public sealed partial class DefenseFacilityLevelConfig : Luban.BeanBase
         + "Damage:" + Damage + ","
         + "AttackRange:" + AttackRange + ","
         + "AttackIntervalSeconds:" + AttackIntervalSeconds + ","
+        + "UpgradeSeconds:" + UpgradeSeconds + ","
         + "}";
     }
 }

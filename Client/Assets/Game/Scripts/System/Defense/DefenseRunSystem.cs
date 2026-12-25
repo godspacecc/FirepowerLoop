@@ -113,6 +113,8 @@ namespace Game
                     Log.Error($"[DefenseRunSystem] 刷怪失败：{error}");
                 if (Enemies.ActiveEnemyCount > before) Waves.ConfirmSpawn();
             }
+            Research.Tick(seconds);
+            Facilities.TickWork(seconds);
             Facilities.Tick(seconds);
             Supplies.CollectNearby(this.GetSystem<SurvivorPlayerSystem>().Position, pickupRadius);
             var aliveEnemies = Enemies.ActiveEnemyCount;
@@ -174,8 +176,24 @@ namespace Game
             foreach (var item in this.GetModel<DefenseSupplyModel>().PickupPositions)
                 data.Supply.PickupPositions[item.Key] = new DefensePickupLocation { X = item.Value.x, Y = item.Value.y };
             foreach (var item in this.GetModel<DefenseFacilityModel>().Facilities.Values)
-                data.Facility.Facilities.Add(new DefenseFacilitySaveEntry { InstanceId = item.InstanceId, FacilityId = item.FacilityId, PointId = item.PointId, Level = item.Level, Health = item.Health, MaxHealth = item.MaxHealth, AttackCooldown = item.AttackCooldown });
-            data.Research.UnlockedResearchIds.AddRange(this.GetModel<DefenseResearchModel>().UnlockedResearchIds);
+                data.Facility.Facilities.Add(new DefenseFacilitySaveEntry
+                {
+                    InstanceId = item.InstanceId, FacilityId = item.FacilityId, PointId = item.PointId,
+                    Level = item.Level, Health = item.Health, MaxHealth = item.MaxHealth,
+                    HasTakenDamage = item.HasTakenDamage, AttackCooldown = item.AttackCooldown,
+                    UpgradeRemainingSeconds = item.UpgradeRemainingSeconds
+                });
+            foreach (var point in this.GetModel<DefenseFacilityModel>().BuildPoints.Values)
+                if (point.PendingFacilityId != null)
+                    data.Facility.PendingBuilds.Add(new DefenseBuildSaveEntry
+                    {
+                        PointId = point.PointId, FacilityId = point.PendingFacilityId,
+                        RemainingSeconds = point.BuildRemainingSeconds
+                    });
+            var research = this.GetModel<DefenseResearchModel>();
+            data.Research.UnlockedResearchIds.AddRange(research.UnlockedResearchIds);
+            data.Research.PendingResearchId = research.PendingResearchId;
+            data.Research.RemainingSeconds = research.RemainingSeconds;
             return data;
         }
 
@@ -221,13 +239,38 @@ namespace Game
                 foreach (var item in data.Facility.Facilities)
                 {
                     if (!facility.BuildPoints.TryGetValue(item.PointId, out var point) || string.IsNullOrEmpty(item.InstanceId)) continue;
-                    facility.Facilities[item.InstanceId] = new DefenseFacilityState { InstanceId = item.InstanceId, FacilityId = item.FacilityId, PointId = item.PointId, Level = item.Level, Health = item.Health, MaxHealth = item.MaxHealth, AttackCooldown = item.AttackCooldown };
+                    facility.Facilities[item.InstanceId] = new DefenseFacilityState
+                    {
+                        InstanceId = item.InstanceId, FacilityId = item.FacilityId, PointId = item.PointId,
+                        Level = item.Level, Health = item.Health, MaxHealth = item.MaxHealth,
+                        HasTakenDamage = item.HasTakenDamage || item.Health < item.MaxHealth,
+                        AttackCooldown = item.AttackCooldown,
+                        UpgradeRemainingSeconds = RestoreRemaining(item.UpgradeRemainingSeconds)
+                    };
                     point.FacilityInstanceId = item.InstanceId;
+                }
+            if (data.Facility?.PendingBuilds != null)
+                foreach (var item in data.Facility.PendingBuilds)
+                {
+                    if (item == null || string.IsNullOrEmpty(item.PointId) || string.IsNullOrEmpty(item.FacilityId) ||
+                        !facility.BuildPoints.TryGetValue(item.PointId, out var point) || point.FacilityInstanceId != null ||
+                        point.PendingFacilityId != null || RestoreRemaining(item.RemainingSeconds) <= 0f) continue;
+                    point.PendingFacilityId = item.FacilityId;
+                    point.BuildRemainingSeconds = item.RemainingSeconds;
                 }
             var research = this.GetModel<DefenseResearchModel>();
             research.Clear();
             if (data.Research != null)
+            {
                 foreach (var researchId in data.Research.UnlockedResearchIds) research.UnlockedResearchIds.Add(researchId);
+                if (!string.IsNullOrEmpty(data.Research.PendingResearchId) &&
+                    !research.UnlockedResearchIds.Contains(data.Research.PendingResearchId) &&
+                    RestoreRemaining(data.Research.RemainingSeconds) > 0f)
+                {
+                    research.PendingResearchId = data.Research.PendingResearchId;
+                    research.RemainingSeconds = data.Research.RemainingSeconds;
+                }
+            }
             // 兼容早期存档中的掉落编号，避免重开本波时覆盖尚未拾取的旧掉落。
             foreach (var id in supply.PickupRemaining.Keys)
                 if (id.StartsWith("enemy.", System.StringComparison.Ordinal) && int.TryParse(id.Substring(6), out int entityId))
@@ -249,6 +292,10 @@ namespace Game
                     if (item.Value > 0) this.GetModel<DefenseCraftingModel>().Items[item.Key] = item.Value;
             return true;
         }
+
+        /// <summary>旧存档缺少进度字段时按零恢复，忽略无效时钟。</summary>
+        private static float RestoreRemaining(float seconds)
+            => seconds > 0f && !float.IsInfinity(seconds) ? seconds : 0f;
 
         public void Stop()
         {

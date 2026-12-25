@@ -749,6 +749,7 @@
         <var name="ResearchId" type="string"/>
         <var name="BuildCost" type="string"/>
         <var name="CanBuildDuringWave" type="bool"/>
+        <var name="BuildSeconds" type="int"/>
     </bean>
     <bean name="DefenseFacilityLevelConfig" group="e">
         <var name="Id" type="string"/>
@@ -759,12 +760,14 @@
         <var name="Damage" type="int"/>
         <var name="AttackRange" type="float"/>
         <var name="AttackIntervalSeconds" type="float"/>
+        <var name="UpgradeSeconds" type="int"/>
     </bean>
     <bean name="DefenseResearchConfig" group="e">
         <var name="Id" type="string"/>
         <var name="DisplayKey" type="string"/>
         <var name="Cost" type="string"/>
         <var name="TargetFacilityIds" type="string"/>
+        <var name="ResearchSeconds" type="int"/>
     </bean>
     <bean name="DefenseRecipeConfig" group="e">
         <var name="Id" type="string"/>

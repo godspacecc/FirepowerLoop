@@ -53,11 +53,12 @@ namespace Game
             return true;
         }
 
-        /// <summary>在空点位建造设施；战斗中是否允许由配置决定。</summary>
+        /// <summary>在空点位扣费并开始建造；完工前占用点位。</summary>
         public bool TryBuild(string pointId, string facilityId, bool inAssault)
         {
             if (config == null || string.IsNullOrEmpty(pointId) || string.IsNullOrEmpty(facilityId) ||
-                !Model.BuildPoints.TryGetValue(pointId, out var point) || !string.IsNullOrEmpty(point.FacilityInstanceId)) return false;
+                !Model.BuildPoints.TryGetValue(pointId, out var point) ||
+                point.FacilityInstanceId != null || point.PendingFacilityId != null) return false;
             var run = this.GetModel<DefenseRunModel>();
             if (run.Phase != DefenseRunPhase.Playing) return false;
             bool allowed = false;
@@ -70,11 +71,28 @@ namespace Game
             if (!allowed) return false;
             var level = FindLevel(facilityId, 1);
             var definition = FindFacility(facilityId);
-            if (string.IsNullOrEmpty(definition.Id) || string.IsNullOrEmpty(level.Id) || inAssault && !definition.CanBuildDuringWave || !TryParseCost(definition.BuildCost, out var supplyId, out var cost) || !Supplies.TrySpend(supplyId, cost)) return false;
-            var instanceId = Guid.NewGuid().ToString("N");
-            Model.Facilities[instanceId] = new DefenseFacilityState { InstanceId = instanceId, FacilityId = facilityId, PointId = pointId, Level = 1, Health = level.MaxHealth, MaxHealth = level.MaxHealth };
-            point.FacilityInstanceId = instanceId;
+            if (string.IsNullOrEmpty(definition.Id) || string.IsNullOrEmpty(level.Id) || definition.BuildSeconds <= 0 ||
+                inAssault && !definition.CanBuildDuringWave || !TryParseCost(definition.BuildCost, out var supplyId, out var cost) ||
+                !Supplies.TrySpend(supplyId, cost)) return false;
+            point.PendingFacilityId = facilityId;
+            point.BuildRemainingSeconds = definition.BuildSeconds;
             return true;
+        }
+
+        /// <summary>完工后登记设施，使其参与战斗和目标选择。</summary>
+        private void CompleteBuild(DefenseBuildPointState point)
+        {
+            var facilityId = point.PendingFacilityId;
+            var level = FindLevel(facilityId, 1);
+            point.PendingFacilityId = null;
+            if (string.IsNullOrEmpty(level.Id)) return;
+            var instanceId = Guid.NewGuid().ToString("N");
+            Model.Facilities[instanceId] = new DefenseFacilityState
+            {
+                InstanceId = instanceId, FacilityId = facilityId, PointId = point.PointId,
+                Level = 1, Health = level.MaxHealth, MaxHealth = level.MaxHealth
+            };
+            point.FacilityInstanceId = instanceId;
         }
 
         /// <summary>摧毁设施并释放固定点位，旧设施升级随实例一起清除。</summary>
@@ -90,6 +108,7 @@ namespace Game
         public bool TryApplyDamage(string instanceId, int damage)
         {
             if (damage <= 0 || !Model.Facilities.TryGetValue(instanceId, out var facility)) return false;
+            facility.HasTakenDamage = true;
             facility.Health = Math.Max(0, facility.Health - damage);
             if (facility.Health == 0) Destroy(instanceId);
             return true;
@@ -146,18 +165,42 @@ namespace Game
             return enter <= exit;
         }
 
-        /// <summary>只升级指定设施实例；研究资格和材料都通过独立系统校验。</summary>
+        /// <summary>为指定设施扣费并开始升级，当前等级继续生效。</summary>
         public bool TryUpgrade(string instanceId)
         {
-            if (config == null || string.IsNullOrEmpty(instanceId) || !Model.Facilities.TryGetValue(instanceId, out var facility) || facility.Health <= 0) return false;
+            if (config == null || string.IsNullOrEmpty(instanceId) ||
+                !Model.Facilities.TryGetValue(instanceId, out var facility) ||
+                facility.Health <= 0 || facility.UpgradeRemainingSeconds > 0f) return false;
             var definition = FindFacility(facility.FacilityId);
             if (string.IsNullOrEmpty(definition.Id) || facility.Level >= definition.MaxLevel || !Research.CanUpgrade(facility.FacilityId)) return false;
             var nextLevel = FindLevel(facility.FacilityId, facility.Level + 1);
-            if (string.IsNullOrEmpty(nextLevel.Id) || !TryParseCost(nextLevel.UpgradeCost, out var supplyId, out var cost) || !Supplies.TrySpend(supplyId, cost)) return false;
-            facility.Level = nextLevel.Level;
-            facility.MaxHealth = nextLevel.MaxHealth;
-            facility.Health = nextLevel.MaxHealth;
+            if (string.IsNullOrEmpty(nextLevel.Id) || nextLevel.UpgradeSeconds <= 0 ||
+                !TryParseCost(nextLevel.UpgradeCost, out var supplyId, out var cost) || !Supplies.TrySpend(supplyId, cost)) return false;
+            facility.UpgradeRemainingSeconds = nextLevel.UpgradeSeconds;
             return true;
+        }
+
+        /// <summary>推进各点位的独立倒计时，摧毁后移除的设施不会完成升级。</summary>
+        internal void TickWork(float seconds)
+        {
+            if (seconds <= 0f || config == null) return;
+            foreach (var point in Model.BuildPoints.Values)
+            {
+                if (point.PendingFacilityId == null) continue;
+                point.BuildRemainingSeconds = Math.Max(0f, point.BuildRemainingSeconds - seconds);
+                if (point.BuildRemainingSeconds <= 0f) CompleteBuild(point);
+            }
+            foreach (var facility in Model.Facilities.Values)
+            {
+                if (facility.Health <= 0 || facility.UpgradeRemainingSeconds <= 0f) continue;
+                facility.UpgradeRemainingSeconds = Math.Max(0f, facility.UpgradeRemainingSeconds - seconds);
+                if (facility.UpgradeRemainingSeconds > 0f) continue;
+                var nextLevel = FindLevel(facility.FacilityId, facility.Level + 1);
+                if (string.IsNullOrEmpty(nextLevel.Id)) continue;
+                facility.Level = nextLevel.Level;
+                facility.MaxHealth = nextLevel.MaxHealth;
+                facility.Health = nextLevel.MaxHealth;
+            }
         }
 
         /// <summary>推进炮塔攻击，设施规则自行决定冷却和伤害。</summary>

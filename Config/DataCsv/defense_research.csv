@@ -1,4 +1,4 @@
-##var,Id,DisplayKey,Cost,TargetFacilityIds
-##type,string,string,string,string
-##,标识,显示键,研究消耗,目标设施
-,research.turret.damage,defense.research.turret.damage,building_material:30,turret
+##var,Id,DisplayKey,Cost,TargetFacilityIds,ResearchSeconds
+##type,string,string,string,string,int
+##,标识,显示键,研究消耗,目标设施,研究秒数
+,research.turret.damage,defense.research.turret.damage,building_material:30,turret,8
