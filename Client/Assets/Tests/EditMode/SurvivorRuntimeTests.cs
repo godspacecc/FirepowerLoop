@@ -8,6 +8,7 @@ using Luban;
 using NUnit.Framework;
 using QFramework;
 using UnityEngine;
+using UnityEngine.TestTools;
 namespace Game.Tests
 {
     /// <summary>幸存者限定方法验证；真实配置、假表现、独立临时存档。</summary>
@@ -767,6 +768,7 @@ namespace Game.Tests
                 Assert.That(gold.TryCollect(GetEconomy<string>("goldRunToken")+":1",out _,out _,out var errorDetail),Is.False,"必须制造实际落盘失败");
                 // 同一错误已经提示过，避免本测试启动无关的浮动提示资源加载。
                 typeof(SurvivorSystem).GetProperty("LastError").SetValue(system,errorDetail);
+                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"\[SurvivorEconomySystem\] CollectRunGold/WalletTransactionFailed:"));
                 Call("TickGold",.1f);
                 Assert.That(coins.Count,Is.EqualTo(1));Assert.That(view.RemovedDrops,Is.Zero);
                 Assert.That(model.CollectedGold,Is.Zero);Assert.That(model.TotalGold,Is.Zero);Assert.That(view.GoldFeedbacks,Is.Zero,"失败不能播放成功反馈");
@@ -1248,6 +1250,31 @@ namespace Game.Tests
             Assert.That(typeof(SurvivorResultFileStore).Assembly.GetType("Game.ArcadeRunFileStore"), Is.Null,
                 "主分支不再提供旧闯关存档读写器");
         }
+        /// <summary>自然死亡的首次写入失败当帧记录，下一帧不会重报同一结果。</summary>
+        [Test] public void NaturalDeathReportsFailedResultSaveBeforeMenuRetry()
+        {
+            UIHelper.ResetForTests();
+            var app = new AppStateModel();
+            architecture.RegisterModel(app);
+            app.CurrentState.Value = AppState.Playing;
+            Set("navigation", new SurvivorNavigation(30.5f, 30.5f, .5f, Array.Empty<ArcadeObstacleDefinition>()));
+            Set("spawnClock", 100f);
+            playerModel.Health = 0;
+            Directory.CreateDirectory(root);
+            File.WriteAllText(Path.Combine(root, "Saves"), "blocked");
+
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"\[SurvivorSystem\] NaturalFinish/SaveResult:"));
+            Call("TickFrame", .02f);
+            Assert.That(model.State.Finished, Is.True);
+            Assert.That(model.ResultSnapshot.Outcome, Is.EqualTo("failed"));
+            Assert.That(system.LastError, Is.Not.Empty);
+            Call("TickFrame", .02f);
+
+            File.Delete(Path.Combine(root, "Saves"));
+            Assert.That(system.TryFinish(out var error), Is.True, error);
+            Assert.That(system.LastError, Is.Null);
+        }
+
         [Test] public void QuitSavesAbandonedSurvivorBeforeAllowingApplicationExit()
         {
             int changes=0;architecture.RegisterEvent<SurvivorChangedEvent>(_=>changes++);

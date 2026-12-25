@@ -330,7 +330,7 @@ namespace Game
                         ShowUpdateAvailable(snapshot, result.Notice);
                         break;
                     case ResourceUpdateStatus.CheckFailed:
-                        Log.Error($"[StartUICtrl] 资源更新检查失败：{snapshot.Error}");
+                        if (!snapshot.ErrorReported) Log.Error($"[StartUICtrl] 资源更新检查失败：{snapshot.Error}");
                         if (snapshot.ResourceSource == BootResourceSource.BuiltinFallback)
                         {
                             Notify.ShowFloatTips(Texts.StartUpdateServerUnavailable);

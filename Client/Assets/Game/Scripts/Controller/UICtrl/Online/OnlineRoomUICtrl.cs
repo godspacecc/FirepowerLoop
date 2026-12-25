@@ -18,6 +18,8 @@ namespace Game
 
         private OnlineRoomUI UI => BaseUI as OnlineRoomUI;
         private int operationGeneration;
+        /// <summary>区分当前房间列表请求与已被新请求替换的结果。</summary>
+        private int publicRoomListRequestGeneration;
         private int chatGeneration;
         private bool chatSubmitInFlight;
         private OnlineRoomSnapshot latest = OnlineRoomSnapshot.Empty();
@@ -66,7 +68,7 @@ namespace Game
             UI.CreateButton.onClick.AddListener(() => SubmitCreate().Forget());
             UI.JoinButton.onClick.AddListener(() => SubmitJoin().Forget());
             UI.RefreshRoomListButton.onClick.AddListener(() => SubmitMatch().Forget());
-            UI.LoadMoreButton.onClick.AddListener(() => LoadMorePublicRooms().Forget());
+            UI.LoadMoreButton.onClick.AddListener(() => RequestPublicRooms(refresh: false, showFailureTip: true).Forget());
             UI.LeaveButton.onClick.AddListener(() => SubmitLeave().Forget());
             UI.CloseButton.onClick.AddListener(Hide);
             UI.MemberList.AddItemRefreshListener(RenderMember);
@@ -106,7 +108,7 @@ namespace Game
             Render(snapshot);
             RenderChat(this.GetSystem<OnlineRoomChatSystem>().Snapshot);
             ApplyModeVisibility();
-            if (!snapshot.HasRoom && !privateLobby) RefreshPublicRooms().Forget();
+            if (!snapshot.HasRoom && !privateLobby) RequestPublicRooms(refresh: true, showFailureTip: false).Forget();
         }
 
         protected override void OnHide()
@@ -136,6 +138,7 @@ namespace Game
         {
             isVisible = false;
             operationGeneration++;
+            publicRoomListRequestGeneration++;
             chatGeneration++;
             chatSubmitInFlight = false;
         }
@@ -170,7 +173,7 @@ namespace Game
         {
             if (!privateLobby)
             {
-                await RefreshPublicRooms();
+                await RequestPublicRooms(refresh: true, showFailureTip: true);
                 return;
             }
 
@@ -277,41 +280,45 @@ namespace Game
             if (!snapshot.HasRoom && !privateLobby)
             {
                 RenderPublicRooms(this.GetSystem<OnlineRoomSystem>().PublicRooms);
-                if (wasInRoom) RefreshPublicRooms().Forget();
+                if (wasInRoom) RequestPublicRooms(refresh: true, showFailureTip: false).Forget();
             }
         }
 
-        private async UniTask RefreshPublicRooms()
+        /// <summary>自动读取由列表状态反馈，按钮请求失败时同时提示当前界面。</summary>
+        private async UniTask RequestPublicRooms(bool refresh, bool showFailureTip)
         {
-            int generation = operationGeneration;
+            // 忽略加载期间重复触发的下一页操作，保留当前请求的提示权。
+            if (!refresh && latestPublicRooms.State != OnlinePublicRoomListState.Idle) return;
+
+            int generation = ++publicRoomListRequestGeneration;
+            OnlineRoomResultCode code;
             try
             {
-                await this.GetSystem<OnlineRoomSystem>().RefreshPublicRoomsAsync();
+                var system = this.GetSystem<OnlineRoomSystem>();
+                OnlinePublicRoomListResult result = refresh
+                    ? await system.RefreshPublicRoomsAsync()
+                    : await system.LoadMorePublicRoomsAsync();
+                code = result.Code;
             }
-            catch (System.Exception exception)
+            catch (OperationCanceledException)
             {
-                if (generation == operationGeneration && isVisible && UI != null && !latest.HasRoom)
-                {
-                    Log.Error($"[OnlineRoomUICtrl] 刷新公开房间失败：generation={generation}，异常={exception}");
-                }
+                return;
             }
+            catch (Exception exception)
+            {
+                if (!IsCurrentPublicRoomRequest(generation)) return;
+                Log.Error($"[OnlineRoomUICtrl] 公开房间列表请求异常 refresh={refresh}：{exception}");
+                code = OnlineRoomResultCode.UnknownFailure;
+            }
+
+            if (showFailureTip && IsCurrentPublicRoomRequest(generation) && code != OnlineRoomResultCode.Success &&
+                code != OnlineRoomResultCode.OperationInProgress && code != OnlineRoomResultCode.None)
+                Notify.ShowFloatTips(refresh ? Texts.OnlineRoomListRefreshFailed : Texts.OnlineRoomListLoadMoreFailed);
         }
 
-        private async UniTask LoadMorePublicRooms()
-        {
-            int generation = operationGeneration;
-            try
-            {
-                await this.GetSystem<OnlineRoomSystem>().LoadMorePublicRoomsAsync();
-            }
-            catch (System.Exception exception)
-            {
-                if (generation == operationGeneration && isVisible && UI != null && !latest.HasRoom)
-                {
-                    Log.Error($"[OnlineRoomUICtrl] 加载更多公开房间失败：generation={generation}，异常={exception}");
-                }
-            }
-        }
+        /// <summary>界面隐藏、进入房间、切换大厅或开始新列表请求后，忽略旧请求提示。</summary>
+        private bool IsCurrentPublicRoomRequest(int generation) => generation == publicRoomListRequestGeneration &&
+            isVisible && UI != null && !privateLobby && !latest.HasRoom;
 
         private void RenderPublicRooms(OnlinePublicRoomListSnapshot snapshot)
         {

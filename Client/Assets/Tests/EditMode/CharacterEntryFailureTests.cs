@@ -5,6 +5,7 @@ using NUnit.Framework;
 using QFramework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 namespace Game.Tests
 {
     /// <summary>正式入口Controller与Prefab的交互；钱包与架构均隔离到测试实例。</summary>
@@ -36,6 +37,7 @@ namespace Game.Tests
                 Assert.That(economy.TrySelectCharacter(1,out _,out errorDetail),Is.True,errorDetail);
                 string path=Path.Combine(root,"Saves","survivor-gold-1.json");
                 File.WriteAllText(path,"broken");
+                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"\[SurvivorEconomySystem\] ReadWallet/WalletReadFailed:"));
                 var flow=new SurvivorSceneFlowSystem();((ICanSetArchitecture)flow).SetArchitecture(architecture);
                 var result=flow.StartAsync().GetAwaiter().GetResult();
                 Assert.That(result.Success,Is.False);Assert.That(result.ErrorCode,Is.EqualTo(SurvivorErrorCode.WalletReadFailed));

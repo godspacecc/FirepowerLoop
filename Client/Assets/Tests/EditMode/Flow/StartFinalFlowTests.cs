@@ -650,6 +650,7 @@ namespace Game.Tests
             ui.UpdateStatusText = (TextMeshProUGUI)CreateText(root.transform, "UpdateStatus");
             ui.BtnNewGame = CreateStartButton(ui.ButtonGroup, "BtnNewGame", out _);
             ui.BtnContinue = CreateStartButton(ui.ButtonGroup, "BtnContinue", out _);
+            ui.BtnShop = CreateStartButton(ui.ButtonGroup, "BtnShop", out _);
             ui.BtnCheckUpdate = CreateStartButton(ui.ButtonGroup, "BtnCheckUpdate", out _);
             ui.BtnSetting = CreateStartButton(ui.ButtonGroup, "BtnSetting", out _);
             ui.BtnExit = CreateStartButton(ui.ButtonGroup, "BtnExit", out _);

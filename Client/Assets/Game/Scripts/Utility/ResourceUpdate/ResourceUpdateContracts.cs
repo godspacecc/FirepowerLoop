@@ -38,6 +38,7 @@ namespace Game
         /// <param name="resourceServer">本次检查使用的资源服务器地址。</param>
         /// <param name="requiresRestartToUpdate">应用是否需要重启才能启用目标版本。</param>
         /// <param name="hasKnownDownloadSize">是否已知待下载文件数量和总大小。</param>
+        /// <param name="errorReported">业务入口是否已记录本次错误。</param>
         public ResourceUpdateSnapshot(
             ResourceUpdateStatus status,
             string currentVersion,
@@ -48,7 +49,8 @@ namespace Game
             BootResourceSource resourceSource = BootResourceSource.HostLatest,
             string resourceServer = "",
             bool requiresRestartToUpdate = false,
-            bool hasKnownDownloadSize = true)
+            bool hasKnownDownloadSize = true,
+            bool errorReported = false)
         {
             Status = status;
             CurrentVersion = currentVersion ?? string.Empty;
@@ -60,6 +62,7 @@ namespace Game
             ResourceServer = resourceServer ?? string.Empty;
             RequiresRestartToUpdate = requiresRestartToUpdate;
             HasKnownDownloadSize = hasKnownDownloadSize;
+            ErrorReported = errorReported;
         }
 
         /// <summary>本次检查的状态。</summary>
@@ -82,6 +85,8 @@ namespace Game
         public bool RequiresRestartToUpdate { get; }
         /// <summary>待下载文件数量和总大小是否已知。</summary>
         public bool HasKnownDownloadSize { get; }
+        /// <summary>界面收到已记录的失败时只负责呈现。</summary>
+        public bool ErrorReported { get; }
 
         /// <summary>表示尚未进行资源版本检查的快照。</summary>
         public static ResourceUpdateSnapshot NotChecked =>
@@ -98,10 +103,16 @@ namespace Game
         /// <param name="snapshot">检查得到的资源状态。</param>
         /// <param name="error">检查失败时的原因。</param>
         public ResourceUpdateCheckResult(bool success, ResourceUpdateSnapshot snapshot, string error)
+            : this(success, snapshot, error, false)
+        {
+        }
+
+        private ResourceUpdateCheckResult(bool success, ResourceUpdateSnapshot snapshot, string error, bool invalidVersionResponse)
         {
             Success = success;
             Snapshot = snapshot;
             Error = error ?? string.Empty;
+            InvalidVersionResponse = invalidVersionResponse;
         }
 
         /// <summary>检查是否成功。</summary>
@@ -110,6 +121,8 @@ namespace Game
         public ResourceUpdateSnapshot Snapshot { get; }
         /// <summary>检查失败时的原因。</summary>
         public string Error { get; }
+        /// <summary>资源服务器返回了不可用的版本文件。</summary>
+        public bool InvalidVersionResponse { get; }
 
         /// <summary>创建成功的检查结果。</summary>
         /// <param name="snapshot">检查得到的资源状态。</param>
@@ -122,10 +135,14 @@ namespace Game
         /// <param name="currentVersion">当前已加载的资源版本。</param>
         /// <param name="error">检查失败的原因。</param>
         public static ResourceUpdateCheckResult Fail(string currentVersion, string error)
+            => Fail(currentVersion, error, false);
+
+        /// <summary>保留版本文件内容错误分类，供后台检查决定是否记录。</summary>
+        internal static ResourceUpdateCheckResult Fail(string currentVersion, string error, bool invalidVersionResponse)
         {
             return new ResourceUpdateCheckResult(false,
                 new ResourceUpdateSnapshot(ResourceUpdateStatus.CheckFailed, currentVersion, string.Empty, 0, 0, error),
-                error);
+                error, invalidVersionResponse);
         }
     }
 

@@ -10,6 +10,12 @@ namespace Game
     /// <summary>网络设置页控制器，负责更新服务器地址和发送器操作。</summary>
     public sealed class SettingNetworkPageCtrl : BasePageCtrl
     {
+        private const string NetworkTextPrefix = "ui.settings.network.";
+        private const string SaveFailedKey = "ui.settings.error.save_failed";
+        private const string ResetFailedKey = NetworkTextPrefix + "reset_failed";
+        /// <summary>标记本次读取是否由恢复默认按钮发起。</summary>
+        private enum ResetTarget { None, GameServer, ResourceServer }
+
         private CancellationTokenSource loadCancellation;
         private int lastPending = -1;
         /// <summary>保留反馈语义，切换语言时不重新载入或覆盖正在输入的地址。</summary>
@@ -42,7 +48,7 @@ namespace Game
             CancelLoad();
         }
 
-        private async UniTaskVoid LoadAsync(CancellationToken token)
+        private async UniTaskVoid LoadAsync(CancellationToken token, ResetTarget resetTarget)
         {
             try
             {
@@ -50,10 +56,16 @@ namespace Game
                 var resource = await this.GetUtility<IResourceServerConfigProvider>().LoadAsync(token);
                 if (token.IsCancellationRequested || UI == null) return;
                 UI.GameServerInput.text = game.Success ? game.Endpoint.ToString() : string.Empty;
-                gameFeedbackKey = game.Success ? "game_hint" : "game_load_failed";
+                gameFeedbackKey = NetworkTextPrefix + (game.Success ? "game_hint" : "game_load_failed");
                 UI.ResourceServerInput.text = resource.Success ? resource.ResourceServer : string.Empty;
-                resourceFeedbackKey = resource.Success ? "resource_hint" : "resource_load_failed";
-                RefreshFeedback();
+                resourceFeedbackKey = NetworkTextPrefix + (resource.Success ? "resource_hint" : "resource_load_failed");
+                if (!game.Success) Log.Error("[SettingNetworkPageCtrl] 读取联机服务器配置失败。");
+                if (!resource.Success) Log.Error("[SettingNetworkPageCtrl] 读取资源服务器配置失败。");
+                if ((resetTarget == ResetTarget.GameServer && !game.Success) ||
+                    (resetTarget == ResetTarget.ResourceServer && !resource.Success))
+                    ShowOperationFailure(ResetFailedKey, "settings.network.reset_failed");
+                else
+                    RefreshFeedback();
             }
             catch (OperationCanceledException)
             {
@@ -63,54 +75,91 @@ namespace Game
 
         private void ApplyGameServer()
         {
-            var provider = this.GetUtility<INetworkConfigProvider>() as IEditableNetworkConfigProvider;
-            if (provider != null && provider.TrySaveEndpoint(UI.GameServerInput.text, out var endpoint, out _))
+            string input = UI.GameServerInput.text;
+            if (!NetworkEndpoint.TryParse(input, out _))
             {
-                UI.GameServerInput.text = endpoint.ToString();
-                gameFeedbackKey = "game_saved";
+                gameFeedbackKey = NetworkTextPrefix + "game_invalid";
                 RefreshFeedback();
                 return;
             }
-            gameFeedbackKey = "game_invalid";
-            RefreshFeedback();
+
+            var provider = this.GetUtility<INetworkConfigProvider>() as IEditableNetworkConfigProvider;
+            if (provider != null && provider.TrySaveEndpoint(input, out var endpoint, out _))
+            {
+                UI.GameServerInput.text = endpoint.ToString();
+                gameFeedbackKey = NetworkTextPrefix + "game_saved";
+                RefreshFeedback();
+                return;
+            }
+            Log.Error("[SettingNetworkPageCtrl] 保存联机服务器配置失败。");
+            gameFeedbackKey = SaveFailedKey;
+            ShowOperationFailure(SaveFailedKey, "settings.network.save_failed");
         }
 
         private void ResetGameServer()
         {
             var provider = this.GetUtility<INetworkConfigProvider>() as IResettableNetworkConfigProvider;
-            if (provider == null || !provider.TryResetEndpoint(out _)) { gameFeedbackKey = "reset_failed"; RefreshFeedback(); return; }
-            RestartLoad();
+            if (provider == null || !provider.TryResetEndpoint(out _))
+            {
+                Log.Error("[SettingNetworkPageCtrl] 恢复联机服务器默认配置失败。");
+                gameFeedbackKey = ResetFailedKey;
+                ShowOperationFailure(ResetFailedKey, "settings.network.reset_failed");
+                return;
+            }
+            RestartLoad(ResetTarget.GameServer);
         }
 
         private void ApplyResourceServer()
         {
-            if (this.GetUtility<IResourceServerConfigProvider>().TrySave(UI.ResourceServerInput.text, out var server, out _))
+            string input = UI.ResourceServerInput.text;
+            if (!ResourceServerPreference.TryNormalize(input, out _))
+            {
+                resourceFeedbackKey = NetworkTextPrefix + "resource_invalid";
+                RefreshFeedback();
+                return;
+            }
+
+            if (this.GetUtility<IResourceServerConfigProvider>().TrySave(input, out var server, out _))
             {
                 // 应用后旧页面读取不得把输入框和反馈恢复成上一次地址。
                 CancelLoad();
                 this.GetSystem<ResourceUpdateSystem>().ApplyResourceServer(server);
                 UI.ResourceServerInput.text = server;
-                resourceFeedbackKey = "resource_saved";
+                resourceFeedbackKey = NetworkTextPrefix + "resource_saved";
                 RefreshFeedback();
                 return;
             }
-            resourceFeedbackKey = "resource_invalid";
-            RefreshFeedback();
+            Log.Error("[SettingNetworkPageCtrl] 保存资源服务器配置失败。");
+            resourceFeedbackKey = SaveFailedKey;
+            ShowOperationFailure(SaveFailedKey, "settings.network.save_failed");
         }
 
         private void ResetResourceServer()
         {
-            if (!this.GetUtility<IResourceServerConfigProvider>().TryReset(out _)) { resourceFeedbackKey = "reset_failed"; RefreshFeedback(); return; }
+            if (!this.GetUtility<IResourceServerConfigProvider>().TryReset(out _))
+            {
+                Log.Error("[SettingNetworkPageCtrl] 恢复资源服务器默认配置失败。");
+                resourceFeedbackKey = ResetFailedKey;
+                ShowOperationFailure(ResetFailedKey, "settings.network.reset_failed");
+                return;
+            }
             this.GetSystem<ResourceUpdateSystem>().ReloadResourceServerAsync().Forget();
-            RestartLoad();
+            RestartLoad(ResetTarget.ResourceServer);
         }
 
         /// <summary>只刷新反馈文案，不改动用户尚未应用的输入。</summary>
         private void RefreshFeedback()
         {
             if (UI == null) return;
-            if (gameFeedbackKey != null) UI.GameServerFeedback.text = Loc.T("ui.settings.network." + gameFeedbackKey);
-            if (resourceFeedbackKey != null) UI.ResourceServerFeedback.text = Loc.T("ui.settings.network." + resourceFeedbackKey);
+            if (gameFeedbackKey != null) UI.GameServerFeedback.text = Loc.T(gameFeedbackKey);
+            if (resourceFeedbackKey != null) UI.ResourceServerFeedback.text = Loc.T(resourceFeedbackKey);
+        }
+
+        /// <summary>刷新当前失败文案，可见时用浮动提示提醒一次。</summary>
+        private void ShowOperationFailure(string messageKey, string tipKey)
+        {
+            RefreshFeedback();
+            if (IsShow()) Notify.ShowFloatTips(Loc.T(messageKey), uniqueKey: tipKey);
         }
 
         private void RefreshDiagnostic()
@@ -182,11 +231,11 @@ namespace Game
         }
 
         /// <summary>取消旧读取并启动新一轮，防止恢复默认后的旧结果晚到覆盖。</summary>
-        private void RestartLoad()
+        private void RestartLoad(ResetTarget resetTarget = ResetTarget.None)
         {
             CancelLoad();
             loadCancellation = new CancellationTokenSource();
-            LoadAsync(loadCancellation.Token).Forget();
+            LoadAsync(loadCancellation.Token, resetTarget).Forget();
         }
 
         /// <summary>仅取消页面读取，不取消更新系统已接收的服务器选择。</summary>

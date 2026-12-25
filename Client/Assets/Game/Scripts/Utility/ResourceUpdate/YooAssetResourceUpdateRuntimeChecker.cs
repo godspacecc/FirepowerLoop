@@ -60,10 +60,17 @@ namespace Game
 
             if (versionOperation.Status != EOperationStatus.Succeed)
             {
-                return ResourceUpdateCheckResult.Fail(currentVersion, $"请求资源版本失败：{versionOperation.Error}");
+                // YooAsset 在解析空文件时先返回失败，适配层把这个已知结果和传输错误区分开。
+                bool emptyVersionFile = versionOperation.Error?.EndsWith(
+                    "package version file content is empty !", StringComparison.OrdinalIgnoreCase) == true;
+                return ResourceUpdateCheckResult.Fail(currentVersion, $"请求资源版本失败：{versionOperation.Error}", emptyVersionFile);
             }
 
-            var targetVersion = versionOperation.PackageVersion ?? string.Empty;
+            var version = RemoteResourceVersionProbeResult.FromVersionFile(versionOperation.PackageVersion);
+            if (!version.Success)
+                return ResourceUpdateCheckResult.Fail(currentVersion, version.Error, version.InvalidVersionResponse);
+
+            var targetVersion = version.Version;
             if (string.Equals(currentVersion, targetVersion, StringComparison.Ordinal))
             {
                 return ResourceUpdateCheckResult.Ok(new ResourceUpdateSnapshot(

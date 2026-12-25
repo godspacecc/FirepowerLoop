@@ -114,9 +114,13 @@ namespace Game.Tests
         {
             Apply("not-a-url");
             Assert.That(system.Snapshot.ResourceServer, Is.EqualTo(OriginalServer));
+            Assert.That(view.ResourceServerFeedback.text, Is.EqualTo(Texts.SettingsNetworkResourceInvalid));
             config.RejectSave = true;
+            LogAssert.Expect(LogType.Error, "[SettingNetworkPageCtrl] 保存资源服务器配置失败。");
             Apply(NewServer);
             Assert.That(system.Snapshot.ResourceServer, Is.EqualTo(OriginalServer));
+            Assert.That(view.ResourceServerInput.text, Is.EqualTo(NewServer));
+            Assert.That(view.ResourceServerFeedback.text, Is.EqualTo(Texts.SettingsErrorSaveFailed));
         }
 
         [UnityTest]

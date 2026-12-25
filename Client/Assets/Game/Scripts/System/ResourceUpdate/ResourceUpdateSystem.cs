@@ -277,6 +277,10 @@ namespace Game
                     throw new OperationCanceledException(cancellationToken);
                 }
 
+                // 共享查询只由发起请求的一方记录，界面订阅与重复点击不会重复提交。
+                if (!result.Success && result.InvalidVersionResponse)
+                    Log.Error($"[ResourceUpdateSystem] 检查运行时资源版本失败：{result.Error}");
+
                 var snapshot = result.Success
                     ? PreserveRuntimeContext(result.Snapshot, string.Empty)
                     : PreserveRuntimeContext(
@@ -287,7 +291,8 @@ namespace Game
                             result.Snapshot.TotalDownloadBytes,
                             string.IsNullOrWhiteSpace(result.Error)
                                 ? $"资源更新检查失败：{result.Snapshot.Error}"
-                                : $"资源更新检查失败：{result.Error}"),
+                                : $"资源更新检查失败：{result.Error}",
+                            errorReported: result.InvalidVersionResponse),
                         string.Empty);
 
                 Publish(snapshot);
@@ -301,6 +306,7 @@ namespace Game
             catch (Exception e)
             {
                 if (cancellationToken.IsCancellationRequested || requestGeneration != generation) throw;
+                Log.Error($"[ResourceUpdateSystem] 检查运行时资源版本异常：{e}");
                 var failed = new ResourceUpdateSnapshot(ResourceUpdateStatus.CheckFailed,
                     Snapshot.CurrentVersion,
                     string.Empty,
@@ -308,7 +314,7 @@ namespace Game
                     0,
                     $"资源更新检查异常：{e.Message}",
                     Snapshot.ResourceSource,
-                    Snapshot.ResourceServer);
+                    Snapshot.ResourceServer, errorReported: true);
                 Publish(failed);
                 return failed;
             }
@@ -352,7 +358,10 @@ namespace Game
                 ResourceUpdateSnapshot snapshot;
                 if (!result.Success)
                 {
-                    snapshot = RemoteVersionSnapshot(ResourceUpdateStatus.CheckFailed, string.Empty, result.Error, false);
+                    if (result.InvalidVersionResponse)
+                        Log.Error($"[ResourceUpdateSystem] 探测资源服务器版本失败：{result.Error}");
+                    snapshot = RemoteVersionSnapshot(ResourceUpdateStatus.CheckFailed, string.Empty, result.Error, false,
+                        errorReported: result.InvalidVersionResponse);
                 }
                 else if (string.Equals(result.Version, Snapshot.CurrentVersion, StringComparison.Ordinal))
                 {
@@ -374,7 +383,9 @@ namespace Game
             catch (Exception e)
             {
                 if (cancellationToken.IsCancellationRequested || requestGeneration != generation) throw;
-                var failed = RemoteVersionSnapshot(ResourceUpdateStatus.CheckFailed, string.Empty, $"资源服务器版本探测异常：{e.Message}", false);
+                Log.Error($"[ResourceUpdateSystem] 探测资源服务器版本异常：{e}");
+                var failed = RemoteVersionSnapshot(ResourceUpdateStatus.CheckFailed, string.Empty, $"资源服务器版本探测异常：{e.Message}",
+                    false, errorReported: true);
                 Publish(failed);
                 return failed;
             }
@@ -385,7 +396,8 @@ namespace Game
             ResourceUpdateStatus status,
             string targetVersion,
             string error,
-            bool requiresRestartToUpdate)
+            bool requiresRestartToUpdate,
+            bool errorReported = false)
         {
             return new ResourceUpdateSnapshot(
                 status,
@@ -397,7 +409,7 @@ namespace Game
                 Snapshot.ResourceSource,
                 Snapshot.ResourceServer,
                 requiresRestartToUpdate,
-                false);
+                false, errorReported);
         }
 
         /// <summary>
@@ -421,7 +433,8 @@ namespace Game
                 Snapshot.ResourceSource,
                 Snapshot.ResourceServer,
                 differentVersion,
-                snapshot.HasKnownDownloadSize);
+                snapshot.HasKnownDownloadSize,
+                snapshot.ErrorReported);
         }
 
         private UniTask<ResourceUpdateCheckResult> CheckRuntimeAsync(

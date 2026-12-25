@@ -88,7 +88,7 @@ namespace Game.Tests
             Task<OnlinePublicRoomListResult> duplicateMore = harness.RoomSystem.LoadMorePublicRoomsAsync();
             Assert.That(duplicateMore.Result.Code, Is.EqualTo(OnlineRoomResultCode.OperationInProgress));
             Assert.That(harness.Network.CountPending<C2G_GetPublicRoomList>(), Is.Zero);
-            more.Fail(200117);
+            FailWithServiceUnavailable(more, "LoadMorePublicRooms");
             yield return Wait(moreTask);
             Assert.That(moreTask.Result.Code, Is.EqualTo(OnlineRoomResultCode.ServiceUnavailable));
             Assert.That(harness.RoomSystem.PublicRooms.Items.Select(item => item.RoomCode),
@@ -111,7 +111,7 @@ namespace Game.Tests
             Assert.That(harness.Network.TotalCalls<C2G_GetPublicRoomList>(), Is.EqualTo(callsBeforeNoMore));
 
             Task<OnlinePublicRoomListResult> failedRefresh = harness.RoomSystem.RefreshPublicRoomsAsync();
-            harness.Network.TakeNext<C2G_GetPublicRoomList>().Fail(200117);
+            FailWithServiceUnavailable(harness.Network.TakeNext<C2G_GetPublicRoomList>(), "RefreshPublicRooms");
             yield return Wait(failedRefresh);
             Assert.That(harness.RoomSystem.PublicRooms.Items, Has.Count.EqualTo(3));
             Assert.That(harness.RoomSystem.PublicRooms.LastOperation, Is.EqualTo(OnlinePublicRoomListOperation.Refresh));
@@ -160,7 +160,7 @@ namespace Game.Tests
             Task<OnlinePublicRoomListResult> retry = harness.RoomSystem.RefreshPublicRoomsAsync();
             PendingCall retryCall = harness.Network.TakeNext<C2G_GetPublicRoomList>();
             Assert.That(harness.RoomSystem.PublicRooms.LastResultCode, Is.EqualTo(OnlineRoomResultCode.Disconnected));
-            retryCall.Fail(200117);
+            FailWithServiceUnavailable(retryCall, "RefreshPublicRooms");
             yield return Wait(retry);
             Assert.That(retry.Result.Code, Is.EqualTo(OnlineRoomResultCode.ServiceUnavailable));
             Assert.That(harness.RoomSystem.PublicRooms.Items.Single().RoomCode, Is.EqualTo("OLD234"));
@@ -180,7 +180,7 @@ namespace Game.Tests
         {
             Harness harness = InstallArchitecture();
             Task<OnlinePublicRoomListResult> refresh = harness.RoomSystem.RefreshPublicRoomsAsync();
-            harness.Network.TakeNext<C2G_GetPublicRoomList>().Fail(200117);
+            FailWithServiceUnavailable(harness.Network.TakeNext<C2G_GetPublicRoomList>(), "RefreshPublicRooms");
             yield return Wait(refresh);
 
             Assert.That(refresh.Result.Code, Is.EqualTo(OnlineRoomResultCode.ServiceUnavailable));
@@ -278,7 +278,7 @@ namespace Game.Tests
             ui.CreateButton.onClick.Invoke();
             PendingCall create = harness.Network.TakeNext<C2G_CreateRoom>();
             Assert.That(ui.CloseButton.interactable, Is.True);
-            create.Fail(200117);
+            FailWithServiceUnavailable(create, "CreateRoom");
             yield return null;
         }
 
@@ -313,7 +313,7 @@ namespace Game.Tests
             harness.Network.SetConnected();
             ui.RefreshRoomListButton.onClick.Invoke();
             PendingCall failedRefresh = harness.Network.TakeNext<C2G_GetPublicRoomList>();
-            failedRefresh.Fail(200117);
+            FailWithServiceUnavailable(failedRefresh, "RefreshPublicRooms");
             yield return null;
             yield return null;
             ui.PublicRoomList.dataSource.ProvideData(row.transform, 0);
@@ -382,10 +382,12 @@ namespace Game.Tests
             }
             OnlineRoomUI ui = UnityEngine.Object.FindObjectOfType<OnlineRoomUI>();
 
-            harness.Network.TakeNext<C2G_GetPublicRoomList>().Fail(200117);
+            FailWithServiceUnavailable(harness.Network.TakeNext<C2G_GetPublicRoomList>(), "RefreshPublicRooms");
             yield return null;
             yield return null;
             Assert.That(ui.PublicRoomListStateText.text, Is.EqualTo(Loc.T("ui.online.room.list.first_load_failed")));
+            Assert.That(UnityEngine.Object.FindObjectOfType<FloatUI>(), Is.Null,
+                "自动首读失败只显示列表状态");
 
             ui.RefreshRoomListButton.onClick.Invoke();
             harness.Network.TakeNext<C2G_GetPublicRoomList>()
@@ -395,10 +397,14 @@ namespace Game.Tests
             OnlineRoomListItemBoxUI row = CreateAndBindRow(ui, 0);
 
             ui.RefreshRoomListButton.onClick.Invoke();
-            harness.Network.TakeNext<C2G_GetPublicRoomList>().Fail(200117);
+            FailWithServiceUnavailable(harness.Network.TakeNext<C2G_GetPublicRoomList>(), "RefreshPublicRooms");
             yield return null;
             yield return null;
             Assert.That(ui.PublicRoomListStateText.text, Is.EqualTo(Loc.T("ui.online.room.list.refresh_failed")));
+            var tips = UnityEngine.Object.FindObjectOfType<FloatUI>();
+            Assert.That(tips, Is.Not.Null);
+            Assert.That(tips.GetComponentsInChildren<FloatTextBoxUI>().Select(box => box.TextTips.text),
+                Is.EqualTo(new[] { Loc.T("ui.online.room.list.refresh_failed") }));
 
             ui.RefreshRoomListButton.onClick.Invoke();
             harness.Network.TakeNext<C2G_GetPublicRoomList>()
@@ -406,7 +412,7 @@ namespace Game.Tests
             yield return null;
             yield return null;
             ui.LoadMoreButton.onClick.Invoke();
-            harness.Network.TakeNext<C2G_GetPublicRoomList>().Fail(200117);
+            FailWithServiceUnavailable(harness.Network.TakeNext<C2G_GetPublicRoomList>(), "LoadMorePublicRooms");
             yield return null;
             yield return null;
             Assert.That(ui.PublicRoomListStateText.text, Is.EqualTo(Loc.T("ui.online.room.list.load_more_failed")));
@@ -632,6 +638,13 @@ namespace Game.Tests
             }
             public int CountPending<T>() where T : class, IRequest => calls.Count(call => call.Request is T);
             public int TotalCalls<T>() where T : class, IRequest => requestHistory.Count(request => request is T);
+        }
+
+        /// <summary>测试注入服务端故障时，应收到一次业务入口的错误记录。</summary>
+        private static void FailWithServiceUnavailable(PendingCall call, string stage)
+        {
+            LogAssert.Expect(LogType.Error, $"[OnlineRoomSystem] 服务端操作失败 stage={stage} code=ServiceUnavailable error=200117");
+            call.Fail(200117);
         }
 
         private sealed class PendingCall

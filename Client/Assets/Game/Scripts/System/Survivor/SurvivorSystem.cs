@@ -166,11 +166,7 @@ namespace Game
                     errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=detail;return false;
                 }
                 if (!Economy.TryReadGold(out _, out errorCode, out errorDetail))
-                {
-                    // 默认角色同样校验钱包；具体存档诊断保留给日志和失败详情。
-                    Log.Error($"[SurvivorSystem] 开局金币读取失败：{errorDetail}");
                     return false;
-                }
                 return true;
             }catch(Exception ex){errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=ex.Message;return false;}
         }
@@ -290,6 +286,13 @@ namespace Game
             }
             if(m.Result==null){m.State.Finish();UpgradeSystem.Finish();WeaponUpgradeSystem.Finish();DraftSystem.Finish();m.Paused=true;input.Disable();m.Result=new SurvivorResultData{RunId=runId,Score=0,Gold=m.RunGold,SurvivalSeconds=m.State.ElapsedSeconds,Kills=m.Kills,Level=m.State.Level,Outcome=Player.Health<=0?"failed":"abandoned"};}
             if(!saved)saved=store.TrySave(m.Result,out error);LastError=error;if(publish)Publish();return saved;
+        }
+
+        /// <summary>自然结算首次保存失败时当场记录，主动返回和重开由场景流程记录。</summary>
+        private void FinishNaturally()
+        {
+            if (!TryFinish(out var error))
+                Log.Error($"[SurvivorSystem] NaturalFinish/SaveResult: {error}");
         }
         /// <summary>返回当前等级及下一等级的累计加成，只读查询供强化卡片展示。</summary>
         public bool TryGetUpgradeDetails(int id,out int level,out double currentBonus,out double nextBonus,out bool percentage)
@@ -456,7 +459,7 @@ namespace Game
                 if (!EnemySystem.SyncEnemyPresentations()) return;
                 WeaponSystem.PresentProjectiles();
                 if (defense.Phase == DefenseRunPhase.Victory || defense.Phase == DefenseRunPhase.Failed)
-                    TryFinish(out _);
+                    FinishNaturally();
                 else
                     Publish();
                 return;
@@ -469,7 +472,8 @@ namespace Game
             if(!EnemySystem.SyncEnemyPresentations())return;
             WeaponSystem.PresentProjectiles();
             Pickup.PresentExperienceDrops(pickupView,arenaView,config.ExperienceVisualPrefabAddress);
-            if(Player.Health<=0)TryFinish(out _);else Publish();
+            if (Player.Health <= 0) FinishNaturally();
+            else Publish();
         }
 
         /// <summary>测试入口需要时补充配置；正常开局时只配置一次。</summary>

@@ -26,7 +26,9 @@ namespace Game
 
             if (!config.TryGetSurvivorCharacterIcons(out var icons, out var errorCode, out var errorDetail))
             {
-                Log.Error($"[SurvivorCharacterPortraitSet] 角色头像配置读取失败：{errorCode} {errorDetail}");
+                // 商品目录由商店和选角共用的经济系统记录，头像加载只记录自身故障。
+                if (errorCode != SurvivorErrorCode.CharacterConfigFailed)
+                    Log.Error($"[SurvivorCharacterPortraitSet] 角色头像配置读取失败：{errorCode} {errorDetail}");
                 return;
             }
 

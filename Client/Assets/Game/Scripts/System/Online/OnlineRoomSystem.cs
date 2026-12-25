@@ -206,6 +206,7 @@ namespace Game
                 {
                     Publish(lastSnapshot.WithOperation(OnlineRoomOperationState.Idle, code));
                 }
+                RecordServerFailure(code, response.Error, "LeaveRoom");
             }
             catch (TimeoutException)
             {
@@ -341,6 +342,7 @@ namespace Game
                 if (code != OnlineRoomResultCode.Success)
                 {
                     PublishPublicRoomListFailure(generation, before, operation, code);
+                    RecordServerFailure(code, response.Error, refresh ? "RefreshPublicRooms" : "LoadMorePublicRooms");
                     return new OnlinePublicRoomListResult(code, publicRooms);
                 }
 
@@ -386,7 +388,9 @@ namespace Game
                 EndPublicRoomListOperation(generation);
             }
 
-            return new OnlinePublicRoomListResult(code, publicRooms);
+            // 请求被替换或账号会话结束后，迟到的超时和异常属于已取消请求。
+            return new OnlinePublicRoomListResult(generation == publicRoomListGeneration
+                ? code : OnlineRoomResultCode.OperationInProgress, publicRooms);
         }
 
         private void PublishPublicRoomListFailure(
@@ -514,6 +518,13 @@ namespace Game
             }
         }
 
+        /// <summary>服务端返回内部故障或未识别的协议错误时写入运行时错误统计。</summary>
+        private static void RecordServerFailure(OnlineRoomResultCode code, int error, string stage)
+        {
+            if (code == OnlineRoomResultCode.ServiceUnavailable || code == OnlineRoomResultCode.UnknownFailure)
+                Log.Error($"[OnlineRoomSystem] 服务端操作失败 stage={stage} code={code} error={error}");
+        }
+
         private async Task<OnlineRoomOperationResult> RunRoomOperation<TResponse>(
             OnlineRoomOperationState operation,
             Func<IRequest> requestFactory,
@@ -559,6 +570,7 @@ namespace Game
                 }
 
                 code = apply(response);
+                RecordServerFailure(code, response.Error, stage);
             }
             catch (TimeoutException)
             {

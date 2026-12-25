@@ -241,6 +241,7 @@ namespace Game.Tests
                 true,
                 "owner"));
             PendingCall restore = harness.Network.TakeNext<C2G_GetCurrentRoom>();
+            LogAssert.Expect(LogType.Error, "[OnlineRoomSystem] 服务端操作失败 stage=GetCurrentRoom code=ServiceUnavailable error=200117");
             restore.TrySetResult(new G2C_GetCurrentRoom { Error = 200117, HasRoom = false });
             yield return WaitUntil(() => harness.System.Snapshot.LastResultCode == OnlineRoomResultCode.ServiceUnavailable);
 

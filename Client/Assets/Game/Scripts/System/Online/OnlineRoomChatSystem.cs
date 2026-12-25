@@ -120,6 +120,7 @@ namespace Game
                     pendingClientMessageId = null;
                     Publish(Clone(lastSnapshot, sendState: OnlineRoomChatSendState.Idle,
                         result: code, pendingContentOverride: normalized));
+                    RecordServerFailure(code, response.Error, "SendRoomChat");
                 }
             }
             catch (TimeoutException)
@@ -203,6 +204,13 @@ namespace Game
             }
         }
 
+        /// <summary>上报聊天服务返回的内部故障或未知协议码，避免记录消息正文。</summary>
+        private static void RecordServerFailure(OnlineRoomChatResultCode code, int error, string stage)
+        {
+            if (code == OnlineRoomChatResultCode.ServiceUnavailable || code == OnlineRoomChatResultCode.UnknownFailure)
+                Log.Error($"[OnlineRoomChatSystem] 服务端操作失败 stage={stage} code={code} error={error}");
+        }
+
         private async Task RefreshHistoryAsync(int observedRoomGeneration, long roomId)
         {
             if (roomId == 0 || !accountAuthenticated || network == null || network.ConnectionState != NetworkConnectionState.Connected)
@@ -229,6 +237,7 @@ namespace Game
                 if (code != OnlineRoomChatResultCode.Success || response.RoomId != roomId)
                 {
                     Publish(Clone(lastSnapshot, historyState: OnlineRoomChatHistoryState.Failed, result: code));
+                    RecordServerFailure(code, response.Error, "GetRoomChatHistory");
                     return;
                 }
 

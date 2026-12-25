@@ -148,7 +148,11 @@ namespace Game
         private void Save()
         {
             if (this.GetSystem<SettingsSystem>().SaveMobileControlLayout(draft)) Hide();
-            else UI.HintText.text = Texts.MobileLayoutSaveFailed;
+            else
+            {
+                UI.HintText.text = Texts.MobileLayoutSaveFailed;
+                Notify.ShowFloatTips(Texts.MobileLayoutSaveFailed, uniqueKey: "settings.mobile_layout.save_failed");
+            }
         }
     }
 }

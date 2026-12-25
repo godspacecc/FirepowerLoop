@@ -241,6 +241,28 @@ namespace Game.Tests
             Assert.That(snapshot.HasKnownDownloadSize, Is.False);
         }
 
+        /// <summary>后台检查记录损坏的版本响应，普通网络中断只更新页面状态。</summary>
+        [UnityTest]
+        public IEnumerator SilentCheckReportsInvalidVersionResponseOnly()
+        {
+            var system = Game.Interface.GetSystem<ResourceUpdateSystem>();
+            system.InitializeStartupInfo(new BootResourceStartupInfo(
+                BootResourceSource.BuiltinFallback, "http://127.0.0.1:8000", "builtin-1", string.Empty));
+
+            probe.Next = RemoteResourceVersionProbeResult.FromVersionFile("<html>Unavailable</html>");
+            LogAssert.Expect(UnityEngine.LogType.Error, "[ResourceUpdateSystem] 探测资源服务器版本失败：资源服务器版本文件格式无效");
+            var invalidResponse = system.CheckAsync(false).AsTask();
+            yield return Await(invalidResponse);
+            Assert.That(invalidResponse.Result.Status, Is.EqualTo(ResourceUpdateStatus.CheckFailed));
+            Assert.That(invalidResponse.Result.ErrorReported, Is.True);
+
+            probe.Next = RemoteResourceVersionProbeResult.Fail("offline");
+            var offline = system.CheckAsync(false).AsTask();
+            yield return Await(offline);
+            Assert.That(offline.Result.Status, Is.EqualTo(ResourceUpdateStatus.CheckFailed));
+            LogAssert.NoUnexpectedReceived();
+        }
+
         [UnityTest]
         public IEnumerator BuiltinFallbackSameVersionReportsNoUpdateWithoutDownloadSize()
         {

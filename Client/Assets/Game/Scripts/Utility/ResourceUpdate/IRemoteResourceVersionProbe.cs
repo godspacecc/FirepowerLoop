@@ -12,16 +12,20 @@ namespace Game
         private RemoteResourceVersionProbeResult(
             bool success,
             string version,
-            string error)
+            string error,
+            bool invalidVersionResponse = false)
         {
             Success = success;
             Version = version ?? string.Empty;
             Error = error ?? string.Empty;
+            InvalidVersionResponse = invalidVersionResponse;
         }
 
         public bool Success { get; }
         public string Version { get; }
         public string Error { get; }
+        /// <summary>服务器响应成功，但正文不是可用的版本号。</summary>
+        public bool InvalidVersionResponse { get; }
 
         public static RemoteResourceVersionProbeResult Ok(string version)
         {
@@ -31,6 +35,17 @@ namespace Game
         public static RemoteResourceVersionProbeResult Fail(string error)
         {
             return new RemoteResourceVersionProbeResult(false, string.Empty, error);
+        }
+
+        /// <summary>读取版本文件正文，并区分响应内容损坏与网络请求失败。</summary>
+        internal static RemoteResourceVersionProbeResult FromVersionFile(string content)
+        {
+            string version = content?.Trim();
+            if (string.IsNullOrWhiteSpace(version))
+                return new RemoteResourceVersionProbeResult(false, string.Empty, "资源服务器版本为空", true);
+            if (version.IndexOfAny(new[] { '<', '>', '\r', '\n' }) >= 0)
+                return new RemoteResourceVersionProbeResult(false, string.Empty, "资源服务器版本文件格式无效", true);
+            return Ok(version);
         }
     }
 

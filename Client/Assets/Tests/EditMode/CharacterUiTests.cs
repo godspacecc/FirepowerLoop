@@ -51,10 +51,15 @@ namespace Game.Tests
                 int starts=0;selectController.Show();selectController.Configure(()=>starts++);
                 var choices=select.Cards.GetComponentsInChildren<CharacterCardBoxUI>();Assert.That(choices.Length,Is.EqualTo(6));
                 Assert.That(choices[0].BtnAction.interactable,Is.True);Assert.That(choices[5].BtnAction.interactable,Is.False);
-                choices[5].BtnAction.onClick.Invoke();Assert.That(architecture.GetModel<SurvivorModel>().SelectedCharacter,Is.EqualTo(0));
+                choices[5].BtnAction.OnPointerClick(new UnityEngine.EventSystems.PointerEventData(null)
+                {
+                    button = UnityEngine.EventSystems.PointerEventData.InputButton.Left
+                });
+                Assert.That(architecture.GetModel<SurvivorModel>().SelectedCharacter,Is.EqualTo(0));
                 choices[1].BtnAction.onClick.Invoke();Assert.That(architecture.GetModel<SurvivorModel>().SelectedCharacter,Is.EqualTo(1));
                 select.BtnClose.onClick.Invoke();select.BtnStart.onClick.Invoke();Assert.That(starts,Is.Zero);
                 selectController.Show();selectController.Configure(()=>starts++);select.BtnStart.onClick.Invoke();select.BtnStart.onClick.Invoke();Assert.That(starts,Is.EqualTo(1));
+                selectController.Hide();
                 architecture.GetModel<SurvivorModel>().SelectedCharacter=0;
                 selectController.Show();selectController.Configure(()=>starts++);Assert.That(choices[1].ActionText.text,Is.EqualTo("已选择"));
                 var beforeSelection=Newtonsoft.Json.Linq.JObject.Parse(purchased);var afterSelection=Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(path));

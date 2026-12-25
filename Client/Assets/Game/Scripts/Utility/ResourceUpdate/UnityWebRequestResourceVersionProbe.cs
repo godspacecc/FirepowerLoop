@@ -45,11 +45,7 @@ namespace Game
                         $"请求资源服务器版本失败：{failure}");
                 }
 
-                string version = request.downloadHandler.text?.Trim();
-                return string.IsNullOrWhiteSpace(version)
-                    ? RemoteResourceVersionProbeResult.Fail(
-                        "资源服务器版本为空")
-                    : RemoteResourceVersionProbeResult.Ok(version);
+                return RemoteResourceVersionProbeResult.FromVersionFile(request.downloadHandler.text);
             }
         }
     }

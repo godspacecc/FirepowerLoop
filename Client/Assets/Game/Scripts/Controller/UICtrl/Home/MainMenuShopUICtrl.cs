@@ -14,6 +14,8 @@ namespace Game
         private SurvivorCharacterProduct[] products = Array.Empty<SurvivorCharacterProduct>();
         /// <summary>按角色配置加载的头像，由当前界面负责释放。</summary>
         private SurvivorCharacterPortraitSet portraits;
+        /// <summary>同一次打开商店期间，列表或余额读取失败只浮动提示一次。</summary>
+        private bool readFailureNotified;
 
         public override UILayer Layer() => UILayer.Dialog;
         protected override string Path() => "Home/MainMenuShop";
@@ -31,19 +33,28 @@ namespace Game
             this.RegisterEvent<LanguageChangedEvent>(_ => { if (IsShow()) Refresh(); }).UnRegisterWhenGameObjectDestroyed(BaseUI);
             this.RegisterEvent<SurvivorChangedEvent>(_ => { if (IsShow()) Refresh(); }).UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
-        protected override void OnShow() { Refresh(); }
+        protected override void OnShow()
+        {
+            readFailureNotified = false;
+            Refresh();
+        }
         /// <summary>每次打开时刷新角色列表。</summary>
         public void RefreshContent() { Refresh(); }
         /// <summary>读取失败保留未知余额并清除旧商品，绝不伪造零金币。</summary>
-        private void Refresh()
+        private void Refresh(bool showReadFailureTip = true)
         {
             bool valid = this.GetSystem<SurvivorEconomySystem>().TryReadCharacterShop(out var snapshot, out var errorCode,out var errorDetail);
             products = valid ? snapshot.Products : Array.Empty<SurvivorCharacterProduct>();
             UI.BalanceText.text = Texts.ShopBalance(valid ? snapshot.Balance.ToString("N0") : "—");
-            UI.ErrorText.text = valid ? string.Empty : SurvivorErrorText.Format(errorCode,errorDetail);
+            string errorText = valid ? string.Empty : SurvivorErrorText.Format(errorCode, errorDetail);
+            UI.ErrorText.text = errorText;
             UI.Cards.totalCount = valid ? products.Length + 0 : 0;
             UI.Cards.RefreshCells();
-
+            if (!valid && !readFailureNotified)
+            {
+                readFailureNotified = true;
+                if (showReadFailureTip) Notify.ShowFloatTips(errorText);
+            }
         }
         /// <summary>每次复用重置所有文本、图片、选择、禁用状态和回调。</summary>
         private void RenderCard(Transform target, int index)
@@ -69,9 +80,10 @@ namespace Game
             var owner = args.GetArg<BaseUI>(1);
             if (!IsShow() || owner == null || !ReferenceEquals(owner, BaseUI)) return;
             // 购买失败使用现有自动消失提示，商店保持打开，不遗留页面错误。
-            if (!this.GetSystem<SurvivorEconomySystem>().TryPurchaseCharacter(args.GetArg<string>(0), out var errorCode,out var errorDetail))
-                Notify.ShowFloatTips(SurvivorErrorText.Format(errorCode,errorDetail));
-            Refresh();
+            bool purchased = this.GetSystem<SurvivorEconomySystem>().TryPurchaseCharacter(
+                args.GetArg<string>(0), out var errorCode, out var errorDetail);
+            if (!purchased) Notify.ShowFloatTips(SurvivorErrorText.Format(errorCode, errorDetail));
+            Refresh(showReadFailureTip: purchased);
         }
         protected override void OnHide()
         {

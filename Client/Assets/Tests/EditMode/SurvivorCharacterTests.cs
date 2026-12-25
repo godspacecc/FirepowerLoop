@@ -8,6 +8,7 @@ using QFramework;
 using Luban;
 using UnityEngine;
 using UnityEditor;
+using UnityEngine.TestTools;
 namespace Game.Tests
 {
     /// <summary>角色购买业务、真实人物绑定和真实收集器的限定检查。</summary>
@@ -64,7 +65,14 @@ namespace Game.Tests
                 var next=new SurvivorEconomySystem();((ICanSetArchitecture)next).SetArchitecture(arch);typeof(SurvivorEconomySystem).GetField("goldStore",flags).SetValue(next,new SurvivorGoldFileStore(1,root));model.SelectedCharacter=0;
                 Assert.That(restore.Invoke(next,new object[]{SurvivorErrorCode.None,null}),Is.True);Assert.That(model.SelectedCharacter,Is.EqualTo(1));
                 var saved=File.ReadAllText(path);Assert.That(next.TrySelectCharacter(9,out errorCode,out errorDetail),Is.False);Assert.That(File.ReadAllText(path),Is.EqualTo(saved));
-                try{File.SetAttributes(path,FileAttributes.ReadOnly);Assert.That(next.TrySelectCharacter(0,out errorCode,out errorDetail),Is.False);Assert.That(model.SelectedCharacter,Is.EqualTo(1));Assert.That(File.ReadAllText(path),Is.EqualTo(saved));}
+                try
+                {
+                    File.SetAttributes(path, FileAttributes.ReadOnly);
+                    LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"\[SurvivorEconomySystem\] SelectCharacter/WalletTransactionFailed:"));
+                    Assert.That(next.TrySelectCharacter(0, out errorCode, out errorDetail), Is.False);
+                    Assert.That(model.SelectedCharacter, Is.EqualTo(1));
+                    Assert.That(File.ReadAllText(path), Is.EqualTo(saved));
+                }
                 finally{File.SetAttributes(path,FileAttributes.Normal);}
                 var document=Newtonsoft.Json.Linq.JObject.Parse(saved);document["SelectedCharacterProductId"]=shop.Products.First(p=>p.AppearanceId==9).Id;File.WriteAllText(path,document.ToString());
                 Assert.That(restore.Invoke(next,new object[]{SurvivorErrorCode.None,null}),Is.True);Assert.That(model.SelectedCharacter,Is.Zero,"未拥有商品不能恢复为选中项");
