@@ -1,7 +1,11 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
+using System.Text;
 using System.Threading.Tasks;
 using Boot;
 using Cysharp.Threading.Tasks;
@@ -37,6 +41,58 @@ namespace Game.Tests
         {
             ResetArchitecture();
             Architecture<Game>.OnRegisterPatch = _ => { };
+        }
+
+        [UnityTest]
+        public IEnumerator HttpFailuresIncludeRequestAddressWithoutQueryOrResponseBody()
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            try
+            {
+                int noticePort = ((IPEndPoint)listener.LocalEndpoint).Port;
+                Task response = ReplyNotFoundAsync(listener);
+                string noticeLog = null;
+                using (Log.CaptureForTests((_, message) => noticeLog = message))
+                {
+                    var request = new ResourceUpdateNoticeRequest($"http://127.0.0.1:{noticePort}", "1", "zh-CN", 3);
+                    var notice = new UnityWebRequestResourceUpdateNoticeClient().FetchAsync(request).AsTask();
+                    yield return Await(notice);
+                    Assert.That(notice.Result.Success, Is.False);
+                    Assert.That(noticeLog, Does.Contain($"http://127.0.0.1:{noticePort}/resource-update-notices.json"));
+                    Assert.That(noticeLog, Does.Contain("HTTP 404"));
+                    Assert.That(noticeLog, Does.Not.Contain("?t=").And.Not.Contain("test-response-body"));
+                }
+                yield return Await(response);
+            }
+            finally
+            {
+                listener.Stop();
+            }
+
+            using var closed = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+            closed.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+            int versionPort = ((IPEndPoint)closed.LocalEndPoint).Port;
+            var version = new UnityWebRequestResourceVersionProbe().ProbeAsync($"http://127.0.0.1:{versionPort}", 3).AsTask();
+            yield return Await(version);
+            Assert.That(version.Result.Success, Is.False);
+            Assert.That(version.Result.Error, Does.Contain($"http://127.0.0.1:{versionPort}/DefaultPackage.version"));
+            Assert.That(version.Result.Error, Does.Contain("ConnectionError"));
+        }
+
+        private static async Task ReplyNotFoundAsync(TcpListener listener)
+        {
+            using var client = await listener.AcceptTcpClientAsync();
+            using var stream = client.GetStream();
+            using var reader = new StreamReader(stream);
+            while (!string.IsNullOrEmpty(await reader.ReadLineAsync()))
+            {
+                // 读完 HTTP 请求头再回送固定的测试响应。
+            }
+            const string body = "test-response-body";
+            byte[] response = Encoding.ASCII.GetBytes(
+                $"HTTP/1.1 404 Not Found\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}");
+            await stream.WriteAsync(response, 0, response.Length);
         }
 
         [UnityTest]
