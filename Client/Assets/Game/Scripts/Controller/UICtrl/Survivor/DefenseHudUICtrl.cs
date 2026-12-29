@@ -11,6 +11,7 @@ namespace Game
         private DefenseHudUI UI => (DefenseHudUI)BaseUI;
         private const string Material = "building_material";
         private const string Medkit = "medkit";
+        private const string Barricade = "barricade";
         private const string Turret = "turret";
         private DefenseConfigCatalogDefinition config;
 
@@ -20,9 +21,9 @@ namespace Game
 
         protected override void OnInit()
         {
-            UI.BtnBarricade.onClick.AddListener(() => Build("barricade"));
+            UI.BtnBarricade.onClick.AddListener(() => Build(Barricade));
             UI.BtnTurret.onClick.AddListener(() => Build(Turret));
-            UI.BtnResearch.onClick.AddListener(() => Act(() => this.GetSystem<DefenseResearchSystem>().TryResearchNext(Turret)));
+            UI.BtnResearch.onClick.AddListener(() => Act(ResearchNearbyFacility));
             UI.BtnUpgrade.onClick.AddListener(() => Act(() =>
                 this.GetSystem<DefenseFacilitySystem>().TryUpgrade(FindPoint()?.FacilityInstanceId)));
             UI.BtnCraft.onClick.AddListener(() => Act(() => this.GetSystem<DefenseCraftingSystem>().TryCraft(Medkit)));
@@ -58,6 +59,18 @@ namespace Game
                 this.GetModel<DefenseWaveModel>().Phase == DefenseWavePhase.Assault);
         });
 
+        /// <summary>点击时重新确认当前设施及其下一等级的研究前置。</summary>
+        private bool ResearchNearbyFacility()
+        {
+            var facility = GetFacility(FindPoint());
+            var nextLevel = GetNextLevel(facility);
+            var research = this.GetSystem<DefenseResearchSystem>();
+            return !string.IsNullOrEmpty(nextLevel.ResearchId) && facility.UpgradeRemainingSeconds <= 0f &&
+                !research.CanUpgrade(nextLevel) &&
+                research.GetNextResearch(facility.FacilityId).Id == nextLevel.ResearchId &&
+                research.TryResearchNext(facility.FacilityId);
+        }
+
         /// <summary>选中玩家附近最近的固定点。</summary>
         private DefenseBuildPointState FindPoint()
         {
@@ -92,44 +105,12 @@ namespace Game
             int materials = this.GetSystem<DefenseSupplySystem>().Count(Material);
             UI.SupplyText.text = string.Format(Loc.T("ui.defense.materials"), materials, crafting.Count(Medkit));
 
-            var point = FindPoint();
-            DefenseFacilityState facility = null;
-            var facilities = this.GetModel<DefenseFacilityModel>();
-            if (point?.FacilityInstanceId != null) facilities.Facilities.TryGetValue(point.FacilityInstanceId, out facility);
-            UI.PointText.text = facility != null
-                ? string.Format(Loc.T("ui.defense.point_occupied"), facility.Level, facility.Health, facility.MaxHealth)
-                : Loc.T(point == null ? "ui.defense.point_far" : "ui.defense.point_near");
-            var research = this.GetSystem<DefenseResearchSystem>();
-            int barricade = BuildCost("barricade");
-            int turret = BuildCost(Turret);
-            var nextResearch = research.GetNextResearch(Turret);
-            bool researchComplete = string.IsNullOrEmpty(nextResearch.Id);
-            int unlock = Cost(nextResearch.Cost);
-            int craft = 0;
-            DefenseFacilityLevelDefinition nextLevel = default;
-            if (config != null)
-            {
-                foreach (var item in config.Recipes) if (item.Id == Medkit) craft = Cost(item.Cost);
-                if (facility != null)
-                    foreach (var item in config.FacilityLevels)
-                        if (item.FacilityId == facility.FacilityId && item.Level == facility.Level + 1) nextLevel = item;
-            }
-            int upgrade = Cost(nextLevel.UpgradeCost);
             bool available = CanAct && config != null;
-            bool vacant = point != null && facility == null && point.PendingFacilityId == null;
-            float barricadeRemaining = point?.PendingFacilityId == "barricade" ? point.BuildRemainingSeconds : 0f;
-            float turretRemaining = point?.PendingFacilityId == Turret ? point.BuildRemainingSeconds : 0f;
-            RefreshWorkButton(UI.BtnBarricade, UI.BarricadeText, "ui.defense.barricade", barricade,
-                available && vacant && materials >= barricade, "ui.defense.building", barricadeRemaining);
-            RefreshWorkButton(UI.BtnTurret, UI.TurretText, "ui.defense.turret", turret,
-                available && vacant && materials >= turret, "ui.defense.building", turretRemaining);
-            RefreshWorkButton(UI.BtnResearch, UI.ResearchText,
-                researchComplete ? "ui.defense.research_complete" : nextResearch.DisplayKey, unlock,
-                available && !researchComplete && materials >= unlock, "ui.defense.researching",
-                research.RemainingSeconds(nextResearch.Id));
-            RefreshWorkButton(UI.BtnUpgrade, UI.UpgradeText, "ui.defense.upgrade", upgrade,
-                available && upgrade > 0 && materials >= upgrade && research.CanUpgrade(nextLevel),
-                "ui.defense.upgrading", facility?.UpgradeRemainingSeconds ?? 0f);
+            RefreshFacility(FindPoint(), wave.Phase == DefenseWavePhase.Assault, available, materials);
+
+            int craft = 0;
+            if (config != null)
+                foreach (var item in config.Recipes) if (item.Id == Medkit) craft = Cost(item.Cost);
             LabelCost(UI.CraftText, "ui.defense.craft", craft);
             UI.UseText.text = Loc.T("ui.defense.use");
             UI.BtnCraft.interactable = available && materials >= craft;
@@ -137,12 +118,89 @@ namespace Game
             UI.BtnUse.interactable = available && crafting.Count(Medkit) > 0 && player.Health < player.MaximumHealth;
         }
 
-        private int BuildCost(string id)
+        /// <summary>只呈现当前点位对应的设施状态和下一步操作。</summary>
+        private void RefreshFacility(DefenseBuildPointState point, bool inAssault, bool available, int materials)
         {
-            if (config != null)
-                foreach (var item in config.Facilities)
-                    if (item.Id == id) return Cost(item.BuildCost);
-            return 0;
+            UI.FacilityPanel.SetActive(point != null);
+            if (point == null) return;
+
+            var facility = GetFacility(point);
+            if (facility != null)
+            {
+                var status = Loc.T("ui.defense.point_occupied", facility.Level, facility.Health, facility.MaxHealth);
+                UI.PointText.text = FacilityLabel(facility.FacilityId, status);
+            }
+            else
+            {
+                var status = Loc.T("ui.defense.point_near");
+                UI.PointText.text = point.PendingFacilityId == null ? status : FacilityLabel(point.PendingFacilityId, status);
+            }
+
+            RefreshBuildOption(UI.BtnBarricade, UI.BarricadeText, Barricade, "ui.defense.barricade", point,
+                inAssault, available, materials);
+            RefreshBuildOption(UI.BtnTurret, UI.TurretText, Turret, "ui.defense.turret", point,
+                inAssault, available, materials);
+
+            var research = this.GetSystem<DefenseResearchSystem>();
+            var nextLevel = GetNextLevel(facility);
+            float upgradeRemaining = facility?.UpgradeRemainingSeconds ?? 0f;
+            bool canResearch = upgradeRemaining <= 0f && !string.IsNullOrEmpty(nextLevel.ResearchId) &&
+                !research.CanUpgrade(nextLevel);
+            var nextResearch = canResearch ? research.GetNextResearch(facility.FacilityId) : default;
+            bool showResearch = canResearch && nextResearch.Id == nextLevel.ResearchId;
+            int researchCost = Cost(nextResearch.Cost);
+            RefreshWorkButton(UI.BtnResearch, UI.ResearchText, showResearch, nextResearch.DisplayKey, researchCost,
+                available && materials >= researchCost && this.GetModel<DefenseResearchModel>().PendingResearchId == null,
+                "ui.defense.researching", research.RemainingSeconds(nextResearch.Id));
+
+            bool upgradeUnlocked = nextLevel.UpgradeSeconds > 0 && research.CanUpgrade(nextLevel);
+            int upgradeCost = Cost(nextLevel.UpgradeCost);
+            RefreshWorkButton(UI.BtnUpgrade, UI.UpgradeText, upgradeRemaining > 0f || upgradeUnlocked,
+                "ui.defense.upgrade", upgradeCost, available && upgradeUnlocked && materials >= upgradeCost,
+                "ui.defense.upgrading", upgradeRemaining);
+        }
+
+        /// <summary>空点显示建造选项，施工点仅显示正在施工的设施。</summary>
+        private void RefreshBuildOption(Button button, TMPro.TextMeshProUGUI label, string facilityId, string labelKey,
+            DefenseBuildPointState point, bool inAssault, bool available, int materials)
+        {
+            var option = default(DefenseFacilityDefinition);
+            bool empty = point.FacilityInstanceId == null && point.PendingFacilityId == null;
+            bool canBuild = empty && this.GetSystem<DefenseFacilitySystem>()
+                .TryGetBuildOption(point.PointId, facilityId, inAssault, out option);
+            bool building = point.PendingFacilityId == facilityId;
+            int cost = Cost(option.BuildCost);
+            RefreshWorkButton(button, label, canBuild || building, labelKey, cost,
+                available && canBuild && materials >= cost, "ui.defense.building",
+                building ? point.BuildRemainingSeconds : 0f);
+        }
+
+        /// <summary>从当前固定点读取已经建成的设施。</summary>
+        private DefenseFacilityState GetFacility(DefenseBuildPointState point)
+        {
+            if (point?.FacilityInstanceId == null) return null;
+            this.GetModel<DefenseFacilityModel>().Facilities.TryGetValue(point.FacilityInstanceId, out var facility);
+            return facility;
+        }
+
+        /// <summary>按设施自身的等级匹配下一等级配置。</summary>
+        private DefenseFacilityLevelDefinition GetNextLevel(DefenseFacilityState facility)
+        {
+            if (config != null && facility != null)
+                foreach (var item in config.FacilityLevels)
+                    if (item.FacilityId == facility.FacilityId && item.Level == facility.Level + 1) return item;
+            return default;
+        }
+
+        /// <summary>在点位状态中沿用建造按钮的本地化设施名称。</summary>
+        private static string FacilityLabel(string facilityId, string status)
+        {
+            return facilityId switch
+            {
+                Barricade => $"{Loc.T("ui.defense.barricade")} · {status}",
+                Turret => $"{Loc.T("ui.defense.turret")} · {status}",
+                _ => status
+            };
         }
 
         private static int Cost(string value)
@@ -158,9 +216,11 @@ namespace Game
         }
 
         /// <summary>进行中的操作在原按钮显示剩余秒数，并暂停接受重复操作。</summary>
-        private static void RefreshWorkButton(Button button, TMPro.TextMeshProUGUI label, string idleKey, int cost,
-            bool canStart, string workKey, float remainingSeconds)
+        private static void RefreshWorkButton(Button button, TMPro.TextMeshProUGUI label, bool visible,
+            string idleKey, int cost, bool canStart, string workKey, float remainingSeconds)
         {
+            button.gameObject.SetActive(visible);
+            if (!visible) return;
             bool working = remainingSeconds > 0f;
             button.interactable = canStart && !working;
             if (working)

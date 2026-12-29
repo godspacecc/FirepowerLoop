@@ -59,24 +59,31 @@ namespace Game
             if (config == null || string.IsNullOrEmpty(pointId) || string.IsNullOrEmpty(facilityId) ||
                 !Model.BuildPoints.TryGetValue(pointId, out var point) ||
                 point.FacilityInstanceId != null || point.PendingFacilityId != null) return false;
-            var run = this.GetModel<DefenseRunModel>();
-            if (run.Phase != DefenseRunPhase.Playing) return false;
-            bool allowed = false;
-            foreach (var configuredPoint in config.BuildPoints)
-            {
-                if (configuredPoint.Id != pointId || configuredPoint.MapId != run.MapId) continue;
-                allowed = Array.IndexOf(configuredPoint.AllowedFacilityIds.Split(';'), facilityId) >= 0;
-                break;
-            }
-            if (!allowed) return false;
-            var level = FindLevel(facilityId, 1);
-            var definition = FindFacility(facilityId);
-            if (string.IsNullOrEmpty(definition.Id) || string.IsNullOrEmpty(level.Id) || definition.BuildSeconds <= 0 ||
-                inAssault && !definition.CanBuildDuringWave || !TryParseCost(definition.BuildCost, out var supplyId, out var cost) ||
+            if (this.GetModel<DefenseRunModel>().Phase != DefenseRunPhase.Playing ||
+                !TryGetBuildOption(pointId, facilityId, inAssault, out var definition) ||
+                !TryParseCost(definition.BuildCost, out var supplyId, out var cost) ||
                 !Supplies.TrySpend(supplyId, cost)) return false;
             point.PendingFacilityId = facilityId;
             point.BuildRemainingSeconds = definition.BuildSeconds;
             return true;
+        }
+
+        /// <summary>读取空点的可建造设施定义，供 HUD 显示选项与费用。</summary>
+        internal bool TryGetBuildOption(string pointId, string facilityId, bool inAssault,
+            out DefenseFacilityDefinition definition)
+        {
+            definition = default;
+            if (config == null) return false;
+            var mapId = this.GetModel<DefenseRunModel>().MapId;
+            foreach (var configuredPoint in config.BuildPoints)
+            {
+                if (configuredPoint.Id != pointId || configuredPoint.MapId != mapId) continue;
+                if (Array.IndexOf(configuredPoint.AllowedFacilityIds.Split(';'), facilityId) < 0) return false;
+                definition = FindFacility(facilityId);
+                return !string.IsNullOrEmpty(definition.Id) && definition.BuildSeconds > 0 &&
+                    (!inAssault || definition.CanBuildDuringWave) && !string.IsNullOrEmpty(FindLevel(facilityId, 1).Id);
+            }
+            return false;
         }
 
         /// <summary>完工后登记设施，使其参与战斗和目标选择。</summary>

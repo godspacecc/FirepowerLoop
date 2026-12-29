@@ -9,6 +9,116 @@ namespace Game.Tests
     public sealed class SurvivorUiTests
     {
         private const string Root="Assets/Game/Prefabs/UI/Survivor/";
+
+        /// <summary>同一设施面板在建造、研究、升级和离开点位之间切换时只显示当前操作。</summary>
+        [Test]
+        public void DefenseHudShowsOnlyActionsForCurrentBuildPoint()
+        {
+            const BindingFlags instanceFlags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var architectureField = typeof(QFramework.Architecture<Game>).GetField(
+                "mArchitecture", BindingFlags.Static | BindingFlags.NonPublic);
+            var previousArchitecture = architectureField.GetValue(null);
+            var previousLoader = ResourceLoader.Current;
+            GameObject instance = null;
+            try
+            {
+                var provider = new LubanRuntimeConfigProvider(() => new Tables(name =>
+                    new Luban.ByteBuf(System.IO.File.ReadAllBytes("Assets/Game/Config/" + name + ".bytes"))));
+                Assert.That(provider.TryGetDefense(out var catalog, out var error), Is.True, error);
+                ResourceLoader.Use(new LocalizationAssetResourceLoader());
+                var architecture = new Game();
+                architectureField.SetValue(null, architecture);
+                architecture.RegisterModel(new LocalizationModel());
+                var localization = new LocalizationUtility(false);
+                localization.LoadFromJson("zh-CN", System.IO.File.ReadAllText("Assets/Game/Config/Localization/zh-CN.json"));
+                architecture.RegisterUtility(localization);
+
+                var run = new DefenseRunModel { MapId = catalog.Rule.MapId };
+                var facilities = new DefenseFacilityModel();
+                var research = new DefenseResearchModel();
+                architecture.RegisterModel(run);
+                architecture.RegisterModel(facilities);
+                architecture.RegisterModel(research);
+                var facilitySystem = new DefenseFacilitySystem();
+                var researchSystem = new DefenseResearchSystem();
+                architecture.RegisterSystem(facilitySystem);
+                architecture.RegisterSystem(researchSystem);
+                facilitySystem.Configure(catalog);
+                researchSystem.Configure(catalog);
+
+                instance = Object.Instantiate(Bound<DefenseHudUI>(Root + "DefenseHud.prefab").gameObject);
+                var ui = instance.GetComponent<DefenseHudUI>();
+                var collector = instance.GetComponent<ReferenceCollector>();
+                Assert.That(ui.FacilityPanel, Is.Not.Null);
+                Assert.That(collector.Get<GameObject>(nameof(DefenseHudUI.FacilityPanel)), Is.SameAs(ui.FacilityPanel));
+                Assert.That(ui.FacilityPanel.activeSelf, Is.False);
+                Assert.That(ui.BtnCraft.transform.parent, Is.SameAs(ui.BtnUse.transform.parent));
+                Assert.That(ui.BtnUse.transform.parent.parent, Is.SameAs(ui.FacilityPanel.transform.parent));
+                var controller = new DefenseHudUICtrl();
+                typeof(BaseUICtrl).GetField("BaseUI", instanceFlags).SetValue(controller, ui);
+                typeof(DefenseHudUICtrl).GetField("config", instanceFlags).SetValue(controller, catalog);
+                var refresh = typeof(DefenseHudUICtrl).GetMethod("RefreshFacility", instanceFlags);
+                var point = new DefenseBuildPointState { PointId = catalog.BuildPoints[0].Id };
+
+                void CheckActions(DefenseBuildPointState selectedPoint, int materials,
+                    params UnityEngine.UI.Button[] visible)
+                {
+                    refresh.Invoke(controller, new object[] { selectedPoint, false, true, materials });
+                    Assert.That(ui.FacilityPanel.activeSelf, Is.EqualTo(selectedPoint != null));
+                    Assert.That(ui.PointText.gameObject.activeInHierarchy, Is.EqualTo(selectedPoint != null));
+                    foreach (var button in new[] { ui.BtnBarricade, ui.BtnTurret, ui.BtnResearch, ui.BtnUpgrade })
+                        Assert.That(button.gameObject.activeInHierarchy, Is.EqualTo(System.Array.IndexOf(visible, button) >= 0),
+                            button.name);
+                    Assert.That(ui.BtnUse.gameObject.activeInHierarchy, Is.True);
+                    Assert.That(ui.BtnCraft.gameObject.activeInHierarchy, Is.True);
+                }
+
+                CheckActions(null, 100);
+                CheckActions(point, 100, ui.BtnBarricade, ui.BtnTurret);
+                point.PendingFacilityId = "turret";
+                point.BuildRemainingSeconds = 3.1f;
+                CheckActions(point, 100, ui.BtnTurret);
+                Assert.That(ui.TurretText.text, Is.EqualTo(Loc.T("ui.defense.building", 4)));
+                Assert.That(ui.BtnTurret.interactable, Is.False);
+                point.PendingFacilityId = null;
+                point.FacilityInstanceId = "tower";
+                var tower = new DefenseFacilityState { FacilityId = "turret", Level = 1, Health = 150, MaxHealth = 150 };
+                facilities.Facilities.Add(point.FacilityInstanceId, tower);
+                CheckActions(point, 100, ui.BtnResearch);
+                Assert.That(ui.BtnResearch.interactable, Is.True);
+
+                string researchId = researchSystem.GetNextResearch("turret").Id;
+                research.PendingResearchId = researchId;
+                research.RemainingSeconds = 5f;
+                CheckActions(point, 100, ui.BtnResearch);
+                Assert.That(ui.ResearchText.text, Is.EqualTo(Loc.T("ui.defense.researching", 5)));
+                Assert.That(ui.BtnResearch.interactable, Is.False);
+                researchSystem.Tick(5f);
+                CheckActions(point, 0, ui.BtnUpgrade);
+                Assert.That(ui.BtnUpgrade.interactable, Is.False);
+                CheckActions(point, 100, ui.BtnUpgrade);
+                Assert.That(ui.BtnUpgrade.interactable, Is.True);
+
+                tower.UpgradeRemainingSeconds = 2f;
+                CheckActions(point, 100, ui.BtnUpgrade);
+                Assert.That(ui.UpgradeText.text, Is.EqualTo(Loc.T("ui.defense.upgrading", 2)));
+                Assert.That(ui.BtnUpgrade.interactable, Is.False);
+                tower.UpgradeRemainingSeconds = 0f;
+                tower.Level = 2;
+                CheckActions(point, 100, ui.BtnResearch);
+                tower.Level = 3;
+                CheckActions(point, 100);
+                CheckActions(null, 100);
+                CheckActions(point, 100);
+            }
+            finally
+            {
+                if (instance != null) Object.DestroyImmediate(instance);
+                architectureField.SetValue(null, previousArchitecture);
+                ResourceLoader.Use(previousLoader);
+            }
+        }
+
         /// <summary>元素弹头条件、强度和三选一说明完整容纳于既有正式卡片。</summary>
         [Test] public void ElementDescriptionsFitExistingCardsInBothLanguages()
         {

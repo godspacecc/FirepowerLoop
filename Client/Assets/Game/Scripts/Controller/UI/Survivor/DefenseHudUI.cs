@@ -22,5 +22,6 @@ namespace Game
         public TextMeshProUGUI CraftText;
         public Button BtnUse;
         public TextMeshProUGUI UseText;
+        public GameObject FacilityPanel;
     }
 }
