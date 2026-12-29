@@ -18,6 +18,7 @@ public sealed partial class DefenseFacilityLevelConfig : Luban.BeanBase
         Id = _buf.ReadString();
         FacilityId = _buf.ReadString();
         Level = _buf.ReadInt();
+        ResearchId = _buf.ReadString();
         UpgradeCost = _buf.ReadString();
         MaxHealth = _buf.ReadInt();
         Damage = _buf.ReadInt();
@@ -34,6 +35,7 @@ public sealed partial class DefenseFacilityLevelConfig : Luban.BeanBase
     public readonly string Id;
     public readonly string FacilityId;
     public readonly int Level;
+    public readonly string ResearchId;
     public readonly string UpgradeCost;
     public readonly int MaxHealth;
     public readonly int Damage;
@@ -54,6 +56,7 @@ public sealed partial class DefenseFacilityLevelConfig : Luban.BeanBase
         + "Id:" + Id + ","
         + "FacilityId:" + FacilityId + ","
         + "Level:" + Level + ","
+        + "ResearchId:" + ResearchId + ","
         + "UpgradeCost:" + UpgradeCost + ","
         + "MaxHealth:" + MaxHealth + ","
         + "Damage:" + Damage + ","

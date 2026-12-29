@@ -961,5 +961,7 @@
   "ui.defense.building": "Building · {0}s",
   "ui.defense.researching": "Research · {0}s",
   "ui.defense.research_complete": "Researched",
-  "ui.defense.upgrading": "Upgrade · {0}s"
+  "ui.defense.upgrading": "Upgrade · {0}s",
+  "ui.defense.research_turret_level2": "Turret Lv. 2",
+  "ui.defense.research_turret_level3": "Turret Lv. 3"
 }

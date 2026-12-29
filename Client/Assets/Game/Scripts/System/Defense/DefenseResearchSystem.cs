@@ -21,34 +21,44 @@ namespace Game
         public void Configure(DefenseConfigCatalogDefinition catalog)
             => config = catalog ?? throw new ArgumentNullException(nameof(catalog));
 
-        public bool IsUnlocked(string researchId)
+        private bool IsUnlocked(string researchId)
             => !string.IsNullOrEmpty(researchId) && Model.UnlockedResearchIds.Contains(researchId);
 
         /// <summary>供 HUD 读取当前研究项目的剩余对局秒数。</summary>
         public float RemainingSeconds(string researchId)
             => Model.PendingResearchId == researchId ? Model.RemainingSeconds : 0f;
 
-        public bool CanUpgrade(string facilityId)
+        /// <summary>判断目标等级是否已取得本局研究资格。</summary>
+        public bool CanUpgrade(DefenseFacilityLevelDefinition targetLevel)
+            => !string.IsNullOrEmpty(targetLevel.Id) &&
+                (string.IsNullOrEmpty(targetLevel.ResearchId) || IsUnlocked(targetLevel.ResearchId));
+
+        /// <summary>从尚未解锁的等级中找出该类设施的下一项研究。</summary>
+        public DefenseResearchDefinition GetNextResearch(string facilityId)
         {
-            if (config == null || string.IsNullOrEmpty(facilityId)) return false;
-            foreach (var facility in config.Facilities)
-                if (facility.Id == facilityId) return string.IsNullOrEmpty(facility.ResearchId) || IsUnlocked(facility.ResearchId);
-            return false;
+            if (config == null) return default;
+            DefenseFacilityLevelDefinition nextLevel = default;
+            foreach (var level in config.FacilityLevels)
+            {
+                if (level.FacilityId != facilityId || CanUpgrade(level) ||
+                    (!string.IsNullOrEmpty(nextLevel.Id) && level.Level >= nextLevel.Level)) continue;
+                nextLevel = level;
+            }
+            foreach (var research in config.Researches)
+                if (research.Id == nextLevel.ResearchId) return research;
+            return default;
         }
 
-        /// <summary>消耗材料并启动本局共享的研究。</summary>
-        public bool TryResearch(string researchId)
+        /// <summary>消耗材料，按等级顺序启动下一项本局共享研究。</summary>
+        public bool TryResearchNext(string facilityId)
         {
-            if (config == null || IsUnlocked(researchId) || Model.PendingResearchId != null) return false;
-            foreach (var research in config.Researches)
-            {
-                if (research.Id != researchId || research.ResearchSeconds <= 0 ||
-                    !TryParseCost(research.Cost, out var supplyId, out var cost) || !Supplies.TrySpend(supplyId, cost)) continue;
-                Model.PendingResearchId = researchId;
-                Model.RemainingSeconds = research.ResearchSeconds;
-                return true;
-            }
-            return false;
+            if (Model.PendingResearchId != null) return false;
+            var research = GetNextResearch(facilityId);
+            if (string.IsNullOrEmpty(research.Id) || research.ResearchSeconds <= 0 ||
+                !TryParseCost(research.Cost, out var supplyId, out var cost) || !Supplies.TrySpend(supplyId, cost)) return false;
+            Model.PendingResearchId = research.Id;
+            Model.RemainingSeconds = research.ResearchSeconds;
+            return true;
         }
 
         /// <summary>推进剩余时间，到期后才解锁设施升级。</summary>

@@ -10,6 +10,8 @@
   "ui.defense.barricade": { "zh-CN": "路障", "en-US": "Barricade" },
   "ui.defense.turret": { "zh-CN": "炮塔", "en-US": "Turret" },
   "ui.defense.research": { "zh-CN": "研究", "en-US": "Research" },
+  "ui.defense.research_turret_level2": { "zh-CN": "研究炮塔 2 级", "en-US": "Turret Lv. 2" },
+  "ui.defense.research_turret_level3": { "zh-CN": "研究炮塔 3 级", "en-US": "Turret Lv. 3" },
   "ui.defense.upgrade": { "zh-CN": "升级设施", "en-US": "Upgrade" },
   "ui.defense.building": { "zh-CN": "建造中 · {0} 秒", "en-US": "Building · {0}s" },
   "ui.defense.researching": { "zh-CN": "研究中 · {0} 秒", "en-US": "Research · {0}s" },

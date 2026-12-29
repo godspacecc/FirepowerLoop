@@ -319,15 +319,25 @@ namespace Game
                     Supplies = tables.TbDefenseSupply.DataList.Select(row => new DefenseSupplyDefinition(row.Id, row.DisplayKey, row.PickupPrefabAddress, row.StackLimit)).ToArray(),
                     SupplySources = tables.TbDefenseSupplySource.DataList.Select(row => new DefenseSupplySourceDefinition(row.Id, row.RuleId, row.SourceType, row.SourceId, row.MinCount, row.MaxCount, row.Chance, row.PositionX, row.PositionY)).ToArray(),
                     BuildPoints = tables.TbDefenseBuildPoint.DataList.Select(row => new DefenseBuildPointDefinition(row.Id, row.MapId, row.Position, row.AllowedFacilityIds)).ToArray(),
-                    Facilities = tables.TbDefenseFacility.DataList.Select(row => new DefenseFacilityDefinition(row.Id, row.DisplayKey, row.PrefabAddress, row.Category, row.MaxLevel, row.ResearchId, row.BuildCost, row.CanBuildDuringWave, row.BuildSeconds)).ToArray(),
-                    FacilityLevels = tables.TbDefenseFacilityLevel.DataList.Select(row => new DefenseFacilityLevelDefinition(row.Id, row.FacilityId, row.Level, row.UpgradeCost, row.MaxHealth, row.Damage, row.AttackRange, row.AttackIntervalSeconds, row.UpgradeSeconds)).ToArray(),
-                    Researches = tables.TbDefenseResearch.DataList.Select(row => new DefenseResearchDefinition(row.Id, row.DisplayKey, row.Cost, row.TargetFacilityIds, row.ResearchSeconds)).ToArray(),
+                    Facilities = tables.TbDefenseFacility.DataList.Select(row => new DefenseFacilityDefinition(row.Id, row.DisplayKey, row.PrefabAddress, row.Category, row.MaxLevel, row.BuildCost, row.CanBuildDuringWave, row.BuildSeconds)).ToArray(),
+                    FacilityLevels = tables.TbDefenseFacilityLevel.DataList.Select(row => new DefenseFacilityLevelDefinition(row.Id, row.FacilityId, row.Level, row.ResearchId, row.UpgradeCost, row.MaxHealth, row.Damage, row.AttackRange, row.AttackIntervalSeconds, row.UpgradeSeconds)).ToArray(),
+                    Researches = tables.TbDefenseResearch.DataList.Select(row => new DefenseResearchDefinition(row.Id, row.DisplayKey, row.Cost, row.ResearchSeconds)).ToArray(),
                     Recipes = tables.TbDefenseRecipe.DataList.Select(row => new DefenseRecipeDefinition(row.Id, row.DisplayKey, row.Cost, row.ResultType, row.ResultCount)).ToArray(),
                 };
                 foreach (var facility in catalog.Facilities)
                     if (facility.BuildSeconds <= 0) { error = $"TbDefenseFacility[{facility.Id}].BuildSeconds 必须大于 0"; return false; }
+                var researchByFacilityLevel = new HashSet<(string FacilityId, string ResearchId)>();
                 foreach (var level in catalog.FacilityLevels)
+                {
                     if (level.Level > 1 && level.UpgradeSeconds <= 0) { error = $"TbDefenseFacilityLevel[{level.Id}].UpgradeSeconds 必须大于 0"; return false; }
+                    if (string.IsNullOrEmpty(level.ResearchId)) continue;
+                    if (level.Level <= 1 || !tables.TbDefenseResearch.DataMap.ContainsKey(level.ResearchId) ||
+                        !researchByFacilityLevel.Add((level.FacilityId, level.ResearchId)))
+                    {
+                        error = $"TbDefenseFacilityLevel[{level.Id}].ResearchId 必须引用独立的升级研究";
+                        return false;
+                    }
+                }
                 foreach (var research in catalog.Researches)
                     if (research.ResearchSeconds <= 0) { error = $"TbDefenseResearch[{research.Id}].ResearchSeconds 必须大于 0"; return false; }
                 value = catalog;

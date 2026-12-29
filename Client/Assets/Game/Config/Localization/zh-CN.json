@@ -961,5 +961,7 @@
   "ui.defense.building": "建造中 · {0} 秒",
   "ui.defense.researching": "研究中 · {0} 秒",
   "ui.defense.research_complete": "研究完成",
-  "ui.defense.upgrading": "升级中 · {0} 秒"
+  "ui.defense.upgrading": "升级中 · {0} 秒",
+  "ui.defense.research_turret_level2": "研究炮塔 2 级",
+  "ui.defense.research_turret_level3": "研究炮塔 3 级"
 }

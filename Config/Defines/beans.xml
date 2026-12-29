@@ -746,7 +746,6 @@
         <var name="PrefabAddress" type="string"/>
         <var name="Category" type="string"/>
         <var name="MaxLevel" type="int"/>
-        <var name="ResearchId" type="string"/>
         <var name="BuildCost" type="string"/>
         <var name="CanBuildDuringWave" type="bool"/>
         <var name="BuildSeconds" type="int"/>
@@ -755,6 +754,7 @@
         <var name="Id" type="string"/>
         <var name="FacilityId" type="string"/>
         <var name="Level" type="int"/>
+        <var name="ResearchId" type="string"/>
         <var name="UpgradeCost" type="string"/>
         <var name="MaxHealth" type="int"/>
         <var name="Damage" type="int"/>
@@ -766,7 +766,6 @@
         <var name="Id" type="string"/>
         <var name="DisplayKey" type="string"/>
         <var name="Cost" type="string"/>
-        <var name="TargetFacilityIds" type="string"/>
         <var name="ResearchSeconds" type="int"/>
     </bean>
     <bean name="DefenseRecipeConfig" group="e">

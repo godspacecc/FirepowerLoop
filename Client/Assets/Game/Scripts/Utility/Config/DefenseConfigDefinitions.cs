@@ -78,14 +78,13 @@ namespace Game
 
     public readonly struct DefenseFacilityDefinition
     {
-        public DefenseFacilityDefinition(string id, string displayKey, string prefabAddress, string category, int maxLevel, string researchId, string buildCost, bool canBuildDuringWave, int buildSeconds)
-        { Id = id; DisplayKey = displayKey; PrefabAddress = prefabAddress; Category = category; MaxLevel = maxLevel; ResearchId = researchId; BuildCost = buildCost; CanBuildDuringWave = canBuildDuringWave; BuildSeconds = buildSeconds; }
+        public DefenseFacilityDefinition(string id, string displayKey, string prefabAddress, string category, int maxLevel, string buildCost, bool canBuildDuringWave, int buildSeconds)
+        { Id = id; DisplayKey = displayKey; PrefabAddress = prefabAddress; Category = category; MaxLevel = maxLevel; BuildCost = buildCost; CanBuildDuringWave = canBuildDuringWave; BuildSeconds = buildSeconds; }
         public string Id { get; }
         public string DisplayKey { get; }
         public string PrefabAddress { get; }
         public string Category { get; }
         public int MaxLevel { get; }
-        public string ResearchId { get; }
         public string BuildCost { get; }
         public bool CanBuildDuringWave { get; }
         /// <summary>建造所需对局秒数。</summary>
@@ -94,11 +93,13 @@ namespace Game
 
     public readonly struct DefenseFacilityLevelDefinition
     {
-        public DefenseFacilityLevelDefinition(string id, string facilityId, int level, string upgradeCost, int maxHealth, int damage, float attackRange, float attackIntervalSeconds, int upgradeSeconds)
-        { Id = id; FacilityId = facilityId; Level = level; UpgradeCost = upgradeCost; MaxHealth = maxHealth; Damage = damage; AttackRange = attackRange; AttackIntervalSeconds = attackIntervalSeconds; UpgradeSeconds = upgradeSeconds; }
+        public DefenseFacilityLevelDefinition(string id, string facilityId, int level, string researchId, string upgradeCost, int maxHealth, int damage, float attackRange, float attackIntervalSeconds, int upgradeSeconds)
+        { Id = id; FacilityId = facilityId; Level = level; ResearchId = researchId; UpgradeCost = upgradeCost; MaxHealth = maxHealth; Damage = damage; AttackRange = attackRange; AttackIntervalSeconds = attackIntervalSeconds; UpgradeSeconds = upgradeSeconds; }
         public string Id { get; }
         public string FacilityId { get; }
         public int Level { get; }
+        /// <summary>升级到此等级所需的本局研究，允许留空。</summary>
+        public string ResearchId { get; }
         public string UpgradeCost { get; }
         public int MaxHealth { get; }
         public int Damage { get; }
@@ -110,12 +111,11 @@ namespace Game
 
     public readonly struct DefenseResearchDefinition
     {
-        public DefenseResearchDefinition(string id, string displayKey, string cost, string targetFacilityIds, int researchSeconds)
-        { Id = id; DisplayKey = displayKey; Cost = cost; TargetFacilityIds = targetFacilityIds; ResearchSeconds = researchSeconds; }
+        public DefenseResearchDefinition(string id, string displayKey, string cost, int researchSeconds)
+        { Id = id; DisplayKey = displayKey; Cost = cost; ResearchSeconds = researchSeconds; }
         public string Id { get; }
         public string DisplayKey { get; }
         public string Cost { get; }
-        public string TargetFacilityIds { get; }
         /// <summary>从开始到解锁技术所需对局秒数。</summary>
         public int ResearchSeconds { get; }
     }

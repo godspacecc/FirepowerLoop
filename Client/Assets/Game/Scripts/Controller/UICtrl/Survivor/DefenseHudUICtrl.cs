@@ -11,7 +11,7 @@ namespace Game
         private DefenseHudUI UI => (DefenseHudUI)BaseUI;
         private const string Material = "building_material";
         private const string Medkit = "medkit";
-        private const string TurretResearch = "research.turret.damage";
+        private const string Turret = "turret";
         private DefenseConfigCatalogDefinition config;
 
         protected override string Path() => "Survivor/DefenseHud";
@@ -21,8 +21,8 @@ namespace Game
         protected override void OnInit()
         {
             UI.BtnBarricade.onClick.AddListener(() => Build("barricade"));
-            UI.BtnTurret.onClick.AddListener(() => Build("turret"));
-            UI.BtnResearch.onClick.AddListener(() => Act(() => this.GetSystem<DefenseResearchSystem>().TryResearch(TurretResearch)));
+            UI.BtnTurret.onClick.AddListener(() => Build(Turret));
+            UI.BtnResearch.onClick.AddListener(() => Act(() => this.GetSystem<DefenseResearchSystem>().TryResearchNext(Turret)));
             UI.BtnUpgrade.onClick.AddListener(() => Act(() =>
                 this.GetSystem<DefenseFacilitySystem>().TryUpgrade(FindPoint()?.FacilityInstanceId)));
             UI.BtnCraft.onClick.AddListener(() => Act(() => this.GetSystem<DefenseCraftingSystem>().TryCraft(Medkit)));
@@ -101,31 +101,34 @@ namespace Game
                 : Loc.T(point == null ? "ui.defense.point_far" : "ui.defense.point_near");
             var research = this.GetSystem<DefenseResearchSystem>();
             int barricade = BuildCost("barricade");
-            int turret = BuildCost("turret");
-            int unlock = 0, craft = 0, upgrade = 0;
+            int turret = BuildCost(Turret);
+            var nextResearch = research.GetNextResearch(Turret);
+            bool researchComplete = string.IsNullOrEmpty(nextResearch.Id);
+            int unlock = Cost(nextResearch.Cost);
+            int craft = 0;
+            DefenseFacilityLevelDefinition nextLevel = default;
             if (config != null)
             {
-                foreach (var item in config.Researches) if (item.Id == TurretResearch) unlock = Cost(item.Cost);
                 foreach (var item in config.Recipes) if (item.Id == Medkit) craft = Cost(item.Cost);
                 if (facility != null)
                     foreach (var item in config.FacilityLevels)
-                        if (item.FacilityId == facility.FacilityId && item.Level == facility.Level + 1) upgrade = Cost(item.UpgradeCost);
+                        if (item.FacilityId == facility.FacilityId && item.Level == facility.Level + 1) nextLevel = item;
             }
+            int upgrade = Cost(nextLevel.UpgradeCost);
             bool available = CanAct && config != null;
             bool vacant = point != null && facility == null && point.PendingFacilityId == null;
-            bool researchComplete = research.IsUnlocked(TurretResearch);
             float barricadeRemaining = point?.PendingFacilityId == "barricade" ? point.BuildRemainingSeconds : 0f;
-            float turretRemaining = point?.PendingFacilityId == "turret" ? point.BuildRemainingSeconds : 0f;
+            float turretRemaining = point?.PendingFacilityId == Turret ? point.BuildRemainingSeconds : 0f;
             RefreshWorkButton(UI.BtnBarricade, UI.BarricadeText, "ui.defense.barricade", barricade,
                 available && vacant && materials >= barricade, "ui.defense.building", barricadeRemaining);
             RefreshWorkButton(UI.BtnTurret, UI.TurretText, "ui.defense.turret", turret,
                 available && vacant && materials >= turret, "ui.defense.building", turretRemaining);
             RefreshWorkButton(UI.BtnResearch, UI.ResearchText,
-                researchComplete ? "ui.defense.research_complete" : "ui.defense.research", researchComplete ? 0 : unlock,
+                researchComplete ? "ui.defense.research_complete" : nextResearch.DisplayKey, unlock,
                 available && !researchComplete && materials >= unlock, "ui.defense.researching",
-                research.RemainingSeconds(TurretResearch));
+                research.RemainingSeconds(nextResearch.Id));
             RefreshWorkButton(UI.BtnUpgrade, UI.UpgradeText, "ui.defense.upgrade", upgrade,
-                available && facility != null && upgrade > 0 && materials >= upgrade && research.CanUpgrade(facility.FacilityId),
+                available && upgrade > 0 && materials >= upgrade && research.CanUpgrade(nextLevel),
                 "ui.defense.upgrading", facility?.UpgradeRemainingSeconds ?? 0f);
             LabelCost(UI.CraftText, "ui.defense.craft", craft);
             UI.UseText.text = Loc.T("ui.defense.use");

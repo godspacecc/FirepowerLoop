@@ -1,8 +1,8 @@
-##var,Id,FacilityId,Level,UpgradeCost,MaxHealth,Damage,AttackRange,AttackIntervalSeconds,UpgradeSeconds
-##type,string,string,int,string,int,int,float,float,int
-##,标识,设施标识,等级,升级消耗,最大生命,伤害,攻击范围,攻击间隔,升级秒数
-,barricade.1,barricade,1,,250,0,0,0,0
-,barricade.2,barricade,2,building_material:15,400,0,0,0,5
-,turret.1,turret,1,,150,10,8,1,0
-,turret.2,turret,2,building_material:25,180,15,8,0.9,5
-,turret.3,turret,3,building_material:40,220,22,9,0.8,5
+##var,Id,FacilityId,Level,ResearchId,UpgradeCost,MaxHealth,Damage,AttackRange,AttackIntervalSeconds,UpgradeSeconds
+##type,string,string,int,string,string,int,int,float,float,int
+##,标识,设施标识,等级,目标等级研究标识,升级消耗,最大生命,伤害,攻击范围,攻击间隔,升级秒数
+,barricade.1,barricade,1,,,250,0,0,0,0
+,barricade.2,barricade,2,,building_material:15,400,0,0,0,5
+,turret.1,turret,1,,,150,10,8,1,0
+,turret.2,turret,2,research.turret.damage,building_material:25,180,15,8,0.9,5
+,turret.3,turret,3,research.turret.level3,building_material:40,220,22,9,0.8,5

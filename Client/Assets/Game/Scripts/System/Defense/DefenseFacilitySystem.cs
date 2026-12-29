@@ -172,9 +172,9 @@ namespace Game
                 !Model.Facilities.TryGetValue(instanceId, out var facility) ||
                 facility.Health <= 0 || facility.UpgradeRemainingSeconds > 0f) return false;
             var definition = FindFacility(facility.FacilityId);
-            if (string.IsNullOrEmpty(definition.Id) || facility.Level >= definition.MaxLevel || !Research.CanUpgrade(facility.FacilityId)) return false;
+            if (string.IsNullOrEmpty(definition.Id) || facility.Level >= definition.MaxLevel) return false;
             var nextLevel = FindLevel(facility.FacilityId, facility.Level + 1);
-            if (string.IsNullOrEmpty(nextLevel.Id) || nextLevel.UpgradeSeconds <= 0 ||
+            if (!Research.CanUpgrade(nextLevel) || nextLevel.UpgradeSeconds <= 0 ||
                 !TryParseCost(nextLevel.UpgradeCost, out var supplyId, out var cost) || !Supplies.TrySpend(supplyId, cost)) return false;
             facility.UpgradeRemainingSeconds = nextLevel.UpgradeSeconds;
             return true;

@@ -20,7 +20,6 @@ public sealed partial class DefenseFacilityConfig : Luban.BeanBase
         PrefabAddress = _buf.ReadString();
         Category = _buf.ReadString();
         MaxLevel = _buf.ReadInt();
-        ResearchId = _buf.ReadString();
         BuildCost = _buf.ReadString();
         CanBuildDuringWave = _buf.ReadBool();
         BuildSeconds = _buf.ReadInt();
@@ -36,7 +35,6 @@ public sealed partial class DefenseFacilityConfig : Luban.BeanBase
     public readonly string PrefabAddress;
     public readonly string Category;
     public readonly int MaxLevel;
-    public readonly string ResearchId;
     public readonly string BuildCost;
     public readonly bool CanBuildDuringWave;
     public readonly int BuildSeconds;
@@ -56,7 +54,6 @@ public sealed partial class DefenseFacilityConfig : Luban.BeanBase
         + "PrefabAddress:" + PrefabAddress + ","
         + "Category:" + Category + ","
         + "MaxLevel:" + MaxLevel + ","
-        + "ResearchId:" + ResearchId + ","
         + "BuildCost:" + BuildCost + ","
         + "CanBuildDuringWave:" + CanBuildDuringWave + ","
         + "BuildSeconds:" + BuildSeconds + ","

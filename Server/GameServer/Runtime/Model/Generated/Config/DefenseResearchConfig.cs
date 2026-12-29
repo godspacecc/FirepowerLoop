@@ -19,7 +19,6 @@ public sealed partial class DefenseResearchConfig : Luban.BeanBase
         Id = _buf.ReadString();
         DisplayKey = _buf.ReadString();
         Cost = _buf.ReadString();
-        TargetFacilityIds = _buf.ReadString();
         ResearchSeconds = _buf.ReadInt();
     }
 
@@ -31,7 +30,6 @@ public sealed partial class DefenseResearchConfig : Luban.BeanBase
     public readonly string Id;
     public readonly string DisplayKey;
     public readonly string Cost;
-    public readonly string TargetFacilityIds;
     public readonly int ResearchSeconds;
    
     public const int __ID__ = 173214461;
@@ -47,7 +45,6 @@ public sealed partial class DefenseResearchConfig : Luban.BeanBase
         + "Id:" + Id + ","
         + "DisplayKey:" + DisplayKey + ","
         + "Cost:" + Cost + ","
-        + "TargetFacilityIds:" + TargetFacilityIds + ","
         + "ResearchSeconds:" + ResearchSeconds + ","
         + "}";
     }
