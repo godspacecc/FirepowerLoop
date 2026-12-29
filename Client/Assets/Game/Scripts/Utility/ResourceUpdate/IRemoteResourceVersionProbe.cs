@@ -43,8 +43,12 @@ namespace Game
             string version = content?.Trim();
             if (string.IsNullOrWhiteSpace(version))
                 return new RemoteResourceVersionProbeResult(false, string.Empty, "资源服务器版本为空", true);
-            if (version.IndexOfAny(new[] { '<', '>', '\r', '\n' }) >= 0)
-                return new RemoteResourceVersionProbeResult(false, string.Empty, "资源服务器版本文件格式无效", true);
+            for (int i = 0; i < version.Length; i++)
+            {
+                char character = version[i];
+                if (character == '<' || character == '>' || character == '\r' || character == '\n')
+                    return new RemoteResourceVersionProbeResult(false, string.Empty, "资源服务器版本文件格式无效", true);
+            }
             return Ok(version);
         }
     }

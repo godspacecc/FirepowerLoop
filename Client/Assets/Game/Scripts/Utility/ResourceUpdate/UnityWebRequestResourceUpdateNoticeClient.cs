@@ -38,15 +38,24 @@ namespace Game
             using (var webRequest = UnityWebRequest.Get(url))
             {
                 webRequest.timeout = Math.Max(1, request.TimeoutSeconds);
-                string failure = await ResourceUpdateHttpRequest.SendAsync(webRequest, cancellationToken);
-                if (failure != null)
+                var operation = webRequest.SendWebRequest();
+                try
                 {
+                    await operation.WithCancellation(cancellationToken);
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception) when (ResourceUpdateHttpRequest.IsFailed(webRequest)) { }
+
+                cancellationToken.ThrowIfCancellationRequested();
+                if (webRequest.result != UnityWebRequest.Result.Success)
+                {
+                    string failure = ResourceUpdateHttpRequest.FormatFailure(webRequest, url, "/resource-update-notices.json");
                     string message = $"资源更新公告请求失败：{failure}";
                     Log.Error(message);
                     return ResourceUpdateNoticeResult.Fail(message);
                 }
 
-                string logAddress = ResourceUpdateHttpRequest.GetLogAddress(url);
+                string logAddress = ResourceUpdateHttpRequest.GetLogAddress(url, "/resource-update-notices.json");
                 var contentLength = webRequest.GetResponseHeader("Content-Length");
                 if (long.TryParse(contentLength, out var length) && length > ResourceUpdateNoticeDocument.MaxBytes)
                 {

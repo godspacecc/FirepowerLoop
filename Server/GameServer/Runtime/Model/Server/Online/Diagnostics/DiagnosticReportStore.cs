@@ -93,6 +93,14 @@ namespace ET.Server
         /// <summary>返回 HTTP 状态；重复确认优先于限流，失败绝不伪称已经落盘。</summary>
         public int Accept(DiagnosticBatch batch, IPAddress remoteIp, string realIpHeader, string trustedProxyIp, DateTimeOffset now)
         {
+            return Accept(batch, remoteIp, realIpHeader, trustedProxyIp, now, out _);
+        }
+
+        /// <summary>仅在新批次成功落盘后返回实际写入的文件路径，供调用方显示回执。</summary>
+        public int Accept(DiagnosticBatch batch, IPAddress remoteIp, string realIpHeader, string trustedProxyIp,
+            DateTimeOffset now, out string writtenFile)
+        {
+            writtenFile = null;
             lock (gate)
             {
                 if (!EnsureLoaded(now)) return 503;
@@ -128,6 +136,7 @@ namespace ET.Server
                     knownBatches.Add(batch.BatchId, payloadHash);
                     batchDays.Add(batch.BatchId, day);
                     dailyCounts[day] = count + 1;
+                    writtenFile = path;
                     return 200;
                 }
                 catch

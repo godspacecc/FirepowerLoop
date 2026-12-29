@@ -59,7 +59,15 @@ namespace Game
             LayoutRebuilder.ForceRebuildLayoutImmediate(UI.PausePanel);
         }
 
-        private bool HasRecoverableWorld => this.GetSystem<MapSceneSystem>().HasRecoverableCurrentWorld();
+        private bool HasRecoverableWorld
+        {
+            get
+            {
+                var system = this.GetSystem<SurvivorSystem>();
+                return !(system != null && system.Snapshot.Active && system.Snapshot.Finished)
+                    && this.GetSystem<MapSceneSystem>().HasRecoverableCurrentWorld();
+            }
+        }
 
         /// <summary>街机暂停菜单提供继续和离开选项；离开完成前不重复响应点击。</summary>
         private void RefreshMenuActions()
@@ -126,7 +134,8 @@ namespace Game
                 if (!result.Success)
                 {
                     if (owner != null && owner == UI && this.GetSystem<SurvivorSystem>().Snapshot.Active) Show();
-                    Notify.ShowFloatTips(SurvivorErrorText.Format(result.ErrorCode,result.ErrorDetail));
+                    if (result.ErrorCode != SurvivorErrorCode.EntryCancelled)
+                        Notify.ShowMessage(Texts.PauseMainMenu, Texts.PauseErrorReturnMainMenuFailed);
                 }
             }
             finally

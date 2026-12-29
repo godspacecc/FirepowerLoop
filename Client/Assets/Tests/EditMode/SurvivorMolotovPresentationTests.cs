@@ -38,6 +38,39 @@ namespace Game.Tests
         private static void Call(object value,string name,params object[] args)=>value.GetType().GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public).Invoke(value,args);
         private static object Field(object value,string name)=>value.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic).GetValue(value);
 
+        /// <summary>地图先销毁区域或液面时，退场仍能清掉引用，后续区域可以正常创建。</summary>
+        [Test]
+        public void SlimeReleaseAcceptsDestroyedMapObjects()
+        {
+            const string path = "Assets/Game/Art/Arcade/VFX/SurvivorSlimeBottle/SurvivorSlimeBottle.prefab";
+            var root = new GameObject("SlimeReleaseTest");
+            var view = new SurvivorThrowablePresentationController();
+            typeof(SurvivorThrowablePresentationController).GetField("combatRoot", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(view, root.transform);
+            try
+            {
+                Call(view, "BindTemplates", null, AssetDatabase.LoadAssetAtPath<GameObject>(path).transform);
+                view.SetSurvivorSlimeZone(1, Vector2.zero, 1.2f, .2f, true);
+                view.SetSurvivorSlimeZone(2, Vector2.zero, 1.2f, .2f, true);
+                var zones = (IDictionary)Field(view, "slimeZones");
+                Object.DestroyImmediate(((SurvivorSlimeZoneVisual)zones[1]).Pool.gameObject);
+                Object.DestroyImmediate(((SurvivorSlimeZoneVisual)zones[2]).gameObject);
+
+                view.SetSurvivorSlimeZone(1, Vector2.zero, 0f, 0f, false);
+                view.SetSurvivorSlimeZone(2, Vector2.zero, 0f, 0f, false);
+                Assert.That(zones, Is.Empty);
+                Assert.That(root.transform.childCount, Is.Zero);
+
+                view.SetSurvivorSlimeZone(3, Vector2.zero, 1.2f, .2f, true);
+                Assert.That(((SurvivorSlimeZoneVisual)zones[3]).IsValid, Is.True);
+            }
+            finally
+            {
+                view.End();
+                Object.DestroyImmediate(root);
+            }
+        }
+
         /// <summary>检查真实收集地址、下载标签与递归依赖；不打包、不重建模拟清单。</summary>
         [Test] public void MolotovTemplatesAndIconAreInRealCollectedDependencies()
         {

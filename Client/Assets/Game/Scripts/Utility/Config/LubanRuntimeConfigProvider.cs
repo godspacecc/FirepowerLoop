@@ -312,13 +312,7 @@ namespace Game
                 var tables = cachedTables ?? tablesFactory();
                 var rule = tables.TbDefenseRule.DataList.SingleOrDefault();
                 if (rule == null) { error = "TbDefenseRule 没有规则"; return false; }
-                var invalidFacility = tables.TbDefenseFacility.DataList.FirstOrDefault(row => row.BuildSeconds <= 0);
-                if (invalidFacility != null) { error = $"TbDefenseFacility[{invalidFacility.Id}].BuildSeconds 必须大于 0"; return false; }
-                var invalidLevel = tables.TbDefenseFacilityLevel.DataList.FirstOrDefault(row => row.Level > 1 && row.UpgradeSeconds <= 0);
-                if (invalidLevel != null) { error = $"TbDefenseFacilityLevel[{invalidLevel.Id}].UpgradeSeconds 必须大于 0"; return false; }
-                var invalidResearch = tables.TbDefenseResearch.DataList.FirstOrDefault(row => row.ResearchSeconds <= 0);
-                if (invalidResearch != null) { error = $"TbDefenseResearch[{invalidResearch.Id}].ResearchSeconds 必须大于 0"; return false; }
-                value = new DefenseConfigCatalogDefinition
+                var catalog = new DefenseConfigCatalogDefinition
                 {
                     Rule = new DefenseRuleDefinition(rule.Id, rule.MapId, rule.TotalWaves, rule.BaseMaxHealth, rule.InitialSupply),
                     Waves = tables.TbDefenseWave.DataList.Select(row => new DefenseWaveDefinition(row.Id, row.RuleId, row.WaveIndex, row.PreparationSeconds, row.DurationSeconds, row.EnemyCount, row.SpawnIntervalSeconds, row.EnemyWeights)).ToArray(),
@@ -330,6 +324,13 @@ namespace Game
                     Researches = tables.TbDefenseResearch.DataList.Select(row => new DefenseResearchDefinition(row.Id, row.DisplayKey, row.Cost, row.TargetFacilityIds, row.ResearchSeconds)).ToArray(),
                     Recipes = tables.TbDefenseRecipe.DataList.Select(row => new DefenseRecipeDefinition(row.Id, row.DisplayKey, row.Cost, row.ResultType, row.ResultCount)).ToArray(),
                 };
+                foreach (var facility in catalog.Facilities)
+                    if (facility.BuildSeconds <= 0) { error = $"TbDefenseFacility[{facility.Id}].BuildSeconds 必须大于 0"; return false; }
+                foreach (var level in catalog.FacilityLevels)
+                    if (level.Level > 1 && level.UpgradeSeconds <= 0) { error = $"TbDefenseFacilityLevel[{level.Id}].UpgradeSeconds 必须大于 0"; return false; }
+                foreach (var research in catalog.Researches)
+                    if (research.ResearchSeconds <= 0) { error = $"TbDefenseResearch[{research.Id}].ResearchSeconds 必须大于 0"; return false; }
+                value = catalog;
                 error = null;
                 return true;
             }

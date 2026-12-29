@@ -243,7 +243,7 @@ namespace Game
         }
 
         /// <summary>先释放地图，再切回主菜单。等待一帧让场景对象先完成销毁。</summary>
-        private async UniTask<SurvivorSceneFlowResult> UnloadBattlefieldAsync(CancellationToken cancellationToken)
+        private async UniTask<SurvivorSceneFlowResult> UnloadBattlefieldAsync(CancellationToken cancellationToken, bool showMenu = true)
         {
             bool hadMap = this.GetModel<MapSceneModel>().CurrentHandle != null;
             var result = await this.GetSystem<MapSceneSystem>().UnloadCurrentMapAsync(cancellationToken);
@@ -254,7 +254,7 @@ namespace Game
             this.GetSystem<AppStateSystem>().TryTransition(AppState.Paused);
             UIHelper.HideUI<PauseUICtrl>();
             if (hadMap) await UniTask.NextFrame();
-            UIHelper.ShowUI<StartUICtrl>();
+            if (showMenu) UIHelper.ShowUI<StartUICtrl>();
             return SurvivorSceneFlowResult.Ok();
         }
 
@@ -262,22 +262,48 @@ namespace Game
         public async UniTask<SurvivorSceneFlowResult> ReturnToMenuAsync(CancellationToken cancellationToken = default)
         {
             if (busy) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneBusy,"幸存者场景正在切换");
+            if (cancellationToken.IsCancellationRequested) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled);
             var system = this.GetSystem<SurvivorSystem>();
-            if (system.Snapshot.Active && !system.TryFinish(out var error))
-                return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.Unexpected,error);
             busy = true;
+            string stage = "SaveResult";
             try
             {
-                var result = await UnloadBattlefieldAsync(cancellationToken);
-                if (result.Success)
+                // 先占用退场流程，保存结算时发布的状态不会再次打开结算界面。
+                if (system.Snapshot.Active && !system.TryFinish(out var error))
                 {
-                    system.Stop();
-                    this.GetSystem<DefenseRunSystem>()?.Stop();
-                    UIHelper.HideUI<SurvivorUpgradeUICtrl>();
-                    UIHelper.HideUI<SurvivorHudUICtrl>();
-                    UIHelper.HideUI<SurvivorResultUICtrl>();
+                    Log.Error($"[SurvivorSceneFlowSystem] ReturnToMenu/SaveResult: {error}");
+                    return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.Unexpected, Texts.PauseErrorReturnMainMenuFailed);
                 }
+
+                stage = "UnloadBattlefield";
+                var result = await UnloadBattlefieldAsync(cancellationToken, showMenu: false);
+                if (!result.Success)
+                {
+                    if (cancellationToken.IsCancellationRequested)
+                        return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled);
+                    Log.Error($"[SurvivorSceneFlowSystem] ReturnToMenu/UnloadBattlefield: {result.ErrorDetail}");
+                    return SurvivorSceneFlowResult.Fail(result.ErrorCode, Texts.PauseErrorReturnMainMenuFailed);
+                }
+
+                stage = "StopRun";
+                system.Stop();
+                this.GetSystem<DefenseRunSystem>()?.Stop();
+                UIHelper.HideUI<SurvivorUpgradeUICtrl>();
+                UIHelper.HideUI<SurvivorHudUICtrl>();
+                UIHelper.HideUI<SurvivorResultUICtrl>();
+
+                stage = "ShowMenu";
+                UIHelper.ShowUI<StartUICtrl>();
                 return result;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled);
+            }
+            catch (Exception exception)
+            {
+                Log.Error($"[SurvivorSceneFlowSystem] ReturnToMenu/{stage}: {exception}");
+                return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.Unexpected, Texts.PauseErrorReturnMainMenuFailed);
             }
             finally { busy = false; }
         }

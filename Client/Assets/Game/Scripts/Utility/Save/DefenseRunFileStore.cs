@@ -142,7 +142,7 @@ namespace Game
     {
         public System.Collections.Generic.List<DefenseFacilitySaveEntry> Facilities { get; set; } = new System.Collections.Generic.List<DefenseFacilitySaveEntry>();
         /// <summary>尚未建成但已经占用点位的设施。</summary>
-        public System.Collections.Generic.List<DefenseBuildSaveEntry> PendingBuilds { get; set; } = new();
+        public DefenseBuildSaveEntry[] PendingBuilds { get; set; } = new DefenseBuildSaveEntry[0];
     }
 
     /// <summary>已扣费且未完工的建筑及其剩余对局时间。</summary>

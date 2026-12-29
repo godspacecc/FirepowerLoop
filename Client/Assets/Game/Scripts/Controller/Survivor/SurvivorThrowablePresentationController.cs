@@ -135,7 +135,12 @@ namespace Game
             if (!active)
             {
                 if (molotovBottles.TryGetValue(id, out var removed))
-                { molotovBottles.Remove(id); removed.SetActive(false); idleMolotovBottles.Push(removed); }
+                {
+                    molotovBottles.Remove(id);
+                    if (removed == null) return;
+                    removed.SetActive(false);
+                    idleMolotovBottles.Push(removed);
+                }
                 return;
             }
             if (!IsSurvivorMolotovReady) return;
@@ -157,7 +162,14 @@ namespace Game
             if (!active)
             {
                 if (molotovZones.TryGetValue(id, out var removed))
-                { molotovZones.Remove(id); removed.ResetVisual(); removed.gameObject.SetActive(false); idleMolotovZones.Push(removed); }
+                {
+                    molotovZones.Remove(id);
+                    if (removed == null) return;
+                    if (!removed.IsValid) { DestroyObject(removed.gameObject); return; }
+                    removed.ResetVisual();
+                    removed.gameObject.SetActive(false);
+                    idleMolotovZones.Push(removed);
+                }
                 return;
             }
             if (!IsSurvivorMolotovReady) return;
@@ -180,7 +192,12 @@ namespace Game
             if (!active)
             {
                 if (slimeBottles.TryGetValue(id, out var removed))
-                { slimeBottles.Remove(id); removed.SetActive(false); idleSlimeBottles.Push(removed); }
+                {
+                    slimeBottles.Remove(id);
+                    if (removed == null) return;
+                    removed.SetActive(false);
+                    idleSlimeBottles.Push(removed);
+                }
                 return;
             }
             if (!IsSurvivorSlimeBottleReady) return;
@@ -202,7 +219,15 @@ namespace Game
             if (!active)
             {
                 if (slimeZones.TryGetValue(id, out var removed))
-                { slimeZones.Remove(id); removed.ResetVisual(); removed.gameObject.SetActive(false); idleSlimeZones.Push(removed); }
+                {
+                    slimeZones.Remove(id);
+                    // 地图卸载可能已经销毁区域或其子对象，只回收仍可复用的特效。
+                    if (removed == null) return;
+                    if (!removed.IsValid) { DestroyObject(removed.gameObject); return; }
+                    removed.ResetVisual();
+                    removed.gameObject.SetActive(false);
+                    idleSlimeZones.Push(removed);
+                }
                 return;
             }
             if (!IsSurvivorSlimeBottleReady) return;

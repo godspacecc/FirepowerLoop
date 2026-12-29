@@ -183,13 +183,18 @@ namespace Game
                     HasTakenDamage = item.HasTakenDamage, AttackCooldown = item.AttackCooldown,
                     UpgradeRemainingSeconds = item.UpgradeRemainingSeconds
                 });
+            int pendingCount = 0;
+            foreach (var point in this.GetModel<DefenseFacilityModel>().BuildPoints.Values)
+                if (point.PendingFacilityId != null) pendingCount++;
+            data.Facility.PendingBuilds = new DefenseBuildSaveEntry[pendingCount];
+            int pendingIndex = 0;
             foreach (var point in this.GetModel<DefenseFacilityModel>().BuildPoints.Values)
                 if (point.PendingFacilityId != null)
-                    data.Facility.PendingBuilds.Add(new DefenseBuildSaveEntry
+                    data.Facility.PendingBuilds[pendingIndex++] = new DefenseBuildSaveEntry
                     {
                         PointId = point.PointId, FacilityId = point.PendingFacilityId,
                         RemainingSeconds = point.BuildRemainingSeconds
-                    });
+                    };
             var research = this.GetModel<DefenseResearchModel>();
             data.Research.UnlockedResearchIds.AddRange(research.UnlockedResearchIds);
             data.Research.PendingResearchId = research.PendingResearchId;

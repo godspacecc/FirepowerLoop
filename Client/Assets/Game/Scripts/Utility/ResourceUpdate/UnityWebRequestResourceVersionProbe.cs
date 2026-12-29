@@ -38,11 +38,19 @@ namespace Game
             using (var request = UnityWebRequest.Get(url))
             {
                 request.timeout = Math.Max(1, timeoutSeconds);
-                string failure = await ResourceUpdateHttpRequest.SendAsync(request, cancellationToken);
-                if (failure != null)
+                var operation = request.SendWebRequest();
+                try
+                {
+                    await operation.WithCancellation(cancellationToken);
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception) when (ResourceUpdateHttpRequest.IsFailed(request)) { }
+
+                cancellationToken.ThrowIfCancellationRequested();
+                if (request.result != UnityWebRequest.Result.Success)
                 {
                     return RemoteResourceVersionProbeResult.Fail(
-                        $"请求资源服务器版本失败：{failure}");
+                        $"请求资源服务器版本失败：{ResourceUpdateHttpRequest.FormatFailure(request, url, "/DefaultPackage.version")}");
                 }
 
                 return RemoteResourceVersionProbeResult.FromVersionFile(request.downloadHandler.text);

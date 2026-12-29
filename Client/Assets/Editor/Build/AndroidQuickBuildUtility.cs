@@ -146,9 +146,23 @@ namespace Game.Editor
             ValidateProjectPreparedPaths(saved.Version, saved.PackageDirectory, saved.AotDirectory,
                 YooAssetBuildUtility.GetPackageRoot(BuildTarget.Android), ProjectRoot);
             string immutableRecord = saved.AotDirectory + ".json";
-            if (!File.Exists(immutableRecord) || File.ReadAllText(immutableRecord) != JsonUtility.ToJson(saved, true))
+            if (!File.Exists(immutableRecord))
+                throw new InvalidOperationException("准备记录原件缺失或索引内容已改变。");
+
+            // 记录格式可能随版本增加字段。比较反序列化后的已知字段，避免旧记录
+            // 因未知字段被 Unity JsonUtility 忽略而误判为内容已改变。
+            var original = JsonUtility.FromJson<AndroidQuickBuildInputs>(File.ReadAllText(immutableRecord));
+            if (original == null || !SameRecordValues(saved, original))
                 throw new InvalidOperationException("准备记录原件缺失或索引内容已改变。");
         }
+
+        private static bool SameRecordValues(AndroidQuickBuildInputs left, AndroidQuickBuildInputs right) =>
+            left.Schema == right.Schema && left.Platform == right.Platform && left.Kind == right.Kind &&
+            left.Version == right.Version && left.PackageDirectory == right.PackageDirectory &&
+            left.BootFingerprint == right.BootFingerprint && left.Fingerprint == right.Fingerprint &&
+            left.SettingsFingerprint == right.SettingsFingerprint && left.UnityVersion == right.UnityVersion &&
+            left.AotDirectory == right.AotDirectory && left.HostFingerprint == right.HostFingerprint &&
+            left.FrozenFingerprint == right.FrozenFingerprint;
 
         /// <summary>复用 AOT 时只检查不可变底层，不要求玩法和资源保持原样。</summary>
         public static AndroidQuickBuildInputs LoadForAotReuse()

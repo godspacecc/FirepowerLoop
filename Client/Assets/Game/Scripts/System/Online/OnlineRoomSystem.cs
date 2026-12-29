@@ -518,13 +518,6 @@ namespace Game
             }
         }
 
-        /// <summary>服务端返回内部故障或未识别的协议错误时写入运行时错误统计。</summary>
-        private static void RecordServerFailure(OnlineRoomResultCode code, int error, string stage)
-        {
-            if (code == OnlineRoomResultCode.ServiceUnavailable || code == OnlineRoomResultCode.UnknownFailure)
-                Log.Error($"[OnlineRoomSystem] 服务端操作失败 stage={stage} code={code} error={error}");
-        }
-
         private async Task<OnlineRoomOperationResult> RunRoomOperation<TResponse>(
             OnlineRoomOperationState operation,
             Func<IRequest> requestFactory,
@@ -885,6 +878,13 @@ namespace Game
                 room.MembershipRevision, members, connectionLost, operation, result,
                 (OnlineRoomPurpose)room.Purpose, (OnlineRoomVisibility)room.Visibility, room.Capacity,
                 room.MembershipLocked, room.ClientVersion, room.ArcadeConfigFingerprint);
+        }
+
+        /// <summary>服务端返回内部故障或未识别的协议错误时写入运行时错误统计。</summary>
+        private static void RecordServerFailure(OnlineRoomResultCode code, int error, string stage)
+        {
+            if (code == OnlineRoomResultCode.ServiceUnavailable || code == OnlineRoomResultCode.UnknownFailure)
+                Log.Error($"[OnlineRoomSystem] 服务端操作失败 stage={stage} code={code} error={error}");
         }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Text.Json;
 using System.Threading;
@@ -28,6 +29,8 @@ namespace ET.Server
         public async ETTask Handle(Scene scene, HttpListenerContext context)
         {
             int status;
+            string writtenFile = null;
+            DiagnosticBatch batch = null;
             try
             {
                 if (!string.Equals(ServerConfig.Instance.Profile, "OnlineLocal", StringComparison.Ordinal))
@@ -42,9 +45,10 @@ namespace ET.Server
                 {
                     byte[] body = await ReadLimitedAsync(context.Request);
                     if (body == null) status = 413;
-                    else if (!TryParse(body, out DiagnosticBatch batch)) status = 400;
+                    else if (!TryParse(body, out batch)) status = 400;
                     else status = DiagnosticReportStore.Shared.Accept(batch, context.Request.RemoteEndPoint?.Address,
-                        context.Request.Headers["X-Real-IP"], Options.Instance.DiagnosticTrustedProxyIp, DateTimeOffset.UtcNow);
+                        context.Request.Headers["X-Real-IP"], Options.Instance.DiagnosticTrustedProxyIp, DateTimeOffset.UtcNow,
+                        out writtenFile);
                 }
             }
             catch (OperationCanceledException) { status = 503; }
@@ -54,6 +58,14 @@ namespace ET.Server
             {
                 context.Response.StatusCode = status;
                 context.Response.ContentLength64 = 0;
+                if (writtenFile != null)
+                {
+                    // 上报只含匿名统计，完整错误日志保存在客户端。
+                    string platforms = string.Join("、", batch.Reports.Select(report => report.Platform).Distinct(StringComparer.Ordinal));
+                    int total = batch.Reports.Sum(report => report.Count);
+                    Log.Info($"[诊断上报] 已收到 {platforms} 错误统计，{batch.Reports.Count} 组，共 {total} 次。" +
+                        $" 统计详情 {writtenFile}。完整错误日志请查看上报设备的游戏数据目录 Logs。");
+                }
             }
             catch
             {

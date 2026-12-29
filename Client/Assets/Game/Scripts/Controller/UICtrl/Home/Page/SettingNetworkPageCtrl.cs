@@ -10,12 +10,6 @@ namespace Game
     /// <summary>网络设置页控制器，负责更新服务器地址和发送器操作。</summary>
     public sealed class SettingNetworkPageCtrl : BasePageCtrl
     {
-        private const string NetworkTextPrefix = "ui.settings.network.";
-        private const string SaveFailedKey = "ui.settings.error.save_failed";
-        private const string ResetFailedKey = NetworkTextPrefix + "reset_failed";
-        /// <summary>标记本次读取是否由恢复默认按钮发起。</summary>
-        private enum ResetTarget { None, GameServer, ResourceServer }
-
         private CancellationTokenSource loadCancellation;
         private int lastPending = -1;
         /// <summary>保留反馈语义，切换语言时不重新载入或覆盖正在输入的地址。</summary>
@@ -245,5 +239,12 @@ namespace Game
             loadCancellation?.Dispose();
             loadCancellation = null;
         }
+
+        // 当前旧宿主门禁比较异步状态机名称，成员顺序变化后需重新核对目标平台引用。
+        private const string NetworkTextPrefix = "ui.settings.network.";
+        private const string SaveFailedKey = "ui.settings.error.save_failed";
+        private const string ResetFailedKey = NetworkTextPrefix + "reset_failed";
+        /// <summary>标记本次读取是否由恢复默认按钮发起。</summary>
+        private enum ResetTarget { None, GameServer, ResourceServer }
     }
 }
