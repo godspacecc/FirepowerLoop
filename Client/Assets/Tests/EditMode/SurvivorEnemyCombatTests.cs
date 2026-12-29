@@ -161,6 +161,77 @@ namespace Game.Tests
             for(int i=0;i<10;i++)Call("TickEnemies",.05f);
             Assert.That(playerModel.Health,Is.EqualTo(90));
         }
+
+        /// <summary>同一帧的模型与近战朝向使用实际扣血目标，路障拦截后前摇也继续指向路障。</summary>
+        [Test]
+        public void DefenseEnemyFacesTheBarricadeBaseAndPlayerItDamages()
+        {
+            var view = new View();
+            Set("view", view);
+            Prepare();
+            var run = new DefenseRunModel();
+            var facilities = new DefenseFacilityModel();
+            var facilitySystem = new DefenseFacilitySystem();
+            var targets = new DefenseEnemyTargetSystem();
+            architecture.RegisterModel(run);
+            architecture.RegisterModel(facilities);
+            architecture.RegisterSystem(new DefenseRunSystem());
+            architecture.RegisterSystem(facilitySystem);
+            architecture.RegisterSystem(targets);
+            run.Active = true;
+            run.BaseHealth = 100;
+
+            var basePosition = new Vector2(1.4f, 0f);
+            var playerPosition = new Vector2(5f, -4f);
+            var barricadePosition = new Vector2(2f, .8f);
+            Set("player", playerPosition);
+            targets.BeginRun(basePosition, playerPosition);
+            facilitySystem.RegisterBuildPoint("point", barricadePosition);
+            var barricade = new DefenseFacilityState
+            {
+                InstanceId = "test-barricade", PointId = "point", FacilityId = "barricade", Health = 20, MaxHealth = 20
+            };
+            facilities.Facilities.Add(barricade.InstanceId, barricade);
+            facilities.BuildPoints[barricade.PointId].FacilityInstanceId = barricade.InstanceId;
+
+            var enemies = architecture.GetSystem<SurvivorEnemySystem>();
+            var enemy = new ArcadeEnemyRuntime
+            {
+                Id = 11, ConfigId = "enemy.arcade.zombie.shambler", Health = 100, MaxHealth = 100, Damage = 10, Speed = 2.2f
+            };
+            Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(enemy.Id, enemy);
+            Assert.That(targets.TryGetNearestTarget(enemy.Position, out var nearest), Is.True);
+            Assert.That(nearest.Kind, Is.EqualTo(DefenseTargetKind.Base));
+            enemies.TickEnemies(.2f);
+            var blockedTarget = new DefenseTargetState(DefenseTargetKind.Facility, barricade.InstanceId, barricadePosition);
+            AssertFacing(facilitySystem.GetAttackPoint(blockedTarget, enemy.Position));
+            Assert.That(enemy.MeleeWindupActive, Is.True);
+            enemies.TickEnemies(.5f);
+            Assert.That(barricade.Health, Is.EqualTo(10));
+            Assert.That(run.BaseHealth, Is.EqualTo(100));
+            Assert.That(playerModel.Health, Is.EqualTo(100));
+            AssertFacing(facilitySystem.GetAttackPoint(blockedTarget, enemy.Position));
+
+            Assert.That(facilitySystem.TryApplyDamage(barricade.InstanceId, 10), Is.True);
+            for (int frame = 0; frame < 40 && run.BaseHealth == 100; frame++) enemies.TickEnemies(.05f);
+            Assert.That(run.BaseHealth, Is.EqualTo(90));
+            AssertFacing(basePosition);
+
+            playerPosition = enemy.Position + Vector2.down * .5f;
+            Set("player", playerPosition);
+            for (int frame = 0; frame < 40 && playerModel.Health == 100; frame++) enemies.TickEnemies(.05f);
+            Assert.That(playerModel.Health, Is.EqualTo(90));
+            Assert.That(run.BaseHealth, Is.EqualTo(90));
+            AssertFacing(playerPosition);
+
+            void AssertFacing(Vector2 attackPoint)
+            {
+                Assert.That(enemies.SyncEnemyPresentations(), Is.True);
+                var expected = attackPoint - enemy.Position;
+                Assert.That(view.Facing, Is.EqualTo(expected));
+                Assert.That(view.MeleeFacing, Is.EqualTo(expected));
+            }
+        }
         private sealed class FixedRandom:System.Random {public override double NextDouble()=>.85;}
         /// <summary>三类丧尸在本模式均为1秒冷却，不修改闯关瘦削原有的2秒配置。</summary>
         [TestCase("enemy.arcade.zombie.shambler")]
@@ -217,6 +288,9 @@ namespace Game.Tests
             public bool TryGetSurvivorViewBounds(out Rect bounds){bounds=new Rect(-20f,-20f,40f,40f);return HasBounds;}
             public bool TryWakeSurvivorEnemy(int id,string configId,Vector2 position,int health,int maximum,int sequence,out string error){error=null;return true;}
             public float SpawnRadius;public Vector3 Scale;
+            public Vector2? Facing;
+            public Vector2 MeleeFacing;
+            public void SetEnemyMelee(int id,float duration,float remaining,float recovery,Vector2 direction){MeleeFacing=direction;}
             public bool GroundStarted;
             public void SetEnemyGroundEntry(int id,SurvivorGroundEntryState state){GroundStarted=state.Started;}
             public bool IsArenaSpawnHidden(Vector2 p,float r){SpawnRadius=r;return Hidden;}
@@ -229,7 +303,7 @@ namespace Game.Tests
             public bool TryScreenToArena(Vector2 s,out Vector2 p){p=default;return false;}
             public void SetPlayer(Vector2 p,Vector2 f,bool v,bool i){}
             public void SetPlayerHealth(int c,int m){}
-            public void SetEnemy(int id,string c,Vector2 p,int hp,int max,bool t=false,int seq=0,bool bar=false){}
+            public void SetEnemy(int id,string c,Vector2 p,int hp,int max,bool t=false,int seq=0,bool bar=false,Vector2? facing=null){Facing=facing;}
             public void RemoveEnemy(int id,bool death=false){}
             public void SetProjectile(int id,bool h,Vector2 p,Vector2 d){}
             public void RemoveProjectile(int id){}

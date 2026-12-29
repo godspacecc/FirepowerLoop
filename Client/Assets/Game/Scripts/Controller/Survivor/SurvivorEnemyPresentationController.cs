@@ -70,14 +70,20 @@ namespace Game
             return enemyPresentation.TryPrewarmEnemy(configId, count, out complete, out error);
         }
 
-        /// <summary>更新敌人位置和生命显示，并让敌人朝向玩家。</summary>
+        /// <summary>更新敌人位置、生命和朝向，未指定方向时使用幸存者模式的玩家方向。</summary>
         public void SetEnemy(int id, string configId, Vector2 position, int currentHealth, int maximumHealth,
-            bool telegraph = false, int attackSequence = 0, bool persistentHealthBar = false)
+            bool telegraph = false, int attackSequence = 0, bool persistentHealthBar = false, Vector2? facing = null)
         {
             if (!isActive || playerMotor == null || !playerMotor.IsValid) return;
-            Vector3 playerLocal = mapRoot.InverseTransformPoint(playerMotor.Position);
-            Vector3 facing = new Vector3(playerLocal.x - position.x, 0f, playerLocal.z - position.y);
-            enemyPresentation.TrySetEnemy(id, configId, ToWorld(position, 0f), mapRoot.TransformDirection(facing),
+            Vector2 direction;
+            if (facing.HasValue) direction = facing.Value;
+            else
+            {
+                Vector3 playerLocal = mapRoot.InverseTransformPoint(playerMotor.Position);
+                direction = new Vector2(playerLocal.x - position.x, playerLocal.z - position.y);
+            }
+            enemyPresentation.TrySetEnemy(id, configId, ToWorld(position, 0f),
+                mapRoot.TransformDirection(new Vector3(direction.x, 0f, direction.y)),
                 currentHealth, maximumHealth, out _, telegraph, attackSequence, persistentHealthBar);
             EnableSurvivorHitFeedback(id);
         }

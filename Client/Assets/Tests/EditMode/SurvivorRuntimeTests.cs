@@ -1472,7 +1472,7 @@ namespace Game.Tests
             public Vector2 LastCombatFacing;
             public void SetPlayerCombatState(Vector2 facing,bool invulnerable){CombatPoseWrites++;LastCombatFacing=facing;}
             public void SetPlayerHealth(int c,int m){}
-            public void SetEnemy(int id,string c,Vector2 p,int hp,int max,bool t=false,int seq=0,bool bar=false){}
+            public void SetEnemy(int id,string c,Vector2 p,int hp,int max,bool t=false,int seq=0,bool bar=false,Vector2? facing=null){}
             public void RemoveEnemy(int id,bool death=false){}
             public void SetProjectile(int id,bool h,Vector2 p,Vector2 d){}
             public void RemoveProjectile(int id){}

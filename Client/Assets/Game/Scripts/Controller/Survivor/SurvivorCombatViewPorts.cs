@@ -108,8 +108,9 @@ namespace Game
         /// <summary>更新敌人从地面出现的动作，不在画面端自行计时。</summary>
         void SetEnemyGroundEntry(int id,SurvivorGroundEntryState state) { }
         void PlaySurvivorEnemyHit(int id,Vector2 push) { }
+        /// <summary>更新敌人表现，玩法可提供与进攻目标一致的地图方向。</summary>
         void SetEnemy(int id, string configId, Vector2 position, int currentHealth, int maximumHealth,
-            bool telegraph = false, int attackSequence = 0, bool persistentHealthBar = false);
+            bool telegraph = false, int attackSequence = 0, bool persistentHealthBar = false, Vector2? facing = null);
         void RemoveEnemy(int id, bool playDeath = false);
     }
 

@@ -46,6 +46,8 @@ namespace Game
         public global::EnemyAttackKind AttackKind;
         /// <summary>敌人在地图上的当前位置。</summary>
         public Vector2 Position;
+        /// <summary>本帧据点普通敌人的攻击接触点，供模型和近战动作读取。</summary>
+        public Vector2? DefenseAttackPoint;
         /// <summary>敌人当前生命值。</summary>
         public int Health;
         /// <summary>敌人最大生命值。</summary>

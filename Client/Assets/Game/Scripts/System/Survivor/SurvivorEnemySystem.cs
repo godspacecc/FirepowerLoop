@@ -390,7 +390,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>敌人爬出时沿指定路线移动；站稳后追向玩家，攻击前后停下。</summary>
+        /// <summary>敌人沿入场路线移动，站稳后接近当前目标并在攻击前后停下。</summary>
         internal void TickEnemies(float dt)
         {
             bool defending = DefenseRun?.Active == true;
@@ -398,6 +398,7 @@ namespace Game
             foreach(var field in sizedNavigation.Values)field.SetTarget(player);
             foreach(var enemy in enemies.Values)
             {
+                enemy.DefenseAttackPoint = null;
                 float moveSeconds=ElementMovementSeconds(enemy,dt);
                 if(Entry.Advance(enemy.Id,dt,out var entryPosition))
                 {
@@ -436,22 +437,35 @@ namespace Game
                     enemy.Position=field.Move(enemy.Position,movementTarget,enemy.Speed*(dt>0?moveSeconds/dt:1)*approach);
                     if (usesDefenseTarget) field.SetTarget(player);
                 }
-                if (defending && DefenseFacilities.TryBlockMovement(origin, enemy.Position, EnemyRadius(enemy),
-                        out var blockedPosition, out var barricade))
+                Vector2 blockedPosition = enemy.Position;
+                DefenseTargetState barricade = default;
+                bool touchingBarricade = defending && DefenseFacilities.TryBlockMovement(origin, enemy.Position,
+                    EnemyRadius(enemy), out blockedPosition, out barricade);
+                if (touchingBarricade) enemy.Position = blockedPosition;
+                else if (defending && configured && enemy.MeleeWindupActive)
                 {
-                    enemy.Position = blockedPosition;
+                    // 前摇时没有位移，沿目标方向复核敌人是否仍贴着路障。
+                    touchingBarricade = DefenseFacilities.TryBlockMovement(origin, movementTarget, EnemyRadius(enemy),
+                        out blockedPosition, out barricade) && (blockedPosition - origin).sqrMagnitude <= .000001f;
+                }
+                if (touchingBarricade)
+                {
                     usesDefenseTarget = true;
                     defenseTarget = barricade;
-                    movementTarget = DefenseFacilities.GetAttackPoint(barricade, blockedPosition);
                 }
+                var attackPoint = usesDefenseTarget ? DefenseFacilities.GetAttackPoint(defenseTarget, enemy.Position) : player;
+                if (usesDefenseTarget) enemy.DefenseAttackPoint = attackPoint;
                 if(configured)
                 {
-                    if (usesDefenseTarget) TickMeleeTarget(enemy, dt, defenseTarget);
+                    if (usesDefenseTarget) TickMeleeTarget(enemy, dt, defenseTarget, attackPoint, touchingBarricade);
                     else TickMeleeEnemy(enemy, dt);
                 }
-                else if(usesDefenseTarget&&Vector2.Distance(enemy.Position,movementTarget)<=catalog.Rule.EnemyContactRadius)
+                else if (usesDefenseTarget)
                 {
-                    if (ApplyDefenseTargetDamage(defenseTarget, enemy.Damage, enemy.Position)) enemy.AttackSequence++;
+                    float contactRadius = catalog.Rule.EnemyContactRadius;
+                    if (defenseTarget.Kind == DefenseTargetKind.Player) contactRadius += catalog.Rule.PlayerRadius;
+                    if ((touchingBarricade || Vector2.Distance(enemy.Position, attackPoint) <= contactRadius) &&
+                        ApplyDefenseTargetDamage(defenseTarget, enemy.Damage, enemy.Position)) enemy.AttackSequence++;
                 }
                 else if(!Player.IsInvulnerable&&Vector2.Distance(enemy.Position,player)<=catalog.Rule.PlayerRadius+catalog.Rule.EnemyContactRadius)
                 {if(Player.TryApplyDamage(enemy.Damage,enemy.Position))enemy.AttackSequence++;}
@@ -467,16 +481,16 @@ namespace Game
         }
 
         /// <summary>近战敌人按配置准备攻击；玩家离开范围会取消，命中后进入收招。</summary>
-        private void TickMeleeEnemy(ArcadeEnemyRuntime enemy,float dt) => TickMeleeTarget(enemy, dt, null);
+        private void TickMeleeEnemy(ArcadeEnemyRuntime enemy,float dt) => TickMeleeTarget(enemy, dt, null, player);
 
         /// <summary>复用近战前摇和冷却，对当前目标结算伤害。</summary>
-        private void TickMeleeTarget(ArcadeEnemyRuntime enemy,float dt,DefenseTargetState? defenseTarget)
+        private void TickMeleeTarget(ArcadeEnemyRuntime enemy,float dt,DefenseTargetState? defenseTarget,Vector2 contact,
+            bool touchingBarricade = false)
         {
             var definition=enemyConfigs[enemy.ConfigId];
             enemy.AttackCooldown=Math.Max(0,enemy.AttackCooldown-dt);
             enemy.MeleeRecoveryRemaining=Math.Max(0,enemy.MeleeRecoveryRemaining-dt);
-            var contact = defenseTarget.HasValue ? DefenseFacilities.GetAttackPoint(defenseTarget.Value, enemy.Position) : player;
-            if(enemy.OutsideEntry.Active||Vector2.Distance(enemy.Position,contact)>MeleeReach(enemy,definition)+.0001f)
+            if(enemy.OutsideEntry.Active||(!touchingBarricade&&Vector2.Distance(enemy.Position,contact)>MeleeReach(enemy,definition)+.0001f))
             {enemy.MeleeWindupActive=false;enemy.MeleeWindupRemaining=0;return;}
             if(enemy.MeleeRecoveryRemaining>0||enemy.AttackCooldown>0)return;
             if(!enemy.MeleeWindupActive)
@@ -577,7 +591,9 @@ namespace Game
                     presentedEnemies.Add(enemy.Id);
                 }
                 ProjectStatusEffects(enemy);
-                enemyView.SetEnemy(enemy.Id,enemy.ConfigId,enemy.Position,enemy.Health,enemy.MaxHealth,false,enemy.AttackSequence);
+                Vector2? defenseFacing = enemy.DefenseAttackPoint - enemy.Position;
+                enemyView.SetEnemy(enemy.Id,enemy.ConfigId,enemy.Position,enemy.Health,enemy.MaxHealth,false,enemy.AttackSequence,
+                    facing: defenseFacing);
                 enemyView.SetEnemyScale(enemy.Id,Shape(enemy.ConfigId)?.VisualScale??Vector3.one);
                 Entry.TryGetState(enemy.Id,out var entryState);
                 enemyView.SetEnemyGroundEntry(enemy.Id,entryState);
@@ -586,7 +602,8 @@ namespace Game
                 if(!Entry.IsActive(enemy.Id)&&FirepowerLoop.Arcade.ArcadeMeleeRules.IsZombie(enemy.ConfigId))
                 {
                     TryGetTarget(enemy.Id,out var snapshot);
-                    enemyView.SetEnemyMelee(enemy.Id,enemy.MeleeWindupSeconds,enemy.MeleeWindupRemaining,enemy.MeleeRecoveryRemaining,Ability.Facing(snapshot));
+                    enemyView.SetEnemyMelee(enemy.Id,enemy.MeleeWindupSeconds,enemy.MeleeWindupRemaining,enemy.MeleeRecoveryRemaining,
+                        defenseFacing ?? Ability.Facing(snapshot));
                 }
                 TryGetTarget(enemy.Id,out var specialSnapshot);Ability.ProjectEnemy(specialSnapshot);
             }
