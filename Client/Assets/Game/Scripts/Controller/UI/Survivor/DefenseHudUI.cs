@@ -23,5 +23,13 @@ namespace Game
         public Button BtnUse;
         public TextMeshProUGUI UseText;
         public GameObject FacilityPanel;
+        public Button BtnDemolish;
+        public TextMeshProUGUI DemolishText;
+        public Button BtnRebuildBase;
+        public TextMeshProUGUI RebuildBaseText;
+        public Button BtnCancelDemolition;
+        public TextMeshProUGUI CancelDemolitionText;
+        public Button BtnConfirmDemolition;
+        public TextMeshProUGUI ConfirmDemolitionText;
     }
 }

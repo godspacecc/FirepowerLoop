@@ -83,7 +83,7 @@ namespace Game
             if (root == null) return;
             wanted.Clear();
             if (run.BaseHealth > 0)
-                Display("base", ResourceAddress.DefenseBasePrefab, Vector2.zero)?.Sync(
+                Display("base", ResourceAddress.DefenseBasePrefab, DefenseRunSystem.BasePosition)?.Sync(
                     run.BaseHealth, run.BaseMaxHealth, run.BaseHealth < run.BaseMaxHealth);
             foreach (var point in facilities.BuildPoints.Values)
             {

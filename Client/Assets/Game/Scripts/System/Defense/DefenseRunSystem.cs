@@ -14,6 +14,10 @@ namespace Game
         private DefenseCraftingSystem Crafting => this.GetSystem<DefenseCraftingSystem>();
         private DefenseEnemyTargetSystem Targets => this.GetSystem<DefenseEnemyTargetSystem>();
         private SurvivorEnemySystem Enemies => this.GetSystem<SurvivorEnemySystem>();
+        /// <summary>当前对局的主据点重建规则。</summary>
+        private DefenseRuleDefinition rule;
+        /// <summary>主据点与其原址共用的世界位置。</summary>
+        internal static readonly Vector2 BasePosition = Vector2.zero;
         /// <summary>本局复用的幸存者拾取半径。</summary>
         private float pickupRadius;
         /// <summary>当前进攻开始前的休整快照，进攻中的任何变动都不会写入这个快照。</summary>
@@ -47,6 +51,7 @@ namespace Game
             if (!this.GetUtility<IRuntimeConfigProvider>().TryGetSurvivor(out var combatConfig, out error)) return false;
             pickupRadius = combatConfig.PickupRadius;
             Model.Clear();
+            rule = config.Rule;
             waveCheckpoint = null;
             Model.Active = true;
             Model.RunId = string.IsNullOrEmpty(runId) ? System.DateTime.UtcNow.Ticks.ToString() : runId;
@@ -73,7 +78,7 @@ namespace Game
             foreach (var point in config.BuildPoints)
                 if (point.MapId == config.Rule.MapId && TryParsePosition(point.Position, out var position))
                     Facilities.RegisterBuildPoint(point.Id, position);
-            Targets.BeginRun(Vector2.zero, Vector2.zero);
+            Targets.BeginRun(BasePosition, Vector2.zero);
             Model.Phase = DefenseRunPhase.Playing;
             return true;
         }
@@ -97,6 +102,43 @@ namespace Game
             return true;
         }
 
+        /// <summary>读取休整期内玩家可拆除的主据点及其预计返料。</summary>
+        internal bool TryGetBaseDemolitionRefund(out int refund)
+        {
+            refund = 0;
+            if (!CanOperateBase || Wave.Phase != DefenseWavePhase.Rest || Model.BaseHealth <= 0) return false;
+            refund = DefenseSupplySystem.GetDemolitionRefund(rule.BaseBuildCost, Model.BaseHealth, Model.BaseMaxHealth);
+            return true;
+        }
+
+        /// <summary>主动移除主据点，只结算返料，不触发遭敌人摧毁的结局。</summary>
+        internal bool TryDemolishBase()
+        {
+            if (!TryGetBaseDemolitionRefund(out var refund)) return false;
+            Model.BaseHealth = 0;
+            Supplies.Add(DefenseSupplySystem.BuildingMaterialId, refund);
+            return true;
+        }
+
+        /// <summary>检查主据点原址是否可开始施工。</summary>
+        internal bool CanRebuildBase => CanOperateBase && Model.BaseHealth == 0 &&
+            Model.BaseBuildRemainingSeconds <= 0f && rule.BaseBuildCost > 0 && rule.BaseBuildSeconds > 0 &&
+            Supplies.Count(DefenseSupplySystem.BuildingMaterialId) >= rule.BaseBuildCost;
+
+        /// <summary>在主据点原址支付材料并开始重建。</summary>
+        internal bool TryRebuildBase()
+        {
+            if (!CanRebuildBase || !Supplies.TrySpend(DefenseSupplySystem.BuildingMaterialId, rule.BaseBuildCost))
+                return false;
+            Model.BaseBuildRemainingSeconds = rule.BaseBuildSeconds;
+            return true;
+        }
+
+        /// <summary>主据点操作复用固定点的交互距离。</summary>
+        private bool CanOperateBase => Model.Active && Model.Phase == DefenseRunPhase.Playing &&
+            (this.GetSystem<SurvivorPlayerSystem>().Position - BasePosition).sqrMagnitude <=
+            DefenseFacilitySystem.InteractionDistanceSquared;
+
         /// <summary>推进据点防守自身的波次时钟；街机幸存者不会调用此入口。</summary>
         public void Tick(float seconds)
         {
@@ -114,6 +156,11 @@ namespace Game
                 if (Enemies.ActiveEnemyCount > before) Waves.ConfirmSpawn();
             }
             Research.Tick(seconds);
+            if (Model.BaseBuildRemainingSeconds > 0f && seconds > 0f)
+            {
+                Model.BaseBuildRemainingSeconds = Mathf.Max(0f, Model.BaseBuildRemainingSeconds - seconds);
+                if (Model.BaseBuildRemainingSeconds <= 0f) Model.BaseHealth = Model.BaseMaxHealth;
+            }
             Facilities.TickWork(seconds);
             Facilities.Tick(seconds);
             Supplies.CollectNearby(this.GetSystem<SurvivorPlayerSystem>().Position, pickupRadius);

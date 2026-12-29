@@ -54,6 +54,12 @@ namespace Game.Tests
                 Assert.That(ui.FacilityPanel.activeSelf, Is.False);
                 Assert.That(ui.BtnCraft.transform.parent, Is.SameAs(ui.BtnUse.transform.parent));
                 Assert.That(ui.BtnUse.transform.parent.parent, Is.SameAs(ui.FacilityPanel.transform.parent));
+                foreach (var button in new[] { ui.BtnDemolish, ui.BtnRebuildBase, ui.BtnConfirmDemolition, ui.BtnCancelDemolition })
+                {
+                    Assert.That(button, Is.Not.Null);
+                    Assert.That(collector.Get<UnityEngine.UI.Button>(button.name), Is.SameAs(button));
+                    Assert.That(button.gameObject.activeSelf, Is.False);
+                }
                 var controller = new DefenseHudUICtrl();
                 typeof(BaseUICtrl).GetField("BaseUI", instanceFlags).SetValue(controller, ui);
                 typeof(DefenseHudUICtrl).GetField("config", instanceFlags).SetValue(controller, catalog);
@@ -66,7 +72,8 @@ namespace Game.Tests
                     refresh.Invoke(controller, new object[] { selectedPoint, false, true, materials });
                     Assert.That(ui.FacilityPanel.activeSelf, Is.EqualTo(selectedPoint != null));
                     Assert.That(ui.PointText.gameObject.activeInHierarchy, Is.EqualTo(selectedPoint != null));
-                    foreach (var button in new[] { ui.BtnBarricade, ui.BtnTurret, ui.BtnResearch, ui.BtnUpgrade })
+                    foreach (var button in new[] { ui.BtnBarricade, ui.BtnTurret, ui.BtnResearch, ui.BtnUpgrade,
+                                 ui.BtnDemolish, ui.BtnRebuildBase, ui.BtnConfirmDemolition, ui.BtnCancelDemolition })
                         Assert.That(button.gameObject.activeInHierarchy, Is.EqualTo(System.Array.IndexOf(visible, button) >= 0),
                             button.name);
                     Assert.That(ui.BtnUse.gameObject.activeInHierarchy, Is.True);
@@ -110,6 +117,29 @@ namespace Game.Tests
                 CheckActions(point, 100);
                 CheckActions(null, 100);
                 CheckActions(point, 100);
+
+                var wave = new DefenseWaveModel();
+                architecture.RegisterModel(wave);
+                architecture.RegisterModel(new SurvivorPlayerModel());
+                architecture.RegisterSystem(new SurvivorPlayerSystem());
+                run.Phase = DefenseRunPhase.Playing;
+                wave.Phase = DefenseWavePhase.Rest;
+                facilities.BuildPoints.Add(point.PointId, point);
+                tower.PointId = point.PointId;
+                tower.Level = 2;
+                tower.Health = 108;
+                tower.MaxHealth = 180;
+                CheckActions(point, 100, ui.BtnResearch, ui.BtnDemolish);
+                Assert.That(ui.DemolishText.text, Is.EqualTo(Loc.T("ui.defense.demolish_refund", 27)));
+
+                var pending = typeof(DefenseHudUICtrl).GetField("pendingDemolition", instanceFlags);
+                pending.SetValue(controller, point.FacilityInstanceId);
+                CheckActions(point, 100, ui.BtnConfirmDemolition, ui.BtnCancelDemolition);
+                Assert.That(ui.PointText.text, Is.EqualTo(Loc.T("ui.defense.demolish_prompt", Loc.T("ui.defense.turret"), 27)));
+
+                wave.Phase = DefenseWavePhase.Assault;
+                CheckActions(point, 100, ui.BtnResearch);
+                Assert.That(pending.GetValue(controller), Is.Null);
             }
             finally
             {

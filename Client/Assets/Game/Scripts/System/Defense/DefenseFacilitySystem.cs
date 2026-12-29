@@ -21,6 +21,9 @@ namespace Game
     /// <summary>据点防守设施规则系统，管理固定点位和单座设施状态。</summary>
     public sealed class DefenseFacilitySystem : AbstractSystem
     {
+        /// <summary>建造点交互半径为三米，此值用于平方距离比较。</summary>
+        internal const float InteractionDistanceSquared = 9f;
+
         /// <summary>首版路障占地的半宽与半深，与占位模型共用。</summary>
         internal static readonly Vector2 BarricadeHalfExtents = new Vector2(.8f, .325f);
         private DefenseFacilityModel Model => this.GetModel<DefenseFacilityModel>();
@@ -110,6 +113,38 @@ namespace Game
             if (Model.BuildPoints.TryGetValue(facility.PointId, out var point)) point.FacilityInstanceId = null;
             return true;
         }
+
+        /// <summary>读取当前设施已投入的建材，未完成的升级不计入返料。</summary>
+        internal bool TryGetDemolitionRefund(string instanceId, out int refund)
+        {
+            refund = 0;
+            if (config == null || string.IsNullOrEmpty(instanceId) ||
+                this.GetModel<DefenseRunModel>().Phase != DefenseRunPhase.Playing ||
+                this.GetModel<DefenseWaveModel>().Phase != DefenseWavePhase.Rest ||
+                !Model.Facilities.TryGetValue(instanceId, out var facility) || facility.Health <= 0 ||
+                !Model.BuildPoints.TryGetValue(facility.PointId, out var point) ||
+                (point.Position - this.GetSystem<SurvivorPlayerSystem>().Position).sqrMagnitude > InteractionDistanceSquared)
+                return false;
+
+            long invested = BuildingMaterials(FindFacility(facility.FacilityId).BuildCost);
+            for (var level = 2; level <= facility.Level; level++)
+                invested += BuildingMaterials(FindLevel(facility.FacilityId, level).UpgradeCost);
+
+            refund = DefenseSupplySystem.GetDemolitionRefund(invested, facility.Health, facility.MaxHealth);
+            return true;
+        }
+
+        /// <summary>主动拆除设施，释放点位并且只对本次移除结算返料。</summary>
+        internal bool TryDemolish(string instanceId)
+        {
+            if (!TryGetDemolitionRefund(instanceId, out var refund) || !Destroy(instanceId)) return false;
+            Supplies.Add(DefenseSupplySystem.BuildingMaterialId, refund);
+            return true;
+        }
+
+        private static int BuildingMaterials(string cost)
+            => TryParseCost(cost, out var supplyId, out var amount) && supplyId == DefenseSupplySystem.BuildingMaterialId
+                ? amount : 0;
 
         /// <summary>对设施造成伤害，生命归零时释放点位。</summary>
         public bool TryApplyDamage(string instanceId, int damage)

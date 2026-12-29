@@ -706,6 +706,8 @@
         <var name="TotalWaves" type="int"/>
         <var name="BaseMaxHealth" type="int"/>
         <var name="InitialSupply" type="int"/>
+        <var name="BaseBuildCost" type="int" comment="主据点重建材料"/>
+        <var name="BaseBuildSeconds" type="int" comment="主据点重建秒数"/>
     </bean>
     <bean name="DefenseWaveConfig" group="e">
         <var name="Id" type="string"/>

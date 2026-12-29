@@ -20,6 +20,8 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
         TotalWaves = _buf.ReadInt();
         BaseMaxHealth = _buf.ReadInt();
         InitialSupply = _buf.ReadInt();
+        BaseBuildCost = _buf.ReadInt();
+        BaseBuildSeconds = _buf.ReadInt();
     }
 
     public static DefenseRuleConfig DeserializeDefenseRuleConfig(ByteBuf _buf)
@@ -32,6 +34,14 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
     public readonly int TotalWaves;
     public readonly int BaseMaxHealth;
     public readonly int InitialSupply;
+    /// <summary>
+    /// 主据点重建材料
+    /// </summary>
+    public readonly int BaseBuildCost;
+    /// <summary>
+    /// 主据点重建秒数
+    /// </summary>
+    public readonly int BaseBuildSeconds;
    
     public const int __ID__ = 842183582;
     public override int GetTypeId() => __ID__;
@@ -48,6 +58,8 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
         + "TotalWaves:" + TotalWaves + ","
         + "BaseMaxHealth:" + BaseMaxHealth + ","
         + "InitialSupply:" + InitialSupply + ","
+        + "BaseBuildCost:" + BaseBuildCost + ","
+        + "BaseBuildSeconds:" + BaseBuildSeconds + ","
         + "}";
     }
 }

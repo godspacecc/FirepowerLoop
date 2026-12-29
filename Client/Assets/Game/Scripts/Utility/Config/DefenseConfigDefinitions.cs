@@ -18,12 +18,25 @@ namespace Game
 
     public readonly struct DefenseRuleDefinition
     {
-        public DefenseRuleDefinition(string id, string mapId, int totalWaves, int baseMaxHealth, int initialSupply)
-        { Id = id; MapId = mapId; TotalWaves = totalWaves; BaseMaxHealth = baseMaxHealth; InitialSupply = initialSupply; }
+        public DefenseRuleDefinition(string id, string mapId, int totalWaves, int baseMaxHealth, int initialSupply,
+            int baseBuildCost, int baseBuildSeconds)
+        {
+            Id = id;
+            MapId = mapId;
+            TotalWaves = totalWaves;
+            BaseMaxHealth = baseMaxHealth;
+            InitialSupply = initialSupply;
+            BaseBuildCost = baseBuildCost;
+            BaseBuildSeconds = baseBuildSeconds;
+        }
         public string Id { get; }
         public string MapId { get; }
         public int TotalWaves { get; }
         public int BaseMaxHealth { get; }
+        /// <summary>重建主据点扣除的建材数量，也是初始据点的返料基数。</summary>
+        public int BaseBuildCost { get; }
+        /// <summary>主据点重建工期，单位为秒。</summary>
+        public int BaseBuildSeconds { get; }
         public int InitialSupply { get; }
     }
 

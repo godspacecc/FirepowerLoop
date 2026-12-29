@@ -8,6 +8,13 @@ namespace Game
     /// <summary>据点防守物资规则系统，统一处理库存增加和扣除。</summary>
     public sealed class DefenseSupplySystem : AbstractSystem
     {
+        /// <summary>据点防守的通用建材物资标识。</summary>
+        internal const string BuildingMaterialId = "building_material";
+
+        /// <summary>按剩余生命比例计算返料，整数除法向下取整。</summary>
+        internal static int GetDemolitionRefund(long invested, int health, int maxHealth)
+            => maxHealth > 0 ? (int)(Math.Min(invested, int.MaxValue) * Mathf.Clamp(health, 0, maxHealth) / maxHealth) : 0;
+
         private DefenseSupplyModel Model => this.GetModel<DefenseSupplyModel>();
         private DefenseConfigCatalogDefinition config;
         private readonly List<string> nearby = new();

@@ -9,11 +9,13 @@ namespace Game
     public sealed class DefenseHudUICtrl : BaseUICtrl
     {
         private DefenseHudUI UI => (DefenseHudUI)BaseUI;
-        private const string Material = "building_material";
         private const string Medkit = "medkit";
         private const string Barricade = "barricade";
         private const string Turret = "turret";
+        private const string BaseTarget = "base";
         private DefenseConfigCatalogDefinition config;
+        /// <summary>等待确认的据点或设施实例，避免确认时拆除后来选中的对象。</summary>
+        private string pendingDemolition;
 
         protected override string Path() => "Survivor/DefenseHud";
         public override UILayer Layer() => UILayer.HUD;
@@ -26,6 +28,15 @@ namespace Game
             UI.BtnResearch.onClick.AddListener(() => Act(ResearchNearbyFacility));
             UI.BtnUpgrade.onClick.AddListener(() => Act(() =>
                 this.GetSystem<DefenseFacilitySystem>().TryUpgrade(FindPoint()?.FacilityInstanceId)));
+            UI.BtnDemolish.onClick.AddListener(RequestDemolition);
+            UI.BtnRebuildBase.onClick.AddListener(() => Act(() =>
+                FindPoint() == null && this.GetSystem<DefenseRunSystem>().TryRebuildBase()));
+            UI.BtnCancelDemolition.onClick.AddListener(() =>
+            {
+                pendingDemolition = null;
+                RefreshIfVisible();
+            });
+            UI.BtnConfirmDemolition.onClick.AddListener(ConfirmDemolition);
             UI.BtnCraft.onClick.AddListener(() => Act(() => this.GetSystem<DefenseCraftingSystem>().TryCraft(Medkit)));
             UI.BtnUse.onClick.AddListener(() => Act(() => this.GetSystem<DefenseCraftingSystem>().TryConsume(Medkit)));
             this.RegisterEvent<SurvivorChangedEvent>(_ => RefreshIfVisible()).UnRegisterWhenGameObjectDestroyed(BaseUI);
@@ -39,7 +50,11 @@ namespace Game
             Refresh();
         }
 
-        protected override void OnHide() => config = null;
+        protected override void OnHide()
+        {
+            config = null;
+            pendingDemolition = null;
+        }
 
         /// <summary>仅在战斗可操作时接受操作。</summary>
         private bool CanAct => IsShow() && !UIHelper.HasUIOpen &&
@@ -59,6 +74,41 @@ namespace Game
                 this.GetModel<DefenseWaveModel>().Phase == DefenseWavePhase.Assault);
         });
 
+        /// <summary>锁定当前可拆除目标，并在原面板显示预计返料。</summary>
+        private void RequestDemolition()
+        {
+            if (!CanAct || config == null) return;
+            var point = FindPoint();
+            var target = point == null ? BaseTarget : point.FacilityInstanceId;
+            if (TryGetDemolitionRefund(target, out _)) pendingDemolition = target;
+            RefreshIfVisible();
+        }
+
+        /// <summary>确认时重新核对当前目标和权限，实际返料由系统按当前耐久结算。</summary>
+        private void ConfirmDemolition()
+        {
+            var target = pendingDemolition;
+            pendingDemolition = null;
+            Act(() =>
+            {
+                var point = FindPoint();
+                if (string.IsNullOrEmpty(target) || target != (point == null ? BaseTarget : point.FacilityInstanceId))
+                    return false;
+                return target == BaseTarget
+                    ? this.GetSystem<DefenseRunSystem>().TryDemolishBase()
+                    : this.GetSystem<DefenseFacilitySystem>().TryDemolish(target);
+            });
+        }
+
+        private bool TryGetDemolitionRefund(string target, out int refund)
+        {
+            refund = 0;
+            if (string.IsNullOrEmpty(target)) return false;
+            return target == BaseTarget
+                ? this.GetSystem<DefenseRunSystem>().TryGetBaseDemolitionRefund(out refund)
+                : this.GetSystem<DefenseFacilitySystem>().TryGetDemolitionRefund(target, out refund);
+        }
+
         /// <summary>点击时重新确认当前设施及其下一等级的研究前置。</summary>
         private bool ResearchNearbyFacility()
         {
@@ -74,7 +124,7 @@ namespace Game
         /// <summary>选中玩家附近最近的固定点。</summary>
         private DefenseBuildPointState FindPoint()
         {
-            float best = 9f;
+            float best = DefenseFacilitySystem.InteractionDistanceSquared;
             DefenseBuildPointState result = null;
             var position = this.GetSystem<SurvivorPlayerSystem>().Position;
             foreach (var point in this.GetModel<DefenseFacilityModel>().BuildPoints.Values)
@@ -100,13 +150,15 @@ namespace Game
                 ? string.Format(Loc.T("ui.defense.rest"), Mathf.CeilToInt(wave.PhaseRemainingSeconds))
                 : Loc.T("ui.defense.assault");
             UI.WaveText.text = string.Format(Loc.T("ui.defense.wave"), wave.WaveIndex, state);
-            UI.BaseText.text = string.Format(Loc.T("ui.defense.base"), run.BaseHealth, run.BaseMaxHealth);
+            UI.BaseText.text = BaseStatus(run);
             var crafting = this.GetSystem<DefenseCraftingSystem>();
-            int materials = this.GetSystem<DefenseSupplySystem>().Count(Material);
+            int materials = this.GetSystem<DefenseSupplySystem>().Count(DefenseSupplySystem.BuildingMaterialId);
             UI.SupplyText.text = string.Format(Loc.T("ui.defense.materials"), materials, crafting.Count(Medkit));
 
             bool available = CanAct && config != null;
-            RefreshFacility(FindPoint(), wave.Phase == DefenseWavePhase.Assault, available, materials);
+            var point = FindPoint();
+            RefreshFacility(point, wave.Phase == DefenseWavePhase.Assault, available, materials);
+            if (point == null) RefreshBase(run, available);
 
             int craft = 0;
             if (config != null)
@@ -122,9 +174,18 @@ namespace Game
         private void RefreshFacility(DefenseBuildPointState point, bool inAssault, bool available, int materials)
         {
             UI.FacilityPanel.SetActive(point != null);
+            UI.BtnDemolish.gameObject.SetActive(false);
+            UI.BtnRebuildBase.gameObject.SetActive(false);
+            UI.BtnCancelDemolition.gameObject.SetActive(false);
+            UI.BtnConfirmDemolition.gameObject.SetActive(false);
             if (point == null) return;
 
             var facility = GetFacility(point);
+            if (RefreshDemolition(point.FacilityInstanceId, FacilityLabel(facility?.FacilityId), available))
+            {
+                HideFacilityWork();
+                return;
+            }
             if (facility != null)
             {
                 var status = Loc.T("ui.defense.point_occupied", facility.Level, facility.Health, facility.MaxHealth);
@@ -160,6 +221,64 @@ namespace Game
                 "ui.defense.upgrading", upgradeRemaining);
         }
 
+        /// <summary>原址在附近且未选中固定建造点时，显示主据点状态与拆建入口。</summary>
+        private void RefreshBase(DefenseRunModel run, bool available)
+        {
+            var position = this.GetSystem<SurvivorPlayerSystem>().Position;
+            if (!run.Active || (position - DefenseRunSystem.BasePosition).sqrMagnitude >
+                DefenseFacilitySystem.InteractionDistanceSquared)
+            {
+                pendingDemolition = null;
+                return;
+            }
+
+            UI.FacilityPanel.SetActive(true);
+            HideFacilityWork();
+            if (RefreshDemolition(BaseTarget, Loc.T("ui.defense.base_name"), available)) return;
+            UI.PointText.text = BaseStatus(run);
+            if (run.BaseHealth > 0 || run.BaseBuildRemainingSeconds > 0f || config == null) return;
+            UI.BtnRebuildBase.gameObject.SetActive(true);
+            UI.BtnRebuildBase.interactable = available && this.GetSystem<DefenseRunSystem>().CanRebuildBase;
+            UI.RebuildBaseText.text = Loc.T("ui.defense.rebuild_base", config.Rule.BaseBuildCost);
+        }
+
+        /// <summary>显示实时返料，条件失效时自动关闭确认。</summary>
+        private bool RefreshDemolition(string target, string label, bool available)
+        {
+            bool canDemolish = TryGetDemolitionRefund(target, out var refund);
+            bool confirming = available && canDemolish && pendingDemolition == target;
+            if (!confirming) pendingDemolition = null;
+            UI.BtnDemolish.gameObject.SetActive(canDemolish && !confirming);
+            UI.BtnDemolish.interactable = available;
+            UI.DemolishText.text = Loc.T("ui.defense.demolish_refund", refund);
+            UI.BtnConfirmDemolition.gameObject.SetActive(confirming);
+            UI.BtnCancelDemolition.gameObject.SetActive(confirming);
+            if (confirming)
+            {
+                UI.PointText.text = Loc.T("ui.defense.demolish_prompt", label, refund);
+                UI.ConfirmDemolitionText.text = Loc.T("ui.defense.demolish_confirm");
+                UI.CancelDemolitionText.text = Texts.CommonCancel;
+            }
+            return confirming;
+        }
+
+        private void HideFacilityWork()
+        {
+            UI.BtnBarricade.gameObject.SetActive(false);
+            UI.BtnTurret.gameObject.SetActive(false);
+            UI.BtnResearch.gameObject.SetActive(false);
+            UI.BtnUpgrade.gameObject.SetActive(false);
+        }
+
+        private static string BaseStatus(DefenseRunModel run)
+        {
+            if (run.BaseBuildRemainingSeconds > 0f)
+                return Loc.T("ui.defense.base_rebuilding", Mathf.CeilToInt(run.BaseBuildRemainingSeconds));
+            return run.BaseHealth > 0 || run.Phase == DefenseRunPhase.Failed
+                ? Loc.T("ui.defense.base", run.BaseHealth, run.BaseMaxHealth)
+                : Loc.T("ui.defense.base_vacant");
+        }
+
         /// <summary>空点显示建造选项，施工点仅显示正在施工的设施。</summary>
         private void RefreshBuildOption(Button button, TMPro.TextMeshProUGUI label, string facilityId, string labelKey,
             DefenseBuildPointState point, bool inAssault, bool available, int materials)
@@ -193,14 +312,16 @@ namespace Game
         }
 
         /// <summary>在点位状态中沿用建造按钮的本地化设施名称。</summary>
-        private static string FacilityLabel(string facilityId, string status)
+        private static string FacilityLabel(string facilityId, string status = null)
         {
-            return facilityId switch
+            var name = facilityId switch
             {
-                Barricade => $"{Loc.T("ui.defense.barricade")} · {status}",
-                Turret => $"{Loc.T("ui.defense.turret")} · {status}",
-                _ => status
+                Barricade => Loc.T("ui.defense.barricade"),
+                Turret => Loc.T("ui.defense.turret"),
+                _ => null
             };
+            if (string.IsNullOrEmpty(status)) return name;
+            return name == null ? status : $"{name} · {status}";
         }
 
         private static int Cost(string value)

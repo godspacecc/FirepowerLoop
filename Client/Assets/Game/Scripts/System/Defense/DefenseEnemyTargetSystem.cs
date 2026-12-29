@@ -40,7 +40,7 @@ namespace Game
             if (!Run.Active) return false;
             var found = false;
             var bestDistance = float.MaxValue;
-            Consider(baseTarget, enemyPosition, ref found, ref bestDistance, ref target);
+            if (Run.BaseHealth > 0) Consider(baseTarget, enemyPosition, ref found, ref bestDistance, ref target);
             if (player != null) Consider(new DefenseTargetState(DefenseTargetKind.Player, "player", player.Position), enemyPosition, ref found, ref bestDistance, ref target);
             foreach (var facility in Facilities.Facilities.Values)
             {

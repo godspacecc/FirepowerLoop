@@ -232,6 +232,72 @@ namespace Game.Tests
                 Assert.That(view.MeleeFacing, Is.EqualTo(expected));
             }
         }
+        /// <summary>主动拆除按耐久返料，敌人仍可追击主角，主据点完工后重新成为目标。</summary>
+        [Test]
+        public void DefenseDemolitionKeepsWaveRunningAndOnlyRefundsOnce()
+        {
+            Assert.That(provider.TryGetDefense(out var catalog, out var configError), Is.True, configError);
+            var run = new DefenseRunModel();
+            var wave = new DefenseWaveModel();
+            var facilities = new DefenseFacilityModel();
+            architecture.RegisterModel(run);
+            architecture.RegisterModel(wave);
+            architecture.RegisterModel(facilities);
+            architecture.RegisterModel(new DefenseSupplyModel());
+            architecture.RegisterModel(new DefenseResearchModel());
+            architecture.RegisterModel(new DefenseCraftingModel());
+            var runSystem = new DefenseRunSystem();
+            var facilitySystem = new DefenseFacilitySystem();
+            var targets = new DefenseEnemyTargetSystem();
+            var supplies = new DefenseSupplySystem();
+            architecture.RegisterSystem(runSystem);
+            architecture.RegisterSystem(facilitySystem);
+            architecture.RegisterSystem(targets);
+            architecture.RegisterSystem(supplies);
+            architecture.RegisterSystem(new DefenseWaveSystem());
+            architecture.RegisterSystem(new DefenseResearchSystem());
+            architecture.RegisterSystem(new DefenseCraftingSystem());
+            Assert.That(runSystem.StartNew("demolition", 1, catalog, out var runError), Is.True, runError);
+            playerModel.Position = new Vector2(1f, 0f);
+            targets.SetPlayerPosition(playerModel.Position);
+
+            var point = new DefenseBuildPointState { PointId = "demolition-point", FacilityInstanceId = "turret-test" };
+            facilities.BuildPoints.Add(point.PointId, point);
+            facilities.Facilities.Add(point.FacilityInstanceId, new DefenseFacilityState
+            {
+                InstanceId = point.FacilityInstanceId, PointId = point.PointId, FacilityId = "turret",
+                Level = 2, Health = 107, MaxHealth = 180, UpgradeRemainingSeconds = 1f
+            });
+            const string material = DefenseSupplySystem.BuildingMaterialId;
+            var initialMaterials = supplies.Count(material);
+            Assert.That(facilitySystem.TryDemolish("turret-test"), Is.True);
+            Assert.That(facilitySystem.TryDemolish("turret-test"), Is.False);
+            Assert.That(point.FacilityInstanceId, Is.Null);
+            Assert.That(supplies.Count(material) - initialMaterials, Is.EqualTo(26));
+
+            Assert.That(runSystem.TryApplyBaseDamage(run.BaseMaxHealth / 2), Is.True);
+            Assert.That(runSystem.TryDemolishBase(), Is.True);
+            Assert.That(runSystem.TryDemolishBase(), Is.False);
+            Assert.That(supplies.Count(material) - initialMaterials, Is.EqualTo(26 + catalog.Rule.BaseBuildCost / 2));
+            Assert.That(run.Phase, Is.EqualTo(DefenseRunPhase.Playing));
+            Assert.That(targets.TryGetNearestTarget(Vector2.zero, out var nearest), Is.True);
+            Assert.That(nearest.Kind, Is.EqualTo(DefenseTargetKind.Player));
+
+            var timeBefore = wave.PhaseRemainingSeconds;
+            runSystem.Tick(.25f);
+            Assert.That(wave.PhaseRemainingSeconds, Is.EqualTo(timeBefore - .25f));
+            supplies.Add(material, catalog.Rule.BaseBuildCost);
+            Assert.That(runSystem.TryRebuildBase(), Is.True);
+            Assert.That(runSystem.TryRebuildBase(), Is.False);
+            Assert.That(run.BaseHealth, Is.Zero);
+            runSystem.Tick(catalog.Rule.BaseBuildSeconds);
+            Assert.That(run.BaseHealth, Is.EqualTo(run.BaseMaxHealth));
+            Assert.That(targets.TryGetNearestTarget(Vector2.zero, out nearest), Is.True);
+            Assert.That(nearest.Kind, Is.EqualTo(DefenseTargetKind.Base));
+            Assert.That(runSystem.TryApplyBaseDamage(run.BaseMaxHealth), Is.True);
+            Assert.That(run.Phase, Is.EqualTo(DefenseRunPhase.Failed));
+        }
+
         private sealed class FixedRandom:System.Random {public override double NextDouble()=>.85;}
         /// <summary>三类丧尸在本模式均为1秒冷却，不修改闯关瘦削原有的2秒配置。</summary>
         [TestCase("enemy.arcade.zombie.shambler")]
