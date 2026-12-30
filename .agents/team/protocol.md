@@ -57,7 +57,7 @@ Team Lead 必须：
 3. 统一处理共享文件修改。
 4. 运行任务允许的验证。
 5. 使用 `verification-before-completion` 整理最终证据。
-6. 将状态和证据同步到当前会话文档。
+6. 有会话文档时，同步状态和证据。
 
 ## 6. 失败处理
 
@@ -65,13 +65,13 @@ Team Lead 必须：
 
 ## 7. 标准任务文件
 
-Team Lead 可以从 `.agents/team/templates/task-brief.md` 建立任务简报，从 `task-status.yaml` 记录状态，并用 `team-report.md` 汇总结果。它们是 Team 工作文件，接续时从会话文档查找对应的结果和阻塞。
+Team Lead 可以从 `.agents/team/templates/task-brief.md` 建立任务简报，从 `task-status.yaml` 记录状态，并用 `team-report.md` 汇总结果。它们是 Team 工作文件，接续时可从这些 Team 工作文件及已有会话文档查找对应的结果和阻塞。
 
 任务简报至少要写明目标、排除范围、角色、文件所有权、依赖、交付物和验证计划。
 
 ## 8. 会话交接
 
-Team 工作完成或阻塞时，将结果和证据写入当前会话文档并引用必要的 Team 细节。
+Team 工作完成或阻塞时，在 Team 汇报中说明结果、证据和接续点。如有会话文档，同步结果并引用必要的 Team 细节。
 
 推荐同步内容：
 

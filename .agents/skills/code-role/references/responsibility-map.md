@@ -5,7 +5,7 @@ Use this map to locate likely owners, then verify each path and contract in the 
 ## Current Project References
 
 - Start with `README.md` and `Docs/README.md` for current mainline scope and the index of current documentation.
-- Use the current session document and its linked confirmation records when continuing work.
+- When continuing work, use existing confirmation records and consult the session document if one exists.
 - Dated design and validation records are historical unless their status says they remain active. Do not assume old AnotherDay or deferred-mode paths exist in FirepowerLoop's current mainline.
 
 ## Framework Composition

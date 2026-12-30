@@ -19,7 +19,7 @@ Use `brainstorming`, `domain-modeling`, and `codebase-design` for decisions that
 
 ## Production planning
 
-Use the templates under `Docs/04-AI协作/Production/` for Milestones and Stories. Break confirmed work into Team Tasks and Agent Work Items using `.agents/team/templates/`. Record work in progress in the current session document.
+Use the templates under `Docs/04-AI协作/Production/` for Milestones and Stories. Break confirmed work into Team Tasks and Agent Work Items using `.agents/team/templates/`. If a session document exists, update it with work in progress.
 
 ## Phase gates
 
@@ -35,7 +35,7 @@ Use the QA and release documents to separate checked, verified, unverified, and 
 
 ## Completion
 
-Before reporting a Milestone, Epic, Story, or phase complete, use `verification-before-completion`, record the result in the current session document, and state remaining risks and unverified boundaries.
+Before reporting a Milestone, Epic, Story, or phase complete, use `verification-before-completion` and report the result, remaining risks, and unverified boundaries. Update the session document if one exists.
 
 ## Bug 诊断到实施的交接门
 

@@ -10,7 +10,7 @@ For every code, design, review, troubleshooting, or documentation task, start fr
 ## 路由步骤
 
 1. 根据用户目标、工作阶段和预计触及的文件范围查表，选择一个首选 Skill。任务意图优先于技术领域。修已有 Bug 时先诊断。修复方案涉及新的产品选择时，再进入方案确认。
-2. 按实际需要加载伴随 Skill。新会话开工、接续或结项时按 `continuing-confirmed-work` 处理会话文档。需要编写多步骤实施计划时使用规划 Skill，有了已确认计划后进入实施。
+2. 按实际需要加载伴随 Skill。新会话开工、接续或结项时按 `continuing-confirmed-work` 核对建档授权和接续步骤。需要编写多步骤实施计划时使用规划 Skill，有了已确认计划后进入实施。
 3. Unity 任务通过 [cgs-unity](../../../plugins/codex-game-studios/skills/cgs-unity/SKILL.md) 自动选择一张匹配主要技术问题的角色卡。插件入口不可用时读取仓库中的 Skill。
 4. 命中表中的生产管理条件时自动使用 `studio-mode`。独立评估 [AGENTS.md](../../../AGENTS.md) 的组队条件，符合时使用 `agent-team-orchestration`。只读探索明确范围后，可更新选择。
 5. 在进度说明中简要交代已选 Skill、理由，以及适用的 Unity 角色、Studio Mode 和 Team 模式。写入前读取所选 Skill 的入口。没有专用 Skill 时按项目规则继续。

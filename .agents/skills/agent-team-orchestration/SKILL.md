@@ -27,7 +27,7 @@ Use the smallest mode that meets the Team criteria in `AGENTS.md` and fits the a
 8. Review results against `AGENTS.md` and the relevant project skills.
 9. Integrate shared changes as Team Lead.
 10. Run only the checks allowed by the task.
-11. Use `verification-before-completion` and record the team's result and remaining work in the current session document.
+11. Use `verification-before-completion` and report the team's result and remaining work. Update the session document if one exists.
 12. Summarize the Team with `.agents/team/templates/team-report.md`.
 
 ## Hard limits

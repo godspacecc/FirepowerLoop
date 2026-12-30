@@ -2,7 +2,7 @@
 
 ## `studio-start`
 
-读取 `AGENTS.md`、`Docs/历史/AI协作/README.md` 和相关会话文档，判断项目阶段、活跃 Milestone、风险和下一步。
+读取 `AGENTS.md`、`Docs/历史/AI协作/README.md` 和已有的相关会话文档，判断项目阶段、活跃 Milestone、风险和下一步。
 
 ## `studio-design`
 
@@ -10,7 +10,7 @@
 
 ## `studio-plan`
 
-把已确认设计拆成 Milestone、Epic、Story、Team Task 和 Agent Work Item。将本会话的工作状态写入会话文档。
+把已确认设计拆成 Milestone、Epic、Story、Team Task 和 Agent Work Item。有会话文档时同步工作状态。
 
 ## `studio-team`
 
