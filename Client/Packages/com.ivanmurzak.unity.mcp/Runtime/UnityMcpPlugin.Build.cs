@@ -137,23 +137,16 @@ namespace com.IvanMurzak.Unity.MCP
                     "Microsoft",
                     "R3",
                     "McpPlugin",
-                    "ReflectorNet",
                     "com.IvanMurzak.Unity.MCP.TestFiles",
                     "com.IvanMurzak.Unity.MCP.Editor.Tests",
                     "com.IvanMurzak.Unity.MCP.Tests")
                 .WithToolsFromAssembly(assemblies)
                 .WithPromptsFromAssembly(assemblies)
                 .WithResourcesFromAssembly(assemblies)
+                // No IReflectorModule discovery: RQL carries the tools' values.
                 .WithSkillsFromAssembly(assemblies)
-                // Auto-discover IReflectorModule implementors across all loaded assemblies so any
-                // assembly (including extensions added later, unknown ahead of time) can contribute
-                // ReflectorNet JSON/reflection converters, serialization-blacklist entries, and
-                // scan-ignore rules without a hardcoded extension list. Discovery honors the
-                // .IgnoreAssemblies(...) prune above (heavy assemblies are never type-enumerated)
-                // and runs strictly before the heavy attribute scan inside Build(). The hardcoded
-                // core converters in CreateDefaultReflector() remain the Order=0 baseline; module
-                // contributions layer on top.
-                .WithReflectorModulesFromAssembly(assemblies);
+                // A call of a tool removed before 1.0.0 answers what to use instead (DEV-372).
+                .WithRemovedTools(RemovedTools.Replacements);
 
             configure?.Invoke(mcpPluginBuilder);
 
@@ -168,11 +161,27 @@ namespace com.IvanMurzak.Unity.MCP
             return mcpPlugin;
         }
 
+        /// <summary>
+        /// Renamed tools, old name to new name. The old name stays registered as a hidden alias that runs the same code
+        /// (<c>tools/call</c> by the old name works), so saved permissions, allowlists and prompts keep working. An alias is
+        /// always hidden, whatever a saved config or <c>UNITY_MCP_TOOLS</c> says, has no SKILL.md and is left out of
+        /// <c>unity-tool-list</c> and the MCP Tools window; a saved visibility or an env list that names the old tool applies
+        /// to the new one.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, string> RenamedTools = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            // DEV-314: script-execute became csharp-exec (the language in the name). Remove two plugin releases after the rename.
+            ["script-execute"] = "csharp-exec",
+        };
+
+        /// <summary>The current name of a tool given by its current or its old (renamed) name.</summary>
+        public static string CurrentToolName(string name) => RenamedTools.TryGetValue(name, out var current) ? current : name;
+
         protected virtual void ApplyConfigToMcpPlugin(IMcpPlugin mcpPlugin)
         {
             _logger.LogTrace("{method} called.", nameof(ApplyConfigToMcpPlugin));
 
-            // Enable/Disable tools based on config
+            // Show/hide tools based on config (visibility only: hidden tools still run when called by name)
             var toolManager = mcpPlugin.McpManager.ToolManager;
             if (toolManager != null)
             {
@@ -180,7 +189,8 @@ namespace com.IvanMurzak.Unity.MCP
                 if (enabledToolsOverride != null)
                 {
                     var allTools = toolManager.GetAllTools().ToList();
-                    var enabledSet = new HashSet<string>(enabledToolsOverride, StringComparer.OrdinalIgnoreCase);
+                    // An old (renamed) name in the list stands for the new one; the alias itself is never in the set.
+                    var enabledSet = new HashSet<string>(enabledToolsOverride.Select(CurrentToolName), StringComparer.OrdinalIgnoreCase);
 
                     // Validate requested tool IDs against the registered tool list
                     var allToolNames = new HashSet<string>(
@@ -193,24 +203,27 @@ namespace com.IvanMurzak.Unity.MCP
                                 EnvironmentUtils.EnvTools, requestedId);
                     }
 
-                    // Apply: enable only tools in the override list, disable all others
+                    // Apply: show only tools in the override list, hide all others
                     foreach (var tool in allTools)
                     {
-                        var isEnabled = enabledSet.Contains(tool.Name!);
-                        toolManager.SetToolEnabled(tool.Name!, isEnabled);
-                        _logger.LogDebug("{method}: Tool '{tool}' enabled: {isEnabled} (env override)",
-                            nameof(ApplyConfigToMcpPlugin), tool.Name, isEnabled);
+                        var isVisible = enabledSet.Contains(tool.Name!);
+                        toolManager.SetToolVisible(tool.Name!, isVisible);
+                        _logger.LogDebug("{method}: Tool '{tool}' visible: {isVisible} (env override)",
+                            nameof(ApplyConfigToMcpPlugin), tool.Name, isVisible);
                     }
                 }
                 else
                 {
                     foreach (var tool in toolManager.GetAllTools())
                     {
-                        var toolFeature = unityConnectionConfig.Tools.FirstOrDefault(t => t.Name == tool.Name!);
-                        var isEnabled = toolFeature?.Enabled ?? tool.Enabled;
-                        toolManager.SetToolEnabled(tool.Name!, isEnabled);
-                        _logger.LogDebug("{method}: Tool '{tool}' enabled: {isEnabled}",
-                            nameof(ApplyConfigToMcpPlugin), tool.Name, isEnabled);
+                        // A renamed tool takes the visibility saved under its old name until it has its own entry;
+                        // the old name's alias stays hidden.
+                        var toolFeature = unityConnectionConfig.Tools.FirstOrDefault(t => t.Name == tool.Name!)
+                            ?? unityConnectionConfig.Tools.FirstOrDefault(t => t.Name != null && RenamedTools.TryGetValue(t.Name, out var current) && current == tool.Name);
+                        var isVisible = !RenamedTools.ContainsKey(tool.Name!) && (toolFeature?.Visible ?? tool.Visible);
+                        toolManager.SetToolVisible(tool.Name!, isVisible);
+                        _logger.LogDebug("{method}: Tool '{tool}' visible: {isVisible}",
+                            nameof(ApplyConfigToMcpPlugin), tool.Name, isVisible);
                     }
                 }
             }
@@ -222,10 +235,10 @@ namespace com.IvanMurzak.Unity.MCP
                 foreach (var prompt in promptManager.GetAllPrompts())
                 {
                     var promptFeature = unityConnectionConfig.Prompts.FirstOrDefault(p => p.Name == prompt.Name);
-                    var isEnabled = promptFeature?.Enabled ?? prompt.Enabled;
-                    promptManager.SetPromptEnabled(prompt.Name, isEnabled);
-                    _logger.LogDebug("{method}: Prompt '{prompt}' enabled: {isEnabled}",
-                        nameof(ApplyConfigToMcpPlugin), prompt.Name, isEnabled);
+                    var isVisible = promptFeature?.Visible ?? prompt.Enabled;
+                    promptManager.SetPromptEnabled(prompt.Name, isVisible);
+                    _logger.LogDebug("{method}: Prompt '{prompt}' visible: {isVisible}",
+                        nameof(ApplyConfigToMcpPlugin), prompt.Name, isVisible);
                 }
             }
 
@@ -236,10 +249,10 @@ namespace com.IvanMurzak.Unity.MCP
                 foreach (var resource in resourceManager.GetAllResources())
                 {
                     var resourceFeature = unityConnectionConfig.Resources.FirstOrDefault(r => r.Name == resource.Name);
-                    var isEnabled = resourceFeature?.Enabled ?? resource.Enabled;
-                    resourceManager.SetResourceEnabled(resource.Name, isEnabled);
-                    _logger.LogDebug("{method}: Resource '{resource}' enabled: {isEnabled}",
-                        nameof(ApplyConfigToMcpPlugin), resource.Name, isEnabled);
+                    var isVisible = resourceFeature?.Visible ?? resource.Enabled;
+                    resourceManager.SetResourceEnabled(resource.Name, isVisible);
+                    _logger.LogDebug("{method}: Resource '{resource}' visible: {isVisible}",
+                        nameof(ApplyConfigToMcpPlugin), resource.Name, isVisible);
                 }
             }
 

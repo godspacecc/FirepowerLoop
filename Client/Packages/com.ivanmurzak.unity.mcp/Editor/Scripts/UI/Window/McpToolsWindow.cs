@@ -17,7 +17,6 @@ using System.Text.Json.Nodes;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.ReflectorNet.Utils;
 using com.IvanMurzak.Unity.MCP.Editor.Utils;
-using Extensions.Unity.PlayerPrefsEx;
 using Microsoft.Extensions.Logging;
 using R3;
 using UnityEngine.UIElements;
@@ -56,7 +55,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
 
             if (toolManager != null)
             {
-                foreach (var tool in toolManager.GetAllTools().Where(tool => tool != null))
+                // A renamed tool's hidden alias (UnityMcpPlugin.RenamedTools) has no toggle: showing it would list the tool twice.
+                foreach (var tool in toolManager.GetAllTools().Where(tool => tool != null && !UnityMcpPlugin.RenamedTools.ContainsKey(tool.Name)))
                 {
                     refreshed.Add(new ToolViewModel(toolManager, tool));
                 }
@@ -65,7 +65,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             allItems = refreshed;
         }
 
-        protected override void OnItemToggleChanged(ToolViewModel viewModel, bool isEnabled)
+        protected override void OnItemToggleChanged(ToolViewModel viewModel, bool isVisible)
         {
             var toolManager = UnityMcpPluginEditor.Instance.Tools;
             if (toolManager == null)
@@ -74,12 +74,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                 return;
             }
 
-            viewModel.IsEnabled = isEnabled;
+            viewModel.IsVisible = isVisible;
             if (!string.IsNullOrWhiteSpace(viewModel.Name))
             {
-                Logger.LogTrace("{method} Setting tool '{name}' enabled state to {enabled}.",
-                    nameof(OnItemToggleChanged), viewModel.Name, isEnabled);
-                toolManager.SetToolEnabled(viewModel.Name, isEnabled);
+                Logger.LogTrace("{method} Setting tool '{name}' visibility to {visible}.",
+                    nameof(OnItemToggleChanged), viewModel.Name, isVisible);
+                toolManager.SetToolVisible(viewModel.Name, isVisible);
                 UnityMcpPluginEditor.Instance.Save();
             }
         }
@@ -158,26 +158,26 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             public string Name { get; set; }
             public string? Title { get; set; }
             public string? Description { get; set; }
-            public bool IsEnabled { get; set; }
+            public bool IsVisible { get; set; }
             public IReadOnlyList<ArgumentData> Inputs { get; set; }
             public IReadOnlyList<ArgumentData> Outputs { get; set; }
             public string TokenCount { get; set; }
-            public PlayerPrefsBool descriptionExpanded;
-            public PlayerPrefsBool inputsExpanded;
-            public PlayerPrefsBool outputsExpanded;
+            internal EditorPrefsBool descriptionExpanded;
+            internal EditorPrefsBool inputsExpanded;
+            internal EditorPrefsBool outputsExpanded;
 
             public ToolViewModel(IToolManager toolManager, IRunTool tool)
             {
                 Name = tool.Name;
                 Title = tool.Title;
                 Description = tool.Description;
-                IsEnabled = toolManager?.IsToolEnabled(tool.Name) == true;
+                IsVisible = toolManager?.IsToolVisible(tool.Name) == true;
                 Inputs = ParseSchemaArguments(tool.InputSchema);
                 Outputs = ParseSchemaArguments(tool.OutputSchema);
                 TokenCount = UIMcpUtils.FormatTokenCount(tool.TokenCount);
-                descriptionExpanded = new PlayerPrefsBool(GetFoldoutKey(tool.Name, "description-foldout"));
-                inputsExpanded = new PlayerPrefsBool(GetFoldoutKey(tool.Name, "arguments-foldout"));
-                outputsExpanded = new PlayerPrefsBool(GetFoldoutKey(tool.Name, "outputs-foldout"));
+                descriptionExpanded = new EditorPrefsBool(GetFoldoutKey(tool.Name, "description-foldout"));
+                inputsExpanded = new EditorPrefsBool(GetFoldoutKey(tool.Name, "arguments-foldout"));
+                outputsExpanded = new EditorPrefsBool(GetFoldoutKey(tool.Name, "outputs-foldout"));
             }
 
             private IReadOnlyList<ArgumentData> ParseSchemaArguments(JsonNode? schema)

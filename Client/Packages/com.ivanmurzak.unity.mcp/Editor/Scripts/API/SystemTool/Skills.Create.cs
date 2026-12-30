@@ -27,8 +27,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         (
             SkillsCreateToolId,
             Title = "Skill (Tool) / Create",
-            DestructiveHint = false,
-            Enabled = false,
+            ReadOnlyHint = false,
+            DestructiveHint = true,
+            IdempotentHint = true,
+            OpenWorldHint = false,
+            Visible = false,
             ToolType = McpToolType.System
         )]
         [AiSkillDescription("Create a new skill (MCP tool) for the Unity Editor by writing a C# (.cs) file " +
@@ -144,9 +147,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             "If the operation may survive a domain reload (e.g. a .cs file was saved and Unity will recompile), " +
             "use `ScriptUtils.SchedulePostCompilationNotification(requestId, filePath, operationType)` instead of calling " +
             "`NotifyToolRequestCompleted` directly — it persists the pending notification to `SessionState` and " +
-            "sends it automatically after the domain reload completes. " +
+            "sends it automatically after the domain reload completes, or shortly after the call when no reload follows. " +
             "For package install/removal or other non-compilation domain reloads use " +
-            "`PackageUtils.SchedulePostDomainReloadNotification(requestId, label, action, expectedResult)` the same way.\n" +
+            "`PackageUtils.SchedulePostDomainReloadNotification(requestId, label, action, expectedResult)` the same way, once the operation has ended.\n" +
             "\n" +
             "### Return structured data with a typed response\n" +
             "Prefer returning a structured data model over a plain string so the AI can parse individual fields. " +
@@ -255,9 +258,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
 
             var operationType = exists ? "Skill updated" : "Skill created";
 
-            MainThread.Instance.RunAsync(async () =>
+            // Posted, not dispatched: the file is already written, so the refresh must happen even if the call is
+            // cancelled (a dispatch skips a cancelled call's work) or a modal window is open.
+            com.IvanMurzak.Unity.MCP.Runtime.Utils.UnityMainThread.Post(() =>
             {
-                await Task.Yield();
                 ScriptUtils.SchedulePostCompilationNotification(requestId, path, operationType);
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             });

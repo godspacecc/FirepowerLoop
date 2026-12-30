@@ -75,7 +75,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor
 
         const string McpServerProcessName = "gamedev-mcp-server";
 
-        static readonly ILogger _logger = UnityLoggerFactory.LoggerFactory.CreateLogger(typeof(McpServerManager));
+        static ILogger? _cachedLogger;
+        static ILogger _logger => _cachedLogger ??= UnityLoggerFactory.LoggerFactory.CreateLogger(typeof(McpServerManager));
         static readonly ReactiveProperty<McpServerStatus> _serverStatus = new(McpServerStatus.Stopped);
         // Last server-binary download/extract/checksum failure reason, or null when there is no outstanding
         // failure. The editor window observes this to surface the error + a "Download / Retry server" button
@@ -103,6 +104,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor
         public static bool IsRunning => _serverStatus.CurrentValue == McpServerStatus.Running;
         public static bool IsStarting => _serverStatus.CurrentValue == McpServerStatus.Starting;
 
+        // From editor load until the auto-start has decided: a server started, an external one found, or none.
+        static readonly ReactiveProperty<bool> _autoStartPending = new(false);
+        internal static bool IsAutoStartPending => _autoStartPending.CurrentValue;
+
         /// <summary>
         /// True when a verified, version-matching server binary is present on disk and can be launched
         /// without a download. The Start path (<c>HandleServerButton</c>) uses this to decide whether to
@@ -112,6 +117,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor
 
         static McpServerManager()
         {
+            if (com.IvanMurzak.Unity.MCP.Runtime.Utils.McpDisable.IsDisabled)
+                return;
+
+            // The server belongs to the main editor; an asset import worker must not download, adopt or stop it (#1050).
+            if (AssetDatabase.IsAssetImportWorkerProcess())
+                return;
+
             // Register for editor quit to clean up the server process
             EditorApplication.quitting += OnEditorQuitting;
 
@@ -128,27 +140,50 @@ namespace com.IvanMurzak.Unity.MCP.Editor
                     ServerPathEnvVar,
                     serverPathOverride);
 
-            // Poll the download from the main thread instead of subscribing from a ContinueWith
-            // (thread-pool) callback: EditorApplication.update is a plain delegate field, so a
-            // background `+=` races with main-thread subscribers and can drop one of them
-            // (e.g. the MainThread dispatch pump).
-            var download = DownloadServerBinaryIfNeeded(unattended: true);
-            void AutoStartAfterDownload()
+            _autoStartPending.Value = !EnvironmentUtils.IsCi()
+                && IsAutoStartAllowedForMode(UnityMcpPluginEditor.ConnectionMode)
+                && IsAutoStartAllowedForTransport(UnityMcpPluginEditor.TransportMethod)
+                && UnityMcpPluginEditor.KeepServerRunning;
+
+            // Cloud mode, or a Custom server this editor neither starts nor hands to a stdio agent (an editor
+            // the AI Game Dev App launched), never runs the local binary: skip the download. Every auto-start
+            // case needs the binary, so _autoStartPending is already false here.
+            if (!IsServerBinaryNeededForCurrentConfig())
             {
-                if (!download.IsCompleted)
+                _logger.LogDebug("Local MCP server binary not needed for the current connection settings; skipping its download.");
+                return;
+            }
+
+            WhenCompleted(DownloadServerBinaryIfNeeded(unattended: true), downloaded =>
+            {
+                if (!downloaded || EnvironmentUtils.IsCi())
+                {
+                    // No binaries available (either in CI or failed to download), or CI: skip auto-start
+                    _autoStartPending.Value = false;
                     return;
-
-                EditorApplication.update -= AutoStartAfterDownload;
-
-                if (download.IsFaulted || download.IsCanceled || !download.Result)
-                    return; // No binaries available (either in CI or failed to download), skip auto-start
-
-                if (EnvironmentUtils.IsCi())
-                    return; // Skip auto-start in CI environment
+                }
 
                 StartServerIfNeeded();
+            });
+        }
+
+        /// <summary>
+        /// Runs <paramref name="onCompleted"/> on the main thread once <paramref name="task"/> completes, with
+        /// false when it faulted or was cancelled. Polls from <c>EditorApplication.update</c> instead of a
+        /// <c>ContinueWith</c> (thread-pool) callback: EditorApplication.update is a plain delegate field, so a
+        /// background <c>+=</c> races with main-thread subscribers and can drop one of them (e.g. the MainThread
+        /// dispatch pump).
+        /// </summary>
+        static void WhenCompleted(Task<bool> task, Action<bool> onCompleted)
+        {
+            void Poll()
+            {
+                if (!task.IsCompleted)
+                    return;
+                EditorApplication.update -= Poll;
+                onCompleted(task.Status == TaskStatus.RanToCompletion && task.Result);
             }
-            EditorApplication.update += AutoStartAfterDownload;
+            EditorApplication.update += Poll;
         }
 
         #region Binary Metadata
@@ -163,7 +198,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor
         /// <c>v&lt;ServerVersion&gt;</c> release with all 7 RID zips exists on GameDev-MCP-Server
         /// BEFORE cutting a plugin release that pins it — otherwise the download 404s).
         /// </summary>
-        public const string ServerVersion = "9.2.11";
+        public const string ServerVersion = "9.7.3";
 
         public const string ExecutableName = "gamedev-mcp-server";
 
@@ -488,6 +523,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor
         /// </param>
         public static Task<bool> DownloadServerBinaryIfNeeded(bool unattended = false)
         {
+            if (com.IvanMurzak.Unity.MCP.Runtime.Utils.McpDisable.IsDisabled)
+                return Task.FromResult(false);
+
             if (EnvironmentUtils.IsCi())
             {
                 // Ignore in CI environment
@@ -538,6 +576,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor
         /// </param>
         public static async Task<bool> DownloadAndUnpackBinary(bool unattended = false)
         {
+            if (com.IvanMurzak.Unity.MCP.Runtime.Utils.McpDisable.IsDisabled)
+                return false;
+
             // SINGLE-FLIGHT GUARD (first-install "IOException: Sharing violation" fix). Atomically claim the one
             // download slot BEFORE the first await. On a fresh install two triggers race into the download — the
             // [InitializeOnLoad] static ctor and ServerBinaryUpdateWatcher's registeredPackages handler (which UPM
@@ -636,7 +677,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor
                 // copy intact.
                 var serverWasRunning = WasServerRunningForUpdate(_serverStatus.CurrentValue);
                 var restartAfterPublish = ShouldRestartAfterUpdate(
-                    previousKeepServerRunning, UnityMcpPluginEditor.ConnectionMode);
+                    previousKeepServerRunning, UnityMcpPluginEditor.ConnectionMode, UnityMcpPluginEditor.TransportMethod);
 
                 // Capture the live PID/port BEFORE the stop (StopServer nulls _serverProcess) so a stop failure can
                 // name them in a single actionable error.
@@ -784,12 +825,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor
 
         /// <summary>
         /// True when the server should be auto-restarted after a binary update (Fix A): the user kept the server
-        /// running AND the connection mode auto-starts the local server. When false (autostart-false) the update
+        /// running AND the connection mode and transport auto-start the local server (with stdio the AI agent
+        /// owns the port, see <see cref="IsAutoStartAllowedForTransport"/>). When false (autostart-false) the update
         /// flow never calls StartServer(), so its "MCP server is already Running" path is unreachable. Pure —
         /// unit-testable without a running Editor.
         /// </summary>
-        internal static bool ShouldRestartAfterUpdate(bool previousKeepServerRunning, ConnectionMode mode)
-            => previousKeepServerRunning && IsAutoStartAllowedForMode(mode);
+        internal static bool ShouldRestartAfterUpdate(
+            bool previousKeepServerRunning,
+            ConnectionMode mode,
+            TransportMethod transport = TransportMethod.streamableHttp)
+            => previousKeepServerRunning && IsAutoStartAllowedForMode(mode) && IsAutoStartAllowedForTransport(transport);
 
         /// <summary>The result of <see cref="OrchestrateServerBinaryUpdate"/> (Fix A).</summary>
         internal enum ServerUpdateRestartOutcome
@@ -1080,7 +1125,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor
         ///     "Unity ProjectName": {
         ///       "type": "...",    // optional, only if provided
         ///       "command": "path/to/gamedev-mcp-server",
-        ///       "args": ["port=...", "plugin-timeout=...", "client-transport=stdio"]
+        ///       "args": ["port=...", "plugin-timeout=...", "tool-timeout=...", "client-transport=stdio"]
         ///     }
         ///   }
         /// }
@@ -1090,7 +1135,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor
             int port,
             string bodyPath = "mcpServers",
             int timeoutMs = Consts.Hub.DefaultTimeoutMs,
-            string? type = null)
+            string? type = null,
+            int toolTimeoutMs = 0)
         {
             var pathSegments = BodyPathSegments(bodyPath);
 
@@ -1109,6 +1155,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor
             {
                 $"{Args.Port}={port}",
                 $"{Args.PluginTimeout}={timeoutMs}",
+                // Floored like EffectiveToolTimeoutMs: the server does not floor an explicit tool-timeout, so a
+                // raised plugin-timeout must not be undercut by the default (toolTimeoutMs 0) here.
+                $"{Args.ToolTimeout}={UnityMcpPlugin.UnityConnectionConfig.ResolveToolTimeoutMs(toolTimeoutMs, timeoutMs)}",
                 $"{Args.ClientTransportMethod}={TransportMethod.stdio}"
             };
 
@@ -1187,7 +1236,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor
             var dockerEnvVars =
                 $"-e {Env.ClientTransportMethod}={TransportMethod.streamableHttp} " +
                 $"-e {Env.Port}={UnityMcpPluginEditor.Port} " +
-                $"-e {Env.PluginTimeout}={UnityMcpPluginEditor.TimeoutMs}";
+                $"-e {Env.PluginTimeout}={UnityMcpPluginEditor.TimeoutMs} " +
+                $"-e {Env.ToolTimeout}={UnityMcpPluginEditor.EffectiveToolTimeoutMs}";
 
             var dockerContainer = $"--name {ExecutableName}-{UnityMcpPluginEditor.Port}";
             // The shared GameDev-MCP-Server Docker image, tagged by the pinned ServerVersion
@@ -1310,7 +1360,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor
                         if (processName.Contains(McpServerProcessName))
                         {
                             _serverProcess = process;
-                            _serverStatus.Value = McpServerStatus.Running;
+                            // A reload right after launch: the server is still starting, so the verification
+                            // below marks it Running and the editor does not connect before it listens.
+                            _serverStatus.Value = IsYoungerThanStartupVerification(process)
+                                ? McpServerStatus.Starting
+                                : McpServerStatus.Running;
                             _logger.LogInformation("Reconnected to existing MCP server process (PID: {pid})", savedPid);
 
                             // Re-attach exit handler
@@ -1335,11 +1389,28 @@ namespace com.IvanMurzak.Unity.MCP.Editor
 
         static void OnEditorQuitting()
         {
-            StopServer(force: true);
+            try
+            {
+                // Close the hub connection before our server goes: a server killed under a live connection
+                // makes SignalR log "The server connection was terminated with an error".
+                if (_serverProcess != null && UnityMcpPluginEditor.HasInstance)
+                {
+                    var plugin = UnityMcpPluginEditor.Instance;
+                    plugin.DisconnectImmediate();
+                    plugin.McpPluginInstance?.WaitForImmediateTeardown(TimeSpan.FromSeconds(2));
+                }
+            }
+            finally
+            {
+                StopServer(force: true);
+            }
         }
 
         public static bool StartServer()
         {
+            if (com.IvanMurzak.Unity.MCP.Runtime.Utils.McpDisable.IsDisabled)
+                return false;
+
             lock (_processMutex)
             {
                 if (_serverStatus.CurrentValue == McpServerStatus.Running ||
@@ -1409,6 +1480,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor
 
                     // Save PID for reconnection after domain reload
                     EditorPrefs.SetInt(ProcessIdKey, _serverProcess.Id);
+                    _lastStartUtc = DateTime.UtcNow;
 
                     // Keep status as Starting - it will be set to Running after verification
                     _logger.LogInformation("MCP server process started (PID: {pid}), awaiting verification...", _serverProcess.Id);
@@ -1584,9 +1656,14 @@ namespace com.IvanMurzak.Unity.MCP.Editor
                     _logger.LogDebug("Process already exited or disposed while waiting for exit: {message}", ex.Message);
                 }
 
-                // Ensure cleanup on the main thread.
-                // Safe to call even if OnProcessExited already triggered cleanup.
-                MainThread.Instance.Run(CleanupProcess);
+                // Ensure cleanup on the main thread. Posted, not waited on: a modal window that blocks the main
+                // thread must delay the cleanup, not drop it. Only while this process is still the tracked one: by
+                // the time it runs, OnProcessExited may have cleaned up and a new server may have started.
+                UnityMainThread.Post(() =>
+                {
+                    if (ReferenceEquals(_serverProcess, process))
+                        CleanupProcess();
+                });
             });
         }
 
@@ -1732,7 +1809,23 @@ namespace com.IvanMurzak.Unity.MCP.Editor
             return -1;
         }
 
-        static string BuildArguments()
+        /// <summary>
+        /// The local server's launch arguments: the shared <see cref="ServerLaunchArguments"/> shape plus
+        /// <c>tool-timeout</c> (<see cref="WithToolTimeout"/>).
+        /// </summary>
+        internal static string BuildArguments()
+            => WithToolTimeout(BuildSharedArguments(), UnityMcpPluginEditor.EffectiveToolTimeoutMs);
+
+        /// <summary>
+        /// Appends <c>tool-timeout=&lt;ms&gt;</c>: how long the server waits for one tool call (McpPlugin 8.11.0+
+        /// servers send a tool call once). <c>plugin-timeout</c> keeps the connection timeout
+        /// (<see cref="UnityMcpPluginEditor.TimeoutMs"/>), unchanged, so an older server, which ignores unknown
+        /// arguments and still waits <c>plugin-timeout</c> per attempt, behaves exactly as before.
+        /// </summary>
+        internal static string WithToolTimeout(string arguments, int toolTimeoutMs)
+            => $"{arguments} {Args.ToolTimeout}={toolTimeoutMs}";
+
+        static string BuildSharedArguments()
         {
             var port = UnityMcpPluginEditor.Port;
             var timeout = UnityMcpPluginEditor.TimeoutMs;
@@ -1778,10 +1871,23 @@ namespace com.IvanMurzak.Unity.MCP.Editor
         /// If the process is still running after verification, the status is set to Running.
         /// If the process has exited and no longer exists, the status is set to Stopped.
         /// </summary>
+        const double verificationDelaySeconds = 5.0;
+
+        static bool IsYoungerThanStartupVerification(Process process)
+        {
+            try
+            {
+                return (DateTime.Now - process.StartTime).TotalSeconds < verificationDelaySeconds;
+            }
+            catch (Exception)
+            {
+                return false; // start time unavailable: treat it as running, as before
+            }
+        }
+
         static void ScheduleStartupVerification(int processId)
         {
             var startTime = DateTime.UtcNow;
-            const double verificationDelaySeconds = 5.0;
 
             void CheckProcess()
             {
@@ -1807,7 +1913,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor
 
                     EditorApplication.update -= CheckProcess;
                     if (_serverStatus.CurrentValue == McpServerStatus.Starting)
+                    {
                         CleanupProcess();
+                        ScheduleRestartAfterUnexpectedExit();
+                    }
                     return;
                 }
 
@@ -1857,13 +1966,100 @@ namespace com.IvanMurzak.Unity.MCP.Editor
             }
         }
 
+        // Marshal to main thread since this event is raised from a thread pool thread and CleanupProcess modifies
+        // reactive properties that may be observed on the main thread. Posted, not waited on: a modal window that
+        // blocks the main thread must delay the cleanup, not drop it.
         static void OnProcessExited(object? sender, EventArgs e)
+            => UnityMainThread.Post(() => OnServerProcessExited(sender as Process));
+
+        static void OnServerProcessExited(Process? exited)
         {
-            _logger.LogInformation("MCP server process exited");
-            // Marshal to main thread since this event is raised from a thread pool thread
-            // and CleanupProcess modifies reactive properties that may be observed on the main thread
-            MainThread.Instance.Run(CleanupProcess);
+            // An event of a process that is no longer ours (a newer one replaced it) changes nothing.
+            if (exited != null && _serverProcess != null && !ReferenceEquals(exited, _serverProcess))
+                return;
+
+            // Running or Starting: nobody asked it to stop (a stop sets Stopping first), so it died on its own.
+            var unexpected = _serverStatus.CurrentValue == McpServerStatus.Running
+                || _serverStatus.CurrentValue == McpServerStatus.Starting;
+            if (unexpected)
+                _logger.LogWarning("MCP server process (PID: {pid}) exited unexpectedly{exitCode}",
+                    SafePid(exited), ExitCodeSuffix(exited));
+            else
+                _logger.LogInformation("MCP server process exited");
+
+            CleanupProcess();
+            if (unexpected)
+                ScheduleRestartAfterUnexpectedExit();
         }
+
+        static string SafePid(Process? process)
+        {
+            try { return process?.Id.ToString() ?? "?"; }
+            catch (Exception) { return "?"; }
+        }
+
+        static string ExitCodeSuffix(Process? process)
+        {
+            try { return process != null && process.HasExited ? $" (exit code {process.ExitCode})" : string.Empty; }
+            catch (Exception) { return string.Empty; } // an adopted process (after a domain reload) may not expose it
+        }
+
+        #region Restart after an unexpected exit
+
+        // The server this editor started can disappear on its own (a crash, an external kill). Before, the plugin then
+        // only retried its connection to the dead port forever, so every agent call failed with ECONNREFUSED until the
+        // editor was restarted. Now it starts the server again, with a growing delay so a server that dies right away
+        // does not restart in a tight loop; the connection loop reconnects once it listens.
+
+        const int RestartMaxDelaySeconds = 60;
+        // A server that ran this long before it died starts the backoff over.
+        const double RestartBackoffResetSeconds = 60.0;
+
+        static int _restartAttempt;
+        static DateTime _lastStartUtc = DateTime.MinValue;
+        static DateTime? _restartDueUtc; // null: no restart scheduled
+
+        /// <summary>The auto-start gates (Custom mode, not stdio, Keep Server Running) under the current settings.</summary>
+        static bool ShouldRunLocalServer()
+            => ShouldRestartAfterUpdate(UnityMcpPluginEditor.KeepServerRunning, UnityMcpPluginEditor.ConnectionMode, UnityMcpPluginEditor.TransportMethod);
+
+        /// <summary>The wait before restart attempt <paramref name="attempt"/> (0-based): 1, 2, 4, ... seconds, at most a minute.</summary>
+        internal static TimeSpan RestartDelay(int attempt)
+            => TimeSpan.FromSeconds(Math.Min(RestartMaxDelaySeconds, 1 << Math.Max(0, Math.Min(attempt, 6))));
+
+        static void ScheduleRestartAfterUnexpectedExit()
+        {
+            if (McpDisable.IsDisabled || _restartDueUtc != null)
+                return;
+            if (!ShouldRunLocalServer())
+            {
+                _logger.LogWarning("The MCP server is not restarted: Keep Server Running is off, or the connection mode or transport does not use a server started by this Editor.");
+                return;
+            }
+
+            if ((DateTime.UtcNow - _lastStartUtc).TotalSeconds >= RestartBackoffResetSeconds)
+                _restartAttempt = 0;
+            var delay = RestartDelay(_restartAttempt++);
+            _logger.LogWarning("Restarting the MCP server in {seconds:F0}s (attempt {attempt})", delay.TotalSeconds, _restartAttempt);
+
+            _restartDueUtc = DateTime.UtcNow + delay;
+            EditorApplication.update += RestartWhenDue;
+        }
+
+        static void RestartWhenDue()
+        {
+            if (DateTime.UtcNow < _restartDueUtc)
+                return;
+            EditorApplication.update -= RestartWhenDue;
+            _restartDueUtc = null;
+            // Anything that happened meanwhile wins: a manual start or stop, a setting change, a binary update.
+            if (_serverStatus.CurrentValue != McpServerStatus.Stopped || !ShouldRunLocalServer())
+                return;
+            // Checks the port first: when another server took it meanwhile (External), nothing is started.
+            StartServerIfNeeded();
+        }
+
+        #endregion
 
         static void OnOutputDataReceived(object sender, DataReceivedEventArgs e)
         {
@@ -1930,6 +2126,34 @@ namespace com.IvanMurzak.Unity.MCP.Editor
             => mode == ConnectionMode.Custom;
 
         /// <summary>
+        /// Whether this editor needs the local <c>gamedev-mcp-server</c> binary on disk: only in Custom mode, and
+        /// only when the editor starts the server itself (<paramref name="keepServerRunning"/>) or a stdio agent
+        /// launches it from <c>Library/mcp-server</c>. Cloud mode, and a Custom server the editor only connects to
+        /// (the AI Game Dev App's), never run it, so the startup and package-update downloads are skipped there;
+        /// the Start button and <i>Download Binaries</i> still fetch it on demand. Pure, for EditMode tests.
+        /// </summary>
+        public static bool IsServerBinaryNeeded(ConnectionMode mode, TransportMethod transport, bool keepServerRunning)
+            => IsAutoStartAllowedForMode(mode) && (keepServerRunning || transport == TransportMethod.stdio);
+
+        /// <summary><see cref="IsServerBinaryNeeded"/> for the current (override-aware) connection settings.</summary>
+        public static bool IsServerBinaryNeededForCurrentConfig()
+            => IsServerBinaryNeeded(
+                UnityMcpPluginEditor.ConnectionMode,
+                UnityMcpPluginEditor.TransportMethod,
+                UnityMcpPluginEditor.KeepServerRunning);
+
+        /// <summary>
+        /// With the <c>stdio</c> transport the AI agent launches its own server process on the
+        /// project's port, so the Editor must not start one there: the agent's server would then fail
+        /// with "address already in use". The window's transport switch already stops the server
+        /// when stdio is picked; this gate covers the other ways stdio is selected
+        /// (<c>UNITY_MCP_TRANSPORT=stdio</c>, <c>unity-mcp-cli open --transport stdio</c>, a saved
+        /// config). Pure (no Unity API access) so it can be unit-tested in EditMode.
+        /// </summary>
+        public static bool IsAutoStartAllowedForTransport(TransportMethod transport)
+            => transport != TransportMethod.stdio;
+
+        /// <summary>
         /// Starts the MCP server if KeepServerRunning is enabled and no external server is detected.
         /// This method is called during Unity Editor startup to auto-start the server based on user preference.
         /// The external server check is performed asynchronously to avoid blocking the main thread.
@@ -1937,11 +2161,24 @@ namespace com.IvanMurzak.Unity.MCP.Editor
         public static void StartServerIfNeeded()
         {
             EditorApplication.update -= StartServerIfNeeded;
+            void Settled() => _autoStartPending.Value = false;
 
             // Skip local server auto-start in Cloud mode — Unity connects to the cloud server instead
             if (!IsAutoStartAllowedForMode(UnityMcpPluginEditor.ConnectionMode))
             {
-                _logger.LogDebug("StartServerIfNeeded: Cloud mode active, skipping local server auto-start");
+                if (UnityMcpPluginEditor.KeepServerRunning)
+                    _logger.LogInformation("StartServerIfNeeded: {notice}", UnityMcpPluginEditor.CloudModeNotice);
+                else
+                    _logger.LogDebug("StartServerIfNeeded: Cloud mode active, skipping local server auto-start");
+                Settled();
+                return;
+            }
+
+            // stdio: the AI agent starts the server on this port itself
+            if (!IsAutoStartAllowedForTransport(UnityMcpPluginEditor.TransportMethod))
+            {
+                _logger.LogDebug("StartServerIfNeeded: stdio transport, the AI agent launches the server; skipping local server auto-start");
+                Settled();
                 return;
             }
 
@@ -1949,6 +2186,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor
             if (!UnityMcpPluginEditor.KeepServerRunning)
             {
                 _logger.LogDebug("StartServerIfNeeded: KeepServerRunning is false, skipping auto-start");
+                Settled();
                 return;
             }
 
@@ -1957,6 +2195,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor
                 _serverStatus.CurrentValue == McpServerStatus.Starting)
             {
                 _logger.LogDebug("StartServerIfNeeded: Server is already running or starting");
+                Settled();
                 return;
             }
 
@@ -1967,14 +2206,43 @@ namespace com.IvanMurzak.Unity.MCP.Editor
                 if (externalAvailable)
                 {
                     _logger.LogInformation("StartServerIfNeeded: External MCP server detected on port {port}, skipping local server start", port);
+                    Settled();
+                    return;
+                }
+
+                // The binary is fetched at editor startup only when the settings then needed it, so a switch to
+                // Custom mode can find it missing: download it first. With KeepServerRunning in Custom mode over
+                // HTTP (the case here) the download starts the server itself once the binary is published.
+                if (!IsBinaryReadyToStart())
+                {
+                    _logger.LogInformation("StartServerIfNeeded: Downloading the local MCP server binary before starting it");
+                    // A download already in flight returns at once: settle only once it has finished (it starts
+                    // the server itself), so a connect waiting in WhenAutoStartSettled does not dial too early.
+                    WhenCompleted(DownloadServerBinaryIfNeeded(unattended: true), downloaded => _serverStatus
+                        .Where(status => status != McpServerStatus.Downloading)
+                        .Take(1)
+                        .Subscribe(status => Settled()));
                     return;
                 }
 
                 // Start the local server
                 _logger.LogInformation("StartServerIfNeeded: Starting local MCP server (KeepServerRunning=true)");
-                StartServer();
+                StartServer(); // Starting until verified Running, or Stopped
+                Settled();
             });
         }
+
+        /// <summary>
+        /// Runs <paramref name="action"/> on the main thread once this editor is not starting a local server:
+        /// right away, or when the server it auto-starts is up (or failed). A connect before the server listens
+        /// fails with errors on every editor start.
+        /// </summary>
+        public static void WhenAutoStartSettled(Action action)
+            => _autoStartPending
+                .CombineLatest(_serverStatus, (pending, status) => pending || status == McpServerStatus.Starting)
+                .Where(starting => !starting)
+                .Take(1)
+                .Subscribe(_ => action());
 
         /// <summary>
         /// Checks if an external server is listening on the given port on a background thread,

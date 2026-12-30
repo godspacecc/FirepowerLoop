@@ -108,16 +108,85 @@ namespace com.IvanMurzak.Unity.MCP
             return _logStorage.QuerySince(sinceSequence, maxEntries, logTypeFilter, includeStackTrace, lastMinutes);
         }
 
+        /// <summary>
+        /// McpPlugin's McpToolManager logs every tool response it sends ("[AI] McpToolManager Error / Success / Processing
+        /// Response to AI: …"). These echoes are not captured: an agent checking "errors after my change" would find its own
+        /// failed calls, and the large responses would push real entries out of the stored window.
+        /// </summary>
+        internal static bool IsToolResponseEcho(string? message) =>
+            message != null && message.Contains("McpToolManager ") && message.Contains(" Response to AI:");
+
+        /// <summary>
+        /// McpPlugin also logs every tool (and prompt) call that fails (RunTool: "Tool execution failed for '…'" and the other refusals
+        /// below, McpToolManager: "Error: Tool with Name '…' not found." for an unknown tool, "Error: Tool '…' was removed; use …" for a
+        /// removed one), with the exception, at the level of its
+        /// <c>ResponseErrorKind</c>. Logged as a Warning (the request caused it; an Error is a fault of the plugin, captured), the agent
+        /// already has that answer: like the response echoes, it is not captured (an agent
+        /// reading "errors after my change" found dozens of its own retries). <c>UnityLogger</c> writes it as one entry, the
+        /// exception appended, so the console source also tells its Unity Console window row by text
+        /// (<see cref="IsLoggedToolFailureEcho"/>). McpPlugin 9.1.0 logs "Prompt execution failed" as an Error (a prompt that
+        /// throws is Internal), so today it is captured; the prefix stays for the day it is logged by its kind.
+        /// </summary>
+        internal static bool IsToolFailureEcho(string? message) =>
+            message != null && ToolFailureEchoRegex.IsMatch(message);
+
+        const string ToolFailurePrefixes =
+            @"(Error: Tool with Name '|Error: Tool '[^']*' was removed; use |Tool execution failed for '|Prompt execution failed for '|Parameter validation failed for (tool|prompt) '|JSON parameter parsing failed for (tool|prompt) '|Parameter count mismatch for (tool|prompt) ')";
+
+        static readonly Regex ToolFailureEchoRegex = new Regex("^" + ToolFailurePrefixes, RegexOptions.Compiled);
+
+        /// <summary>
+        /// <see cref="IsToolFailureEcho"/> on the line <c>UnityLogger</c> wrote ("warn: [time] [AI] Category Tool execution failed for '…"),
+        /// rich text stripped: how the echo reads in the Unity Console window. Only a warning: a fault of the plugin with the same
+        /// text stays an error ("fail:"), and a real one.
+        /// </summary>
+        internal static bool IsLoggedToolFailureEcho(string? cleanMessage) =>
+            cleanMessage != null && LoggedToolFailureEchoRegex.IsMatch(cleanMessage);
+
+        static readonly Regex LoggedToolFailureEchoRegex = new Regex(@"^warn: \[[^\]]*\] \[AI\] \S+ " + ToolFailurePrefixes, RegexOptions.Compiled);
+
+        /// <summary>The message without Unity rich-text tags (what the collector stores).</summary>
+        internal static string StripRichText(string message) => RichTextRegex.Replace(message, string.Empty);
+
+        /// <summary>
+        /// The key that matches a captured entry to its row in the Unity Console window: the first line of the message without
+        /// rich text (the Console keeps the raw text and appends the stack trace).
+        /// </summary>
+        internal static string ConsoleKey(string? message)
+        {
+            if (string.IsNullOrEmpty(message))
+                return string.Empty;
+            var newline = message!.IndexOfAny(LineBreaks);
+            return StripRichText(newline < 0 ? message : message.Substring(0, newline)).Trim();
+        }
+
+        static readonly char[] LineBreaks = { '\r', '\n' };
+
+        // Debug.Log* raises logMessageReceivedThreaded synchronously on the logging thread: a flag set around the calls marks
+        // their entries.
+        [ThreadStatic] static bool notCaptured;
+
+        /// <summary>Runs <paramref name="log"/> (Debug.Log* calls) without capturing what it logs (no closure: logging is hot).</summary>
+        internal static void LogUncaptured<T1, T2, T3>(Action<T1, T2, T3> log, T1 a, T2 b, T3 c)
+        {
+            var was = notCaptured;
+            notCaptured = true;
+            try { log(a, b, c); }
+            finally { notCaptured = was; }
+        }
+
         void OnLogMessageReceived(string message, string stackTrace, LogType type)
         {
             try
             {
-                // Strip rich text tags
-                var cleanMessage = RichTextRegex.Replace(message, string.Empty);
+                if (notCaptured)
+                    return;
 
-                // Filter out recursive logs from McpToolManager to prevent "insane slashes" and huge logs
-                // if (cleanMessage.Contains("[AI] McpToolManager Success Response to AI"))
-                //     return;
+                // Strip rich text tags
+                var cleanMessage = StripRichText(message);
+
+                if (IsToolResponseEcho(cleanMessage))
+                    return;
 
                 var logEntry = new LogEntry(
                     message: cleanMessage,
@@ -143,7 +212,8 @@ namespace com.IvanMurzak.Unity.MCP
             GC.SuppressFinalize(this);
         }
 
-        ~UnityLogCollector() => Dispose();
+        // The storage closes itself from its own finalizer, without a flush; disposing it here would flush.
+        ~UnityLogCollector() => Application.logMessageReceivedThreaded -= OnLogMessageReceived;
     }
 }
 

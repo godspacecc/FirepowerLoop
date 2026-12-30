@@ -30,9 +30,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             PackageSearchToolId,
             Title = "Package Manager / Search",
             ReadOnlyHint = true,
+            DestructiveHint = false,
             IdempotentHint = true,
             OpenWorldHint = true,
-            Enabled = false
+            Visible = true
         )]
         [AiSkillDescription("Search Unity's package registry plus locally installed packages (Git, local, " +
             "embedded sources) by query string. Returns available versions and installation status. " +

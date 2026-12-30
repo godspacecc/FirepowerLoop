@@ -9,6 +9,10 @@
 */
 
 #nullable enable
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Text;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.McpPlugin.Skills;
@@ -25,11 +29,51 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
     /// </summary>
     public class UnitySkillFileGenerator : SkillFileGenerator
     {
+        readonly ILogger? logger;
+
         public UnitySkillFileGenerator() : base()
         {
         }
         public UnitySkillFileGenerator(ILogger? logger = null) : base(logger)
         {
+            this.logger = logger;
+        }
+
+        /// <summary>
+        /// Hidden aliases of renamed tools (<c>UnityMcpPlugin.RenamedTools</c>): no SKILL.md, so an agent never sees the tool
+        /// twice, and the one an older plugin wrote under the old name is deleted.
+        /// </summary>
+        public IEnumerable<string> HiddenAliases { get; set; } = Array.Empty<string>();
+
+        /// <summary>
+        /// The front-matter <c>metadata</c> of every SKILL.md the plugin writes. The AI Game Dev App hides a tool's page
+        /// (<c>ai-game-dev: exclude</c>: its agent has the tool itself) and shows the standalone knowledge skills
+        /// (<c>[AiSkill]</c>, e.g. <c>unity-rql</c>: <c>include</c>).
+        /// </summary>
+        public static void ApplySkillMetadata(ConnectionConfig config)
+        {
+            config.SkillMetadata["generated-by"] = "unity-mcp";
+            config.ToolSkillMetadata["ai-game-dev"] = "exclude";
+            config.StandaloneSkillMetadata["ai-game-dev"] = "include";
+        }
+
+        /// <inheritdoc/>
+        protected override bool GenerateFor(IRunTool tool, string skillsDir, string host, string skillName)
+        {
+            if (!HiddenAliases.Contains(tool.Name, StringComparer.OrdinalIgnoreCase))
+                return base.GenerateFor(tool, skillsDir, host, skillName);
+            var skillDir = Path.Combine(skillsDir, SanitizeSkillName(skillName));
+            try
+            {
+                if (Directory.Exists(skillDir))
+                    Directory.Delete(skillDir, recursive: true);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                logger?.LogError(ex, "Failed to delete the skill of the renamed tool '{tool}' at '{path}'.", tool.Name, skillDir);
+                return false;
+            }
         }
 
         /// <summary>
@@ -58,45 +102,45 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
         }
 
         /// <inheritdoc/>
+        protected virtual bool UsePowerShell => Skill_Cli.IsWindows;
+
         protected override void BuildToolCommand(StringBuilder sb, IRunTool tool, string host, string inputExample)
         {
-            var command = tool.ToolType == McpToolType.System
-                ? "run-system-tool"
-                : "run-tool";
-            sb.AppendLine("```bash");
-            sb.AppendLine($"unity-mcp-cli {command} {tool.Name} --input '{inputExample}'");
-            sb.AppendLine("```");
-            sb.AppendLine();
+            var command = tool.ToolType == McpToolType.System ? "run-system-tool" : "run-tool";
+            sb.AppendLine(Skill_Cli.ToolCommand(command, tool.Name, inputExample, UsePowerShell));
             AppendInputFileHint(sb, tool, host, inputExample);
-            sb.AppendLine();
-            sb.AppendLine("### Troubleshooting");
-            sb.AppendLine();
-            sb.AppendLine("If `unity-mcp-cli` is not found, either install it globally (`npm install -g unity-mcp-cli`) or use `npx unity-mcp-cli` instead.");
-            sb.AppendLine($"Read the /{Skill_InitialSetup.SkillId} skill for detailed installation instructions.");
+            AppendSkillReferences(sb);
+        }
+
+        protected override string BuildSkillContentMarkdown(ISkillContent skill, string skillName)
+        {
+            var markdown = base.BuildSkillContentMarkdown(skill, skillName);
+            if (skill.Name == Skill_Cli.SkillId || skill.Name == Skill_App.SkillId)
+                return markdown;
+            var sb = new StringBuilder(markdown).AppendLine().AppendLine();
+            AppendSkillReferences(sb);
+            return sb.ToString();
+        }
+
+        private static void AppendSkillReferences(StringBuilder sb)
+        {
+            sb.AppendLine($"> CLI installation and usage: see the `{Skill_Cli.SkillId}` skill.");
+            sb.AppendLine($"> If this task needs unavailable asset-generation or Blender tools, consult `{Skill_App.SkillId}` for an optional integrated workflow.");
             sb.AppendLine();
         }
 
         /// <inheritdoc/>
         protected override void AppendInputFileHint(StringBuilder sb, IRunTool tool, string host, string inputExample)
         {
-            if (inputExample == "{}")
-                return;
-            var command = tool.ToolType == McpToolType.System
-                ? "run-system-tool"
-                : "run-tool";
-
-            sb.AppendLine($"> For complex input (multi-line strings, code), save the JSON to a file and use:");
-            sb.AppendLine("> ```bash");
-            sb.AppendLine($"> unity-mcp-cli {command} {tool.Name} --input-file args.json");
-            sb.AppendLine("> ```");
-            sb.AppendLine(">");
-            sb.AppendLine("> Or pipe via stdin (recommended):");
-            sb.AppendLine("> ```bash");
-            sb.AppendLine($"> unity-mcp-cli {command} {tool.Name} --input-file - <<'EOF'");
-            sb.AppendLine("> {\"param\": \"value\"}");
-            sb.AppendLine("> EOF");
-            sb.AppendLine("> ```");
+            if (UsePowerShell || inputExample == "{}") return;
+            var command = tool.ToolType == McpToolType.System ? "run-system-tool" : "run-tool";
+            sb.AppendLine("For complex input, create a JSON file instead:");
+            sb.AppendLine("```bash");
+            sb.AppendLine(Skill_Cli.JsonFile(inputExample, false));
+            sb.AppendLine($"unity-mcp-cli {command} {tool.Name} --input-file args.json");
+            sb.AppendLine("```");
             sb.AppendLine();
         }
+
     }
 }

@@ -46,8 +46,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             return (exact, caseInsensitive);
         }
 
+        /// <summary>The registered tool <paramref name="input"/> names; an old (renamed) name resolves to the new tool, never its hidden alias.</summary>
         static string? ResolveToolName(Dictionary<string, string> exact, Dictionary<string, List<string>> caseInsensitive, string input, Logs? logs)
         {
+            input = UnityMcpPlugin.CurrentToolName(input);
             if (exact.TryGetValue(input, out var exactMatch))
                 return exactMatch;
 
@@ -67,7 +69,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         public static class Error
         {
             public static string ToolsArrayIsNullOrEmpty()
-                => "Tools array is null or empty. Please provide at least one tool to enable or disable.";
+                => "Tools array is null or empty. Please provide at least one tool to show or hide.";
 
             public static string ToolManagerNotAvailable()
                 => "Tool manager is not available. UnityMcpPluginEditor may not be initialized.";

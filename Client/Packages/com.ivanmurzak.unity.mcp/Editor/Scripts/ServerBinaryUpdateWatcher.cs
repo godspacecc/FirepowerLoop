@@ -50,6 +50,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor
 
         static ServerBinaryUpdateWatcher()
         {
+            if (com.IvanMurzak.Unity.MCP.Runtime.Utils.McpDisable.IsDisabled)
+                return;
+
+            // The server binary belongs to the main editor, not to an asset import worker (#1050).
+            if (AssetDatabase.IsAssetImportWorkerProcess())
+                return;
+
             // -= before += guards against double-subscription if this constructor ever re-runs without a full
             // domain swap (mirrors NuGetDependencyResolver).
             PackageManagerEvents.registeredPackages -= OnRegisteredPackages;
@@ -67,6 +74,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor
             _isRechecking = true;
             try
             {
+                if (!McpServerManager.IsServerBinaryNeededForCurrentConfig())
+                    return; // Cloud mode / a Custom server this editor does not run: no binary to keep current.
+
                 Debug.Log($"{Tag} Unity-MCP package change detected — re-checking server binary version.");
                 // Fire-and-forget: unattended path (no blocking modal, no result popup; failures surface via
                 // McpServerManager.LastDownloadError -> the AI Game Developer window's error + retry button).

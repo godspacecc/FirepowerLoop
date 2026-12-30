@@ -21,7 +21,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
 {
     public static class MenuItems
     {
-        [MenuItem("Window/AI Game Developer — MCP %&a", priority = 1006)]
+        [MenuItem("Window/AI Game Dev %&a", priority = 1006)]
         public static void ShowWindow() => MainWindowEditor.ShowWindow();
 
         [MenuItem("Tools/AI Game Developer/Updates/Check for Updates", priority = 999)]
@@ -162,9 +162,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             UpdateChecker.ClearPreferences();
             Debug.Log("Update preferences have been reset.");
         }
-
-        [MenuItem("Tools/AI Game Developer/Debug/Serialization Check", priority = 2002)]
-        public static void ShowSerializationCheck() => SerializationCheckWindow.ShowWindow();
 
         [MenuItem("Tools/AI Game Developer/Reset Config", priority = 2020)]
         public static void ResetConfig()

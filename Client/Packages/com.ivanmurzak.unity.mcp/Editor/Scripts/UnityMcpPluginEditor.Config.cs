@@ -74,6 +74,15 @@ namespace com.IvanMurzak.Unity.MCP
         public static UnityEngine.TextAsset AssetFile => UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.TextAsset>(AssetsFilePath);
 #endif
 
+        const string ConfigCreatedThisSessionKey = "Unity-MCP.ConfigCreatedThisSession";
+
+        /// <summary>
+        /// True when this plugin created the config file during the current editor session (it was missing or
+        /// corrupted). False when the file was already there, e.g. written by the AI Game Dev App before launch.
+        /// Kept in <see cref="UnityEditor.SessionState"/> so it survives the domain reloads of a first install.
+        /// </summary>
+        internal static bool ConfigCreatedThisSession => UnityEditor.SessionState.GetBool(ConfigCreatedThisSessionKey, false);
+
         UnityConnectionConfig GetOrCreateConfig() => GetOrCreateConfig(out _);
         UnityConnectionConfig GetOrCreateConfig(out bool wasCreated)
         {
@@ -106,6 +115,7 @@ namespace com.IvanMurzak.Unity.MCP
                         nameof(GetOrCreateConfig), ResourcesFileName, AssetsFilePath);
                     config = new UnityConnectionConfig();
                     wasCreated = true;
+                    UnityEditor.SessionState.SetBool(ConfigCreatedThisSessionKey, true);
                 }
 
                 // mcp-authorize g5/g6: migrate a persisted legacy `authorization=required` value to the
@@ -120,9 +130,28 @@ namespace com.IvanMurzak.Unity.MCP
                     wasCreated = true;
                 }
 
+                if (config.MigrateToolDefaults())
+                {
+                    _logger.LogInformation("{method}: tool defaults updated to revision {revision} (Package Manager tools shown)",
+                        nameof(GetOrCreateConfig), UnityConnectionConfig.CurrentToolDefaultsRevision);
+                    wasCreated = true;
+                }
+
                 if (string.IsNullOrEmpty(config.LocalToken))
                 {
                     config.LocalToken = GenerateToken();
+                    wasCreated = true;
+                }
+
+                // Repair a saved empty or portless loopback Server URL (e.g. "http://localhost/mcp"): Unity dialed
+                // port 80 with it while the agent configs use the derived port. Runs before the env / CLI overrides
+                // apply, so it repairs the disk value only; re-save so the repaired value lands on disk.
+                var savedHost = config.LocalHost;
+                if (RepairLocalHost(config, overrides: null))
+                {
+                    _logger.LogInformation(
+                        "{method}: repairing the Server URL from <i>{old}</i> to <i>{new}</i>",
+                        nameof(GetOrCreateConfig), savedHost, config.LocalHost);
                     wasCreated = true;
                 }
 
@@ -170,28 +199,31 @@ namespace com.IvanMurzak.Unity.MCP
 
                 if (captureCurrentToolStates)
                 {
-                    var enabledToolNames = Tools?.GetAllTools()
-                        ?.Select(t => new UnityConnectionConfig.McpFeature(t.Name, Tools.IsToolEnabled(t.Name)))
+                    // A renamed tool's alias is not saved: it is always hidden here, and a plugin from before the rename
+                    // would read that entry as its own tool's visibility.
+                    var toolStates = Tools?.GetAllTools()
+                        ?.Where(t => !UnityMcpPlugin.RenamedTools.ContainsKey(t.Name))
+                        ?.Select(t => new UnityConnectionConfig.McpFeature(t.Name, Tools.IsToolVisible(t.Name)))
                         ?.ToList();
 
-                    var enabledPromptNames = Prompts?.GetAllPrompts()
+                    var promptStates = Prompts?.GetAllPrompts()
                         ?.Select(p => new UnityConnectionConfig.McpFeature(p.Name, Prompts.IsPromptEnabled(p.Name)))
                         ?.ToList();
 
-                    var enabledResourceNames = Resources?.GetAllResources()
+                    var resourceStates = Resources?.GetAllResources()
                         ?.Select(r => new UnityConnectionConfig.McpFeature(r.Name, Resources.IsResourceEnabled(r.Name)))
                         ?.ToList();
 
-                    unityConnectionConfig.Tools = enabledToolNames != null && enabledToolNames.Count > 0
-                        ? enabledToolNames
+                    unityConnectionConfig.Tools = toolStates != null && toolStates.Count > 0
+                        ? toolStates
                         : UnityConnectionConfig.DefaultTools;
 
-                    unityConnectionConfig.Prompts = enabledPromptNames != null && enabledPromptNames.Count > 0
-                        ? enabledPromptNames
+                    unityConnectionConfig.Prompts = promptStates != null && promptStates.Count > 0
+                        ? promptStates
                         : UnityConnectionConfig.DefaultPrompts;
 
-                    unityConnectionConfig.Resources = enabledResourceNames != null && enabledResourceNames.Count > 0
-                        ? enabledResourceNames
+                    unityConnectionConfig.Resources = resourceStates != null && resourceStates.Count > 0
+                        ? resourceStates
                         : UnityConnectionConfig.DefaultResources;
                 }
 

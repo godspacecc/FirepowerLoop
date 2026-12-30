@@ -27,17 +27,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
         Button? _btnAuthorize;
         Action? _startAuthorizeAction;
         Action? _assistedReauthChangedHandler;
+        Action? _signInChangedHandler;
         VisualElement? _timelinePointUnity;
         AlertPanel? _connectionAuthAlert;
         AlertPanel? _connectionConnectAlert;
 
-        protected override string WindowTitle => "Game Developer";
+        protected override string WindowTitle => "AI Game Dev";
         protected override string[] WindowUxmlPaths => _windowUxmlPaths;
         protected override string[] WindowUssPaths => _windowUssPaths;
 
         public static MainWindowEditor ShowWindow()
         {
-            var window = GetWindow<MainWindowEditor>("Game Developer");
+            var window = GetWindow<MainWindowEditor>("AI Game Dev");
             window.SetupWindowWithIcon();
             window.Focus();
 
@@ -50,7 +51,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             InvalidateAndReloadAgentUI();
             CreateGUI();
         }
-        void OnValidate() => UnityMcpPluginEditor.Instance.Validate();
+        void OnValidate()
+        {
+            if (!com.IvanMurzak.Unity.MCP.Runtime.Utils.McpDisable.IsDisabled)
+                UnityMcpPluginEditor.Instance.Validate();
+        }
 
         private void SaveChanges(string message)
         {
@@ -68,6 +73,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
         protected override void OnEnable()
         {
             base.OnEnable();
+            // A window restored from a saved layout skips ShowWindow(); set the title + icon here too,
+            // so a renamed title or a new icon reaches already-docked windows.
+            SetupWindowWithIcon();
+            if (com.IvanMurzak.Unity.MCP.Runtime.Utils.McpDisable.IsDisabled)
+                return;
             _disposables.Add(UnityMcpPluginEditor.SubscribeOnChanged(OnChanged));
         }
         private void OnDisable()
@@ -78,6 +88,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             {
                 AssistedReauthService.Changed -= _assistedReauthChangedHandler;
                 _assistedReauthChangedHandler = null;
+            }
+            if (_signInChangedHandler != null)
+            {
+                AccountCredentialService.SignInChanged -= _signInChangedHandler;
+                _signInChangedHandler = null;
             }
         }
 

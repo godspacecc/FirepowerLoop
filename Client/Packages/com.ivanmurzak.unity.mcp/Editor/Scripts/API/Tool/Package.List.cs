@@ -54,8 +54,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             PackageListToolId,
             Title = "Package Manager / List Installed",
             ReadOnlyHint = true,
+            DestructiveHint = false,
             IdempotentHint = true,
-            Enabled = false
+            OpenWorldHint = true,
+            Visible = true
         )]
         [AiSkillDescription("List all UPM packages installed in the Unity project — name, version, source, " +
             "description. Optionally filter by source (registry, embedded, local, git, built-in, local tarball), " +

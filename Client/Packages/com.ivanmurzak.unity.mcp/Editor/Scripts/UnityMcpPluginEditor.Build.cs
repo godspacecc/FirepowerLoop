@@ -28,6 +28,9 @@ namespace com.IvanMurzak.Unity.MCP
 
         public UnityMcpPluginEditor BuildMcpPluginIfNeeded()
         {
+            if (com.IvanMurzak.Unity.MCP.Runtime.Utils.McpDisable.IsDisabled)
+                return this;
+
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             var loggerProvider = BuildLoggerProvider();
 
@@ -54,7 +57,11 @@ namespace com.IvanMurzak.Unity.MCP
                 loggerProvider: loggerProvider,
                 configure: builder =>
                 {
-                    builder.WithSkillFileGenerator(new UnitySkillFileGenerator(loggerProvider?.CreateLogger(nameof(UnitySkillFileGenerator))));
+                    builder.WithConfig(UnitySkillFileGenerator.ApplySkillMetadata);
+                    builder.WithSkillFileGenerator(new UnitySkillFileGenerator(loggerProvider?.CreateLogger(nameof(UnitySkillFileGenerator)))
+                    {
+                        HiddenAliases = UnityMcpPlugin.RenamedTools.Keys
+                    });
                 }
             ));
             stopwatch.Stop();
@@ -69,7 +76,7 @@ namespace com.IvanMurzak.Unity.MCP
 
             // Zero-button auto-adopt (mcp-authorize design 06 / D12): point the Cloud credential provider at
             // the shared machine store and attach the on-401 refresh→reconnect coordinator. Both are inert
-            // when the machine store holds no credential, so this does not change the anonymous/local path.
+            // while the machine store holds no credential, so this does not change the anonymous/local path.
             AccountCredentialService.AttachTo(built);
 
             ApplyConfigToMcpPlugin(built);
@@ -77,16 +84,17 @@ namespace com.IvanMurzak.Unity.MCP
             return this;
         }
 
+        protected override Runtime.Rql.UnityRqlHost ValueHost => Editor.Rql.RqlUnity.Host;
+
         protected override void ApplyConfigToMcpPlugin(IMcpPlugin mcpPlugin)
         {
             base.ApplyConfigToMcpPlugin(mcpPlugin);
-            ApplyToolFormat(mcpPlugin);
+            ApplyToolBinding(mcpPlugin);
         }
 
-        /// <summary>The tools' data layer from the config (RQL or ReflectorNet). Setting it re-lists the tools (OnToolsUpdated).</summary>
-        internal void ApplyToolFormat(IMcpPlugin mcpPlugin) =>
-            Editor.Rql.ToolFormat.RqlToolBinding.Apply(mcpPlugin.McpManager.ToolManager,
-                unityConnectionConfig.ToolFormat, unityConnectionConfig.ToolTextEscaping);
+        /// <summary>RQL as the tools' data layer, with the configured escaping. Setting it re-lists the tools (OnToolsUpdated).</summary>
+        internal void ApplyToolBinding(IMcpPlugin mcpPlugin) =>
+            Editor.Rql.ToolFormat.RqlToolBinding.Apply(mcpPlugin.McpManager.ToolManager, unityConnectionConfig.ToolTextEscaping);
 
         public void DisposeMcpPluginInstance()
         {
@@ -95,6 +103,7 @@ namespace com.IvanMurzak.Unity.MCP
                 return;
 
             SetCurrentPlugin(null);
+            AccountCredentialService.Detach();
 
             // Dispose on a background thread to avoid blocking Unity's main thread.
             // The dispose path calls ConnectionManager.DisconnectImmediate() which

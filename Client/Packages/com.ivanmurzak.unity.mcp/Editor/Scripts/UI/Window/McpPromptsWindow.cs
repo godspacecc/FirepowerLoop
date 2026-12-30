@@ -17,7 +17,6 @@ using System.Text.Json.Nodes;
 using com.IvanMurzak.McpPlugin;
 using com.IvanMurzak.ReflectorNet.Utils;
 using com.IvanMurzak.Unity.MCP.Editor.Utils;
-using Extensions.Unity.PlayerPrefsEx;
 using Microsoft.Extensions.Logging;
 using R3;
 using UnityEngine.UIElements;
@@ -65,7 +64,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             allItems = refreshed;
         }
 
-        protected override void OnItemToggleChanged(PromptViewModel viewModel, bool isEnabled)
+        protected override void OnItemToggleChanged(PromptViewModel viewModel, bool isVisible)
         {
             var promptManager = UnityMcpPluginEditor.Instance.Prompts;
             if (promptManager == null)
@@ -74,12 +73,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                 return;
             }
 
-            viewModel.IsEnabled = isEnabled;
+            viewModel.IsVisible = isVisible;
             if (!string.IsNullOrWhiteSpace(viewModel.Name))
             {
-                Logger.LogTrace("{method} Setting prompt '{name}' enabled state to {enabled}.",
-                    nameof(OnItemToggleChanged), viewModel.Name, isEnabled);
-                promptManager.SetPromptEnabled(viewModel.Name, isEnabled);
+                Logger.LogTrace("{method} Setting prompt '{name}' visibility to {visible}.",
+                    nameof(OnItemToggleChanged), viewModel.Name, isVisible);
+                promptManager.SetPromptEnabled(viewModel.Name, isVisible);
                 UnityMcpPluginEditor.Instance.Save();
             }
         }
@@ -135,10 +134,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             public string? Title { get; set; }
             public string? Description { get; set; }
             public string Role { get; set; }
-            public bool IsEnabled { get; set; }
+            public bool IsVisible { get; set; }
             public IReadOnlyList<ArgumentData> Arguments { get; set; }
-            public PlayerPrefsBool descriptionExpanded;
-            public PlayerPrefsBool argumentsExpanded;
+            internal EditorPrefsBool descriptionExpanded;
+            internal EditorPrefsBool argumentsExpanded;
 
             public PromptViewModel(IPromptManager promptManager, IRunPrompt prompt)
             {
@@ -146,10 +145,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                 Title = prompt.Title;
                 Description = prompt.Description;
                 Role = prompt.Role.ToString();
-                IsEnabled = promptManager?.IsPromptEnabled(prompt.Name) == true;
+                IsVisible = promptManager?.IsPromptEnabled(prompt.Name) == true;
                 Arguments = ParseSchemaArguments(prompt.InputSchema);
-                descriptionExpanded = new PlayerPrefsBool(GetFoldoutKey(prompt.Name, "description-foldout"));
-                argumentsExpanded = new PlayerPrefsBool(GetFoldoutKey(prompt.Name, "arguments-foldout"));
+                descriptionExpanded = new EditorPrefsBool(GetFoldoutKey(prompt.Name, "description-foldout"));
+                argumentsExpanded = new EditorPrefsBool(GetFoldoutKey(prompt.Name, "arguments-foldout"));
             }
 
             private IReadOnlyList<ArgumentData> ParseSchemaArguments(JsonNode? schema)

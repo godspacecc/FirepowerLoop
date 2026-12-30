@@ -10,13 +10,19 @@
 
 #nullable enable
 using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using com.IvanMurzak.Unity.MCP.Editor.UI;
 using Microsoft.Extensions.Logging;
 using UnityEditor;
+using UnityEditor.PackageManager;
 using UnityEngine;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
 
@@ -46,7 +52,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
         private const string PackageId = "com.ivanmurzak.unity.mcp";
         // package.openupm.com is the npm-style metadata registry (machine-readable JSON);
         // openupm.com is the human-readable package page the popup links users to.
-        private const string OpenUpmPackageMetadataUrl = "https://package.openupm.com/" + PackageId;
+        private const string OpenUpmRegistryUrl = "https://package.openupm.com/";
         private const string OpenUpmPackageUrl = "https://openupm.com/packages/" + PackageId + "/";
 
         // Anchored at both ends: accepts only complete "N.N" or "N.N.N" strings. Without the
@@ -77,6 +83,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
         private static readonly string KeyDoNotShowAgain = ProjectKeyPrefix + "DoNotShowAgain";
         private static readonly string KeyNextCheckTime = ProjectKeyPrefix + "NextCheckTime";
         private static readonly string KeySkippedVersion = ProjectKeyPrefix + "SkippedVersion";
+
+        // The extensions of a plugin release are published after the plugin (they depend on it), usually
+        // within the hour. The notification waits for them at most this long: a release whose extensions
+        // never come out must still reach its users.
+        private static readonly TimeSpan ExtensionsWait = TimeSpan.FromHours(24);
 
         /// <summary>
         /// Deterministic 32-bit FNV-1a hash of a UTF-16 string. Stable across .NET runtimes
@@ -193,18 +204,20 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
                 return false;
 
             // 3. Cooldown.
-            var nextCheckTimeStr = EditorPrefs.GetString(KeyNextCheckTime, string.Empty);
-            if (!string.IsNullOrEmpty(nextCheckTimeStr))
-            {
-                if (DateTime.TryParse(nextCheckTimeStr, out var nextCheckDateTime))
-                {
-                    if (DateTime.UtcNow < nextCheckDateTime)
-                        return false;
-                }
-            }
-
-            return true;
+            return !IsBeforeStoredTime(EditorPrefs.GetString(KeyNextCheckTime, string.Empty), DateTime.UtcNow);
         }
+
+        /// <summary>
+        /// Is <paramref name="utcNow"/> before a time stored with <c>ToString("O")</c>? False for a value that is
+        /// not a time.
+        /// </summary>
+        /// <remarks>
+        /// RoundtripKind: the stored time is UTC. Parsed without it, it comes back as local time, and compared with
+        /// UtcNow the cooldown was void west of UTC and longer east of it.
+        /// </remarks>
+        internal static bool IsBeforeStoredTime(string stored, DateTime utcNow)
+            => DateTime.TryParse(stored, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var time)
+                && utcNow < time.ToUniversalTime();
 
         /// <summary>
         /// Skips a specific version (user doesn't want to be notified about it again).
@@ -252,7 +265,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 
             try
             {
-                var fetched = await FetchLatestVersionAsync();
+                var document = await FetchRegistryDocumentAsync(PackageId);
+                var fetched = document == null ? null : ParseLatestVersionFromJson(document);
                 if (string.IsNullOrEmpty(fetched))
                 {
                     if (forceCheck)
@@ -277,6 +291,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
                 var currentVersion = UnityMcpPlugin.Version;
                 if (IsNewerVersion(fetched!, currentVersion))
                 {
+                    // A check the user asked for does not wait.
+                    if (!forceCheck && await AwaitsExtensionsAsync(document!, fetched!))
+                    {
+                        logger?.LogDebug("Version {version} is published; its notification waits for the versions of the installed extensions.", fetched);
+                        return;
+                    }
+
                     // Show the update popup on the main thread
                     EditorApplication.delayCall += () =>
                     {
@@ -298,27 +319,82 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
                 // Set next allowed check time to enforce cooldown (only for automatic checks)
                 if (!forceCheck)
                 {
-                    EditorPrefs.SetString(KeyNextCheckTime, DateTime.UtcNow.AddHours(1).ToString("O"));
+                    EditorPrefs.SetString(KeyNextCheckTime, DateTime.UtcNow.AddHours(1).ToString("O", CultureInfo.InvariantCulture));
                 }
                 isChecking = false;
             }
         }
 
         /// <summary>
-        /// Fetches the latest version from the OpenUPM registry.
+        /// Is plugin release <paramref name="pluginVersion"/> young (<see cref="ExtensionsWait"/>) and an installed
+        /// extension still without a version for it? An extension whose versions cannot be read counts as without one.
         /// </summary>
-        /// <remarks>
-        /// Uses the npm-style registry endpoint <c>https://package.openupm.com/{packageId}</c>,
-        /// which returns a JSON document whose <c>dist-tags.latest</c> field is the version
-        /// currently installable via Unity Package Manager. On any network or parsing failure
-        /// the method returns <c>null</c> so callers fall back gracefully without prompting.
-        /// </remarks>
-        private static async Task<string?> FetchLatestVersionAsync()
+        private static async Task<bool> AwaitsExtensionsAsync(string pluginDocument, string pluginVersion)
         {
             try
             {
-                var json = await HttpClient.GetStringAsync(OpenUpmPackageMetadataUrl);
-                return ParseLatestVersionFromJson(json);
+                if (!ExtensionCompatibility.PublishedWithin(pluginDocument, pluginVersion, DateTime.UtcNow, ExtensionsWait))
+                    return false;
+                var extensions = await InstalledExtensionTargetsAsync(MainWindowEditor.ExtensionCatalog, pluginVersion);
+                return extensions.Any(extension => extension.TargetVersion == null);
+            }
+            catch (Exception ex)
+            {
+                // Package Manager could not list the packages: show the release.
+                logger?.LogWarning(ex, "Failed to look up the installed extensions for the update check");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// The catalogue extensions installed from the registry, each with its published version for plugin
+        /// <paramref name="pluginVersion"/> (null: none, or not known). A <c>file:</c> or git checkout an extension
+        /// is being developed from is not one: no update replaces it and none waits for it.
+        /// </summary>
+        private static async Task<(string PackageId, string InstalledVersion, string? TargetVersion)[]> InstalledExtensionTargetsAsync(
+            IEnumerable<ExtensionPanel.ExtensionData> catalog, string pluginVersion)
+        {
+            var installed = await PackageUtils.ListInstalledAsync();
+            var packages = catalog
+                .Where(data => installed.TryGetValue(data.PackageId, out var package) && package.source == PackageSource.Registry)
+                .Select(data => installed[data.PackageId])
+                .ToArray();
+            var documents = await Task.WhenAll(packages.Select(package => FetchRegistryDocumentAsync(package.name)));
+            return packages
+                .Select((package, i) => (package.name, package.version, documents[i] == null ? null : ExtensionCompatibility.VersionFor(documents[i]!, PackageId, pluginVersion)))
+                .ToArray();
+        }
+
+        /// <summary>
+        /// The newest published version of an extension built for the installed plugin release, or
+        /// <c>null</c> when none is known. Not <c>dist-tags.latest</c>: that one may be built for another
+        /// plugin release, and Unity skips such an extension without an error.
+        /// </summary>
+        internal static async Task<string?> FetchExtensionVersionAsync(string packageId)
+        {
+            var json = await FetchRegistryDocumentAsync(packageId);
+            return json == null ? null : ExtensionCompatibility.VersionFor(json, PackageId, UnityMcpPlugin.Version);
+        }
+
+        /// <summary>
+        /// The version an installed extension should move to under the installed plugin
+        /// (<see cref="ExtensionCompatibility.UpdateTargetFor"/>), or <c>null</c> when there is none or it is not known.
+        /// </summary>
+        internal static async Task<string?> FetchExtensionUpdateTargetAsync(string packageId, string installedVersion, bool anyDirection)
+        {
+            var json = await FetchRegistryDocumentAsync(packageId);
+            return json == null ? null : ExtensionCompatibility.UpdateTargetFor(installedVersion, json, PackageId, UnityMcpPlugin.Version, anyDirection);
+        }
+
+        /// <summary>
+        /// The OpenUPM registry document of a package (every published version with its dependencies),
+        /// or <c>null</c> on any network failure.
+        /// </summary>
+        internal static async Task<string?> FetchRegistryDocumentAsync(string packageId)
+        {
+            try
+            {
+                return await HttpClient.GetStringAsync(OpenUpmRegistryUrl + packageId);
             }
             catch (HttpRequestException ex)
             {
@@ -334,12 +410,57 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             }
             catch (Exception ex)
             {
-                // ParseLatestVersionFromJson swallows JsonException internally, so anything
-                // reaching here is an unexpected transport / URI / IO failure rather than a
-                // parse error — message must reflect that.
+                // Nothing is parsed here, so anything reaching this is an unexpected
+                // transport / URI / IO failure — the message must reflect that.
                 logger?.LogWarning(ex, "Unexpected error during OpenUPM update check");
                 return null;
             }
+        }
+
+        /// <summary>
+        /// Package specs ("id@version") that bring the installed extensions to their versions built for plugin
+        /// <paramref name="pluginVersion"/> (the one being installed), for the plugin update to apply in the same request.
+        /// Not their latest versions: an extension works with exactly one plugin release, and one published after the
+        /// popup opened may be built for a newer plugin than it installs. An extension with no version for that plugin
+        /// yet stays as it is: Unity skips it and the startup check moves it once its version is published. Only
+        /// registry installs qualify. Best effort: it must never block the plugin update itself, so an extension
+        /// whose version is unknown is skipped.
+        /// </summary>
+        internal static async Task<string[]> GetInstalledExtensionUpdateSpecsAsync(IEnumerable<ExtensionPanel.ExtensionData> catalog, string pluginVersion)
+        {
+            try
+            {
+                var extensions = await InstalledExtensionTargetsAsync(catalog, pluginVersion);
+                var manifest = JsonNode.Parse(File.ReadAllText(ExtensionPanel.ManifestPath))?.AsObject();
+                return BuildExtensionUpdateSpecs(
+                    extensions,
+                    manifest?["dependencies"]?.AsObject(),
+                    Application.unityVersion);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[Unity-MCP] Updating without the installed extensions: {ex.Message}");
+                return Array.Empty<string>();
+            }
+        }
+
+        /// <summary>
+        /// Extensions not at their target version plus the Unity package floors those need. The target is the
+        /// version built for the plugin, so it may be older than the installed one (which Unity then skips).
+        /// </summary>
+        internal static string[] BuildExtensionUpdateSpecs(
+            IEnumerable<(string PackageId, string InstalledVersion, string? TargetVersion)> extensions,
+            JsonObject? dependencies,
+            string unityVersion)
+        {
+            return extensions
+                .Where(extension => extension.TargetVersion != null && extension.TargetVersion != extension.InstalledVersion)
+                .SelectMany(extension => ExtensionPanel
+                    .MissingCompatibilityDependencies(extension.PackageId, dependencies, unityVersion)
+                    .Select(required => $"{required.Key}@{required.Value}")
+                    .Prepend($"{extension.PackageId}@{extension.TargetVersion}"))
+                .Distinct()
+                .ToArray();
         }
 
         /// <summary>

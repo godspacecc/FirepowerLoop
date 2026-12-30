@@ -20,7 +20,7 @@ using UnityEngine;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.API.TestRunner
 {
-    public class TestResultCollector : ICallbacks
+    public class TestResultCollector : ICallbacks, IErrorCallbacks
     {
         static volatile int counter = 0;
 
@@ -63,6 +63,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API.TestRunner
         /// <summary>RQL stages applied to the results (tests-run 'result'); empty = the structured response.</summary>
         public static SessionStateString ResultQuery = new("Unity_MCP_TestRunner_ResultQuery");
 
+        /// <summary>The run's selection as the agent gave it (Tool_Tests.DescribeSelection), echoed by an empty run's answer.</summary>
+        public static SessionStateString RunSelection = new("Unity_MCP_TestRunner_RunSelection");
+
         public TestResultCollector()
         {
             int newCount = System.Threading.Interlocked.Increment(ref counter);
@@ -80,28 +83,44 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API.TestRunner
             startTime = DateTime.Now;
             var testCount = CountTests(testsToRun);
 
-            lock (_logsMutex)
-            {
-                _logs.Clear();
-            }
+            // tests-run captures from before Unity's run (Tool_Tests.ExecuteTestRun): keep the prebuild setup's logs. Subscribe
+            // again all the same: entering Play Mode reloads the domain.
+            StartLogCapture(clearLogs: string.IsNullOrEmpty(TestCallRequestID.Value));
             _results.Clear();
             _summary.Clear();
             _summary.TotalTests = testCount;
-
-            // Subscribe to log messages (using threaded version to catch logs from all threads)
-            Application.logMessageReceivedThreaded -= OnLogMessageReceived;
-            Application.logMessageReceivedThreaded += OnLogMessageReceived;
 
             UnityMcpPluginEditor.Instance.LogInfo("Run {testMode} started: {testCount} tests.",
                 typeof(TestResultCollector), TestModeAsString, testCount);
         }
 
+        /// <summary>
+        /// Clears the captured logs and captures the new ones. tests-run calls it before Unity starts the run: a run can fail
+        /// before <see cref="RunStarted"/> (a throwing IPrebuildSetup), and <see cref="OnError"/> reports this run's errors.
+        /// </summary>
+        internal void StartLogCapture(bool clearLogs = true)
+        {
+            if (clearLogs)
+            {
+                lock (_logsMutex)
+                {
+                    _logs.Clear();
+                }
+            }
+
+            // Subscribe to log messages (using threaded version to catch logs from all threads)
+            Application.logMessageReceivedThreaded -= OnLogMessageReceived;
+            Application.logMessageReceivedThreaded += OnLogMessageReceived;
+        }
+
+        internal void StopLogCapture()
+            => Application.logMessageReceivedThreaded -= OnLogMessageReceived;
+
         public void RunFinished(ITestResultAdaptor result)
         {
             UnityMcpPluginEditor.Instance.LogInfo("RunFinished", typeof(TestResultCollector));
 
-            // Unsubscribe from log messages
-            Application.logMessageReceivedThreaded -= OnLogMessageReceived;
+            StopLogCapture();
 
             var duration = DateTime.Now - startTime;
             _summary.Duration = duration;
@@ -130,10 +149,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API.TestRunner
             UnityMcpPluginEditor.Instance.LogInfo("Final duration: {duration:mm\\:ss\\.fff}. Completed: {completed}/{total}",
                 typeof(TestResultCollector), duration, _results.Count, _summary.TotalTests);
 
-            UnityMcpPluginEditor.Instance.BuildMcpPluginIfNeeded();
-
-            if (!EnvironmentUtils.IsCi())
-                UnityMcpPluginEditor.ConnectIfNeeded();
+            EnsureMcpConnection();
 
             // The testResults RQL source: this run's results, also after the request is answered.
             Rql.RqlTests.SetLastResults(_results.Select(r => new Rql.RqlTestResult
@@ -146,44 +162,117 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API.TestRunner
             }));
 
             var requestId = TestCallRequestID.Value;
-            Tool_Tests.ClearActiveTestRun(requestId);
             var resultQuery = ResultQuery.Value;
             if (string.IsNullOrEmpty(requestId) == false)
             {
                 var mcpPlugin = UnityMcpPluginEditor.Instance.McpPluginInstance;
                 ResponseCallTool response;
-                if (string.IsNullOrWhiteSpace(resultQuery) == false)
+                try
                 {
-                    // tests-run declares a TestRunResponse output schema: the summary stays structured, the text is the projection.
-                    var summaryOnly = new TestRunResponse { Summary = _summary };
-                    response = ProjectedResponse(_summary, resultQuery!,
-                        mcpPlugin?.McpManager.Reflector.JsonSerializer.SerializeToNode(summaryOnly));
+                    var emptyRunError = EmptyRunError(_summary, result.TestStatus, RunSelection.Value, _results);
+                    if (emptyRunError != null)
+                        response = ResponseCallValueTool<TestRunResponse>.Error(emptyRunError);
+                    else if (string.IsNullOrWhiteSpace(resultQuery) == false)
+                    {
+                        // tests-run declares a TestRunResponse output schema: the summary stays structured, the text is the projection.
+                        var summaryOnly = new TestRunResponse { Summary = _summary };
+                        response = ProjectedResponse(_summary, resultQuery!,
+                            mcpPlugin?.McpManager.Reflector.JsonSerializer.SerializeToNode(summaryOnly));
+                    }
+                    else
+                    {
+                        var structuredResponse = CreateStructuredResponse(
+                            includePassingTests: IncludePassingTests.Value,
+                            includeMessage: IncludeMessage.Value,
+                            includeLogs: IncludeLogs.Value,
+                            includeMessageStacktrace: IncludeMessageStacktrace.Value,
+                            includeLogsStacktrace: IncludeLogsStacktrace.Value);
+                        if (mcpPlugin == null) throw new InvalidOperationException("MCP Plugin instance is not available.");
+                        response = ResponseCallValueTool<TestRunResponse>
+                            .SuccessStructured(mcpPlugin.McpManager.Reflector.JsonSerializer.SerializeToNode(structuredResponse));
+                    }
                 }
-                else
+                catch (Exception ex)
                 {
-                    var structuredResponse = CreateStructuredResponse(
-                        includePassingTests: IncludePassingTests.Value,
-                        includeMessage: IncludeMessage.Value,
-                        includeLogs: IncludeLogs.Value,
-                        includeMessageStacktrace: IncludeMessageStacktrace.Value,
-                        includeLogsStacktrace: IncludeLogsStacktrace.Value);
-                    if (mcpPlugin == null) throw new InvalidOperationException("MCP Plugin instance is not available.");
-                    response = ResponseCallValueTool<TestRunResponse>
-                        .SuccessStructured(mcpPlugin.McpManager.Reflector.JsonSerializer.SerializeToNode(structuredResponse));
+                    // Still answer and free the lock: otherwise both wait for the whole lease.
+                    UnityMcpPluginEditor.Instance.LogError("Building the test run response failed: {message}",
+                        typeof(TestResultCollector), ex.Message);
+                    response = ResponseCallValueTool<TestRunResponse>.Error($"Test run finished, but building its response failed: {ex.Message}");
                 }
 
-                _ = UnityMcpPluginEditor.NotifyToolRequestCompleted(new RequestToolCompletedData
-                {
-                    RequestId = requestId,
-                    Result = response.SetRequestID(requestId)
-                });
+                Tool_Tests.CompleteTestRunAfterTeardown(requestId, response);
             }
             else
             {
+                Tool_Tests.ClearActiveTestRun(requestId);
                 UnityMcpPluginEditor.Instance.LogTrace(
                     "Test run finished without a pending MCP request ID (likely a manual test run from the Unity Editor). No results will be delivered over MCP.",
                     typeof(TestResultCollector));
             }
+        }
+
+        /// <summary>
+        /// Unity reports a run that fails with an error (a throwing IPrebuildSetup, an exception in one of its own tasks) here
+        /// and never calls <see cref="RunFinished"/> for it: answer the request with the error and free the lock.
+        /// </summary>
+        public void OnError(string message)
+        {
+            // Stop capturing first: this method's own error log must not be listed among the run's errors.
+            StopLogCapture();
+            UnityMcpPluginEditor.Instance.LogError("Test run failed: {message}", typeof(TestResultCollector), message);
+
+            var requestId = TestCallRequestID.Value;
+            if (string.IsNullOrEmpty(requestId))
+                return;
+
+            EnsureMcpConnection();
+            Tool_Tests.CompleteTestRunAfterTeardown(requestId, ResponseCallValueTool<TestRunResponse>.Error(RunErrorMessage(message, GetLogs())));
+        }
+
+        /// <summary>
+        /// The error for a run that executed no test, else null: Unity ran none (the filter check before the run should
+        /// refuse such filters), or every test it ran was skipped or ignored. Either way nothing was verified, and an empty
+        /// run must never read as a pass; the answer echoes <paramref name="selection"/> so the agent can correct it.
+        /// </summary>
+        internal static string? EmptyRunError(TestSummaryData summary, TestStatus runStatus, string selection, IReadOnlyList<TestResultData> results)
+        {
+            if (summary.PassedTests + summary.FailedTests > 0 || runStatus == TestStatus.Failed)
+                return null;
+            if (string.IsNullOrEmpty(selection))
+                selection = "the selected tests";
+            if (summary.SkippedTests == 0)
+                return $"{Tool_Tests.NoTestsRanPrefix}: Unity ran no test for {selection}. Check the filters.";
+
+            const int maxReasons = 5;
+            var reasons = results
+                .Where(r => r.Status == TestResultStatus.Skipped)
+                .Take(maxReasons)
+                .Select(r => "\n- " + (string.IsNullOrEmpty(r.Message) ? r.Name : $"{r.Name}: {r.Message}"));
+            return $"{Tool_Tests.NoTestsRanPrefix}: all {summary.SkippedTests} test(s) of {selection} were skipped or ignored." +
+                string.Concat(reasons);
+        }
+
+        /// <summary><paramref name="message"/> plus the last errors logged during the run: Unity's message alone names no cause.</summary>
+        internal static string RunErrorMessage(string message, IReadOnlyList<TestLogEntry> logs)
+        {
+            const int maxErrors = 10;
+            var errors = logs
+                .Where(log => log.LogLevel >= TestLogEntry.ToLogLevel(LogType.Assert))
+                .Select(log => log.Condition)
+                .Where(condition => condition != message)
+                .ToList();
+            var text = $"Test run failed: {message}";
+            if (errors.Count > 0)
+                text += "\n\nErrors logged during the run:\n- " + string.Join("\n- ", errors.Skip(Math.Max(0, errors.Count - maxErrors)));
+            return text;
+        }
+
+        static void EnsureMcpConnection()
+        {
+            UnityMcpPluginEditor.Instance.BuildMcpPluginIfNeeded();
+
+            if (!EnvironmentUtils.IsCi())
+                UnityMcpPluginEditor.ConnectIfNeeded();
         }
 
         public void TestStarted(ITestAdaptor test)
@@ -251,8 +340,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API.TestRunner
             var query = stages.StartsWith("testResults", System.StringComparison.Ordinal) ? stages : "testResults | " + stages;
             var head = $"{summary.Status}: {summary.PassedTests} passed, {summary.FailedTests} failed, {summary.SkippedTests} skipped " +
                 $"of {summary.TotalTests} in {summary.Duration.TotalSeconds:0.0}s";
-            var r = Rql.RqlUnity.Engine.Execute(query);
-            var body = (r.Ok ? "" : "result query failed: ") + Rql.ToolFormat.RqlToolBinding.Instance.Show(r);
+            string body;
+            // 'result' is one query: only its first statement would get the testResults source.
+            if (global::Rql.RqlParser.SplitStatements(stages).Count > 1)
+                body = "result query failed: 'result' is one query over testResults (more queries: rql-query, separated by ;)";
+            else
+            {
+                var r = Rql.RqlUnity.Engine.Execute(query);
+                body = (r.Ok ? "" : "result query failed: ") + Rql.ToolFormat.RqlToolBinding.Instance.Show(r);
+            }
             var text = ResponseCallTool.Success(head + "\n" + body);
             if (structured == null)
                 return text;

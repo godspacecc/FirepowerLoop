@@ -21,7 +21,7 @@ using AiAgentConfiguratorRegistry = com.IvanMurzak.McpPlugin.AgentConfig.AiAgent
 namespace com.IvanMurzak.Unity.MCP.Editor.UI
 {
     // ===================================================================================================
-    //  DEV-ONLY inject / control / state API for the "Game Developer" (AI Game Developer) window.
+    //  DEV-ONLY inject / control / state API for the "AI Game Dev" window.
     // ---------------------------------------------------------------------------------------------------
     //  Surface for the env-gated, 127.0.0.1-bound DevControlServer (Editor/Scripts/DevControl/) so a
     //  terminal / AI agent can (a) INJECT fake states onto the LIVE window to test UI rendering and
@@ -155,7 +155,14 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             var field = rootVisualElement.Q<TextField>("InputServerURL")
                 ?? throw new InvalidOperationException("InputServerURL field not found (Custom mode may be hidden).");
 
-            var newValue = url ?? string.Empty;
+            // Mirrors the field's FocusOut handler: an unchanged value (also an env / CLI host override) commits nothing.
+            if (UnityMcpPluginEditor.LocalHost == url)
+            {
+                field.value = url;
+                return;
+            }
+
+            var newValue = UnityMcpPluginEditor.NormalizeLocalHost(url);
             field.value = newValue;
 
             if (UnityMcpPluginEditor.LocalHost == newValue)
@@ -172,7 +179,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
         /// <summary>
         /// DEV-ONLY: select an AI agent by its registry agent-id (preferred, stable) or its visible
         /// display NAME — sets the DropdownField value and dispatches its change event so the window runs
-        /// its real persist (PlayerPrefs) + reload-agent-UI path. Returns false when no agent matches.
+        /// its real persist (EditorPrefs) + reload-agent-UI path. Returns false when no agent matches.
         /// </summary>
         internal bool DevSelectAgent(string idOrName)
         {

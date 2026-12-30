@@ -9,19 +9,28 @@
 */
 
 #nullable enable
-using Extensions.Unity.PlayerPrefsEx;
+using com.IvanMurzak.McpPlugin.Common.Utils;
+using com.IvanMurzak.Unity.MCP.Runtime.Utils;
+using com.IvanMurzak.Unity.MCP.Editor.Utils;
 using UnityEditor;
+using UnityEngine;
 
 namespace com.IvanMurzak.Unity.MCP.Editor.UI
 {
     [InitializeOnLoad]
     static class MainWindowInitializer
     {
-        static PlayerPrefsBool isInitialized = new PlayerPrefsBool("Unity-MCP.MainWindow.Initialized");
+        static EditorPrefsBool isInitialized;
 
         static MainWindowInitializer()
         {
-            if (isInitialized.Value)
+            if (McpDisable.IsDisabled)
+                return;
+
+            isInitialized = new EditorPrefsBool("Unity-MCP.MainWindow.Initialized");
+
+            // An asset import worker shares these prefs but has no window to open; opening it would connect (#1050).
+            if (AssetDatabase.IsAssetImportWorkerProcess() || isInitialized.Value)
                 return;
 
             EditorApplication.update += PerformInitialization;
@@ -34,11 +43,30 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             if (isInitialized.Value)
                 return;
 
-            // Perform initialization
+            // A batch-mode editor has no window to show. The config it creates makes the first interactive start
+            // count as configured externally (a headless first load is a scripted setup), so no window then either.
+            if (Application.isBatchMode)
+                return;
+
             UnityMcpPluginEditor.InitSingletonIfNeeded();
-            MainWindowEditor.ShowWindow();
+
+            var configuredExternally = IsConfiguredExternally(
+                hasConnectionOverride: EnvironmentUtils.HasConnectionOverride(),
+                isCliSession: EnvironmentUtils.IsCliSession(ArgsUtils.ParseCommandLineArguments(), System.Environment.GetEnvironmentVariable),
+                configCreatedThisSession: UnityMcpPluginEditor.ConfigCreatedThisSession);
+            if (!configuredExternally)
+                MainWindowEditor.ShowWindow();
 
             isInitialized.Value = true;
         }
+
+        /// <summary>
+        /// The first-run window is onboarding for a user who just added the package. Skip it when another
+        /// program set the plugin up: the AI Game Dev App or <c>unity-mcp-cli</c> launched the editor with
+        /// connection env vars / flags or as a CLI session, or the config file existed before the plugin first
+        /// loaded (written before launch). The window stays one click away (<c>Window/AI Game Dev</c>).
+        /// </summary>
+        internal static bool IsConfiguredExternally(bool hasConnectionOverride, bool isCliSession, bool configCreatedThisSession)
+            => hasConnectionOverride || isCliSession || !configCreatedThisSession;
     }
 }

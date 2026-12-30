@@ -171,11 +171,42 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
                 $@"{{""files"":[""{pathB}""]}}");
         }
 
+        /// <summary>
+        /// script-delete called from a background thread must not touch the files while the main thread is busy: an
+        /// AssetDatabase.Refresh running there would see a script without its .meta, or a half-deleted .meta, and log an error.
+        /// </summary>
         [UnityTest]
-        public IEnumerator ScriptExecute_BothThreads()
+        public IEnumerator ScriptDelete_FromBackgroundThread_WaitsForMainThread()
+        {
+            EnsureTmpFolder();
+            var path = $"{TmpFolder}/S_held.cs";
+            var metaPath = path + ".meta";
+
+            yield return RunToolMainThreadCoop(Tool_Script.ScriptUpdateOrCreateToolId,
+                $@"{{""filePath"":""{path}"",""content"":{JsonString("public class BgSheld { }")}}}");
+            for (var tick = 0; tick < 600 && !File.Exists(metaPath); tick++)
+                yield return null;
+            Assert.IsTrue(File.Exists(metaPath), "The refresh did not create the .meta file.");
+
+            var delete = CallToolFromBackgroundThreadInternal(Tool_Script.ScriptDeleteToolId, $@"{{""files"":[""{path}""]}}");
+
+            // Hold the main thread, as a running refresh does, long enough for the call to get as far as it can.
+            var completed = delete.Wait(millisecondsTimeout: 1000);
+            Assert.IsTrue(File.Exists(path), "The script was deleted while the main thread was busy.");
+            Assert.IsTrue(File.Exists(metaPath), "The .meta file was deleted while the main thread was busy.");
+            Assert.IsFalse(completed, "The call completed without waiting for the main thread.");
+
+            yield return WaitForTask(delete);
+            AssertToolSucceeded(delete.Result.result, delete.Result.json);
+            Assert.IsFalse(File.Exists(path), "The script was not deleted.");
+            Assert.IsFalse(File.Exists(metaPath), "The .meta file was not deleted.");
+        }
+
+        [UnityTest]
+        public IEnumerator CSharpExec_BothThreads()
         {
             const string Code = "public class Script { public static int Main() { return 42; } }";
-            yield return RunToolBothThreads(Tool_Script.ScriptExecuteToolId,
+            yield return RunToolBothThreads(Tool_Script.CSharpExecToolId,
                 $@"{{""csharpCode"":{JsonString(Code)},""className"":""Script"",""methodName"":""Main""}}");
         }
 
@@ -216,18 +247,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
         // SCREENSHOTS — not guaranteed to have a camera/view in batchmode.
         // ================================================================
 
-        [UnityTest]
+        [UnityTest, RequiresGraphicsDevice]
         public IEnumerator ScreenshotCamera_BothThreads()
         {
             new GameObject("TestCamera").AddComponent<Camera>();
             yield return RunToolBothThreads(Tool_Screenshot.ScreenshotCameraToolId, @"{""width"":64,""height"":64}");
         }
 
-        [UnityTest]
+        [UnityTest, RequiresGraphicsDevice]
         public IEnumerator ScreenshotGameView_ThreadSafetyOnly()
             => RunToolExpectNoThreadViolation(Tool_Screenshot.ScreenshotGameViewToolId, "{}");
 
-        [UnityTest]
+        [UnityTest, RequiresGraphicsDevice]
         public IEnumerator ScreenshotSceneView_ThreadSafetyOnly()
             => RunToolExpectNoThreadViolation(Tool_Screenshot.ScreenshotSceneViewToolId, @"{""width"":64,""height"":64}");
 

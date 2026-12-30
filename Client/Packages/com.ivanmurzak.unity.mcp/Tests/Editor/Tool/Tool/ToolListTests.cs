@@ -35,8 +35,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             var toolManager = UnityMcpPluginEditor.Instance.Tools;
             Assert.IsNotNull(toolManager, "ToolManager should not be null");
 
-            _originalToolListEnabled = toolManager!.IsToolEnabled(Tool_Tool.ToolListId);
-            toolManager.SetToolEnabled(Tool_Tool.ToolListId, true);
+            _originalToolListEnabled = toolManager!.IsToolVisible(Tool_Tool.ToolListId);
+            toolManager.SetToolVisible(Tool_Tool.ToolListId, true);
             UnityMcpPluginEditor.Instance.Save();
         }
 
@@ -46,11 +46,40 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             var toolManager = UnityMcpPluginEditor.Instance.Tools;
             if (toolManager != null && _originalToolListEnabled.HasValue)
             {
-                toolManager.SetToolEnabled(Tool_Tool.ToolListId, _originalToolListEnabled.Value);
+                toolManager.SetToolVisible(Tool_Tool.ToolListId, _originalToolListEnabled.Value);
                 UnityMcpPluginEditor.Instance.Save();
             }
 
             yield return base.TearDown();
+        }
+
+        // Wave 6: asked which tools are hidden, an agent read the plugin's config file through csharp-exec; the list says it.
+        [UnityTest]
+        public IEnumerator List_ReportsVisibility()
+        {
+            yield return null;
+
+            var toolManager = UnityMcpPluginEditor.Instance.Tools!;
+            var hidden = Tool_Tool.ToolSetEnabledStateId;
+            var wasVisible = toolManager.IsToolVisible(hidden);
+            toolManager.SetToolVisible(hidden, false);
+            try
+            {
+                var json = RunTool(Tool_Tool.ToolListId, "{}").Value!.ToolResultJson();
+                using var doc = JsonDocument.Parse(json);
+                bool? VisibleOf(string name)
+                {
+                    foreach (var t in GetResultArray(doc).EnumerateArray())
+                        if (t.TryGetPropertyCI("name", out var n) && n.GetString() == name)
+                            return t.TryGetPropertyCI("visible", out var v) ? v.GetBoolean() : (bool?)null;
+                    return null;
+                }
+                Assert.AreEqual(false, VisibleOf(hidden), json);
+                Assert.AreEqual(true, VisibleOf(Tool_Tool.ToolListId), json);
+                var listTool = toolManager.GetAllTools().First(t => t.Name == Tool_Tool.ToolListId);
+                StringAssert.Contains(Tool_Tool.HiddenToolHint, listTool.Description);
+            }
+            finally { toolManager.SetToolVisible(hidden, wasVisible); }
         }
 
         [UnityTest]
@@ -181,6 +210,57 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             Assert.IsTrue(hasAnyInputDescription, "At least one input should have a description");
         }
 
+        // DEV-369: the cloud path of unity-mcp-cli `tools` reads the hints here, as the direct path reads MCP tools/list annotations.
+        [UnityTest]
+        public IEnumerator List_IncludeHints_ReturnsReadOnlyAndDestructiveHints()
+        {
+            yield return null;
+
+            var json = RunTool(Tool_Tool.ToolListId, @"{
+                ""includeHints"": true,
+                ""includeDescription"": true,
+                ""includeInputs"": ""InputsWithDescription""
+            }").Value!.ToolResultJson();
+
+            using var doc = JsonDocument.Parse(json);
+            var toolManager = UnityMcpPluginEditor.Instance.Tools!;
+            var checkedTools = 0;
+            foreach (var t in GetResultArray(doc).EnumerateArray())
+            {
+                var name = t.GetPropertyCI("name").GetString()!;
+                var tool = toolManager.GetAllTools().First(x => x.Name == name);
+                Assert.AreEqual(tool.ReadOnlyHint, HintOf(t, "readOnlyHint"), $"{name} readOnlyHint\n{json}");
+                Assert.AreEqual(tool.DestructiveHint, HintOf(t, "destructiveHint"), $"{name} destructiveHint\n{json}");
+                checkedTools++;
+            }
+            Assert.Greater(checkedTools, 0, json);
+
+            var listTool = GetResultArray(doc).EnumerateArray().First(t => t.GetPropertyCI("name").GetString() == Tool_Tool.ToolListId);
+            Assert.AreEqual(true, HintOf(listTool, "readOnlyHint"), json);
+            Assert.AreEqual(false, HintOf(listTool, "destructiveHint"), json);
+        }
+
+        // unity-mcp-cli before DEV-369 parses this text with strict patterns ("name|false" rows of a call without arguments,
+        // {Name:..,Visible:..,Description:..,Inputs:[..]} records of the cloud path): without includeHints it stays as it was.
+        [UnityTest]
+        public IEnumerator List_WithoutIncludeHints_TextIsUnchanged()
+        {
+            yield return null;
+
+            foreach (var args in new[] { "{}", @"{ ""includeDescription"": true, ""includeInputs"": ""InputsWithDescription"" }" })
+            {
+                var text = string.Join("\n", RunTool(Tool_Tool.ToolListId, args).Value!.Content.Where(c => c.Text != null).Select(c => c.Text));
+                StringAssert.DoesNotContain(",ReadOnlyHint:", text, args);
+                StringAssert.DoesNotContain("|ReadOnlyHint", text, args);
+                StringAssert.DoesNotContain(nameof(AIGD.ToolInfoWithHintsData), text, args);
+                if (args == "{}") StringAssert.Contains("\nName|Visible\n", text);
+                else StringAssert.IsMatch(@"\n\{Name:unity-tool-list,Visible:true,Description:""", text);
+            }
+        }
+
+        static bool? HintOf(JsonElement tool, string name) =>
+            tool.TryGetPropertyCI(name, out var v) && v.ValueKind != JsonValueKind.Null ? v.GetBoolean() : (bool?)null;
+
         [UnityTest]
         public IEnumerator List_RegexSearch_FiltersByToolName()
         {
@@ -218,7 +298,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             yield return null;
 
             var json = RunTool(Tool_Tool.ToolListId, @"{
-                ""regexSearch"": ""Enable or disable MCP tools""
+                ""regexSearch"": ""Show or hide MCP tools""
             }").Value!.ToolResultJson();
 
             using var doc = JsonDocument.Parse(json);
@@ -229,8 +309,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             var names = Enumerable.Range(0, arr.GetArrayLength())
                 .Select(i => arr[i].GetPropertyCI("name").GetString())
                 .ToList();
-            Assert.Contains("tool-set-enabled-state", names,
-                "tool-set-enabled-state description contains 'Enable or disable MCP tools'");
+            Assert.Contains("tool-set-visibility", names,
+                "tool-set-visibility description contains 'Show or hide MCP tools'");
         }
 
         [UnityTest]
@@ -330,12 +410,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Tests
             var originalLogLevel = UnityMcpPluginEditor.LogLevel;
             try
             {
-                if (originalLogLevel == LogLevel.None)
-                    UnityMcpPluginEditor.LogLevel = LogLevel.Error;
+                if (originalLogLevel > LogLevel.Warning)
+                    UnityMcpPluginEditor.LogLevel = LogLevel.Warning;
 
-                LogAssert.Expect(LogType.Exception, new Regex("ArgumentException"));
-                LogAssert.Expect(LogType.Error, new Regex("Tool execution failed"));
-                LogAssert.Expect(LogType.Error, new Regex("Error Response to AI"));
+                LogAssert.Expect(LogType.Warning, new Regex(@"Tool execution failed[\s\S]*ArgumentException")); // the agent's mistake: a warning, one entry
+                LogAssert.Expect(LogType.Warning, new Regex("Error Response to AI"));
 
                 var json = RunToolRaw(Tool_Tool.ToolListId, @"{
                     ""regexSearch"": ""[invalid""

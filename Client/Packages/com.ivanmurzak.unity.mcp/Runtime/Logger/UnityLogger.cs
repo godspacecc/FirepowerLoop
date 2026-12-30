@@ -83,6 +83,12 @@ namespace com.IvanMurzak.Unity.MCP.Utils
             if (formatter == null) throw new ArgumentNullException(nameof(formatter));
             if (state == null) throw new ArgumentNullException(nameof(state));
 
+            var text = formatter(state, exception);
+
+            // McpPlugin logs a failed tool (or prompt) call at the level of its ResponseErrorKind: a Warning when the request caused
+            // it (the agent's mistake, owner decision DEV-359), an Error when the fault is the plugin's own (Internal).
+            var toolFailure = logLevel == LogLevelMicrosoft.Warning && UnityLogCollector.IsToolFailureEcho(text);
+
             // Map LogLevel to short names
 #if UNITY_EDITOR
             string logLevelShort = logLevel switch
@@ -95,7 +101,7 @@ namespace com.IvanMurzak.Unity.MCP.Utils
                 LogLevelMicrosoft.Trace => "<color=#aaaaaa>trce:</color>",
                 _ => "<color=#ffffff>none</color>"
             };
-            var message = $"{logLevelShort} [{DateTime.Now:HH:mm:ss:ffff}] <color=#B4FF32>[AI]</color> <color={_categoryColor}><b>{_categoryName}</b></color> {formatter(state, exception)}";
+            var message = $"{logLevelShort} [{DateTime.Now:HH:mm:ss:ffff}] <color=#B4FF32>[AI]</color> <color={_categoryColor}><b>{_categoryName}</b></color> {text}";
 #else
             string logLevelShort = logLevel switch
             {
@@ -107,9 +113,20 @@ namespace com.IvanMurzak.Unity.MCP.Utils
                 LogLevelMicrosoft.Trace => "trce:",
                 _ => "none"
             };
-            var message = $"{logLevelShort} [{DateTime.Now:HH:mm:ss:ffff}] [AI] {_categoryName} {formatter(state, exception)}";
+            var message = $"{logLevelShort} [{DateTime.Now:HH:mm:ss:ffff}] [AI] {_categoryName} {text}";
 #endif
 
+            // A failed tool call the request caused (not a plugin fault): the agent has the answer already, the console source leaves
+            // it out. One entry with the exception appended: a separate exception entry has no text that tells it apart in the Console
+            // window.
+            if (toolFailure)
+                UnityLogCollector.LogUncaptured(Write, logLevel, exception == null ? message : $"{message}\n{exception}", (Exception?)null);
+            else
+                Write(logLevel, message, exception);
+        }
+
+        static void Write(LogLevelMicrosoft logLevel, string message, Exception? exception)
+        {
             switch (logLevel)
             {
                 case LogLevelMicrosoft.Critical:

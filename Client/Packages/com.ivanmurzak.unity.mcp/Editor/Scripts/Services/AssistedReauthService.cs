@@ -54,8 +54,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
     /// whole D4 ladder step 2 with or without any window:
     /// <list type="bullet">
     ///   <item><b>Trigger:</b> subscribes <see cref="PluginCredentialProvider.OnSignInRequired"/> /
-    ///   <see cref="PluginCredentialProvider.State"/> (re-attached on every plugin (re)build via
-    ///   <see cref="AccountCredentialService.AttachTo"/>). A dead-credential verdict in Cloud mode
+    ///   <see cref="PluginCredentialProvider.State"/> (re-attached on every plugin (re)build and
+    ///   provider reload by <see cref="AccountCredentialService"/>). A dead-credential verdict in Cloud mode
     ///   auto-opens the default browser on the device-flow verification URL and polls the token
     ///   endpoint until the user approves — bounded by the server's device-code expiry, never
     ///   re-initiated unattended.</item>
@@ -78,6 +78,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
     /// </summary>
     public static class AssistedReauthService
     {
+        /// <summary>Runs <paramref name="work"/> on the main thread, waiting through a modal window (the Editor's own work, not an MCP call).</summary>
+        static T RunWaitingThroughModalWindows<T>(Func<T> work)
+            => UnityMainThread.RunThroughModalWindows(work);
+
         static readonly ILogger _logger = UnityLoggerFactory.LoggerFactory.CreateLogger(nameof(AssistedReauthService));
         static readonly object _gate = new object();
 
@@ -129,10 +133,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
         /// Subscribe the dead-credential trigger to <paramref name="provider"/> (02 §C4: the
         /// provider's <c>OnSignInRequired</c>/<c>State</c> had zero Unity readers — this is the
         /// reader). Called by <see cref="AccountCredentialService.AttachTo"/> on every plugin
-        /// (re)build, replacing any previous subscription so a provider rebuilt by
-        /// <see cref="AccountCredentialService.Reload"/> is always covered.
+        /// (re)build and by <see cref="AccountCredentialService.Reload"/>, replacing any previous
+        /// subscription. <paramref name="keepStatus"/>: the provider's current state does not touch
+        /// the status line, only its later changes do.
         /// </summary>
-        internal static void Attach(PluginCredentialProvider provider)
+        internal static void Attach(PluginCredentialProvider provider, bool keepStatus = false)
         {
             if (provider == null)
                 throw new ArgumentNullException(nameof(provider));
@@ -145,6 +150,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
                     .Subscribe(_ => OnSignInRequiredVerdict())
                     .AddTo(subscriptions);
                 provider.State
+                    .Skip(keepStatus ? 1 : 0)
                     .Subscribe(state => OnAuthStateChanged(state))
                     .AddTo(subscriptions);
                 _providerSubscription = subscriptions;
@@ -169,7 +175,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
             // Fires from the provider's refresh path — possibly on a thread-pool thread and while
             // the provider's internal gate is held. Never call back into the provider synchronously
             // here; SessionState and the editor APIs are main-thread-only anyway.
-            MainThread.Instance.RunAsync(() => HandleVerdictOnMainThread());
+            UnityMainThread.RunAsyncThroughModalWindows(() => HandleVerdictOnMainThread());
         }
 
         static void OnAuthStateChanged(AuthState state)
@@ -282,7 +288,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
         {
             try
             {
-                var read = new MachineCredentialStore().TryRead();
+                var read = AccountCredentialService.CreateMachineStore().TryRead();
                 if (read.Status != MachineCredentialStoreStatus.Ok || read.Credentials?.Families == null)
                     return null;
                 var family = read.Credentials.Families.Plugin ?? read.Credentials.Families.Legacy;
@@ -434,7 +440,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
                     onStatus: status => SetStatus(status), // plain field + event — no marshalling needed
                     // The commit runs ConfigureAwait(false), so this callback may fire on a
                     // background thread — the modal dialog must run on the editor main thread.
-                    confirmAccountSwitch: displaced => MainThread.Instance.Run(() => EditorUtility.DisplayDialog(
+                    // The dialog it opens holds the main thread: it must not be failed by the modal-window watchdog.
+                    confirmAccountSwitch: displaced => RunWaitingThroughModalWindows(() => EditorUtility.DisplayDialog(
                         "Switch account on this machine?",
                         "This machine is already signed in to a different AI Game Dev account.\n\n"
                         + "Continuing signs the other account out of every tool on this machine (engine plugins, CLIs, and the desktop app) and replaces it with the account you just authorized.",
@@ -460,7 +467,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Services
             if (commit.Status != LoginCommitStatus.FullyCommitted)
                 return AssistedReauthOutcome.CommitFailed;
 
-            await MainThread.Instance.RunAsync(() =>
+            await UnityMainThread.RunAsyncThroughModalWindows(() =>
             {
                 if (UnityMcpPluginEditor.ConnectionMode != ConnectionMode.Cloud)
                     return;

@@ -93,9 +93,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         (
             ScreenshotIsolatedToolId,
             Title = "Screenshot / Isolated GameObject",
-            ReadOnlyHint = true,
-            IdempotentHint = true,
-            Enabled = true
+            ReadOnlyHint = false,
+            DestructiveHint = false,
+            IdempotentHint = false,
+            OpenWorldHint = false,
+            Visible = true
         )]
         [AiSkillDescription("Render a target GameObject from a chosen camera angle with optional layer-based " +
             "isolation, configurable background (solid/skybox/transparent), multi-light setup via JSON, and Composite " +
@@ -107,7 +109,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                    + "activated for the render (their OnEnable callbacks may fire — restored in finally, but "
                    + "side effects like audio/network/animation events are not undoable). When isolated=false, "
                    + "the existing scene state is rendered as-is without activating inactive objects. Supports "
-                   + "custom multi-light setups via JSON. Returns a base64-encoded PNG.\n\n" +
+                   + "custom multi-light setups via JSON. Returns the rendered PNG image.\n\n" +
             "## Camera views\n\n" +
             "`Front` (-Z), `Back` (+Z), `Left` (-X), `Right` (+X), `Top` (+Y), `Bottom` (-Y). " +
             "`Composite` produces a single 2x2 image (Front, Right, Back, Top) where each sub-view uses the requested " +
@@ -125,18 +127,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             "Isolation temporarily activates inactive child GameObjects so their renderers participate in the cull. " +
             "Activation state is restored in `finally`, but OnEnable-triggered side effects (audio, networking, " +
             "animation events) are not rewindable. Set `isolated=false` if your scene contains scripts that must not " +
-            "fire OnEnable during the capture.")]
+            "fire OnEnable during the capture." + SavePathSkillSection)]
         [Description("Renders a screenshot of a target GameObject with configurable isolation, background, "
                    + "camera angle, and lighting. When isolated=true (default), only the target object is "
                    + "visible via layer-based culling and inactive children of the target are temporarily "
                    + "activated for the render (their OnEnable callbacks may fire — restored in finally, but "
                    + "side effects like audio/network/animation events are not undoable). When isolated=false, "
                    + "the existing scene state is rendered as-is without activating inactive objects. Supports "
-                   + "custom multi-light setups via JSON. Returns a base64-encoded PNG.")]
+                   + "custom multi-light setups via JSON. Returns the rendered PNG image." + SavePathNote)]
         public ResponseCallTool ScreenshotIsolated
         (
             [Description("Reference to the target GameObject (by instanceId, path, or name).")]
-            GameObjectRef? gameObjectRef,
+            GameObjectRef gameObjectRef,
             [Description("Include child GameObjects in the render. Default: true.")]
             bool? includeChildren = true,
             [Description("When true, renders only the target object using layer-based culling. "
@@ -162,14 +164,23 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                        + "Example: [{\"type\":\"Directional\",\"color\":\"#FFF4E5\",\"intensity\":1.2,\"rotation\":[45,-45,0]}]")]
             string? lights = null,
             [Description("Output image resolution in pixels (width = height). Default: 512.")]
-            int? resolution = 512
+            int? resolution = 512,
+            [Description(SavePathDescription)]
+            string? savePath = null
         )
         {
+            if (SavePathError(savePath, out var saveTo) is { } refused)
+                return refused;
+
+            if (NoGraphicsError() is { } noGraphics)
+                return noGraphics;
+
             var resolvedResolution = resolution ?? 512;
             if (resolvedResolution < MinResolution || resolvedResolution > MaxResolution)
                 return ResponseCallTool.Error(
                     $"Resolution must be between {MinResolution} and {MaxResolution} pixels. Got {resolvedResolution}.");
 
+            // Required in the schema, but an explicit JSON null still reaches the method.
             if (gameObjectRef == null)
                 return ResponseCallTool.Error("[Error] gameObjectRef is required.");
 
@@ -231,13 +242,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                         : $"[Error] GameObject not found: {findError}");
                 }
 
-                var renderers = CollectRenderers(target, resolvedIncludeChildren);
-                if (renderers.Count == 0)
+                var drawn = CollectDrawnBounds(target, resolvedIncludeChildren);
+                if (drawn.Count == 0)
                     return ResponseCallTool.Error(resolvedIncludeChildren
-                        ? "[Error] No Renderers found on target GameObject or its children. Cannot compute bounds."
-                        : "[Error] No Renderers found on target GameObject (includeChildren=false). Set includeChildren=true if renderers live on child objects.");
+                        ? "[Error] No Renderers or Terrains found on target GameObject or its children. Cannot compute bounds."
+                        : "[Error] No Renderers or Terrains found on target GameObject (includeChildren=false). Set includeChildren=true if renderers live on child objects.");
 
-                var bounds = ComputeBounds(renderers);
+                var bounds = ComputeBounds(drawn);
 
                 var targetGameObjects = CollectAllGameObjects(target, resolvedIncludeChildren);
 
@@ -247,6 +258,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                 RenderTexture? renderTexture = null;
                 Texture2D? readbackTexture = null;
                 var prevActiveRT = RenderTexture.active;
+                byte[] pngBytes;
 
                 try
                 {
@@ -269,7 +281,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                     // other modes; alpha is simply ignored when clearFlags fills it opaque.
                     var rtFormat = RenderTextureFormat.ARGB32;
 
-                    byte[] pngBytes;
                     if (resolvedCameraView == CameraView.Composite)
                     {
                         pngBytes = RenderComposite(
@@ -308,8 +319,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                             out readbackTexture);
                     }
 
-                    return ResponseCallTool.Image(pngBytes, McpPlugin.Common.Consts.MimeType.ImagePng,
-                        $"Isolated screenshot of '{target.name}' ({resolvedCameraView}, {resolvedResolution}x{resolvedResolution}, isolated={resolvedIsolated}, backgroundMode={resolvedBackgroundMode})");
                 }
                 finally
                 {
@@ -337,6 +346,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                         UnityEngine.Object.DestroyImmediate(renderTexture);
                     }
                 }
+
+                // After the restore above: saving under Assets/ imports the file, and an AssetPostprocessor may look at the scene.
+                return CaptureResult(pngBytes,
+                    $"Isolated screenshot of '{target.name}' ({resolvedCameraView}, {resolvedResolution}x{resolvedResolution}, isolated={resolvedIsolated}, backgroundMode={resolvedBackgroundMode})", saveTo);
             });
         }
 
@@ -362,19 +375,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             }
         };
 
-        private static List<Renderer> CollectRenderers(GameObject target, bool includeChildren)
+        // World bounds of what draws the target: its Renderers and, as a Terrain has no Renderer component, its Terrains'
+        // TerrainData bounds.
+        private static List<Bounds> CollectDrawnBounds(GameObject target, bool includeChildren)
         {
-            var list = new List<Renderer>();
-            if (includeChildren)
-            {
-                list.AddRange(target.GetComponentsInChildren<Renderer>(includeInactive: true));
-            }
-            else
-            {
-                var ownRenderers = target.GetComponents<Renderer>();
-                if (ownRenderers != null)
-                    list.AddRange(ownRenderers);
-            }
+            var renderers = includeChildren ? target.GetComponentsInChildren<Renderer>(includeInactive: true) : target.GetComponents<Renderer>();
+            var list = renderers.Where(r => r != null).Select(r => r.bounds).ToList();
+#if UNITY_MCP_TERRAIN_MODULE
+            var terrains = includeChildren ? target.GetComponentsInChildren<Terrain>(includeInactive: true) : target.GetComponents<Terrain>();
+            foreach (var t in terrains)
+                if (t != null && t.terrainData != null)
+                    list.Add(new Bounds(t.transform.position + t.terrainData.bounds.center, t.terrainData.bounds.size));
+#endif
             return list;
         }
 
@@ -392,21 +404,20 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             return list;
         }
 
-        private static Bounds ComputeBounds(List<Renderer> renderers)
+        private static Bounds ComputeBounds(List<Bounds> drawn)
         {
             var initialised = false;
             var bounds = new Bounds();
-            foreach (var r in renderers)
+            foreach (var b in drawn)
             {
-                if (r == null) continue;
                 if (!initialised)
                 {
-                    bounds = r.bounds;
+                    bounds = b;
                     initialised = true;
                 }
                 else
                 {
-                    bounds.Encapsulate(r.bounds);
+                    bounds.Encapsulate(b);
                 }
             }
 
@@ -482,6 +493,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             // so no defensive clamp is needed here.
             var fovRad = fov * 0.5f * Mathf.Deg2Rad;
             var distance = (radius * padding) / Mathf.Sin(fovRad);
+            // The camera stands back by the bounding radius: a large target (a default 1000 m terrain) would otherwise lie past
+            // the far plane and render as background only.
+            cam.farClipPlane = Mathf.Max(far, distance + radius * 1.1f);
 
             var (dir, up) = GetViewDirectionAndUp(view);
             cameraGo.transform.position = bounds.center + dir * distance;
@@ -554,8 +568,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             }
             if (cfg.CookieSize.HasValue)
             {
-#if UNITY_6000_5_OR_NEWER
-                // Unity 6.5+ deprecated the float cookieSize in favour of Vector2 cookieSize2D.
+#if UNITY_6000_3_OR_NEWER
+                // Unity 6.3+ deprecated the float cookieSize in favour of Vector2 cookieSize2D.
                 // The IsolatedLightConfig wire shape stays a single float (uniform XY size) to
                 // preserve backwards-compatible JSON; expand it to (x,y) at the API boundary.
                 light.cookieSize2D = new Vector2(cfg.CookieSize.Value, cfg.CookieSize.Value);
@@ -604,7 +618,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             out Texture2D readbackTexture)
         {
             var cam = CreateTemporaryCamera(view, bounds, isolated, backgroundMode, clearColor, fov, near, far, padding, target, temporaryObjects);
-            cam.Render();
+            RenderSync(cam);
 
             var prev = RenderTexture.active;
             RenderTexture.active = target;
@@ -665,7 +679,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                         // the caller's finally is the single source of truth for camera cleanup
                         // even if anything below throws.
                         cam = CreateTemporaryCamera(quadrantView, bounds, isolated, backgroundMode, clearColor, fov, near, far, padding, rt, temporaryObjects);
-                        cam.Render();
+                        RenderSync(cam);
 
                         var prev = RenderTexture.active;
                         RenderTexture.active = rt;

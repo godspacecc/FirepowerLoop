@@ -28,8 +28,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         (
             ScriptDeleteToolId,
             Title = "Script / Delete",
+            ReadOnlyHint = false,
             DestructiveHint = true,
-            Enabled = false
+            IdempotentHint = true,
+            OpenWorldHint = false,
+            Visible = false
         )]
         [AiSkillDescription("Delete one or more `.cs` script files from disk, refresh the AssetDatabase, and " +
             "wait for Unity compilation to settle before delivering the final result via the request's `requestId`. " +
@@ -46,7 +49,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             "notification — the final response is delivered after Unity finishes the recompile triggered by the delete.")]
         [Description("Delete the script file(s). " +
             "Does AssetDatabase.Refresh() and waits for Unity compilation to complete before reporting results. " +
-            "Use '" + ScriptReadToolId + "' tool to read existing script files first.")]
+            "Use '" + ScriptReadToolId + "' tool to read existing script files first. " +
+            com.IvanMurzak.Unity.MCP.Editor.Rql.RqlGuide.DeleteRule)]
         public static ResponseCallTool Delete
         (
             [Description("File paths to the files. Sample: \"Assets/Scripts/MyScript.cs\".")]
@@ -71,20 +75,26 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             if (invalidFiles.Length > 0)
                 return ResponseCallTool.Error(Error.ScriptFileNotFound(invalidFiles)).SetRequestID(requestId);
 
-            foreach (var f in files)
+            // On the main thread: a refresh running there must never see a script without its .meta, or a .meta that is
+            // being deleted (Unity logs an error for either).
+            MainThread.Instance.Run(() =>
             {
-                File.Delete(f);
-                if (File.Exists(f + ".meta"))
-                    File.Delete(f + ".meta");
-            }
+                foreach (var f in files)
+                {
+                    File.Delete(f);
+                    if (File.Exists(f + ".meta"))
+                        File.Delete(f + ".meta");
+                }
 
-            MainThread.Instance.RunAsync(async () =>
-            {
-                await Task.Yield();
-                // Schedule notification to be sent after compilation completes (survives domain reload)
-                ScriptUtils.SchedulePostCompilationNotification(requestId, string.Join(",", files), "Script deletion");
+                // Posted from here, not dispatched by the caller: once the files are deleted, the refresh must happen
+                // even if the call is cancelled (a dispatch skips a cancelled call's work) or a modal window opens.
+                com.IvanMurzak.Unity.MCP.Runtime.Utils.UnityMainThread.Post(() =>
+                {
+                    // Schedule notification to be sent after compilation completes (survives domain reload)
+                    ScriptUtils.SchedulePostCompilationNotification(requestId, string.Join(",", files), "Script deletion");
 
-                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                    AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                });
             });
 
             var scriptWord = files.Length > 1 ? "Scripts" : "Script";

@@ -13,7 +13,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -38,6 +37,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
 
         private const string RegistryName = "package.openupm.com";
         private const string RegistryUrl = "https://package.openupm.com";
+        internal static string ManifestPath => Path.Combine(Application.dataPath, "../Packages/manifest.json");
         private static readonly string[] RequiredScopes =
         {
             "com.ivanmurzak",
@@ -48,6 +48,24 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
         private readonly Label _description;
         private readonly Button _actionBtn;
         private readonly ExtensionData _data;
+        private PanelState _state;
+        private bool _busyWithUpdate;
+        private bool _isFromRegistry;
+
+        /// <summary>Raised whenever the extension moves to a different install/update state.</summary>
+        internal event Action? StateChanged;
+
+        /// <summary>The extension is not installed and can be installed right now.</summary>
+        internal bool CanInstall => _state == PanelState.Install;
+
+        /// <summary>A newer version is available and the extension can be updated right now.</summary>
+        internal bool CanUpdate => _state == PanelState.Update;
+
+        /// <summary>
+        /// Update All leaves a <c>file:</c> or git install alone: only its own Update button, a deliberate
+        /// per-extension choice, replaces such a checkout with a registry version.
+        /// </summary>
+        internal bool CanBulkUpdate => CanUpdate && _isFromRegistry;
 
         /// <summary>
         /// The root visual element of the extension panel. Add this to a parent container.
@@ -86,24 +104,38 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
         }
 
         /// <summary>
-        /// Determines the button state based on whether the package is installed
-        /// and whether a newer version is available on OpenUPM.
+        /// Determines the button state based on whether the package is installed, whether Unity compiles
+        /// it with this plugin, and which version is published for this plugin on OpenUPM.
         /// </summary>
         /// <param name="installedVersion">
         /// The currently installed version of this package, or null if not installed.
         /// </param>
-        public void RefreshStatus(string? installedVersion)
+        /// <param name="isFromRegistry">Whether that version came from a package registry, not <c>file:</c> or git.</param>
+        /// <param name="isSkipped">
+        /// The installed version is built for another plugin release: Unity skips it and its tools are missing.
+        /// </param>
+        public void RefreshStatus(string? installedVersion, bool isFromRegistry = false, bool isSkipped = false)
         {
+            _isFromRegistry = isFromRegistry;
             _actionBtn.UnregisterCallback<ClickEvent>(OnActionClicked);
 
             if (installedVersion == null)
             {
-                ShowAsInstall();
+                if (IsSupportedBy(Application.unityVersion, _data.MinUnityVersion))
+                    ShowAsInstall();
+                else
+                    ShowAsUnsupported();
                 return;
             }
 
             ShowAsChecking();
-            _ = CheckForUpdateAsync(installedVersion);
+            _ = CheckForUpdateAsync(installedVersion, isSkipped);
+        }
+
+        private void SetState(PanelState state)
+        {
+            _state = state;
+            StateChanged?.Invoke();
         }
 
         private void ShowAsChecking()
@@ -114,6 +146,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             _actionBtn.AddToClassList("btn-secondary");
             _actionBtn.style.display = DisplayStyle.Flex;
             _actionBtn.SetEnabled(false);
+            SetState(PanelState.Checking);
         }
 
         private void ShowAsInstall()
@@ -126,43 +159,79 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             _actionBtn.SetEnabled(true);
 
             _actionBtn.RegisterCallback<ClickEvent>(OnActionClicked);
+            SetState(PanelState.Install);
         }
 
-        private void ShowAsUpdate(string installedVersion, string latestVersion)
+        /// <summary>
+        /// Installing it would not only leave its tools out: a Unity package it depends on does not exist for this
+        /// editor, and with one such entry Package Manager resolves no package of the project.
+        /// </summary>
+        private void ShowAsUnsupported()
+        {
+            _actionBtn.text = $"Unity {_data.MinUnityVersion}+";
+            _actionBtn.tooltip = $"{_data.Name} needs Unity {_data.MinUnityVersion} or newer; this project runs {Application.unityVersion}.";
+            _actionBtn.RemoveFromClassList("btn-primary");
+            _actionBtn.AddToClassList("btn-secondary");
+            _actionBtn.style.display = DisplayStyle.Flex;
+            _actionBtn.SetEnabled(false);
+            SetState(PanelState.Unsupported);
+        }
+
+        /// <summary>Whether <paramref name="unityVersion"/> ("6000.3.1f1") is at least <paramref name="minUnityVersion"/> ("6000.0"; null: any).</summary>
+        internal static bool IsSupportedBy(string unityVersion, string? minUnityVersion)
+        {
+            if (minUnityVersion == null)
+                return true;
+            var match = System.Text.RegularExpressions.Regex.Match(unityVersion, @"^\d+\.\d+");
+            return !match.Success || System.Version.Parse(match.Value) >= System.Version.Parse(minUnityVersion);
+        }
+
+        private void ShowAsUpdate(string installedVersion, string targetVersion, bool isSkipped)
         {
             _actionBtn.text = "Update";
-            _actionBtn.tooltip = $"Update {_data.Name} extension from {installedVersion} to {latestVersion}.\nPackage: {_data.PackageId}";
+            _actionBtn.tooltip = isSkipped
+                ? $"{_data.Name} {installedVersion} is built for another plugin version, so Unity does not compile it and its tools are missing.\n"
+                    + $"Update moves it to {targetVersion}, the version built for plugin {UnityMcpPlugin.Version}.\nPackage: {_data.PackageId}"
+                : $"Update {_data.Name} extension from {installedVersion} to {targetVersion}.\nPackage: {_data.PackageId}";
             _actionBtn.RemoveFromClassList("btn-secondary");
             _actionBtn.AddToClassList("btn-primary");
             _actionBtn.style.display = DisplayStyle.Flex;
             _actionBtn.SetEnabled(true);
 
             _actionBtn.RegisterCallback<ClickEvent>(OnActionClicked);
+            SetState(PanelState.Update);
         }
 
         private async void OnActionClicked(ClickEvent evt)
         {
-            _actionBtn.UnregisterCallback<ClickEvent>(OnActionClicked);
-            await InstallOrUpdateAsync();
+            await InstallOrUpdateAsync(new[] { this });
         }
 
-        private async Task CheckForUpdateAsync(string installedVersion)
+        private async Task CheckForUpdateAsync(string installedVersion, bool isSkipped)
         {
-            try
-            {
-                var latestVersion = await FetchLatestOpenUpmVersionAsync(_data.PackageId);
-                if (latestVersion != null && UpdateChecker.IsNewerVersion(latestVersion, installedVersion))
-                {
-                    EditorApplication.delayCall += () => ShowAsUpdate(installedVersion, latestVersion);
-                    return;
-                }
-            }
-            catch
-            {
-                // Network failure is non-critical
-            }
+            // A skipped extension moves to the version built for this plugin in either direction:
+            // the plugin version is the anchor.
+            var targetVersion = await UpdateChecker.FetchExtensionUpdateTargetAsync(_data.PackageId, installedVersion, anyDirection: isSkipped);
+            if (targetVersion != null)
+                EditorApplication.delayCall += () => ShowAsUpdate(installedVersion, targetVersion, isSkipped);
+            else if (isSkipped)
+                EditorApplication.delayCall += () => ShowAsInactive(installedVersion);
+            else
+                EditorApplication.delayCall += () => ShowAsInstalled();
+        }
 
-            EditorApplication.delayCall += () => ShowAsInstalled();
+        /// <summary>Installed, but Unity skips it under this plugin and no version for this plugin is known.</summary>
+        private void ShowAsInactive(string installedVersion)
+        {
+            _actionBtn.text = "Inactive";
+            _actionBtn.tooltip = $"{_data.Name} {installedVersion} is built for another plugin version, so Unity does not compile it and its tools are missing.\n"
+                + $"No other version built for plugin {UnityMcpPlugin.Version} could be read from OpenUPM: update the plugin to its latest version, "
+                + "or, if it already is, wait for the matching extension to be published.";
+            _actionBtn.RemoveFromClassList("btn-primary");
+            _actionBtn.AddToClassList("btn-secondary");
+            _actionBtn.style.display = DisplayStyle.Flex;
+            _actionBtn.SetEnabled(false);
+            SetState(PanelState.Inactive);
         }
 
         private void ShowAsInstalled()
@@ -173,46 +242,91 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             _actionBtn.AddToClassList("btn-secondary");
             _actionBtn.style.display = DisplayStyle.Flex;
             _actionBtn.SetEnabled(false);
+            SetState(PanelState.Installed);
         }
 
-        private async Task InstallOrUpdateAsync()
+        /// <summary>
+        /// Installs or updates the given extensions to their OpenUPM versions built for this plugin in one package request, so a
+        /// bulk action costs one resolve and one recompile. If a package cannot resolve, the manifest goes back to
+        /// how it was and every button comes back, so each extension can still be tried on its own.
+        /// </summary>
+        internal static async Task InstallOrUpdateAsync(IReadOnlyList<ExtensionPanel> panels)
         {
-            var isUpdate = _actionBtn.text == "Update";
-            _actionBtn.SetEnabled(false);
-            _actionBtn.text = isUpdate ? "Updating..." : "Installing...";
+            foreach (var panel in panels)
+                panel.ShowAsBusy();
 
+            var versions = await Task.WhenAll(panels.Select(panel => UpdateChecker.FetchExtensionVersionAsync(panel._data.PackageId)));
+
+            var known = new List<(ExtensionPanel Panel, string Version)>(panels.Count);
+            for (var i = 0; i < panels.Count; i++)
+            {
+                if (versions[i] == null)
+                {
+                    panels[i].FailBusy("no version for this plugin version could be read from OpenUPM (no connection, or none is published)");
+                    continue;
+                }
+                known.Add((panels[i], versions[i]!));
+            }
+            if (known.Count == 0)
+                return;
+
+            string? manifestBefore = null;
             try
             {
-                var version = await FetchLatestOpenUpmVersionAsync(_data.PackageId);
-                if (version == null)
+                manifestBefore = File.ReadAllText(ManifestPath);
+                foreach (var (panel, version) in known)
                 {
-                    Debug.LogError($"[Unity-MCP] Failed to fetch latest version for '{_data.Name}' from OpenUPM.");
-                    ResetButton(isUpdate);
-                    return;
+                    if (!AddToManifest(ManifestPath, panel._data.PackageId, version))
+                        throw new InvalidOperationException("manifest.json could not be updated");
                 }
 
-                var manifestPath = Path.Combine(Application.dataPath, "../Packages/manifest.json");
-                if (!AddToManifest(manifestPath, _data.PackageId, version))
-                {
-                    ResetButton(isUpdate);
-                    return;
-                }
-
-                Debug.Log($"[Unity-MCP] Extension '{_data.Name}' ({_data.PackageId}@{version}) added to manifest.json. Resolving packages...");
-                Client.Resolve();
+                await PackageUtils.AddPackagesAsync(known.Select(item => $"{item.Panel._data.PackageId}@{item.Version}").ToArray());
             }
             catch (Exception ex)
             {
-                Debug.LogError($"[Unity-MCP] Failed to {(isUpdate ? "update" : "install")} extension '{_data.Name}': {ex.Message}");
-                ResetButton(isUpdate);
+                if (manifestBefore != null)
+                {
+                    File.WriteAllText(ManifestPath, manifestBefore);
+                    Client.Resolve();
+                }
+                foreach (var (panel, _) in known)
+                    panel.FailBusy(ex.Message);
             }
         }
 
-        private void ResetButton(bool isUpdate)
+        private void ShowAsBusy()
+        {
+            _busyWithUpdate = _state == PanelState.Update;
+            _actionBtn.UnregisterCallback<ClickEvent>(OnActionClicked);
+            _actionBtn.SetEnabled(false);
+            _actionBtn.text = _busyWithUpdate ? "Updating..." : "Installing...";
+            SetState(PanelState.Busy);
+        }
+
+        private void FailBusy(string reason)
+        {
+            Debug.LogError($"[Unity-MCP] Failed to {(_busyWithUpdate ? "update" : "install")} extension '{_data.Name}': {reason}");
+            ResetButton();
+        }
+
+        /// <summary>The Unity package floors of <paramref name="packageId"/> that the manifest does not satisfy yet.</summary>
+        internal static IEnumerable<KeyValuePair<string, string>> MissingCompatibilityDependencies(string packageId, JsonObject? dependencies, string unityVersion)
+        {
+            foreach (var required in UnityCompatibilityDependencies(packageId, unityVersion))
+            {
+                var current = dependencies?[required.Key]?.GetValue<string>();
+                if (string.IsNullOrEmpty(current) || (System.Version.TryParse(current, out var prior)
+                    && System.Version.Parse(required.Value) > prior))
+                    yield return required;
+            }
+        }
+
+        private void ResetButton()
         {
             _actionBtn.SetEnabled(true);
-            _actionBtn.text = isUpdate ? "Update" : "Install";
+            _actionBtn.text = _busyWithUpdate ? "Update" : "Install";
             _actionBtn.RegisterCallback<ClickEvent>(OnActionClicked);
+            SetState(_busyWithUpdate ? PanelState.Update : PanelState.Install);
         }
 
         /// <summary>
@@ -243,13 +357,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                 manifest["dependencies"] = dependencies;
             }
             dependencies[packageId] = version;
-            foreach (var required in UnityCompatibilityDependencies(packageId, unityVersion ?? Application.unityVersion))
-            {
-                var current = dependencies[required.Key]?.GetValue<string>();
-                if (string.IsNullOrEmpty(current) || (System.Version.TryParse(current, out var prior)
-                    && System.Version.Parse(required.Value) > prior))
-                    dependencies[required.Key] = required.Value;
-            }
+            foreach (var required in MissingCompatibilityDependencies(packageId, dependencies, unityVersion ?? Application.unityVersion))
+                dependencies[required.Key] = required.Value;
 
             var options = new JsonSerializerOptions
             {
@@ -269,6 +378,8 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
                 return new Dictionary<string, string>();
             switch (packageId)
             {
+                case "com.ivanmurzak.unity.mcp.inputsystem":
+                    return new Dictionary<string, string> { ["com.unity.inputsystem"] = "1.19.0" };
                 case "com.ivanmurzak.unity.mcp.navigation":
                     return new Dictionary<string, string> { ["com.unity.ai.navigation"] = "2.0.10" };
                 case "com.ivanmurzak.unity.mcp.probuilder":
@@ -330,27 +441,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             }
         }
 
-        /// <summary>
-        /// Fetches the latest version of a package from the OpenUPM registry.
-        /// </summary>
-        private static async Task<string?> FetchLatestOpenUpmVersionAsync(string packageId)
-        {
-            using var client = new HttpClient();
-            client.DefaultRequestHeaders.Add("User-Agent", "Unity-MCP-ExtensionPanel");
-            client.Timeout = TimeSpan.FromSeconds(10);
-
-            var json = await client.GetStringAsync($"{RegistryUrl}/{packageId}");
-            using var doc = JsonDocument.Parse(json);
-
-            if (!doc.RootElement.TryGetProperty("dist-tags", out var distTags))
-                return null;
-
-            if (!distTags.TryGetProperty("latest", out var latest))
-                return null;
-
-            return latest.GetString();
-        }
-
         private static string BuildTooltip(ExtensionData data)
         {
             var sb = new StringBuilder();
@@ -379,6 +469,17 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             return sb.ToString();
         }
 
+        private enum PanelState
+        {
+            Checking,
+            Install,
+            Update,
+            Installed,
+            Inactive,
+            Unsupported,
+            Busy
+        }
+
         /// <summary>
         /// Data describing an extension: display info, package ID, and the MCP tools it provides.
         /// </summary>
@@ -389,14 +490,18 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             public string PackageId { get; }
             public string GitUrl { get; }
             public (string name, string description)[] Tools { get; }
+            /// <summary>The oldest Unity release it works with, "major.minor"; null: every release the plugin supports.</summary>
+            public string? MinUnityVersion { get; }
 
-            public ExtensionData(string name, string description, string packageId, string gitUrl, (string name, string description)[] tools)
+            public ExtensionData(string name, string description, string packageId, string gitUrl, (string name, string description)[] tools,
+                string? minUnityVersion = null)
             {
                 Name = name;
                 Description = description;
                 PackageId = packageId;
                 GitUrl = gitUrl;
                 Tools = tools;
+                MinUnityVersion = minUnityVersion;
             }
         }
     }

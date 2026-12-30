@@ -13,6 +13,7 @@ using AIGD;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -25,6 +26,12 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
     public partial class Tool_Tool
     {
         public const string ToolListId = "unity-tool-list";
+
+        /// <summary>What an agent should do about a hidden tool (owner's design: visibility is the user's choice).</summary>
+        public const string HiddenToolHint =
+            "Hidden tools (Visible false) are not offered to MCP clients; ask the user to show one in the MCP Tools window " +
+            "(Window > AI Game Dev, Tools > Open) or with unity-mcp-cli configure --enable-tools <name>, " +
+            "instead of changing visibility yourself.";
 
         static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(200);
 
@@ -46,22 +53,28 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             ToolListId,
             Title = "Tool / List",
             ReadOnlyHint = true,
-            IdempotentHint = true
+            DestructiveHint = false,
+            IdempotentHint = true,
+            OpenWorldHint = false
         )]
-        [AiSkillDescription("List all Unity-MCP tools registered in the connected Unity Editor instance. " +
+        [AiSkillDescription("List all Unity-MCP tools registered in the connected Unity Editor instance, hidden ones included (each with `Visible`). " +
             "Optional regex filter matches against tool name, description, and argument names/descriptions. " +
-            "Use the `includeDescription` / `includeInputs` toggles to control the response size.")]
+            "Use the `includeDescription` / `includeInputs` / `includeHints` toggles to control the response size.")]
         [AiSkillBody("List all Unity-MCP tools registered in the connected Unity Editor instance. " +
             "Optionally filter by regex across tool names, descriptions, and arguments.\n\n" +
             "## Inputs\n\n" +
             "- `regexSearch` (optional) — case-insensitive regex with a 200ms execution-timeout guard. " +
             "Invalid regex throws an `ArgumentException`. Matches name → description → input names → input descriptions.\n" +
             "- `includeDescription` (default `false`) — populate each tool's `Description` field.\n" +
-            "- `includeInputs` (default `None`) — one of `None`, `Inputs` (names only), `InputsWithDescription` (names + descriptions).\n\n" +
+            "- `includeInputs` (default `None`) — one of `None`, `Inputs` (names only), `InputsWithDescription` (names + descriptions).\n" +
+            "- `includeHints` (default `false`) — populate each tool's MCP behaviour hints `ReadOnlyHint` / `DestructiveHint` " +
+            "(null when the tool does not declare one).\n\n" +
             "## Behavior\n\n" +
             "Iterates `UnityMcpPluginEditor.Instance.Tools.GetAllTools()`, evaluates the filter (if any), and projects " +
-            "each surviving tool into a `ToolInfoData` honoring the verbosity toggles.")]
-        [Description("List all Unity-MCP tools registered in the connected Unity Editor instance. " +
+            "each surviving tool into a `ToolInfoData` honoring the verbosity toggles. `Visible` is false for a hidden tool: " +
+            "it is not offered to MCP clients in `tools/list`. " + HiddenToolHint)]
+        [Description("List all Unity-MCP tools registered in the connected Unity Editor instance, hidden ones included " +
+            "(each with Visible). " + HiddenToolHint + " " +
             "Optionally filter by regex across tool names, descriptions, and arguments.")]
         public ToolInfoData[] List
         (
@@ -73,13 +86,16 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             bool? includeDescription = false,
 
             [Description("Include input arguments in the result. Default: None")]
-            InputRequest? includeInputs = InputRequest.None
+            InputRequest? includeInputs = InputRequest.None,
+
+            [Description("Include each tool's MCP behaviour hints (ReadOnlyHint, DestructiveHint) in the result. Default: false")]
+            bool? includeHints = false
         )
         {
             return MainThread.Instance.Run(() =>
             {
                 var toolManager = UnityMcpPluginEditor.Instance.Tools
-                    ?? throw new InvalidOperationException(Error.ToolManagerNotAvailable());
+                    ?? throw new ToolUnavailableException(Error.ToolManagerNotAvailable());
 
                 var allTools = toolManager.GetAllTools();
                 if (allTools == null)
@@ -97,11 +113,13 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
 
                 var inputsRequested = includeInputs ?? InputRequest.None;
                 var descriptionRequested = includeDescription == true;
+                var hintsRequested = includeHints == true;
                 var needInputs = regex != null || inputsRequested != InputRequest.None;
 
                 var results = new List<ToolInfoData>();
 
-                foreach (var tool in allTools)
+                // A renamed tool's hidden alias is not a tool of its own: the new name is listed instead.
+                foreach (var tool in allTools.Where(t => !UnityMcpPlugin.RenamedTools.ContainsKey(t.Name)))
                 {
                     List<ToolInputData>? inputs = null;
 
@@ -111,7 +129,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                             continue;
                     }
 
-                    var info = new ToolInfoData { Name = tool.Name };
+                    var info = hintsRequested
+                        ? new ToolInfoWithHintsData { ReadOnlyHint = tool.ReadOnlyHint, DestructiveHint = tool.DestructiveHint }
+                        : new ToolInfoData();
+                    info.Name = tool.Name;
+                    info.Visible = toolManager.IsToolVisible(tool.Name);
 
                     if (descriptionRequested)
                         info.Description = tool.Description;

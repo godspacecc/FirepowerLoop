@@ -27,9 +27,11 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
         (
             ScreenshotGameViewToolId,
             Title = "Screenshot / Game View",
-            ReadOnlyHint = true,
-            IdempotentHint = true,
-            Enabled = false
+            ReadOnlyHint = false,
+            DestructiveHint = false,
+            IdempotentHint = false,
+            OpenWorldHint = false,
+            Visible = false
         )]
         [AiSkillDescription("Capture a screenshot of the Unity Editor's Game View by reading its internal " +
             "render texture directly. Image size matches the current Game View resolution; the tool corrects Y-flip on " +
@@ -42,13 +44,24 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
             "Locates `UnityEditor.GameView`, repaints it, then reflects the `m_RenderTexture` field and reads back via " +
             "`Texture2D.ReadPixels`. On graphics APIs whose UV origin is top-left (`SystemInfo.graphicsUVStartsAtTop`), " +
             "the read-back pixels are vertically flipped before encoding so the orientation matches what the user sees. " +
-            "Returns a PNG image with the resolution baked into the caption.")]
+            "Returns a PNG image with the resolution baked into the caption." + SavePathSkillSection)]
         [Description("Captures a screenshot from the Unity Editor Game View and returns it as an image. " +
             "Reads the Game View's own render texture directly via the Unity Editor API. " +
             "The image size matches the current Game View resolution. " +
-            "Returns the image directly for visual inspection by the LLM.")]
-        public ResponseCallTool ScreenshotGameView(string? nothing = null)
+            "Returns the image directly for visual inspection by the LLM." + SavePathNote)]
+        public ResponseCallTool ScreenshotGameView
+        (
+            string? nothing = null,
+            [Description(SavePathDescription)]
+            string? savePath = null
+        )
         {
+            if (SavePathError(savePath, out var saveTo) is { } refused)
+                return refused;
+
+            if (NoGraphicsError() is { } noGraphics)
+                return noGraphics;
+
             return MainThread.Instance.Run(() =>
             {
                 var gameViewType = Type.GetType("UnityEditor.GameView,UnityEditor");
@@ -66,8 +79,15 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                 var sourceRt = rtField?.GetValue(gameView) as RenderTexture;
 
                 if (sourceRt == null || !sourceRt.IsCreated())
-                    return ResponseCallTool.Error("Game View render texture is not available. " +
-                        "Ensure the Game View window is open and visible.");
+                {
+                    // A Game View that has not drawn yet (behind another tab, as in the default layout, or just opened)
+                    // has no render texture. Show it in front: it renders on the next editor frame.
+                    gameView.Show();
+                    gameView.Focus();
+                    gameView.Repaint();
+                    return ResponseCallTool.Error("The Game View had not drawn yet (it was hidden behind another tab, or just opened). " +
+                        "It is shown in front now: call screenshot-game-view again.");
+                }
 
                 // Read pixels from the GameView's internal render texture, then correct the
                 // orientation for graphics APIs that render with the origin at the top-left.
@@ -93,6 +113,7 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                 RenderTexture? scaledRt = null;
                 Texture2D? tex = null;
                 byte[]? pngBytes = null;
+                var black = false;
                 try
                 {
                     // When the Game View is within the limit (scale == 1) the read path is
@@ -124,7 +145,9 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                     }
 
                     tex.Apply();
-                    pngBytes = tex.EncodeToPNG();
+                    black = IsAllBlack(tex);
+                    if (!black)
+                        pngBytes = tex.EncodeToPNG();
                 }
                 finally
                 {
@@ -135,8 +158,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.API
                         UnityEngine.Object.DestroyImmediate(tex);
                 }
 
-                return ResponseCallTool.Image(pngBytes, McpPlugin.Common.Consts.MimeType.ImagePng,
-                    $"Screenshot from Game View ({width}x{height})");
+                if (black)
+                    return BlackFrameError(ScreenshotGameViewToolId, "Game View");
+
+                return CaptureResult(pngBytes!, $"Screenshot from Game View ({width}x{height})", saveTo);
             });
         }
     }

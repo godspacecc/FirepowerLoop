@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using com.IvanMurzak.McpPlugin;
+using com.IvanMurzak.Unity.MCP.Editor.DependencyResolver;
 using com.IvanMurzak.Unity.MCP.Editor.Services;
 using com.IvanMurzak.Unity.MCP.Editor.Utils;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -239,7 +240,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
             SetupExtensionsSection(root);
             ConfigureAgents(root);
             SetupSocialButtons(root);
-            SetupDebugButtons(root);
             EnableSmoothFoldoutTransitions(root);
         }
 
@@ -338,26 +338,66 @@ namespace com.IvanMurzak.Unity.MCP.Editor.UI
 
             var inputTimeoutMs = root.Q<IntegerField>("inputTimeoutMs");
             inputTimeoutMs.value = UnityMcpPluginEditor.TimeoutMs;
-            inputTimeoutMs.tooltip = $"Timeout for MCP tool execution in milliseconds.\n\nMost tools only need a few seconds.\n\nSet this higher than your longest test execution time.\n\nImportant: Also update the '{Args.PluginTimeout}' argument in your AI agent configuration to match this value so your AI agent doesn't timeout before the tool completes.";
-            inputTimeoutMs.RegisterCallback<FocusOutEvent>(evt =>
+            inputTimeoutMs.tooltip = $"Connection timeout in milliseconds: the MCP server's '{Args.PluginTimeout}'.\n\nThe server waits this long for the plugin to list tools, prompts and resources. Tool calls use 'Tool timeout' instead (servers built on McpPlugin 8.11.0 or later; an older server also waits this long per tool-call attempt).";
+            BindTimeoutField(inputTimeoutMs, () => UnityMcpPluginEditor.TimeoutMs, newValue =>
             {
-                var newValue = Mathf.Max(1000, inputTimeoutMs.value);
-                if (newValue == UnityMcpPluginEditor.TimeoutMs)
-                    return;
-
-                if (newValue != inputTimeoutMs.value)
-                    inputTimeoutMs.SetValueWithoutNotify(newValue);
-
                 UnityMcpPluginEditor.TimeoutMs = newValue;
-
-                var rawJsonField = root.Q<TextField>("rawJsonConfigurationStdio");
-                rawJsonField.value = McpServerManager.RawJsonConfigurationStdio(UnityMcpPluginEditor.Port, "mcpServers", UnityMcpPluginEditor.TimeoutMs).ToString();
-
                 SaveChanges($"[AI Game Developer] Timeout Changed: {newValue} ms");
                 UnityBuildAndConnect();
             });
 
+            var inputToolTimeoutMs = root.Q<IntegerField>("inputToolTimeoutMs");
+            inputToolTimeoutMs.value = UnityMcpPluginEditor.ToolTimeoutMs;
+            inputToolTimeoutMs.tooltip = $"How long the MCP server waits for one tool call, in milliseconds: the server's '{Args.ToolTimeout}' (default {McpPlugin.Common.Consts.Hub.DefaultToolTimeoutMs}).\n\nSet it higher than your longest tool run, e.g. a long test run. A value below 'Timeout' is raised to it.\n\nThe local server picks up a change when it restarts. AI agent configs that start the server themselves (stdio) use the server's default unless you add '{Args.ToolTimeout}=<ms>' to their arguments.";
+            BindTimeoutField(inputToolTimeoutMs, () => UnityMcpPluginEditor.ToolTimeoutMs, newValue =>
+            {
+                UnityMcpPluginEditor.ToolTimeoutMs = newValue;
+                SaveChanges($"[AI Game Developer] Tool Timeout Changed: {newValue} ms");
+            });
+
+            SetupIncludeInBuildsToggle(root.Q<Toggle>("toggleIncludeInBuilds"));
+
             root.Q<TextField>("currentVersion").value = UnityMcpPlugin.Version;
+        }
+
+        /// <summary>
+        /// The player opt-in: adds or removes <see cref="PlayerBuildOptIn.Define"/> in the Scripting Define Symbols of
+        /// every build target. A mixed value means only some targets have it.
+        /// </summary>
+        static void SetupIncludeInBuildsToggle(Toggle toggle)
+        {
+            var state = PlayerBuildOptIn.PlayerSettingsState;
+            toggle.SetValueWithoutNotify(state == PlayerBuildOptIn.State.All);
+            toggle.showMixedValue = state == PlayerBuildOptIn.State.Some;
+            toggle.tooltip = $"Ship Unity-MCP (its runtime, the extensions' runtime and their DLLs) in player builds: adds " +
+                             $"{PlayerBuildOptIn.Define} to the Scripting Define Symbols of every build target.\n\nOff (default): player " +
+                             $"builds contain none of it; the Editor always has it. Game code that uses Unity-MCP types belongs in " +
+                             $"#if UNITY_EDITOR || {PlayerBuildOptIn.Define} ... #endif. A Build Profile or BuildPlayerOptions.extraScriptingDefines " +
+                             $"can add the define to one build instead.";
+            toggle.RegisterValueChangedCallback(evt =>
+            {
+                toggle.showMixedValue = false;
+                PlayerBuildOptIn.SetInPlayerSettings(evt.newValue);
+            });
+        }
+
+        /// <summary>
+        /// Commits a millisecond field on focus-out: clamps it to at least 1000 ms and calls
+        /// <paramref name="apply"/> only when the clamped value differs from <paramref name="current"/>.
+        /// </summary>
+        static void BindTimeoutField(IntegerField field, Func<int> current, Action<int> apply)
+        {
+            field.RegisterCallback<FocusOutEvent>(evt =>
+            {
+                var newValue = Mathf.Max(1000, field.value);
+                if (newValue == current())
+                    return;
+
+                if (newValue != field.value)
+                    field.SetValueWithoutNotify(newValue);
+
+                apply(newValue);
+            });
         }
 
         #endregion

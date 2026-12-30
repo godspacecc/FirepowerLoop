@@ -11,7 +11,9 @@
 #nullable enable
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Xml.Linq;
+using com.IvanMurzak.Unity.MCP.Editor.DependencyResolver;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.PackageManager;
@@ -21,7 +23,10 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 {
     /// <summary>
     /// Build preprocessor that extracts and merges link.xml files from all packages.
-    /// This ensures proper code stripping preservation during IL2CPP builds.
+    /// This ensures proper code stripping preservation during IL2CPP builds (Unity reads link.xml files from Assets/
+    /// only): without it an IL2CPP player that includes Unity-MCP strips what it reaches by reflection (SignalR:
+    /// TypeInitializationException in HubConnection; RQL and the engine members its values need). Unity-MCP's own link.xml files are merged only into builds
+    /// that include it (<see cref="PlayerBuildOptIn"/>).
     /// </summary>
     public class LinkExtractor : IPreprocessBuildWithReport, IPostprocessBuildWithReport
     {
@@ -35,7 +40,14 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
 
         public void OnPreprocessBuild(BuildReport report)
         {
-            CreateMergedLinkFromPackages();
+            // A failed build skips OnPostprocessBuild: never let its merged file reach this one.
+            DeleteMergedFolder();
+
+            // Without the player opt-in the build has no Unity-MCP assembly to preserve. Merging our link.xml anyway
+            // would make Unity keep the engine types it lists, and its own copies of the BCL assemblies (Microsoft.Extensions.*,
+            // Microsoft.Bcl.* from the BCLExtensions of Unity 6.6 and newer), in a player that never uses them. The link.xml files of
+            // other packages are still merged.
+            CreateMergedLinkFromPackages(includeUnityMcp: report != null && PlayerBuildOptIn.IsIncludedIn(report));
         }
 
         public void OnPostprocessBuild(BuildReport report)
@@ -43,19 +55,22 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             CleanupTemporaryFiles();
         }
 
-        void CreateMergedLinkFromPackages()
+        void CreateMergedLinkFromPackages(bool includeUnityMcp)
         {
-            // 构建预处理运行在主线程；直接读取已加载包，避免异步列包请求永久阻塞构建。
+            // 构建预处理运行在主线程，直接读取已注册包，避免等待异步请求卡死。
             var packages = PackageInfo.GetAllRegisteredPackages();
-            var linkXmlFiles = CollectLinkXmlFiles(packages);
+            var linkXmlFiles = CollectLinkXmlFiles(packages.Where(package => includeUnityMcp || !IsUnityMcpPackage(package.name)));
             if (linkXmlFiles.Count == 0)
                 return;
-
             MergeAndSaveLinkFiles(linkXmlFiles);
         }
 
-        // 保留各包 link.xml 的递归收集规则，仅替换包列表的获取方式。
-        List<string> CollectLinkXmlFiles(IEnumerable<PackageInfo> packages)
+        /// <summary>The plugin and its extensions (<c>com.ivanmurzak.unity.mcp</c>, <c>com.ivanmurzak.unity.mcp.*</c>).</summary>
+        internal static bool IsUnityMcpPackage(string packageName)
+            => packageName == ServerBinaryUpdateWatcher.UnityMcpPackageName
+               || packageName.StartsWith(ServerBinaryUpdateWatcher.UnityMcpPackageName + ".", System.StringComparison.Ordinal);
+
+        List<string> CollectLinkXmlFiles(IEnumerable<UnityEditor.PackageManager.PackageInfo> packages)
         {
             var xmlPaths = new List<string>();
 
@@ -104,52 +119,23 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             if (xmlDocuments.Count == 0)
                 return;
 
-            // Create merged document with duplicate detection
-            var mergedRoot = new XElement("linker");
-            var seenAssemblies = new HashSet<string>();
-
-            foreach (var doc in xmlDocuments)
-            {
-                var elements = doc.Root?.Elements();
-                if (elements == null)
-                    continue;
-
-                foreach (var element in elements)
-                {
-                    // Create a unique key for this element
-                    var elementKey = CreateElementKey(element);
-
-                    if (seenAssemblies.Add(elementKey))
-                    {
-                        mergedRoot.Add(new XElement(element));
-                    }
-                }
-            }
-
-            var mergedXml = new XDocument(mergedRoot);
+            var mergedXml = LinkXmlMerger.Merge(xmlDocuments);
 
             if (!Directory.Exists(MergedFolder))
                 Directory.CreateDirectory(MergedFolder);
 
             mergedXml.Save(MergedLinkFilePath);
 
-            Debug.Log($"[LinkExtractor] Merged {xmlDocuments.Count} link.xml files ({seenAssemblies.Count} unique elements) to {MergedLinkFilePath}");
-        }
-
-        string CreateElementKey(XElement element)
-        {
-            // For assembly elements, use fullname attribute
-            if (element.Name.LocalName == "assembly")
-            {
-                var fullname = element.Attribute("fullname")?.Value;
-                return fullname != null ? $"assembly:{fullname}" : element.ToString();
-            }
-
-            // For other elements (type, method, etc.), use the full element representation
-            return element.ToString();
+            Debug.Log($"[LinkExtractor] Merged {xmlDocuments.Count} link.xml files ({mergedXml.Root!.Elements().Count()} unique elements) to {MergedLinkFilePath}");
         }
 
         void CleanupTemporaryFiles()
+        {
+            DeleteMergedFolder();
+            UnityEditor.AssetDatabase.Refresh();
+        }
+
+        void DeleteMergedFolder()
         {
             if (Directory.Exists(MergedFolder))
                 Directory.Delete(MergedFolder, recursive: true);
@@ -157,8 +143,6 @@ namespace com.IvanMurzak.Unity.MCP.Editor.Utils
             var metaFilePath = MergedFolder + ".meta";
             if (File.Exists(metaFilePath))
                 File.Delete(metaFilePath);
-
-            UnityEditor.AssetDatabase.Refresh();
         }
     }
 }

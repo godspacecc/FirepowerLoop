@@ -3,7 +3,7 @@
     "rootNamespace": "",
     "references": [
         "com.IvanMurzak.Unity.MCP.Editor",
-        "com.IvanMurzak.Unity.MCP.Editor.Rql.Mathematics",
+        "com.IvanMurzak.Unity.MCP.Runtime.Rql.Mathematics",
         "com.IvanMurzak.Unity.MCP.TestFiles",
         "Unity.Mathematics"
     ],
@@ -26,8 +26,9 @@
     "autoReferenced": true,
     "defineConstraints": [
         "UNITY_MCP_READY",
-        "UNITY_MCP_DEPS_12",
-        "UNITY_MCP_RQL_MATHEMATICS"
+        "UNITY_MCP_DEPS_66",
+        "UNITY_MCP_RQL_MATHEMATICS",
+        "!UNITY_MCP_EXCLUDE_FROM_COMPILATION"
     ],
     "versionDefines": [
         {
