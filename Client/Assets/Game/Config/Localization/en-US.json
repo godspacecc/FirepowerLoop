@@ -989,5 +989,12 @@
   "ui.defense.codex.construction_cost": "Build · {0} materials",
   "ui.defense.codex.reconstruction_cost": "Rebuild · {0} materials",
   "ui.defense.codex.free": "Free to build",
-  "ui.defense.codex.unavailable": "Building Codex is unavailable"
+  "ui.defense.codex.unavailable": "Building Codex is unavailable",
+  "ui.defense.map.selection_title": "Select Map",
+  "ui.defense.map.available_maps": "Available Maps",
+  "ui.defense.map.current_selection": "Current Selection",
+  "ui.defense.map.start": "Start Defense",
+  "ui.defense.map.unavailable": "No outpost maps available",
+  "ui.defense.map.example.name": "Outpost Proving Ground",
+  "ui.defense.map.example.desc": "Build a defensive line around the outpost and repel enemy attacks."
 }

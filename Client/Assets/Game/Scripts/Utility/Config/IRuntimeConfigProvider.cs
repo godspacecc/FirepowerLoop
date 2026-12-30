@@ -25,6 +25,11 @@ namespace Game
         bool TryGetDefense(out DefenseConfigCatalogDefinition value, out string error)
         { value = null; error = "据点防守配置不可用"; return false; }
 
+        /// <summary>读取可选地图，并按地图 ID 解析该地图绑定的防守规则。</summary>
+        IReadOnlyList<DefenseMapOption> GetDefenseMaps() => Array.Empty<DefenseMapOption>();
+        bool TryGetDefenseMap(string mapId, out DefenseMapOption map, out DefenseConfigCatalogDefinition config, out string error)
+        { map = null; config = null; error = "据点地图配置不可用"; return false; }
+
         /// <summary>正式数据源要求完整敌池；旧提供者不伪造新配置。</summary>
         bool HasSurvivorEnemyRoster => false;
         bool TryGetSurvivorEnemyRoster(out SurvivorEnemyRoster value,out string error)

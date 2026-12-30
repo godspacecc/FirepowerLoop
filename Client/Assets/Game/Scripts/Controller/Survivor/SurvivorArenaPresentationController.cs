@@ -60,7 +60,7 @@ namespace Game
         /// <summary>创建场地专属根和无渲染边界；地图局部尺寸沿用规则配置。</summary>
         public void Begin(int arenaNumber, float arenaHalfWidth, float arenaHalfHeight,
             IReadOnlyList<ArcadeObstacleDefinition> obstacles, Transform mapRoot, Transform baseArenaRoot,
-            ArcadeEarlyStageParameters earlyStage, float playerRadius)
+            ArcadeEarlyStageParameters earlyStage, float playerRadius, bool authoredMap = false)
         {
             End();
             if (mapRoot == null) throw new InvalidOperationException("正式地图动态根不可用");
@@ -71,7 +71,15 @@ namespace Game
             this.playerRadius = playerRadius;
             root = new GameObject("SurvivorArenaPresentation");
             root.transform.SetParent(mapRoot, false);
-            CreateArenaCollision(arenaNumber, arenaHalfWidth, arenaHalfHeight, obstacles, earlyStage != null);
+            if (!authoredMap)
+                CreateArenaCollision(arenaNumber, arenaHalfWidth, arenaHalfHeight, obstacles, earlyStage != null);
+        }
+
+        /// <summary>地面、边界和建筑由生成场景提供。</summary>
+        public void UseAuthoredMap()
+        {
+            roundLayoutError = null;
+            roundLayoutReady = true;
         }
 
         public void SetRoundLayout(ArcadeRoundLayoutParameters layout)

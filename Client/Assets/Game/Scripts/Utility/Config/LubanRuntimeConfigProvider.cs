@@ -305,12 +305,47 @@ namespace Game
         }
 
         public bool TryGetDefense(out DefenseConfigCatalogDefinition value, out string error)
+            => TryGetDefenseRule("defense.default", out value, out error);
+
+        /// <summary>按配置顺序返回据点防守的新开局地图。</summary>
+        public IReadOnlyList<DefenseMapOption> GetDefenseMaps()
+            => (cachedTables ?? tablesFactory()).TbDefenseMap.DataList.Where(row => row.Enabled)
+                .OrderBy(row => row.SortOrder).ThenBy(row => row.MapId, StringComparer.Ordinal)
+                .Select(ToDefenseMapOption).ToArray();
+
+        public bool TryGetDefenseMap(string mapId, out DefenseMapOption map, out DefenseConfigCatalogDefinition config, out string error)
+        {
+            config = null;
+            map = null;
+            var tables = cachedTables ?? tablesFactory();
+            var row = string.IsNullOrWhiteSpace(mapId) ? null : tables.TbDefenseMap.GetOrDefault(mapId);
+            if (row == null || row.MapId_Ref == null || row.DefenseRuleId_Ref == null ||
+                string.IsNullOrWhiteSpace(row.GameplayDataAddress))
+            {
+                error = $"据点地图未配置：{mapId}";
+                return false;
+            }
+            map = ToDefenseMapOption(row);
+            if (!TryGetDefenseRule(row.DefenseRuleId, out config, out error)) return false;
+            config.Map = map;
+            return true;
+        }
+
+        private static DefenseMapOption ToDefenseMapOption(global::DefenseMapConfig row)
+            => new DefenseMapOption
+            {
+                MapId = row.MapId, NameKey = row.NameKey, DescriptionKey = row.DescriptionKey,
+                PreviewAddress = row.PreviewAddress, GameplayDataAddress = row.GameplayDataAddress
+            };
+
+        /// <summary>读取选中地图绑定的防守规则及关联配置。</summary>
+        private bool TryGetDefenseRule(string ruleId, out DefenseConfigCatalogDefinition value, out string error)
         {
             value = null;
             try
             {
                 var tables = cachedTables ?? tablesFactory();
-                var rule = tables.TbDefenseRule.DataList.SingleOrDefault();
+                var rule = tables.TbDefenseRule.GetOrDefault(ruleId);
                 if (rule == null) { error = "TbDefenseRule 没有规则"; return false; }
                 var waves = tables.TbDefenseWave.DataList.Where(row => row.RuleId == rule.Id &&
                     row.WaveIndex >= 1 && row.WaveIndex <= rule.TotalWaves).ToArray();

@@ -52,13 +52,19 @@ namespace Game
         /// <summary>设置本局场地、昼夜范围和玩家显示接口。</summary>
         public void Configure(SurvivorConfiguration survivor, ArcadeConfigCatalogDefinition arcade,
             ArcadeRoundLayoutParameters round, ArcadeObstacleDefinition[] arenaObstacles,
-            ISurvivorPlayerPresentationPort combatView)
+            ISurvivorPlayerPresentationPort combatView, Vector2? authoredHalfSize = null)
         {
             config = survivor ?? throw new ArgumentNullException(nameof(survivor));
             catalog = arcade ?? throw new ArgumentNullException(nameof(arcade));
             layout = round ?? throw new ArgumentNullException(nameof(round));
             obstacles = arenaObstacles ?? Array.Empty<ArcadeObstacleDefinition>();
             view = combatView ?? throw new ArgumentNullException(nameof(combatView));
+            if (authoredHalfSize.HasValue)
+            {
+                arenaHalfWidth = authoredHalfSize.Value.x;
+                arenaHalfHeight = authoredHalfSize.Value.y;
+                return;
+            }
             arenaHalfWidth = catalog.Rule.ArenaHalfWidth;
             arenaHalfHeight = catalog.Rule.ArenaHalfHeight;
             for (int i = 0; i < catalog.EarlyStages.Count; i++)

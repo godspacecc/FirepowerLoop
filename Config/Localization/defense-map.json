@@ -1,0 +1,30 @@
+{
+  "ui.defense.map.selection_title": {
+    "zh-CN": "选择地图",
+    "en-US": "Select Map"
+  },
+  "ui.defense.map.available_maps": {
+    "zh-CN": "可用地图",
+    "en-US": "Available Maps"
+  },
+  "ui.defense.map.current_selection": {
+    "zh-CN": "当前选择",
+    "en-US": "Current Selection"
+  },
+  "ui.defense.map.start": {
+    "zh-CN": "开始防守",
+    "en-US": "Start Defense"
+  },
+  "ui.defense.map.unavailable": {
+    "zh-CN": "没有可用的据点地图",
+    "en-US": "No outpost maps available"
+  },
+  "ui.defense.map.example.name": {
+    "zh-CN": "前哨试验场",
+    "en-US": "Outpost Proving Ground"
+  },
+  "ui.defense.map.example.desc": {
+    "zh-CN": "在据点周边建立防线，抵御敌人进攻。",
+    "en-US": "Build a defensive line around the outpost and repel enemy attacks."
+  }
+}

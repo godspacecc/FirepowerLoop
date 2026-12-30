@@ -37,6 +37,8 @@ namespace Game
         void SetRoundLayout(FirepowerLoop.Arcade.ArcadeRoundLayoutParameters layout) { }
         /// <summary>设置幸存者模式使用的环境效果；需在加载地图布局前调用。</summary>
         void SetSurvivorEnvironment(string address) { }
+        /// <summary>使用已经加载的正式地图场景。</summary>
+        void UseAuthoredMap() { }
         bool IsRoundLayoutReady => true;
         string RoundLayoutLoadError => null;
         bool TryScreenToArena(Vector2 screenPosition, out Vector2 position);

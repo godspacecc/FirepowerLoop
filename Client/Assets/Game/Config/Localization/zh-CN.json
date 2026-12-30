@@ -989,5 +989,12 @@
   "ui.defense.codex.construction_cost": "建造 {0} 建材",
   "ui.defense.codex.reconstruction_cost": "重建 {0} 建材",
   "ui.defense.codex.free": "免费建造",
-  "ui.defense.codex.unavailable": "暂时无法读取建筑图鉴"
+  "ui.defense.codex.unavailable": "暂时无法读取建筑图鉴",
+  "ui.defense.map.selection_title": "选择地图",
+  "ui.defense.map.available_maps": "可用地图",
+  "ui.defense.map.current_selection": "当前选择",
+  "ui.defense.map.start": "开始防守",
+  "ui.defense.map.unavailable": "没有可用的据点地图",
+  "ui.defense.map.example.name": "前哨试验场",
+  "ui.defense.map.example.desc": "在据点周边建立防线，抵御敌人进攻。"
 }

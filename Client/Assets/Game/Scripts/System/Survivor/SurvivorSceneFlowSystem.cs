@@ -44,6 +44,14 @@ namespace Game
             return StartRunAsync(config, null, cancellationToken);
         }
 
+        /// <summary>按玩家选中的地图开始据点对局。</summary>
+        public UniTask<SurvivorSceneFlowResult> StartDefenseAsync(string mapId, CancellationToken cancellationToken = default)
+        {
+            if (!this.GetUtility<IRuntimeConfigProvider>().TryGetDefenseMap(mapId, out _, out var config, out var error))
+                return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.ResourcePreparationFailed, error));
+            return StartRunAsync(config, null, cancellationToken);
+        }
+
         private async UniTask<SurvivorSceneFlowResult> StartRunAsync(
             DefenseConfigCatalogDefinition defenseConfig, DefenseRunSaveData save, CancellationToken cancellationToken)
         {
@@ -79,6 +87,7 @@ namespace Game
                     loadingRequest = loading.BeginSurvivorEntryPreparation();
                     UIHelper.HideUI<SurvivorEntryUICtrl>();
                     UIHelper.HideUI<GameModeSelectUICtrl>();
+                    UIHelper.HideUI<DefenseMapSelectUICtrl>();
                     UIHelper.HideUI<StartUICtrl>();
                     await UniTask.NextFrame(linked.Token);
                 }
@@ -143,7 +152,9 @@ namespace Game
             bool entered = false;
             try
             {
-                var result = await LoadBattlefieldAsync(cancellationToken);
+                if (defenseConfig?.Map != null)
+                    defenseConfig.Gameplay = await LoadDefenseGameplayAsync(defenseConfig.Map, cancellationToken);
+                var result = await LoadBattlefieldAsync(cancellationToken, defenseConfig?.Map?.MapId);
                 if (!result.Success) return result;
                 entered = true;
                 cancellationToken.ThrowIfCancellationRequested();
@@ -152,7 +163,7 @@ namespace Game
                 UnityEngine.Vector2? deploymentPosition = null;
                 if (defenseConfig != null && save == null)
                     deploymentPosition = this.GetSystem<DefenseDeploymentSystem>().PickPlayerSpawn(defenseConfig);
-                if (!system.TryStart(out errorCode, out errorDetail, deploymentPosition))
+                if (!system.TryStart(out errorCode, out errorDetail, deploymentPosition, defenseConfig?.Gameplay))
                     throw new SurvivorErrorException(errorCode, errorDetail);
                 // 地图加载完成不代表农场资源已就绪；资源出错时仍按本次进入失败处理。
                 loading?.ReportEntryPreparationText(loadingRequest, .85f, () => Texts.ArcadeIslandLoading);
@@ -235,16 +246,34 @@ namespace Game
         }
 
         /// <summary>加载幸存者地图前确保加载界面已订阅，失败由原入口处理。</summary>
-        private async UniTask<SurvivorSceneFlowResult> LoadBattlefieldAsync(CancellationToken cancellationToken)
+        private async UniTask<SurvivorSceneFlowResult> LoadBattlefieldAsync(CancellationToken cancellationToken, string defenseMapId = null)
         {
             var map = this.GetModel<MapSceneModel>();
-            if (map.CurrentMapId == MapIds.Arcade && map.CurrentMode == MapPreparationMode.Survivor &&
+            if (map.CurrentMapId == (defenseMapId ?? MapIds.Arcade) && map.CurrentMode == MapPreparationMode.Survivor &&
                 map.CurrentHandle != null && map.CurrentHandle.IsValid)
                 return SurvivorSceneFlowResult.Ok();
 
-            var result = await this.GetSystem<MapSceneSystem>().LoadSurvivorMapAsync(cancellationToken);
+            var maps = this.GetSystem<MapSceneSystem>();
+            var result = defenseMapId == null ? await maps.LoadSurvivorMapAsync(cancellationToken)
+                : await maps.LoadDefenseMapAsync(defenseMapId, cancellationToken);
             if (!result.Success) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneLoadFailed,result.Error);
             return SurvivorSceneFlowResult.Ok();
+        }
+
+        private static async UniTask<DefenseMapGameplayData> LoadDefenseGameplayAsync(
+            DefenseMapOption map, CancellationToken cancellationToken)
+        {
+            var completion = new UniTaskCompletionSource<TextAsset>();
+            var handle = ResourceLoader.LoadAssetAsync<TextAsset>(map.GameplayDataAddress,
+                asset => completion.TrySetResult(asset));
+            try
+            {
+                var asset = await completion.Task.AttachExternalCancellation(cancellationToken);
+                if (asset == null)
+                    throw new InvalidOperationException($"无法读取据点地图玩法数据：{map.GameplayDataAddress}");
+                return DefenseMapGameplayData.Read(asset.bytes);
+            }
+            finally { ResourceLoader.Release(handle); }
         }
 
         /// <summary>先释放地图，再切回主菜单。等待一帧让场景对象先完成销毁。</summary>
@@ -348,9 +377,9 @@ namespace Game
                 return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.Unexpected, readError));
             if (save == null) return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled, "没有可继续的据点防守存档"));
             var provider = this.GetUtility<IRuntimeConfigProvider>();
-            if (!provider.TryGetDefense(out var defenseConfig, out var configError))
+            if (!provider.TryGetDefenseMap(save.MapId, out _, out var defenseConfig, out var configError))
                 return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.ResourcePreparationFailed, configError));
-            if (save.RuleId != defenseConfig.Rule.Id || save.MapId != defenseConfig.Rule.MapId)
+            if (save.RuleId != defenseConfig.Rule.Id)
                 return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.Unexpected, "据点防守存档与当前地图配置不匹配"));
             return StartRunAsync(defenseConfig, save, cancellationToken);
         }
@@ -359,9 +388,12 @@ namespace Game
         public async UniTask<SurvivorSceneFlowResult> RestartAsync(CancellationToken cancellationToken = default)
         {
             bool defending = this.GetSystem<DefenseRunSystem>()?.IsActive == true;
+            string mapId = this.GetModel<MapSceneModel>().CurrentMapId;
             var result = await ReturnToMenuAsync(cancellationToken);
             if (!result.Success) return result;
-            return defending ? await StartDefenseAsync(cancellationToken) : await StartAsync(cancellationToken);
+            if (!defending) return await StartAsync(cancellationToken);
+            return mapId == MapIds.Arcade ? await StartDefenseAsync(cancellationToken)
+                : await StartDefenseAsync(mapId, cancellationToken);
         }
 
         /// <summary>只在有可选强化时打开升级界面；对局系统负责候选卡和暂停状态。</summary>

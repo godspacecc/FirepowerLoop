@@ -2,9 +2,22 @@ using System.Collections.Generic;
 
 namespace Game
 {
+    /// <summary>由配置表登记的据点地图入口。</summary>
+    public sealed class DefenseMapOption
+    {
+        public string MapId { get; internal set; }
+        public string NameKey { get; internal set; }
+        public string DescriptionKey { get; internal set; }
+        public string PreviewAddress { get; internal set; }
+        public string GameplayDataAddress { get; internal set; }
+    }
+
     /// <summary>据点防守配置目录，隔离 Luban 生成类型与运行时规则。</summary>
     public sealed class DefenseConfigCatalogDefinition
     {
+        /// <summary>玩家选中的地图和该地图的玩法层。</summary>
+        internal DefenseMapOption Map { get; set; }
+        internal DefenseMapGameplayData Gameplay { get; set; }
         public DefenseRuleDefinition Rule { get; internal set; }
         /// <summary>当前据点地图的玩家投放矩形。</summary>
         public UnityEngine.Rect DeploymentZone { get; internal set; }

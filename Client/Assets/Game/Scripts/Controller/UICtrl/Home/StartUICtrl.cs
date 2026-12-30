@@ -165,12 +165,29 @@ namespace Game
         /// <summary>存在可续玩对局时，在选角前确认是否替换旧档。</summary>
         private void ChooseGameMode(bool defense)
         {
-            if (!defense || !DefenseRunSystem.IsPersistenceEnabled)
+            if (!defense)
             {
-                OpenCharacterSelection(defense);
+                OpenCharacterSelection(null);
                 return;
             }
 
+            var maps = this.GetUtility<IRuntimeConfigProvider>().GetDefenseMaps();
+            if (maps.Count == 0)
+            {
+                Notify.ShowFloatTips(Loc.T("ui.defense.map.unavailable"));
+                return;
+            }
+            UIHelper.GetOrCreateUI<DefenseMapSelectUICtrl>().Open(maps, ChooseDefenseMap);
+        }
+
+        /// <summary>选图完成后沿用新局的选角及旧档确认流程。</summary>
+        private void ChooseDefenseMap(string mapId)
+        {
+            if (!DefenseRunSystem.IsPersistenceEnabled)
+            {
+                OpenCharacterSelection(mapId);
+                return;
+            }
             var store = new DefenseRunFileStore(this.GetSystem<OnlineAccountSystem>().Snapshot.PlayerId);
             if (!store.TryRead(out var save, out var error))
             {
@@ -179,7 +196,7 @@ namespace Game
             }
             if (save == null)
             {
-                OpenCharacterSelection(true);
+                OpenCharacterSelection(mapId);
                 return;
             }
 
@@ -190,31 +207,31 @@ namespace Game
                     new MessageButtonConfig
                     {
                         ButtonText = Texts.CommonConfirm, Role = MessageButtonRole.Confirm,
-                        OnClick = () => OpenCharacterSelection(true, store, save.RunId)
+                        OnClick = () => OpenCharacterSelection(mapId, store, save.RunId)
                     }
                 });
         }
 
         /// <summary>两个模式共用选角，确认时提交已经选定的模式。</summary>
-        private void OpenCharacterSelection(bool defense, DefenseRunFileStore oldStore = null, string oldRunId = null)
+        private void OpenCharacterSelection(string mapId, DefenseRunFileStore oldStore = null, string oldRunId = null)
         {
             if (!IsShow()) return;
             var entry = UIHelper.ShowUI<SurvivorEntryUICtrl>();
             if (!entry.IsShow()) return;
             entry.Configure(() => {
                 if (!IsShow()) return;
-                StartSurvivorAsync(defense, oldStore, oldRunId).Forget();
+                StartSurvivorAsync(mapId, oldStore, oldRunId).Forget();
             });
         }
 
         /// <summary>请求开始本局；如果失败，向玩家显示原因。</summary>
-        private async UniTask StartSurvivorAsync(bool defense, DefenseRunFileStore oldStore, string oldRunId)
+        private async UniTask StartSurvivorAsync(string mapId, DefenseRunFileStore oldStore, string oldRunId)
         {
             var owner = BaseUI;
             try
             {
                 var flow = this.GetSystem<SurvivorSceneFlowSystem>();
-                var result = defense ? await flow.StartDefenseAsync() : await flow.StartAsync();
+                var result = mapId != null ? await flow.StartDefenseAsync(mapId) : await flow.StartAsync();
                 if (result.Success && oldStore != null &&
                     (!oldStore.TryRead(out var currentSave, out var error) ||
                      (currentSave?.RunId == oldRunId && !oldStore.TryDelete(out error))))

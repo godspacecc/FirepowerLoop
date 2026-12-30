@@ -245,6 +245,10 @@ namespace Game
         public UniTask<MapSceneResult> LoadSurvivorMapAsync(CancellationToken cancellationToken = default)
             => LoadMapInternal(MapIds.Arcade, cancellationToken, true);
 
+        /// <summary>由据点选图流程传入已经过配置校验的地图。</summary>
+        internal UniTask<MapSceneResult> LoadDefenseMapAsync(string mapId, CancellationToken cancellationToken)
+            => LoadMapInternal(mapId, cancellationToken, true);
+
         private async UniTask<MapSceneResult> LoadMapInternal(string mapId, CancellationToken externalCancellationToken, bool survivor = false)
         {
             var model = this.GetModel<MapSceneModel>();
@@ -258,7 +262,7 @@ namespace Game
                 return MapSceneResult.Fail($"地图仍有 {pendingCleanups.Count} 项待清理场景，必须先完成卸载", model.Status.Value);
             }
 
-            if (!MapCatalog.TryGet(mapId, out _))
+            if (!survivor && !MapCatalog.TryGet(mapId, out _))
             {
                 return MapSceneResult.Fail($"MapCatalog 不支持地图：{mapId}", model.Status.Value);
             }

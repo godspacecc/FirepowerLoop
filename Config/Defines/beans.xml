@@ -714,6 +714,16 @@
         <var name="EndlessEnemyCountIncrement" type="int" comment="超过末个配置波次后每波增加的敌人数"/>
         <var name="EndlessEnemyCountCap" type="int" comment="无限阶段单波敌人数上限"/>
     </bean>
+    <bean name="DefenseMapConfig" group="c">
+        <var name="MapId" type="string#ref=TbMap"/>
+        <var name="NameKey" type="string"/>
+        <var name="DescriptionKey" type="string"/>
+        <var name="PreviewAddress" type="string"/>
+        <var name="GameplayDataAddress" type="string"/>
+        <var name="DefenseRuleId" type="string#ref=TbDefenseRule"/>
+        <var name="SortOrder" type="int"/>
+        <var name="Enabled" type="bool"/>
+    </bean>
     <bean name="DefenseDeploymentZoneConfig" group="c">
         <var name="MapId" type="string" comment="据点地图标识"/>
         <var name="MinX" type="float" comment="投放区横坐标下界"/>

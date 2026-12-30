@@ -62,6 +62,14 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData: 
+      - CollectPath: Assets/Game/Scenes/Maps
+        CollectorGUID: fc397ab7582d89045acd9626fe9a6527
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectScene
+        AssetTags: arcade
+        UserData:
     - GroupName: UIIcons
       GroupDesc: UI icons
       AssetTags: 

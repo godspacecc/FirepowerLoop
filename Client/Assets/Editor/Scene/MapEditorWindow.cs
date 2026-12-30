@@ -1,0 +1,628 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace Game
+{
+    /// <summary>在二维画布中绘制、放置和保存新地图。</summary>
+    internal sealed class MapEditorWindow : EditorWindow
+    {
+        private enum Layer { Safety, Buildings, Enemies }
+        private static readonly Color SafeColor = new Color(.29f, .75f, .44f, .43f);
+        private static readonly Color BuildingColor = new Color(.76f, .75f, .61f);
+        private static readonly Color EnemyColor = new Color(.89f, .59f, .40f);
+        private readonly bool[] _visible = { true, true, true };
+        private readonly List<MapEditorData> _undo = new List<MapEditorData>();
+        private readonly List<MapEditorData> _redo = new List<MapEditorData>();
+        private MapEditorData _map;
+        private Layer _layer;
+        private string _newId = "map_example";
+        private int _newWidth = 160;
+        private int _newHeight = 112;
+        private int _width = 160;
+        private int _height = 112;
+        private int _radius = 8;
+        private int _selected = -1;
+        private Vector2 _pan;
+        private float _zoom = 1f;
+        private bool _creating;
+        private bool _settings;
+        private bool _erase;
+        private bool _panTool;
+        private bool _space;
+        private bool _panning;
+        private bool _stroke;
+        private bool _drag;
+        private bool _dragRecorded;
+        private Vector2 _previous;
+        private GameObject _prefab;
+        private Rect _canvas;
+        private string _error;
+        private Texture2D _safetyTexture;
+        private Color32[] _safetyPixels;
+        private bool _safetyTextureDirty = true;
+        private RectInt? _highlightGrid;
+
+        [MenuItem("Tools/场景/地图编辑器", false, 311)]
+        public static void OpenWindow()
+        {
+            var window = GetWindow<MapEditorWindow>("地图编辑器");
+            window.minSize = new Vector2(850, 480);
+            window.saveChangesMessage = "保存对当前地图的修改？";
+        }
+
+        public override void SaveChanges()
+        {
+            if (!TrySave())
+                return;
+            base.SaveChanges();
+        }
+
+        private void OnDisable()
+        {
+            if (_safetyTexture != null)
+                DestroyImmediate(_safetyTexture);
+            _safetyPixels = null;
+        }
+
+        private void OnGUI()
+        {
+            DrawToolbar();
+            if (_creating)
+                DrawNewMap();
+            if (!string.IsNullOrEmpty(_error))
+                EditorGUILayout.HelpBox(_error, MessageType.Warning);
+            if (_map == null)
+            {
+                EditorGUILayout.HelpBox("新建地图，或打开本工具保存过的地图。", MessageType.Info);
+                return;
+            }
+
+            using (new EditorGUILayout.HorizontalScope(GUILayout.ExpandHeight(true)))
+            {
+                DrawLayers();
+                _canvas = GUILayoutUtility.GetRect(120, 4000, 200, 4000,
+                    GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
+                DrawCanvas();
+                DrawProperties();
+            }
+            EditorGUILayout.LabelField($"{_map.Id} · {_map.Width} × {_map.Height} 米", EditorStyles.miniLabel);
+            HandleInput(Event.current);
+        }
+
+        private void DrawToolbar()
+        {
+            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+            {
+                if (GUILayout.Button("新建地图", EditorStyles.toolbarButton))
+                    _creating = !_creating;
+                if (GUILayout.Button("打开地图", EditorStyles.toolbarDropDown))
+                    ShowMaps();
+                if (_map == null)
+                    return;
+                if (GUILayout.Button($"地图设置 · {_map.Width} × {_map.Height} 米", EditorStyles.toolbarButton))
+                {
+                    _settings = !_settings;
+                    SyncSize();
+                }
+                GUILayout.FlexibleSpace();
+                using (new EditorGUI.DisabledScope(_undo.Count == 0))
+                    if (GUILayout.Button("撤销", EditorStyles.toolbarButton))
+                        Restore(_undo, _redo);
+                using (new EditorGUI.DisabledScope(_redo.Count == 0))
+                    if (GUILayout.Button("重做", EditorStyles.toolbarButton))
+                        Restore(_redo, _undo);
+                if (GUILayout.Button("保存地图", EditorStyles.toolbarButton))
+                    TrySave();
+            }
+            if (_map == null)
+                return;
+            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+            {
+                string primaryTool = _layer == Layer.Safety ? "画笔" : "放置 / 移动";
+                if (GUILayout.Toggle(!_panTool && !_erase, primaryTool, EditorStyles.toolbarButton))
+                    _panTool = _erase = false;
+                if (_layer == Layer.Safety && GUILayout.Toggle(_erase, "橡皮擦", EditorStyles.toolbarButton))
+                {
+                    _erase = true;
+                    _panTool = false;
+                }
+                if (GUILayout.Toggle(_panTool, "拖动画布", EditorStyles.toolbarButton))
+                {
+                    _panTool = true;
+                    _erase = false;
+                }
+                GUILayout.FlexibleSpace();
+                if (GUILayout.Button("−", EditorStyles.toolbarButton))
+                    _zoom = Mathf.Max(.25f, _zoom / 1.2f);
+                GUILayout.Label($"{Mathf.RoundToInt(_zoom * 100)}%");
+                if (GUILayout.Button("＋", EditorStyles.toolbarButton))
+                    _zoom = Mathf.Min(32, _zoom * 1.2f);
+            }
+        }
+
+        private void DrawNewMap()
+        {
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                _newId = EditorGUILayout.TextField("地图 ID", _newId);
+                int width = EditorGUILayout.IntField("宽度（米）", _newWidth);
+                int height = EditorGUILayout.IntField("高度（米）", _newHeight);
+                _newWidth = width;
+                _newHeight = height;
+                if (!GUILayout.Button("创建") || !CanReplace())
+                    return;
+                if (!MapEditorData.IsValidId(_newId) || !ValidSize(width, height))
+                {
+                    _error = "地图 ID 使用小写字母、数字、短横线或下划线。宽高各为 1 至 1024 米。";
+                    return;
+                }
+                var map = new MapEditorData { Id = _newId, Width = width, Height = height };
+                if (File.Exists(map.SourcePath) || File.Exists(map.ScenePath) || File.Exists(map.PlayPath))
+                {
+                    _error = "该地图 ID 已存在。";
+                    return;
+                }
+                OpenMap(map, true);
+            }
+        }
+
+        private void ShowMaps()
+        {
+            var menu = new GenericMenu();
+            string[] paths = Directory.Exists(MapEditorData.SourceDirectory)
+                ? Directory.GetFiles(MapEditorData.SourceDirectory, "*.bytes")
+                : Array.Empty<string>();
+            if (paths.Length == 0)
+                menu.AddDisabledItem(new GUIContent("没有已保存地图"));
+            foreach (string path in paths.OrderBy(item => item, StringComparer.Ordinal))
+                menu.AddItem(new GUIContent(Path.GetFileNameWithoutExtension(path)), false, () =>
+                {
+                    if (!CanReplace())
+                        return;
+                    try { OpenMap(MapEditorData.Read(path), false); }
+                    catch (Exception error) { _error = error.Message; }
+                });
+            menu.ShowAsContext();
+        }
+
+        private void OpenMap(MapEditorData map, bool dirty)
+        {
+            _map = map;
+            _safetyTextureDirty = true;
+            _creating = _settings = false;
+            _error = null;
+            hasUnsavedChanges = dirty;
+            _undo.Clear();
+            _redo.Clear();
+            _selected = -1;
+            _pan = Vector2.zero;
+            _zoom = 1f;
+            SyncSize();
+            Repaint();
+        }
+
+        private bool CanReplace() => !hasUnsavedChanges ||
+            EditorUtility.DisplayDialog("尚有修改", "放弃当前地图未保存的修改？", "放弃", "取消");
+
+        private bool TrySave()
+        {
+            if (_map == null)
+                return false;
+            try
+            {
+                MapEditorExport.Save(_map);
+                _error = null;
+                hasUnsavedChanges = false;
+                return true;
+            }
+            catch (Exception error)
+            {
+                _error = error.Message;
+                return false;
+            }
+        }
+
+        private void DrawLayers()
+        {
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox, GUILayout.Width(190), GUILayout.ExpandHeight(true)))
+            {
+                GUILayout.Label("图层", EditorStyles.boldLabel);
+                LayerRow(Layer.Enemies, "敌人刷新点", EnemyColor);
+                LayerRow(Layer.Buildings, "建筑", BuildingColor);
+                LayerRow(Layer.Safety, "安全区", SafeColor);
+            }
+        }
+
+        private void LayerRow(Layer layer, string title, Color color)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                var swatch = GUILayoutUtility.GetRect(10, 10, GUILayout.ExpandWidth(false));
+                EditorGUI.DrawRect(swatch, color);
+                if (GUILayout.Toggle(_layer == layer, title, EditorStyles.miniButton) && _layer != layer)
+                {
+                    _layer = layer;
+                    _selected = -1;
+                    _erase = _panTool = false;
+                }
+                _visible[(int)layer] = GUILayout.Toggle(_visible[(int)layer], "可见", GUILayout.Width(49));
+            }
+        }
+
+        private void DrawProperties()
+        {
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox, GUILayout.Width(200), GUILayout.ExpandHeight(true)))
+            {
+                if (_settings)
+                {
+                    GUILayout.Label("地图设置", EditorStyles.boldLabel);
+                    _width = EditorGUILayout.IntField("宽度（米）", _width);
+                    _height = EditorGUILayout.IntField("高度（米）", _height);
+                    Rect bounds = MapEditorData.GetBounds(_width, _height);
+                    RectInt grid = MapEditorData.GetGridBounds(bounds);
+                    int outside = _map.SafeCells.Count(cell => !grid.Contains(cell)) +
+                        _map.EnemyPoints.Count(point => !bounds.Contains(point)) +
+                        _map.Buildings.Count(building => !bounds.Contains(building.Position));
+                    if (outside > 0)
+                        EditorGUILayout.HelpBox($"有 {outside} 个单元或对象超出新边界，请先擦除或移回范围。", MessageType.Warning);
+                    using (new EditorGUI.DisabledScope(outside > 0 || !ValidSize(_width, _height) ||
+                        _width == _map.Width && _height == _map.Height))
+                    {
+                        if (GUILayout.Button("应用尺寸"))
+                        {
+                            Checkpoint();
+                            _map.Width = _width;
+                            _map.Height = _height;
+                        }
+                    }
+                    return;
+                }
+                if (_layer == Layer.Safety)
+                {
+                    GUILayout.Label("画笔设置", EditorStyles.boldLabel);
+                    _radius = EditorGUILayout.IntSlider("半径（格）", _radius, 1, 32);
+                    return;
+                }
+                if (_layer == Layer.Buildings)
+                {
+                    GUILayout.Label("建筑", EditorStyles.boldLabel);
+                    _prefab = (GameObject)EditorGUILayout.ObjectField("放置预制体", _prefab, typeof(GameObject), false);
+                    if (_prefab != null && !MapEditorExport.IsBuildingPrefab(_prefab))
+                        EditorGUILayout.HelpBox("请选择 Game/Prefabs 下的正式预制体。", MessageType.Warning);
+                    if (_selected >= 0 && _selected < _map.Buildings.Count)
+                    {
+                        MapEditorData.Building item = _map.Buildings[_selected];
+                        GUILayout.Label("选中：" + Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(item.Guid)));
+                        float rotation = EditorGUILayout.DelayedFloatField("旋转角度", item.Rotation);
+                        if (!Mathf.Approximately(rotation, item.Rotation) && !float.IsNaN(rotation) && !float.IsInfinity(rotation))
+                        {
+                            Checkpoint();
+                            item.Rotation = rotation;
+                            _map.Buildings[_selected] = item;
+                        }
+                    }
+                }
+                else
+                    GUILayout.Label("敌人刷新点", EditorStyles.boldLabel);
+                using (new EditorGUI.DisabledScope(_selected < 0))
+                    if (GUILayout.Button("删除选中项"))
+                        RemoveSelected();
+            }
+        }
+
+        private void DrawCanvas()
+        {
+            if (Event.current.type != EventType.Repaint)
+                return;
+            GUI.BeginClip(_canvas);
+            Rect area = new Rect(Vector2.zero, _canvas.size);
+            EditorGUI.DrawRect(area, new Color(.11f, .13f, .14f));
+            Rect mapRect = ToGuiRect(_map.Bounds);
+            EditorGUI.DrawRect(mapRect, new Color(.19f, .23f, .20f));
+            float scale = Scale;
+            int stride = scale < 7 ? 10 : 1;
+            Rect bounds = _map.Bounds;
+            var grid = new Color(1f, 1f, 1f, .09f);
+            for (float x = Mathf.Ceil(bounds.xMin); x < bounds.xMax; x += stride)
+                EditorGUI.DrawRect(new Rect(ToGui(new Vector2(x, 0)).x, mapRect.y, 1, mapRect.height), grid);
+            for (float y = Mathf.Ceil(bounds.yMin); y < bounds.yMax; y += stride)
+                EditorGUI.DrawRect(new Rect(mapRect.x, ToGui(new Vector2(0, y)).y, mapRect.width, 1), grid);
+
+            Rect pending = MapEditorData.GetBounds(_width, _height);
+            bool previewSize = _settings && ValidSize(_width, _height) &&
+                (_width != _map.Width || _height != _map.Height);
+            var outside = new Color(.90f, .28f, .23f, .80f);
+            if (_visible[(int)Layer.Safety])
+                DrawSafety(mapRect, previewSize ? MapEditorData.GetGridBounds(pending) : (RectInt?)null, outside);
+            if (_visible[(int)Layer.Buildings])
+                for (int i = 0; i < _map.Buildings.Count; i++)
+                {
+                    MapEditorData.Building item = _map.Buildings[i];
+                    DrawMarker(item.Position, new Vector2(22, 15), item.Rotation,
+                        previewSize && !pending.Contains(item.Position) ? outside : BuildingColor,
+                        _layer == Layer.Buildings && _selected == i);
+                }
+            if (_visible[(int)Layer.Enemies])
+                for (int i = 0; i < _map.EnemyPoints.Count; i++)
+                {
+                    Vector2 point = _map.EnemyPoints[i];
+                    DrawMarker(point, new Vector2(10, 10), 45,
+                        previewSize && !pending.Contains(point) ? outside : EnemyColor,
+                        _layer == Layer.Enemies && _selected == i);
+                }
+
+            Handles.BeginGUI();
+            if (previewSize)
+            {
+                Rect limit = ToGuiRect(pending);
+                Handles.color = outside;
+                Handles.DrawAAPolyLine(2, new Vector3(limit.xMin, limit.yMin), new Vector3(limit.xMax, limit.yMin),
+                    new Vector3(limit.xMax, limit.yMax), new Vector3(limit.xMin, limit.yMax),
+                    new Vector3(limit.xMin, limit.yMin));
+            }
+            Vector2 mouse = Event.current.mousePosition;
+            if (area.Contains(mouse) && mapRect.Contains(mouse) && _layer == Layer.Safety &&
+                _visible[(int)Layer.Safety] && !_panTool && !_space)
+            {
+                Handles.color = Color.white;
+                Handles.DrawWireDisc(mouse, Vector3.forward, _radius * scale);
+            }
+            Handles.EndGUI();
+            GUI.EndClip();
+        }
+
+        /// <summary>用一张点采样纹理绘制安全区，避免每次重绘逐格提交绘制命令。</summary>
+        private void DrawSafety(Rect mapRect, RectInt? highlightGrid, Color outside)
+        {
+            RectInt grid = _map.Grid;
+            if (_safetyTexture == null || _safetyTexture.width != grid.width || _safetyTexture.height != grid.height)
+            {
+                if (_safetyTexture != null)
+                    DestroyImmediate(_safetyTexture);
+                _safetyTexture = new Texture2D(grid.width, grid.height, TextureFormat.RGBA32, false)
+                {
+                    filterMode = FilterMode.Point,
+                    wrapMode = TextureWrapMode.Clamp,
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+                _safetyPixels = new Color32[grid.width * grid.height];
+                _safetyTextureDirty = true;
+            }
+            if (_safetyTextureDirty || !_highlightGrid.Equals(highlightGrid))
+            {
+                Array.Clear(_safetyPixels, 0, _safetyPixels.Length);
+                foreach (Vector2Int cell in _map.SafeCells)
+                {
+                    int index = (cell.y - grid.yMin) * grid.width + cell.x - grid.xMin;
+                    _safetyPixels[index] = highlightGrid.HasValue && !highlightGrid.Value.Contains(cell) ? outside : SafeColor;
+                }
+                _safetyTexture.SetPixels32(_safetyPixels);
+                _safetyTexture.Apply(false);
+                _safetyTextureDirty = false;
+                _highlightGrid = highlightGrid;
+            }
+            Rect bounds = _map.Bounds;
+            GUI.DrawTextureWithTexCoords(mapRect, _safetyTexture,
+                new Rect((bounds.xMin - grid.xMin) / grid.width, (bounds.yMin - grid.yMin) / grid.height,
+                    bounds.width / grid.width, bounds.height / grid.height));
+        }
+
+        private void DrawMarker(Vector2 position, Vector2 size, float rotation, Color color, bool selected)
+        {
+            Vector2 point = ToGui(position);
+            Matrix4x4 original = GUI.matrix;
+            GUIUtility.RotateAroundPivot(rotation, point);
+            if (selected)
+                EditorGUI.DrawRect(new Rect(point - (size + Vector2.one * 4) / 2, size + Vector2.one * 4), Color.white);
+            EditorGUI.DrawRect(new Rect(point - size / 2, size), color);
+            GUI.matrix = original;
+        }
+
+        private void HandleInput(Event current)
+        {
+            if (current.keyCode == KeyCode.Space && !EditorGUIUtility.editingTextField &&
+                (current.type == EventType.KeyDown || current.type == EventType.KeyUp))
+            {
+                _space = current.type == EventType.KeyDown;
+                current.Use();
+            }
+            Vector2 local = current.mousePosition - _canvas.position;
+            bool inside = _canvas.Contains(current.mousePosition);
+            bool mouseEvent = current.isMouse;
+            Vector2 world = ToWorld(local);
+            if (current.type == EventType.MouseUp && (_stroke || _drag || _panning))
+            {
+                _stroke = _drag = _panning = false;
+                current.Use();
+            }
+            else if (inside && current.type == EventType.ScrollWheel)
+            {
+                _zoom = Mathf.Clamp(_zoom * Mathf.Pow(1.12f, -current.delta.y), .25f, 32);
+                _pan += local - ToGui(world);
+                current.Use();
+            }
+            else if (inside && current.type == EventType.MouseDown &&
+                (current.button == 2 || current.button == 0 && (_panTool || _space)))
+            {
+                _panning = true;
+                current.Use();
+            }
+            else if (current.type == EventType.MouseDrag && _panning)
+            {
+                _pan += current.delta;
+                current.Use();
+            }
+            else if (inside && current.type == EventType.MouseDown && current.button == 0 &&
+                _visible[(int)_layer] && _map.Bounds.Contains(world))
+            {
+                if (_layer == Layer.Safety)
+                {
+                    Checkpoint();
+                    _stroke = true;
+                    _previous = world;
+                    Paint(world);
+                }
+                else
+                    StartPlacement(world);
+                current.Use();
+            }
+            else if (inside && current.type == EventType.MouseDrag && (_stroke || _drag))
+            {
+                if (_stroke && _map.Bounds.Contains(world))
+                {
+                    int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(_previous, world) / Mathf.Max(1, _radius / 2f)));
+                    for (int i = 1; i <= steps; i++)
+                        Paint(Vector2.Lerp(_previous, world, (float)i / steps));
+                    _previous = world;
+                }
+                else if (_drag && _map.Bounds.Contains(world))
+                    MoveSelected(world);
+                current.Use();
+            }
+            if ((inside || _panning) && mouseEvent)
+                Repaint();
+        }
+
+        private void Paint(Vector2 center)
+        {
+            RectInt grid = _map.Grid;
+            int minX = Mathf.Max(grid.xMin, Mathf.FloorToInt(center.x - _radius));
+            int minY = Mathf.Max(grid.yMin, Mathf.FloorToInt(center.y - _radius));
+            int maxX = Mathf.Min(grid.xMax - 1, Mathf.FloorToInt(center.x + _radius));
+            int maxY = Mathf.Min(grid.yMax - 1, Mathf.FloorToInt(center.y + _radius));
+            for (int y = minY; y <= maxY; y++)
+                for (int x = minX; x <= maxX; x++)
+                {
+                    if ((new Vector2(x + .5f, y + .5f) - center).sqrMagnitude > _radius * _radius)
+                        continue;
+                    var cell = new Vector2Int(x, y);
+                    if (_erase)
+                        _map.SafeCells.Remove(cell);
+                    else
+                        _map.SafeCells.Add(cell);
+                }
+            _safetyTextureDirty = true;
+        }
+
+        private void StartPlacement(Vector2 world)
+        {
+            List<Vector2> points = _layer == Layer.Buildings
+                ? _map.Buildings.Select(building => building.Position).ToList() : _map.EnemyPoints;
+            _selected = -1;
+            float distance = 13 * 13;
+            for (int i = points.Count - 1; i >= 0; i--)
+            {
+                float candidate = (points[i] - world).sqrMagnitude * Scale * Scale;
+                if (candidate >= distance)
+                    continue;
+                distance = candidate;
+                _selected = i;
+            }
+            if (_selected >= 0)
+            {
+                _drag = true;
+                _dragRecorded = false;
+                return;
+            }
+            if (_layer == Layer.Buildings && !MapEditorExport.IsBuildingPrefab(_prefab))
+            {
+                _error = "请在右侧选择建筑预制体。";
+                return;
+            }
+            _error = null;
+            Checkpoint();
+            if (_layer == Layer.Buildings)
+                _map.Buildings.Add(new MapEditorData.Building
+                {
+                    Guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(_prefab)),
+                    Position = world
+                });
+            else
+                _map.EnemyPoints.Add(world);
+            _selected = points.Count - (_layer == Layer.Enemies ? 1 : 0);
+        }
+
+        private void MoveSelected(Vector2 world)
+        {
+            if (!_dragRecorded)
+            {
+                Checkpoint();
+                _dragRecorded = true;
+            }
+            if (_layer == Layer.Buildings)
+            {
+                MapEditorData.Building item = _map.Buildings[_selected];
+                item.Position = world;
+                _map.Buildings[_selected] = item;
+            }
+            else
+                _map.EnemyPoints[_selected] = world;
+        }
+
+        private void RemoveSelected()
+        {
+            Checkpoint();
+            if (_layer == Layer.Buildings)
+                _map.Buildings.RemoveAt(_selected);
+            else
+                _map.EnemyPoints.RemoveAt(_selected);
+            _selected = -1;
+        }
+
+        private void Checkpoint()
+        {
+            _undo.Add(CopyMap(_map));
+            if (_undo.Count > 24)
+                _undo.RemoveAt(0);
+            _redo.Clear();
+            hasUnsavedChanges = true;
+            _safetyTextureDirty = true;
+        }
+
+        private void Restore(List<MapEditorData> from, List<MapEditorData> to)
+        {
+            to.Add(_map);
+            _map = from[from.Count - 1];
+            from.RemoveAt(from.Count - 1);
+            _selected = -1;
+            hasUnsavedChanges = true;
+            _safetyTextureDirty = true;
+            SyncSize();
+        }
+
+        private static MapEditorData CopyMap(MapEditorData map)
+        {
+            var copy = new MapEditorData { Id = map.Id, Width = map.Width, Height = map.Height };
+            copy.SafeCells.UnionWith(map.SafeCells);
+            copy.Buildings.AddRange(map.Buildings);
+            copy.EnemyPoints.AddRange(map.EnemyPoints);
+            return copy;
+        }
+
+        private static bool ValidSize(int width, int height) => width >= 1 && height >= 1 &&
+            width <= MapEditorData.MaxSize && height <= MapEditorData.MaxSize;
+
+        private void SyncSize()
+        {
+            _width = _map.Width;
+            _height = _map.Height;
+        }
+
+        private float Scale => Mathf.Max(.01f, Mathf.Min((_canvas.width - 24) / _map.Width,
+            (_canvas.height - 24) / _map.Height) * _zoom);
+        private Vector2 Origin => _canvas.size / 2 + _pan;
+        private Vector2 ToGui(Vector2 world) => Origin + new Vector2(world.x, -world.y) * Scale;
+        private Vector2 ToWorld(Vector2 point)
+        {
+            Vector2 offset = (point - Origin) / Scale;
+            return new Vector2(offset.x, -offset.y);
+        }
+
+        private Rect ToGuiRect(Rect world) =>
+            new Rect(ToGui(new Vector2(world.xMin, world.yMax)), world.size * Scale);
+    }
+}

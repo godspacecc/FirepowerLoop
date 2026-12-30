@@ -58,7 +58,7 @@ namespace Game
             Model.Active = true;
             Model.RunId = string.IsNullOrEmpty(runId) ? System.DateTime.UtcNow.Ticks.ToString() : runId;
             Model.RuleId = config.Rule.Id;
-            Model.MapId = config.Rule.MapId;
+            Model.MapId = config.Map?.MapId ?? config.Rule.MapId;
             Model.CharacterId = characterId;
             Model.BaseMaxHealth = config.Rule.BaseMaxHealth;
             Model.Phase = DefenseRunPhase.Preparing;

@@ -38,8 +38,10 @@ namespace Game
         private SurvivorEnemyEntrySystem Entry=>this.GetSystem<SurvivorEnemyEntrySystem>();
         private SurvivorStatusEffectSystem StatusEffectOwner=>this.GetSystem<SurvivorStatusEffectSystem>();
         private SurvivorEnemyAbilitySystem Ability=>this.GetSystem<SurvivorEnemyAbilitySystem>();
-        internal float HalfWidth=>catalog.EarlyStages.FirstOrDefault(x=>x.ArenaConfigNumber==layout.ArenaConfigNumber)?.HalfWidth??catalog.Rule.ArenaHalfWidth;
-        internal float HalfHeight=>catalog.EarlyStages.FirstOrDefault(x=>x.ArenaConfigNumber==layout.ArenaConfigNumber)?.HalfHeight??catalog.Rule.ArenaHalfHeight;
+        private Vector2? authoredHalfSize;
+        private IReadOnlyList<Vector2> authoredSpawnPoints;
+        internal float HalfWidth=>authoredHalfSize?.x??catalog.EarlyStages.FirstOrDefault(x=>x.ArenaConfigNumber==layout.ArenaConfigNumber)?.HalfWidth??catalog.Rule.ArenaHalfWidth;
+        internal float HalfHeight=>authoredHalfSize?.y??catalog.EarlyStages.FirstOrDefault(x=>x.ArenaConfigNumber==layout.ArenaConfigNumber)?.HalfHeight??catalog.Rule.ArenaHalfHeight;
 
         private Dictionary<int,ArcadeEnemyRuntime> enemies=>State.enemies;
         private SurvivorEnemyRoster enemyRoster {get=>State.enemyRoster;set=>State.enemyRoster=value;}
@@ -102,11 +104,14 @@ namespace Game
             ArcadeRoundLayoutParameters round,ArcadeObstacleDefinition[] arenaObstacles,
             ISurvivorEnemyPresentationPort enemyPresentation,ISurvivorArenaPresentationPort arenaPresentation,
             Func<int,Vector2,float> areaSlowFractionQuery,
-            Action<string> battleFailureSink,out string error)
+            Action<string> battleFailureSink,out string error, Vector2? mapHalfSize = null,
+            IReadOnlyList<Vector2> mapSpawnPoints = null)
         {
             config=survivor??throw new ArgumentNullException(nameof(survivor));
             catalog=arcade??throw new ArgumentNullException(nameof(arcade));
             layout=round??throw new ArgumentNullException(nameof(round));
+            authoredHalfSize = mapHalfSize;
+            authoredSpawnPoints = mapSpawnPoints;
             obstacles=arenaObstacles??Array.Empty<ArcadeObstacleDefinition>();
             enemyView=enemyPresentation??throw new ArgumentNullException(nameof(enemyPresentation));
             arenaView=arenaPresentation??throw new ArgumentNullException(nameof(arenaPresentation));
@@ -160,8 +165,23 @@ namespace Game
             }
             var selected=enemyConfigs[choice.EnemyId];
             float radius=catalog.Rule.EnemyContactRadius*choice.BodyRadiusMultiplier;
-            if(!Entry.TrySampleSpawn(radius,player,config.MinimumSpawnDistance,out var groundEntry))return true;
-            var position=SurvivorGroundEntryRules.Position(groundEntry);
+            SurvivorGroundEntryState groundEntry = default;
+            Vector2 position;
+            if (authoredSpawnPoints?.Count > 0)
+            {
+                int start = enemyRandom.Next(authoredSpawnPoints.Count);
+                int offset = 0;
+                for (; offset < authoredSpawnPoints.Count; offset++)
+                    if (IsValidAuthoredSpawn(authoredSpawnPoints[(start + offset) % authoredSpawnPoints.Count], radius))
+                        break;
+                if (offset == authoredSpawnPoints.Count) return true;
+                position = authoredSpawnPoints[(start + offset) % authoredSpawnPoints.Count];
+            }
+            else
+            {
+                if(!Entry.TrySampleSpawn(radius,player,config.MinimumSpawnDistance,out groundEntry))return true;
+                position=SurvivorGroundEntryRules.Position(groundEntry);
+            }
             double minutes=Model.State.ElapsedSeconds/60;
             int health=(int)Math.Min(int.MaxValue,Math.Round(selected.MaxHP*choice.HealthMultiplier*(1+minutes*config.EnemyHealthGrowthPerMinute),MidpointRounding.AwayFromZero));
             var enemy=new ArcadeEnemyRuntime
@@ -176,6 +196,13 @@ namespace Game
             TrackStatusTarget(enemy);
             return true;
         }
+
+        /// <summary>地图点位避开边界、建筑及紧邻玩家的位置。</summary>
+        private bool IsValidAuthoredSpawn(Vector2 point, float radius)
+            => Mathf.Abs(point.x) + radius < HalfWidth && Mathf.Abs(point.y) + radius < HalfHeight &&
+               (point - player).sqrMagnitude >= config.MinimumSpawnDistance * config.MinimumSpawnDistance &&
+               !obstacles.Any(obstacle => Mathf.Abs(obstacle.Center.x - point.x) < obstacle.HalfExtents.x + radius &&
+                                          Mathf.Abs(obstacle.Center.y - point.y) < obstacle.HalfExtents.y + radius);
 
         /// <summary>敌人创建后，将出生属性交给状态效果系统记录。</summary>
         internal void TrackStatusTarget(ArcadeEnemyRuntime enemy)

@@ -102,8 +102,9 @@ namespace Game
         public const float MissileDescentSeconds=SurvivorSupportWeaponSystem.MissileDescentSeconds;
         /// <summary>沿用农场地图尺寸，避免回退到旧的小地图范围。</summary>
         private ArcadeEarlyStageParameters Stage => catalog.EarlyStages.FirstOrDefault(x => x.ArenaConfigNumber == layout.ArenaConfigNumber);
-        private float HalfWidth => Stage?.HalfWidth ?? catalog.Rule.ArenaHalfWidth;
-        private float HalfHeight => Stage?.HalfHeight ?? catalog.Rule.ArenaHalfHeight;
+        private DefenseMapGameplayData authoredMap;
+        private float HalfWidth => authoredMap?.HalfSize.x ?? Stage?.HalfWidth ?? catalog.Rule.ArenaHalfWidth;
+        private float HalfHeight => authoredMap?.HalfSize.y ?? Stage?.HalfHeight ?? catalog.Rule.ArenaHalfHeight;
         /// <summary>保留场景准备调用契约，实际预热由敌人系统执行。</summary>
         public bool TryPrepareHordePresentation(out bool complete,out string error)
             =>Horde.TryPreparePresentation(out complete,out error);
@@ -126,6 +127,9 @@ namespace Game
         protected override void OnDeinit(){LifeCycle.UnregisterUpdate(Tick);Stop();input?.Dispose();}
         /// <summary>检查本局配置和结算存档；有错误时不进入地图。</summary>
         public bool TryPrepare(out SurvivorErrorCode errorCode,out string errorDetail)
+            => TryPrepare(out errorCode, out errorDetail, null);
+
+        private bool TryPrepare(out SurvivorErrorCode errorCode, out string errorDetail, DefenseMapGameplayData map)
         {
             errorCode=SurvivorErrorCode.None;errorDetail=null;
             try {
@@ -133,14 +137,27 @@ namespace Game
                 if(!provider.TryGetSurvivor(out config,out var detail)||!provider.TryGetArcadeCatalog(out catalog,out detail)||!provider.TryGetEnemy(config.EnemyId,out enemyConfig,out detail))
                 {errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=detail;return false;}
                 layout=config.Layout;
+                authoredMap = map;
                 var primaryWeapon=catalog.Weapons.Single(x=>x.Id==config.WeaponId);
                 var support=catalog.SupportVisuals.Single(x=>x.ProductId=="arcade.support.drone");
                 var droneVisual=new ArcadePowerupDefinition("survivor.drone",global::ArcadePowerupBehavior.Drone,support.ActiveVisualPrefabAddress,false,new Vector3(0,1.6f,0),0,0,0,0,0,0);
                 // 经验模型由幸存者独立配置提供，不再借用金币掉落。
                 obstacles=layout.Obstacles.Select(o=>new ArcadeObstacleDefinition(o.X,o.Y,o.HalfWidth,o.HalfHeight,o.BlocksProjectiles)).ToArray();
+                if (map != null)
+                {
+                    var context = this.GetModel<MapSceneModel>().CurrentHandle.Context;
+                    obstacles = context.MapContentRoot.GetComponentsInChildren<Collider>()
+                        .Where(collider => collider.enabled && !collider.isTrigger &&
+                            collider.name != "地面" && collider.name != "地图边界" &&
+                            !collider.transform.IsChildOf(context.DynamicObjectRoot))
+                        .Select(collider => collider.bounds)
+                        .Where(bounds => bounds.extents.x > 0 && bounds.extents.z > 0)
+                        .Select(bounds => new ArcadeObstacleDefinition(bounds.center.x, bounds.center.z,
+                            bounds.extents.x, bounds.extents.z)).ToArray();
+                }
                 StatusEffectOwner.Configure(config);
                 UpgradeSystem.Configure(config);
-                Player.Configure(config,catalog,layout,obstacles,playerView);
+                Player.Configure(config,catalog,layout,obstacles,playerView,map?.HalfSize);
                 Recovery.Configure(config);
                 WeaponUpgradeSystem.Configure(config);
                 DraftSystem.Configure(config);
@@ -156,7 +173,7 @@ namespace Game
                 Horde.Configure(config);
                 if(!EnemySystem.Configure(config,catalog,layout,obstacles,enemyView,arenaView,
                     Throwable.MovementFraction,
-                    ReportEnemySystemFailure,out detail))
+                    ReportEnemySystemFailure,out detail,map?.HalfSize,map?.EnemyPoints))
                 {errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=detail;return false;}
                 EnemyAura.Configure(config);
                 // 幸存者从场内爬出不再依赖场外入口；地图障碍位置仍由同一地图数据决定。
@@ -183,12 +200,13 @@ namespace Game
             => TryStart(out errorCode, out errorDetail, null);
 
         /// <summary>支持由据点进场流程传入本局投放坐标。</summary>
-        internal bool TryStart(out SurvivorErrorCode errorCode, out string errorDetail, Vector2? deploymentPosition)
+        internal bool TryStart(out SurvivorErrorCode errorCode, out string errorDetail, Vector2? deploymentPosition,
+            DefenseMapGameplayData map = null)
         {
             errorCode=SurvivorErrorCode.None;errorDetail=null;
             if(Model.Active){errorCode=SurvivorErrorCode.RunAlreadyActive;errorDetail="幸存者局已经开始";return false;}
             if(this.GetModel<MapSceneModel>().Status.Value!=MapLoadStatus.Loaded){errorCode=SurvivorErrorCode.SceneLoadFailed;errorDetail="战场尚未加载完成";return false;}
-            if(!TryPrepare(out errorCode,out errorDetail)||!Economy.TrySelectCharacter(Model.SelectedCharacter,out errorCode,out errorDetail))return false;
+            if(!TryPrepare(out errorCode,out errorDetail,map)||!Economy.TrySelectCharacter(Model.SelectedCharacter,out errorCode,out errorDetail))return false;
             Stop();StatusEffectOwner.BeginRun();if(!Economy.BeginRun(out errorCode,out errorDetail))return false;Pickup.BeginRun();var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);
             runId=DateTime.UtcNow.Ticks;UpgradeSystem.BeginRun();WeaponUpgradeSystem.BeginRun();DraftSystem.BeginRun(config.UpgradeRefreshes,unchecked((int)runId));
             WeaponSystem.BeginRun(config.WeaponSlots);Magazine.BeginRun();Throwable.BeginRun();Support.BeginRun();Modifier.BeginRun();
@@ -199,7 +217,24 @@ namespace Game
             var playerPosition=Player.Position;
             EnemyAbility.BeginRun();EnemySystem.BeginRun();Horde.BeginRun();
             Drone.BeginRun(playerPosition,Player.Facing);
-            try{this.SendEvent<SurvivorCharacterApplyEvent>();ownsView=true;view.Begin(layout.ArenaConfigNumber,HalfWidth,HalfHeight,obstacles);playerView.SetSurvivorHitFeedbackActive(true);arenaView.BeginSurvivorDayNight();arenaView.SetSurvivorEnvironment(config.EnvironmentPrefabAddress);arenaView.SetRoundLayout(layout);playerView.SetPlayerWeapon(WeaponSystem.PrimaryWeapon);input.Enable();Publish();return true;}
+            try
+            {
+                this.SendEvent<SurvivorCharacterApplyEvent>();
+                ownsView = true;
+                view.Begin(layout.ArenaConfigNumber, HalfWidth, HalfHeight, obstacles);
+                playerView.SetSurvivorHitFeedbackActive(true);
+                arenaView.BeginSurvivorDayNight();
+                if (map == null)
+                {
+                    arenaView.SetSurvivorEnvironment(config.EnvironmentPrefabAddress);
+                    arenaView.SetRoundLayout(layout);
+                }
+                else arenaView.UseAuthoredMap();
+                playerView.SetPlayerWeapon(WeaponSystem.PrimaryWeapon);
+                input.Enable();
+                Publish();
+                return true;
+            }
             catch(Exception ex){Stop();errorCode=SurvivorErrorCode.Unexpected;errorDetail=ex.Message;return false;}
         }
         /// <summary>清理本局，不改闯关进度；正常退出前必须先保存结算结果。</summary>

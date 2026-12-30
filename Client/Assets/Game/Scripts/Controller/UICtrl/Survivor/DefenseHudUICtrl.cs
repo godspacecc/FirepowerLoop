@@ -66,7 +66,9 @@ namespace Game
 
         protected override void OnShow()
         {
-            this.GetUtility<IRuntimeConfigProvider>().TryGetDefense(out config, out _);
+            var provider = this.GetUtility<IRuntimeConfigProvider>();
+            if (!provider.TryGetDefenseMap(Run.MapId, out _, out config, out _))
+                provider.TryGetDefense(out config, out _);
             UIHelper.BlockingUIChanged += OnBlockingUIChanged;
             Refresh();
         }

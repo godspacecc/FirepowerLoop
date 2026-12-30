@@ -36,7 +36,8 @@ namespace Game
         /// <summary>选角页打开期间忽略重复模式点击。</summary>
         private void Choose(bool defense)
         {
-            if (IsShow() && UIHelper.GetUICtrl<SurvivorEntryUICtrl>()?.IsShow() != true)
+            if (IsShow() && UIHelper.GetUICtrl<SurvivorEntryUICtrl>()?.IsShow() != true &&
+                UIHelper.GetUICtrl<DefenseMapSelectUICtrl>()?.IsShow() != true)
                 chooseMode?.Invoke(defense);
         }
     }

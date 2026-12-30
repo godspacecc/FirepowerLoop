@@ -1,0 +1,4 @@
+##var,MapId,NameKey,DescriptionKey,PreviewAddress,GameplayDataAddress,DefenseRuleId,SortOrder,Enabled
+##type,string#ref=TbMap,string,string,string,string,string#ref=TbDefenseRule,int,bool
+##,地图标识,名称键,简介键,俯视图地址,玩法数据地址,防守规则标识,列表顺序,启用
+,map_example,ui.defense.map.example.name,ui.defense.map.example.desc,,map_example.bytes,defense.default,10,true

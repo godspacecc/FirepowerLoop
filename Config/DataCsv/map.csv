@@ -2,3 +2,4 @@
 ##type,string,string
 ##,标识,场景路径
 ,map.firepowerloop.arcade,TaskSampleMap
+,map_example,Maps/map_example

@@ -47,8 +47,8 @@ namespace Game
             var mapModel = architecture.GetModel<MapSceneModel>();
             var mapSystem = architecture.GetSystem<MapSceneSystem>();
             var context = mapModel.CurrentHandle?.Context;
-            if (mapModel.CurrentMapId != MapIds.Arcade ||
-                (mapModel.CurrentMode != MapPreparationMode.ArcadePlayerOnly && mapModel.CurrentMode != MapPreparationMode.Survivor) ||
+            if ((mapModel.CurrentMode != MapPreparationMode.Survivor &&
+                 (mapModel.CurrentMode != MapPreparationMode.ArcadePlayerOnly || mapModel.CurrentMapId != MapIds.Arcade)) ||
                 context?.DynamicObjectRoot == null)
                 throw new InvalidOperationException("幸存者表现启动失败：正式地图尚未提交");
             if (!architecture.GetUtility<IPlayerRuntimePortProvider>().TryGetMotorPort(
@@ -71,7 +71,7 @@ namespace Game
             try
             {
                 arenaPresentation.Begin(arenaNumber, arenaHalfWidth, arenaHalfHeight, obstacles, mapRoot,
-                    context.transform, earlyStage, catalog.Rule.PlayerRadius);
+                    context.transform, earlyStage, catalog.Rule.PlayerRadius, mapModel.CurrentMapId != MapIds.Arcade);
                 playerPresentation.Begin(root.transform, mapRoot, playerMotor);
                 enemyPresentationController.Begin(mapRoot, playerMotor, enemyPresentation, projectilePresentation);
                 projectileEffectsPresentation.Begin(root.transform, mapRoot, projectilePresentation, playerPresentation);
