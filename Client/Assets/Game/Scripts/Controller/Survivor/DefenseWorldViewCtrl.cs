@@ -15,12 +15,18 @@ namespace Game
             public string Id;
             public GameObject Object;
             public DefenseBuildingHealthView Health;
+            public SurvivorBuildingSurface[] Surfaces;
+            public bool IsPickup;
+            public Vector2 Position;
         }
         private readonly HashSet<string> wanted = new();
         private readonly List<string> retired = new();
         private Transform root;
         private DefenseConfigCatalogDefinition config;
         private string pickupAddress;
+        /// <summary>与幸存者敌人和掉落共用的视野表现接口。</summary>
+        private ISurvivorArenaPresentationPort arena;
+        private bool blockersChanged;
         private readonly Dictionary<string, Transform> prefabs = new();
         private readonly List<ResourceLoadHandle> handles = new();
         private IResourceLoader loader;
@@ -36,10 +42,11 @@ namespace Game
         internal string LoadError { get; private set; }
 
         /// <summary>开始预加载据点表现，由开局流程统一等待资源完成。</summary>
-        internal void Begin(Transform mapRoot, DefenseConfigCatalogDefinition catalog)
+        internal void Begin(Transform mapRoot, DefenseConfigCatalogDefinition catalog, ISurvivorArenaPresentationPort arenaView)
         {
             Stop();
             config = catalog ?? throw new System.ArgumentNullException(nameof(catalog));
+            arena = arenaView;
             loader = ResourceLoader.Current;
             var addresses = new List<string> { ResourceAddress.DefenseBasePrefab, ResourceAddress.DefenseBuildPointPrefab };
             var buildingAddresses = new HashSet<string> { ResourceAddress.DefenseBasePrefab };
@@ -71,6 +78,9 @@ namespace Game
                     else if (buildingAddresses.Contains(address) &&
                         FindHealth(prefab)?.IsConfigured != true)
                         LoadError ??= "据点防守建筑 Prefab 缺少有效的血条：" + address;
+                    else if (buildingAddresses.Contains(address) &&
+                        (prefab.GetComponentInChildren<SurvivorBuildingSurface>(true)?.TransparentMaterial == null))
+                        LoadError ??= "据点防守建筑 Prefab 缺少视野透明材质：" + address;
                     else
                     {
                         prefabs.Remove(address);
@@ -87,8 +97,9 @@ namespace Game
         {
             if (root == null) return;
             wanted.Clear();
+            blockersChanged = false;
             if (run.BaseHealth > 0)
-                Display("base", ResourceAddress.DefenseBasePrefab, run.BasePosition)?.Sync(
+                Display("base", ResourceAddress.DefenseBasePrefab, run.BasePosition, building: true)?.Sync(
                     run.BaseHealth, run.BaseMaxHealth, run.BaseHealth < run.BaseMaxHealth);
             if (run.BaseBuildRemainingSeconds > 0f)
                 DisplayConstruction("construction.base", run.BasePosition, DefenseFacilitySystem.BaseHalfExtents);
@@ -101,13 +112,13 @@ namespace Game
                 foreach (var definition in config.Facilities)
                 {
                     if (definition.Id != facility.FacilityId) continue;
-                    Display("facility." + facility.InstanceId, definition.PrefabAddress, facility.Position)?.Sync(
+                    Display("facility." + facility.InstanceId, definition.PrefabAddress, facility.Position, building: true)?.Sync(
                         facility.Health, facility.MaxHealth, facility.HasTakenDamage);
                     break;
                 }
             }
             foreach (var pickup in supplies.PickupPositions)
-                Display("pickup." + pickup.Key, pickupAddress, pickup.Value);
+                Display("pickup." + pickup.Key, pickupAddress, pickup.Value, pickup: true);
 
             retired.Clear();
             foreach (var item in objects)
@@ -115,7 +126,13 @@ namespace Game
             foreach (var key in retired)
             {
                 int index = objects[key];
-                var instance = entries[index].Object;
+                var entry = entries[index];
+                var instance = entry.Object;
+                if (entry.Surfaces != null)
+                {
+                    arena.SetDefenseBuildingVisibility(entry.Surfaces, false);
+                    blockersChanged = true;
+                }
                 instance.SetActive(false);
                 Object.Destroy(instance);
                 objects.Remove(key);
@@ -128,6 +145,13 @@ namespace Game
                     objects.Add(movedId, index);
                 }
                 entries[last] = null;
+            }
+            // 先提交遮挡变化，再用同一帧的视野刷新地面补给。
+            if (blockersChanged) arena.TickSurvivorBuildingVisibility(0f);
+            for (int i = 0; i < entryCount; i++)
+            {
+                var entry = entries[i];
+                if (entry.IsPickup) entry.Object.SetActive(arena.IsSurvivorPointVisible(entry.Position));
             }
         }
 
@@ -201,6 +225,8 @@ namespace Game
             LoadError = null;
             if (root != null)
             {
+                for (int i = 0; i < entryCount; i++)
+                    if (entries[i].Surfaces != null) arena.SetDefenseBuildingVisibility(entries[i].Surfaces, false);
                 root.gameObject.SetActive(false);
                 Object.Destroy(root.gameObject);
             }
@@ -218,10 +244,12 @@ namespace Game
             loader = null;
             config = null;
             pickupAddress = null;
+            arena = null;
         }
 
         /// <summary>获取或创建场内对象，并返回其可选的建筑血条。</summary>
-        private DefenseBuildingHealthView Display(string id, string address, Vector2 position)
+        private DefenseBuildingHealthView Display(string id, string address, Vector2 position,
+            bool building = false, bool pickup = false)
         {
             wanted.Add(id);
             if (objects.TryGetValue(id, out var index)) return entries[index].Health;
@@ -233,6 +261,12 @@ namespace Game
             go.name = id;
             go.transform.localPosition = prefab.localPosition + new Vector3(position.x, 0f, position.y);
             var health = FindHealth(go);
+            var surfaces = building ? go.GetComponentsInChildren<SurvivorBuildingSurface>() : null;
+            if (surfaces != null)
+            {
+                arena.SetDefenseBuildingVisibility(surfaces, true);
+                blockersChanged = true;
+            }
             if (entryCount == entries.Length)
             {
                 var expanded = new WorldEntry[entries.Length * 2];
@@ -240,7 +274,10 @@ namespace Game
                 entries = expanded;
             }
             objects.Add(id, entryCount);
-            entries[entryCount++] = new WorldEntry { Id = id, Object = go, Health = health };
+            entries[entryCount++] = new WorldEntry
+            {
+                Id = id, Object = go, Health = health, Surfaces = surfaces, IsPickup = pickup, Position = position
+            };
             return health;
         }
 

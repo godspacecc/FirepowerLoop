@@ -201,7 +201,7 @@ namespace Game
                     var mapRoot = this.GetModel<MapSceneModel>().CurrentHandle?.Context?.DynamicObjectRoot;
                     if (mapRoot == null)
                         throw new SurvivorErrorException(SurvivorErrorCode.SceneLoadFailed, "缺少据点防守地图对象根");
-                    defenseWorld.Begin(mapRoot, defenseConfig);
+                    defenseWorld.Begin(mapRoot, defenseConfig, arenaView);
                     float defenseDeadline = UnityEngine.Time.realtimeSinceStartup + 30f;
                     while (!defenseWorld.IsReady)
                     {
@@ -214,9 +214,9 @@ namespace Game
                     cancellationToken.ThrowIfCancellationRequested();
                     if (mapRoot == null || this.GetModel<MapSceneModel>().CurrentHandle?.Context?.DynamicObjectRoot != mapRoot)
                         throw new SurvivorErrorException(SurvivorErrorCode.SceneLoadFailed, "据点防守资源准备期间地图已切换");
-                    RefreshDefenseWorld();
                 }
                 system.ConfirmBattlePrepared();
+                if (defenseConfig != null) RefreshDefenseWorld();
                 if (!this.GetSystem<AppStateSystem>().TryTransition(AppState.Playing))
                     throw new SurvivorErrorException(SurvivorErrorCode.Unexpected,"幸存者战场无法进入可操作状态");
                 UIHelper.ShowUI<SurvivorHudUICtrl>();
@@ -402,7 +402,6 @@ namespace Game
             var system = this.GetSystem<SurvivorSystem>();
             var snapshot = system.Snapshot;
             var error = system.LastError;
-            if (this.GetSystem<DefenseRunSystem>()?.IsActive == true) RefreshDefenseWorld();
             if (snapshot.Active && !snapshot.Finished && !busy && !string.IsNullOrEmpty(error))
             {
                 ShowBattleFailure(error);
@@ -423,8 +422,15 @@ namespace Game
         }
 
         /// <summary>只从已提交的据点防守状态恢复场内表现。</summary>
-        private void RefreshDefenseWorld() => defenseWorld.Sync(this.GetModel<DefenseRunModel>(),
+        internal void RefreshDefenseWorld() => defenseWorld.Sync(this.GetModel<DefenseRunModel>(),
             this.GetModel<DefenseFacilityModel>(), this.GetModel<DefenseSupplyModel>());
+
+        /// <summary>在拆除事务成功当帧刷新建筑与敌人显示。</summary>
+        internal void RefreshDefenseDemolition()
+        {
+            RefreshDefenseWorld();
+            this.GetSystem<SurvivorEnemySystem>().SyncEnemyPresentations();
+        }
 
         /// <summary>将 HUD 指针投影到当前据点地图地面。</summary>
         internal bool TryProjectDefenseGround(Vector2 screen, out Vector2 position)

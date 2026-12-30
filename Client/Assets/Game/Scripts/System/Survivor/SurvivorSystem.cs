@@ -127,11 +127,13 @@ namespace Game
         protected override void OnDeinit(){LifeCycle.UnregisterUpdate(Tick);Stop();input?.Dispose();}
         /// <summary>检查本局配置和结算存档；有错误时不进入地图。</summary>
         public bool TryPrepare(out SurvivorErrorCode errorCode,out string errorDetail)
-            => TryPrepare(out errorCode, out errorDetail, null);
+            => TryPrepare(out errorCode, out errorDetail, null, out _);
 
-        private bool TryPrepare(out SurvivorErrorCode errorCode, out string errorDetail, DefenseMapGameplayData map)
+        private bool TryPrepare(out SurvivorErrorCode errorCode, out string errorDetail, DefenseMapGameplayData map,
+            out Bounds[] mapBlockers)
         {
             errorCode=SurvivorErrorCode.None;errorDetail=null;
+            mapBlockers = null;
             try {
                 var provider=this.GetUtility<IRuntimeConfigProvider>();
                 if(!provider.TryGetSurvivor(out config,out var detail)||!provider.TryGetArcadeCatalog(out catalog,out detail)||!provider.TryGetEnemy(config.EnemyId,out enemyConfig,out detail))
@@ -146,13 +148,13 @@ namespace Game
                 if (map != null)
                 {
                     var context = this.GetModel<MapSceneModel>().CurrentHandle.Context;
-                    obstacles = context.MapContentRoot.GetComponentsInChildren<Collider>()
+                    mapBlockers = context.MapContentRoot.GetComponentsInChildren<Collider>()
                         .Where(collider => collider.enabled && !collider.isTrigger &&
                             collider.name != "地面" && collider.name != "地图边界" &&
                             !collider.transform.IsChildOf(context.DynamicObjectRoot))
                         .Select(collider => collider.bounds)
-                        .Where(bounds => bounds.extents.x > 0 && bounds.extents.z > 0)
-                        .Select(bounds => new ArcadeObstacleDefinition(bounds.center.x, bounds.center.z,
+                        .Where(bounds => bounds.extents.x > 0 && bounds.extents.z > 0).ToArray();
+                    obstacles = mapBlockers.Select(bounds => new ArcadeObstacleDefinition(bounds.center.x, bounds.center.z,
                             bounds.extents.x, bounds.extents.z)).ToArray();
                 }
                 StatusEffectOwner.Configure(config);
@@ -206,7 +208,7 @@ namespace Game
             errorCode=SurvivorErrorCode.None;errorDetail=null;
             if(Model.Active){errorCode=SurvivorErrorCode.RunAlreadyActive;errorDetail="幸存者局已经开始";return false;}
             if(this.GetModel<MapSceneModel>().Status.Value!=MapLoadStatus.Loaded){errorCode=SurvivorErrorCode.SceneLoadFailed;errorDetail="战场尚未加载完成";return false;}
-            if(!TryPrepare(out errorCode,out errorDetail,map)||!Economy.TrySelectCharacter(Model.SelectedCharacter,out errorCode,out errorDetail))return false;
+            if(!TryPrepare(out errorCode,out errorDetail,map,out var mapBlockers)||!Economy.TrySelectCharacter(Model.SelectedCharacter,out errorCode,out errorDetail))return false;
             Stop();StatusEffectOwner.BeginRun();if(!Economy.BeginRun(out errorCode,out errorDetail))return false;Pickup.BeginRun();var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);
             runId=DateTime.UtcNow.Ticks;UpgradeSystem.BeginRun();WeaponUpgradeSystem.BeginRun();DraftSystem.BeginRun(config.UpgradeRefreshes,unchecked((int)runId));
             WeaponSystem.BeginRun(config.WeaponSlots);Magazine.BeginRun();Throwable.BeginRun();Support.BeginRun();Modifier.BeginRun();
@@ -229,7 +231,7 @@ namespace Game
                     arenaView.SetSurvivorEnvironment(config.EnvironmentPrefabAddress);
                     arenaView.SetRoundLayout(layout);
                 }
-                else arenaView.UseAuthoredMap();
+                else arenaView.UseAuthoredMap(this.GetModel<MapSceneModel>().CurrentHandle.Context.MapContentRoot.transform, mapBlockers);
                 playerView.SetPlayerWeapon(WeaponSystem.PrimaryWeapon);
                 input.Enable();
                 Publish();
@@ -504,6 +506,7 @@ namespace Game
             if (defending)
             {
                 defense.Tick(dt);
+                this.GetSystem<SurvivorSceneFlowSystem>().RefreshDefenseWorld();
                 Player.PresentCombatState();
                 if (!EnemySystem.SyncEnemyPresentations()) return;
                 WeaponSystem.PresentProjectiles();

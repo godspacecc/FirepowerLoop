@@ -25,6 +25,9 @@ namespace Game
         private float opacity = 1f;
         private float wallHeight;
 
+        /// <summary>使用正式建筑表面的世界范围作为视野足迹。</summary>
+        internal Bounds SightBounds => GetComponent<MeshRenderer>().bounds;
+
         internal bool IsInRange(Vector3 eye, float radius)
         {
             if (!isActiveAndEnabled || TransparentMaterial == null) return false;

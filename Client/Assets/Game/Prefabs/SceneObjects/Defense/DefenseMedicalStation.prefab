@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 565248947722534663}
   - component: {fileID: 5442665719716803528}
   - component: {fileID: 8116507646056659879}
+  - component: {fileID: 2665914576054853174}
   m_Layer: 0
   m_Name: DefenseMedicalStation
   m_TagString: Untagged
@@ -279,6 +280,7 @@ GameObject:
   - component: {fileID: 20000002}
   - component: {fileID: 20000003}
   - component: {fileID: 20000004}
+  - component: {fileID: 8235830755821028102}
   m_Layer: 0
   m_Name: MedicalMarkX
   m_TagString: Untagged
@@ -362,6 +364,7 @@ GameObject:
   - component: {fileID: 20000006}
   - component: {fileID: 20000007}
   - component: {fileID: 20000008}
+  - component: {fileID: 4289804802635035476}
   m_Layer: 0
   m_Name: MedicalMarkZ
   m_TagString: Untagged
@@ -434,3 +437,45 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &8235830755821028102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 20000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7caaeed075a04bffbd5d5c1936bc16c8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  TransparentMaterial: {fileID: 2100000, guid: f86e7ccc9886b674ab555f2287e62fa2, type: 2}
+  RevealInterior: 0
+--- !u!114 &4289804802635035476
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 20000005}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7caaeed075a04bffbd5d5c1936bc16c8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  TransparentMaterial: {fileID: 2100000, guid: f86e7ccc9886b674ab555f2287e62fa2, type: 2}
+  RevealInterior: 0
+--- !u!114 &2665914576054853174
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1536181867893352021}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7caaeed075a04bffbd5d5c1936bc16c8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  TransparentMaterial: {fileID: 2100000, guid: f86e7ccc9886b674ab555f2287e62fa2, type: 2}
+  RevealInterior: 0

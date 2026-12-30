@@ -212,7 +212,9 @@ namespace Game
             Act(() =>
             {
                 if (string.IsNullOrEmpty(target) || target != GetSelectedTarget()) return false;
-                return target == BaseTarget ? RunSystem.TryDemolishBase() : Facilities.TryDemolish(target);
+                bool removed = target == BaseTarget ? RunSystem.TryDemolishBase() : Facilities.TryDemolish(target);
+                if (removed) SceneFlow.RefreshDefenseDemolition();
+                return removed;
             });
         }
 

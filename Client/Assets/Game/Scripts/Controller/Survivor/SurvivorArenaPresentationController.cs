@@ -35,6 +35,9 @@ namespace Game
         private readonly List<Bounds> sightBlockers = new();
         private SurvivorVisibilityField visibilityField;
         private SurvivorBuildingSurface[] buildingSurfaces = Array.Empty<SurvivorBuildingSurface>();
+        /// <summary>完工建筑在固定地图足迹之后登记，拆除时重建这一段。</summary>
+        private readonly List<SurvivorBuildingSurface> defenseBuildingSurfaces = new();
+        private int fixedSightBlockerCount;
         private GameObject root;
         private Transform mapRoot, baseArenaRoot;
         private Light sun, skyFill, previousSun;
@@ -76,10 +79,38 @@ namespace Game
         }
 
         /// <summary>地面、边界和建筑由生成场景提供。</summary>
-        public void UseAuthoredMap()
+        public void UseAuthoredMap(Transform mapContent, IReadOnlyList<Bounds> blockers)
         {
+            ClearSurvivorBuildingVisibility();
+            buildingSurfaces = mapContent.GetComponentsInChildren<SurvivorBuildingSurface>();
+            foreach (var blocker in blockers) sightBlockers.Add(AtSightHeight(blocker));
+            fixedSightBlockerCount = sightBlockers.Count;
+            visibilityField = new SurvivorVisibilityField(sightBlockers);
             roundLayoutError = null;
             roundLayoutReady = true;
+        }
+
+        /// <summary>据点建筑按占地遮挡视线，低矮轮廓同样覆盖玩家眼高。</summary>
+        private Bounds AtSightHeight(Bounds bounds)
+        {
+            var ground = mapRoot.TransformPoint(Vector3.zero).y;
+            var center = bounds.center;
+            bounds.Encapsulate(new Vector3(center.x, ground, center.z));
+            bounds.Encapsulate(new Vector3(center.x, ground + (SightEyeHeight + .05f) * mapRoot.lossyScale.y, center.z));
+            return bounds;
+        }
+
+        public void SetDefenseBuildingVisibility(IReadOnlyList<SurvivorBuildingSurface> surfaces, bool present)
+        {
+            if (visibilityField == null) return;
+            foreach (var surface in surfaces)
+            {
+                if (present) defenseBuildingSurfaces.Add(surface);
+                else defenseBuildingSurfaces.Remove(surface);
+            }
+            sightBlockers.RemoveRange(fixedSightBlockerCount, sightBlockers.Count - fixedSightBlockerCount);
+            foreach (var building in defenseBuildingSurfaces) sightBlockers.Add(AtSightHeight(building.SightBounds));
+            visibilityField.InvalidateBlockers();
         }
 
         public void SetRoundLayout(ArcadeRoundLayoutParameters layout)
@@ -299,10 +330,17 @@ namespace Game
             visibilityField.Update(eye, buildingSightRadius, ground.y);
             foreach (var surface in buildingSurfaces)
             {
-                if (surface == null) continue;
-                if (!surface.IsInRange(eye, buildingSightRadius)) { surface.Restore(); continue; }
-                surface.ApplyVisibility(visibilityField, deltaTime);
+                UpdateBuildingSurface(surface, eye, deltaTime);
             }
+            foreach (var surface in defenseBuildingSurfaces) UpdateBuildingSurface(surface, eye, deltaTime);
+        }
+
+        /// <summary>使用同一视野纹理更新地图和可建造建筑的透明度。</summary>
+        private void UpdateBuildingSurface(SurvivorBuildingSurface surface, Vector3 eye, float deltaTime)
+        {
+            if (surface == null) return;
+            if (surface.IsInRange(eye, buildingSightRadius)) surface.ApplyVisibility(visibilityField, deltaTime);
+            else surface.Restore();
         }
 
         internal void PrepareSurvivorBuildingVisibility(GameObject environment)
@@ -314,12 +352,16 @@ namespace Game
             if (footprints == null || footprints.childCount == 0) throw new InvalidOperationException("幸存者仓房缺少视野阻挡数据");
             sightBlockers.Clear();
             foreach (Transform footprint in footprints) sightBlockers.Add(new Bounds(footprint.position, footprint.lossyScale));
+            fixedSightBlockerCount = sightBlockers.Count;
             visibilityField = new SurvivorVisibilityField(sightBlockers);
         }
 
         internal void ClearSurvivorBuildingVisibility()
         {
             foreach (var surface in buildingSurfaces) if (surface != null) surface.Restore();
+            foreach (var surface in defenseBuildingSurfaces) if (surface != null) surface.Restore();
+            defenseBuildingSurfaces.Clear();
+            fixedSightBlockerCount = 0;
             buildingSurfaces = Array.Empty<SurvivorBuildingSurface>();
             visibilityField?.Dispose(); visibilityField = null; sightBlockers.Clear();
         }

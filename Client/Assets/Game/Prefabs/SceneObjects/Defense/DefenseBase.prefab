@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 2669324337689076099}
   - component: {fileID: 5843689516426972578}
   - component: {fileID: 1403972565625965897}
+  - component: {fileID: 741135370230954037}
   m_Layer: 0
   m_Name: DefenseBase
   m_TagString: Untagged
@@ -266,3 +267,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   healthCanvas: {fileID: 3886014570907315671}
   fill: {fileID: 7489723978154232797}
+--- !u!114 &741135370230954037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6855745871564743661}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7caaeed075a04bffbd5d5c1936bc16c8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  TransparentMaterial: {fileID: 2100000, guid: f86e7ccc9886b674ab555f2287e62fa2, type: 2}
+  RevealInterior: 0

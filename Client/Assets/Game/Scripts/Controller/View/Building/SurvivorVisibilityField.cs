@@ -16,6 +16,7 @@ namespace Game
         private Texture2D texture;
         private Vector3 eye;
         private float radius;
+        private bool blockersChanged;
 
         internal Texture2D Texture => texture;
         internal Vector4 Origin => new(eye.x, eye.z, radius, eye.y);
@@ -23,11 +24,15 @@ namespace Game
 
         internal SurvivorVisibilityField(IReadOnlyList<Bounds> blockers) => this.blockers = blockers;
 
-        /// <summary>实体足迹在本局固定，只在玩家移动或昼夜范围变化时刷新。</summary>
+        /// <summary>建筑完工或移除后，即使玩家未移动也重新计算视线。</summary>
+        internal void InvalidateBlockers() => blockersChanged = true;
+
+        /// <summary>在玩家位置、视野范围或遮挡变化时刷新。</summary>
         internal void Update(Vector3 nextEye, float nextRadius, float groundHeight)
         {
             GroundHeight = groundHeight;
-            if (texture != null && (eye - nextEye).sqrMagnitude < .0004f && Mathf.Abs(radius - nextRadius) < .02f) return;
+            if (!blockersChanged && texture != null && (eye - nextEye).sqrMagnitude < .0004f && Mathf.Abs(radius - nextRadius) < .02f) return;
+            blockersChanged = false;
             eye = nextEye;
             radius = nextRadius;
             inRange.Clear();
