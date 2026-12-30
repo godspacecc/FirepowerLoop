@@ -4,9 +4,9 @@
 
 ## 项目流程与系统架构
 
-![FirepowerLoop 项目流程与系统架构](Docs/架构图/firepowerloop-architecture-preview.svg)
+![FirepowerLoop 项目流程与系统架构](Docs/历史/代码框架/firepowerloop-architecture-preview.svg)
 
-**[按游戏流程查阅系统知识库](Docs/01-知识库-当前项目/系统架构索引.md)** · 点击中文功能名查看设计说明，点击英文类型名打开源码。
+**[按游戏流程查阅系统知识库](Docs/历史/代码框架/系统架构索引.md)** · 点击中文功能名查看设计说明，点击英文类型名打开源码。
 
 ## 当前可玩内容
 
@@ -19,7 +19,7 @@
 
 - **运行客户端：**用 Unity Hub 打开 `Client`，打开 `Assets/Game/Scenes/Boot.unity`，点击 Play。
 - **客户端代码：**主要位于 `Client/Assets/Game/Scripts`；Unity 编辑器工具位于 `Client/Assets/Editor`。
-- **玩法和地图资料：**玩法和实现说明见[项目知识库](Docs/01-知识库-当前项目/README.md)，地图内容见[关卡配置目录](Docs/01-知识库-当前项目/关卡配置/README.md)。
+- **玩法和地图资料：**玩法和实现说明见[项目文档导航](Docs/README.md)，系统实现细节见[代码框架](Docs/历史/代码框架/系统架构索引.md)。
 - **修改游戏配置：**配置源在 `Config/Defines` 和 `Config/DataCsv`。修改后运行 `Config/gen.bat`，生成客户端和服务端配置；不要直接修改生成文件。
 - **修改通信协议：**协议源在 `Config/Proto`，使用 `Tools/gen-protocol.ps1` 生成对应代码。
 - **本地服务端：**服务端工程位于 `Server/GameServer`。在 Unity 菜单 `Tools/游戏服务器/启动本地联机服务器` 启动本地服务。
