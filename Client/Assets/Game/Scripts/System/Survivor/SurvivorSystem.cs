@@ -257,7 +257,8 @@ namespace Game
         {
             var defense = this.GetSystem<DefenseRunSystem>();
             if (defense?.Phase == DefenseRunPhase.Playing)
-                return defense.TrySave(this.GetSystem<OnlineAccountSystem>().Snapshot.PlayerId, out _);
+                return !DefenseRunSystem.IsPersistenceEnabled ||
+                       defense.TrySave(this.GetSystem<OnlineAccountSystem>().Snapshot.PlayerId, out _);
             return !Model.Active || TryFinish(out _, publish: false);
         }
 

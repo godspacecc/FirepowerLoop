@@ -26,6 +26,9 @@ namespace Game
 
         protected override void OnDeinit() => Stop();
 
+        /// <summary>玩法开发期暂停据点防手续玩，待本局规则完整后统一实现存档。</summary>
+        internal static bool IsPersistenceEnabled => false;
+
         /// <summary>当前战斗由据点防守规则接管。</summary>
         public bool IsActive => Model.Active;
         /// <summary>已结算的据点防守结果。</summary>
@@ -34,6 +37,8 @@ namespace Game
         /// <summary>结算后只清理属于当前局的续玩档。</summary>
         internal bool TryClearCompletedSave(out string error)
         {
+            error = null;
+            if (!IsPersistenceEnabled) return true;
             var account = this.GetSystem<OnlineAccountSystem>().Snapshot;
             var store = new DefenseRunFileStore(account.PlayerId);
             if (!store.TryRead(out var data, out error)) return false;
@@ -160,7 +165,7 @@ namespace Game
             Supplies.CollectNearby(this.GetSystem<SurvivorPlayerSystem>().Position, pickupRadius);
             var aliveEnemies = Enemies.ActiveEnemyCount;
             Wave.AliveEnemyCount = aliveEnemies;
-            if (Wave.Phase == DefenseWavePhase.Rest && Wave.PhaseRemainingSeconds <= seconds)
+            if (IsPersistenceEnabled && Wave.Phase == DefenseWavePhase.Rest && Wave.PhaseRemainingSeconds <= seconds)
                 waveCheckpoint = CaptureRestCheckpoint(Waves.PreparationSeconds(Wave.WaveIndex));
             if (Waves.Tick(seconds, aliveEnemies))
                 Model.Phase = WavesSnapshotIsComplete() ? DefenseRunPhase.Victory : DefenseRunPhase.Playing;
@@ -172,6 +177,11 @@ namespace Game
         /// <summary>休整时保存当前进度，进攻时保存本波开打前的检查点。</summary>
         public bool TrySave(long playerId, out string error)
         {
+            if (!IsPersistenceEnabled)
+            {
+                error = "据点防手续玩存档已暂停";
+                return false;
+            }
             error = null;
             if (!Model.Active || Model.Phase == DefenseRunPhase.Victory || Model.Phase == DefenseRunPhase.Failed)
             { error = "当前没有可续玩的据点防守对局"; return false; }

@@ -72,9 +72,9 @@ namespace Game
         /// <summary>街机暂停菜单提供继续和离开选项；离开完成前不重复响应点击。</summary>
         private void RefreshMenuActions()
         {
-            bool defending = this.GetModel<DefenseRunModel>()?.Active == true;
-            bool replayWave = defending && this.GetModel<DefenseWaveModel>().Phase == DefenseWavePhase.Assault;
-            UI.OnlineActionText.text = defending
+            bool canSaveDefense = DefenseRunSystem.IsPersistenceEnabled && this.GetModel<DefenseRunModel>()?.Active == true;
+            bool replayWave = canSaveDefense && this.GetModel<DefenseWaveModel>().Phase == DefenseWavePhase.Assault;
+            UI.OnlineActionText.text = canSaveDefense
                 ? Loc.T(replayWave ? "ui.defense.save_exit_replay" : "ui.defense.save_exit") : Texts.PauseMainMenu;
             UI.BtnOnline.interactable = !leavingMap;
             UI.BtnContinue.interactable = !leavingMap && HasRecoverableWorld;
@@ -84,7 +84,7 @@ namespace Game
         private void ReturnToMenu()
         {
             if (leavingMap) return;
-            if (this.GetModel<DefenseRunModel>().Active)
+            if (DefenseRunSystem.IsPersistenceEnabled && this.GetModel<DefenseRunModel>().Active)
             {
                 SaveDefenseAsync().Forget();
                 return;

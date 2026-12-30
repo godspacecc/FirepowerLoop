@@ -336,6 +336,8 @@ namespace Game
         /// <summary>读取据点防守存档，加载地图后恢复各模块状态并进入可操作状态。</summary>
         public UniTask<SurvivorSceneFlowResult> ContinueDefenseAsync(long playerId, CancellationToken cancellationToken = default)
         {
+            if (!DefenseRunSystem.IsPersistenceEnabled)
+                return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled));
             if (busy) return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.SceneBusy, "幸存者场景正在切换"));
             var store = new DefenseRunFileStore(playerId);
             if (!store.TryRead(out var save, out var readError))

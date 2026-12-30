@@ -73,11 +73,16 @@ namespace Game
             CheckUpdate(false).Forget();
         }
 
+        /// <summary>仅在启用据点防手续玩时查询当前玩家的存档。</summary>
         private void RefreshDefenseContinue()
         {
-            var playerId = this.GetSystem<OnlineAccountSystem>().Snapshot.PlayerId;
-            var store = new DefenseRunFileStore(playerId);
-            var hasSave = store.TryRead(out var save, out _) && save != null;
+            bool hasSave = false;
+            if (DefenseRunSystem.IsPersistenceEnabled)
+            {
+                var playerId = this.GetSystem<OnlineAccountSystem>().Snapshot.PlayerId;
+                var store = new DefenseRunFileStore(playerId);
+                hasSave = store.TryRead(out var save, out _) && save != null;
+            }
             UI.BtnContinue.gameObject.SetActive(hasSave);
             UI.BtnContinue.interactable = hasSave;
         }
@@ -159,9 +164,9 @@ namespace Game
         /// <summary>存在可续玩对局时，在选角前确认是否替换旧档。</summary>
         private void ChooseGameMode(bool defense)
         {
-            if (!defense)
+            if (!defense || !DefenseRunSystem.IsPersistenceEnabled)
             {
-                OpenCharacterSelection(false);
+                OpenCharacterSelection(defense);
                 return;
             }
 
