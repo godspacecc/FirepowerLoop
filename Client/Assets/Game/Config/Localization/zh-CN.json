@@ -970,5 +970,8 @@
   "ui.defense.rebuild_base": "重建 · 消耗 {0} 建材",
   "ui.defense.demolish_refund": "拆除 · 返还 {0} 建材",
   "ui.defense.demolish_prompt": "拆除{0}？预计返还 {1} 建材。",
-  "ui.defense.demolish_confirm": "确认拆除"
+  "ui.defense.demolish_confirm": "确认拆除",
+  "ui.defense.rebuild_base_short": "主据点 {0} 建材",
+  "ui.defense.build_menu": "选择要建造的建筑",
+  "ui.defense.placement_hint": "{0} · 点击合法地面开工"
 }

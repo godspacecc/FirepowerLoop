@@ -1,4 +1,5 @@
 using QFramework;
+using UnityEngine;
 
 namespace Game
 {
@@ -12,7 +13,9 @@ namespace Game
         public int CharacterId { get; internal set; }
         public int BaseHealth { get; internal set; }
         public int BaseMaxHealth { get; internal set; }
-        /// <summary>主据点施工剩余秒数。生命为零且剩余时间为零时，原址可重建。</summary>
+        /// <summary>主据点开局或重建后所在的战场平面坐标。</summary>
+        internal Vector2 BasePosition { get; set; }
+        /// <summary>主据点施工剩余秒数。生命和剩余时间都为零时可以选址重建。</summary>
         internal float BaseBuildRemainingSeconds { get; set; }
         public DefenseRunPhase Phase { get; internal set; }
 
@@ -25,6 +28,7 @@ namespace Game
             CharacterId = 0;
             BaseHealth = 0;
             BaseMaxHealth = 0;
+            BasePosition = Vector2.zero;
             BaseBuildRemainingSeconds = 0f;
             Phase = DefenseRunPhase.None;
         }

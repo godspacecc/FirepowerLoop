@@ -4,31 +4,14 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>据点防守设施状态，保存固定建造点占用和设施实例。</summary>
+    /// <summary>据点防守设施状态，保存施工中和完工后的建筑实例。</summary>
     public sealed class DefenseFacilityModel : AbstractModel
     {
-        internal readonly Dictionary<string, DefenseBuildPointState> BuildPoints = new Dictionary<string, DefenseBuildPointState>();
         internal readonly Dictionary<string, DefenseFacilityState> Facilities = new Dictionary<string, DefenseFacilityState>();
 
-        internal void Clear()
-        {
-            BuildPoints.Clear();
-            Facilities.Clear();
-        }
+        internal void Clear() => Facilities.Clear();
 
         protected override void OnInit() => Clear();
-    }
-
-    /// <summary>固定建造点运行状态。</summary>
-    public sealed class DefenseBuildPointState
-    {
-        public string PointId;
-        public string FacilityInstanceId;
-        public Vector2 Position;
-        /// <summary>已扣费且尚未建成的设施配置标识。</summary>
-        public string PendingFacilityId;
-        /// <summary>建造剩余对局秒数。</summary>
-        public float BuildRemainingSeconds;
     }
 
     /// <summary>单座设施运行状态。</summary>
@@ -36,7 +19,10 @@ namespace Game
     {
         public string InstanceId;
         public string FacilityId;
-        public string PointId;
+        /// <summary>建筑占地中心的战场平面坐标，施工和完工共用。</summary>
+        public Vector2 Position;
+        /// <summary>施工剩余对局秒数，施工中的建筑暂不参与战斗。</summary>
+        public float BuildRemainingSeconds;
         public int Level;
         public int Health;
         public int MaxHealth;

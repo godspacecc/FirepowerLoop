@@ -186,13 +186,12 @@ namespace Game.Tests
             var barricadePosition = new Vector2(2f, .8f);
             Set("player", playerPosition);
             targets.BeginRun(basePosition, playerPosition);
-            facilitySystem.RegisterBuildPoint("point", barricadePosition);
             var barricade = new DefenseFacilityState
             {
-                InstanceId = "test-barricade", PointId = "point", FacilityId = "barricade", Health = 20, MaxHealth = 20
+                InstanceId = "test-barricade", FacilityId = "barricade",
+                Position = barricadePosition, Health = 20, MaxHealth = 20
             };
             facilities.Facilities.Add(barricade.InstanceId, barricade);
-            facilities.BuildPoints[barricade.PointId].FacilityInstanceId = barricade.InstanceId;
 
             var enemies = architecture.GetSystem<SurvivorEnemySystem>();
             var enemy = new ArcadeEnemyRuntime
@@ -261,19 +260,44 @@ namespace Game.Tests
             playerModel.Position = new Vector2(1f, 0f);
             targets.SetPlayerPosition(playerModel.Position);
 
-            var point = new DefenseBuildPointState { PointId = "demolition-point", FacilityInstanceId = "turret-test" };
-            facilities.BuildPoints.Add(point.PointId, point);
-            facilities.Facilities.Add(point.FacilityInstanceId, new DefenseFacilityState
+            const string material = DefenseSupplySystem.BuildingMaterialId;
+            var firstBasePosition = new Vector2(1f, -2f);
+            Assert.That(run.BaseHealth, Is.Zero);
+            Assert.That(supplies.Count(material), Is.Zero);
+            Assert.That(runSystem.TryRebuildBaseAt(firstBasePosition), Is.False);
+            Assert.That(targets.TryGetNearestTarget(Vector2.zero, out var openingTarget), Is.True);
+            Assert.That(openingTarget.Kind, Is.EqualTo(DefenseTargetKind.Player));
+            Assert.That(supplies.TryCollectPickup("map_material_02"), Is.True);
+            Assert.That(runSystem.TryRebuildBaseAt(firstBasePosition), Is.True);
+            Assert.That(supplies.Count(material), Is.Zero);
+            runSystem.Tick(catalog.Rule.BaseBuildSeconds);
+            Assert.That(run.BaseHealth, Is.EqualTo(run.BaseMaxHealth));
+
+            facilities.Facilities.Add("turret-test", new DefenseFacilityState
             {
-                InstanceId = point.FacilityInstanceId, PointId = point.PointId, FacilityId = "turret",
+                InstanceId = "turret-test", FacilityId = "turret",
                 Level = 2, Health = 107, MaxHealth = 180, UpgradeRemainingSeconds = 1f
             });
-            const string material = DefenseSupplySystem.BuildingMaterialId;
             var initialMaterials = supplies.Count(material);
             Assert.That(facilitySystem.TryDemolish("turret-test"), Is.True);
             Assert.That(facilitySystem.TryDemolish("turret-test"), Is.False);
-            Assert.That(point.FacilityInstanceId, Is.Null);
+            Assert.That(facilities.Facilities.ContainsKey("turret-test"), Is.False);
             Assert.That(supplies.Count(material) - initialMaterials, Is.EqualTo(26));
+
+            var wallPosition = new Vector2(1.6f, 2f);
+            var refundBalance = supplies.Count(material);
+            Assert.That(facilitySystem.TryBuildAt("barricade", playerModel.Position), Is.False);
+            Assert.That(facilitySystem.TryBuildAt("barricade", playerModel.Position + Vector2.right * 4f), Is.False);
+            Assert.That(supplies.Count(material), Is.EqualTo(refundBalance));
+            Assert.That(facilitySystem.TryBuildAt("barricade", wallPosition), Is.True);
+            var wall = facilities.Facilities.Values.Single();
+            Assert.That(wall.Position, Is.EqualTo(wallPosition));
+            Assert.That(wall.Health, Is.Zero);
+            Assert.That(facilitySystem.TryBuildAt("turret", wallPosition), Is.False);
+            facilitySystem.TickWork(wall.BuildRemainingSeconds);
+            Assert.That(wall.Health, Is.GreaterThan(0));
+            Assert.That(facilitySystem.TryDemolish(wall.InstanceId), Is.True);
+            Assert.That(supplies.Count(material), Is.EqualTo(refundBalance));
 
             Assert.That(runSystem.TryApplyBaseDamage(run.BaseMaxHealth / 2), Is.True);
             Assert.That(runSystem.TryDemolishBase(), Is.True);
@@ -287,15 +311,41 @@ namespace Game.Tests
             runSystem.Tick(.25f);
             Assert.That(wave.PhaseRemainingSeconds, Is.EqualTo(timeBefore - .25f));
             supplies.Add(material, catalog.Rule.BaseBuildCost);
-            Assert.That(runSystem.TryRebuildBase(), Is.True);
-            Assert.That(runSystem.TryRebuildBase(), Is.False);
+            var newBasePosition = new Vector2(1f, 2f);
+            Assert.That(runSystem.TryRebuildBaseAt(playerModel.Position), Is.False);
+            Assert.That(runSystem.TryRebuildBaseAt(newBasePosition), Is.True);
+            Assert.That(runSystem.TryRebuildBaseAt(newBasePosition), Is.False);
             Assert.That(run.BaseHealth, Is.Zero);
+
+            var capture = typeof(DefenseRunSystem).GetMethod("CaptureRestCheckpoint", flags);
+            var checkpoint = (DefenseRunSaveData)capture.Invoke(runSystem, new object[] { wave.PhaseRemainingSeconds });
+            runSystem.Stop();
+            Assert.That(runSystem.TryRestore(checkpoint, catalog, out var restoreError), Is.True, restoreError);
+            Assert.That(run.BasePosition, Is.EqualTo(newBasePosition));
+            Assert.That(run.BaseBuildRemainingSeconds, Is.EqualTo(catalog.Rule.BaseBuildSeconds));
+
             runSystem.Tick(catalog.Rule.BaseBuildSeconds);
             Assert.That(run.BaseHealth, Is.EqualTo(run.BaseMaxHealth));
-            Assert.That(targets.TryGetNearestTarget(Vector2.zero, out nearest), Is.True);
+            Assert.That(targets.TryGetNearestTarget(newBasePosition, out nearest), Is.True);
             Assert.That(nearest.Kind, Is.EqualTo(DefenseTargetKind.Base));
+            Assert.That(nearest.Position, Is.EqualTo(newBasePosition));
             Assert.That(runSystem.TryApplyBaseDamage(run.BaseMaxHealth), Is.True);
-            Assert.That(run.Phase, Is.EqualTo(DefenseRunPhase.Failed));
+            Assert.That(run.BaseHealth, Is.Zero);
+
+            checkpoint.SaveVersion = 3;
+            checkpoint.BasePosition = null;
+            checkpoint.BaseBuildRemainingSeconds = 0f;
+            checkpoint.BaseHealth = catalog.Rule.BaseMaxHealth;
+            var oldPoint = catalog.BuildPoints[0];
+            checkpoint.Facility.Facilities.Add(new DefenseFacilitySaveEntry
+            {
+                InstanceId = "legacy-turret", FacilityId = "turret", PointId = oldPoint.Id,
+                Health = 150, MaxHealth = 150, Level = 1
+            });
+            runSystem.Stop();
+            Assert.That(runSystem.TryRestore(checkpoint, catalog, out restoreError), Is.True, restoreError);
+            Assert.That(run.BasePosition, Is.EqualTo(Vector2.zero));
+            Assert.That(facilities.Facilities["legacy-turret"].Position, Is.EqualTo(new Vector2(0f, 4f)));
         }
 
         private sealed class FixedRandom:System.Random {public override double NextDouble()=>.85;}

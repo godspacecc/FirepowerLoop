@@ -18,14 +18,17 @@ namespace Game
         }
     }
 
-    /// <summary>据点防守设施规则系统，管理固定点位和单座设施状态。</summary>
+    /// <summary>据点防守设施规则系统，负责建筑选址和单座设施状态。</summary>
     public sealed class DefenseFacilitySystem : AbstractSystem
     {
-        /// <summary>建造点交互半径为三米，此值用于平方距离比较。</summary>
+        /// <summary>建筑交互半径为三米，此值用于平方距离比较。</summary>
         internal const float InteractionDistanceSquared = 9f;
 
         /// <summary>首版路障占地的半宽与半深，与占位模型共用。</summary>
         internal static readonly Vector2 BarricadeHalfExtents = new Vector2(.8f, .325f);
+        /// <summary>主据点和炮塔占地半径来自当前正式 Prefab 的平面尺寸。</summary>
+        internal static readonly Vector2 BaseHalfExtents = new Vector2(1.15f, 1.15f);
+        private static readonly Vector2 TurretHalfExtents = new Vector2(.4f, .4f);
         private DefenseFacilityModel Model => this.GetModel<DefenseFacilityModel>();
         private DefenseSupplySystem Supplies => this.GetSystem<DefenseSupplySystem>();
         private DefenseResearchSystem Research => this.GetSystem<DefenseResearchSystem>();
@@ -45,74 +48,55 @@ namespace Game
         public void Configure(DefenseConfigCatalogDefinition catalog)
             => config = catalog ?? throw new ArgumentNullException(nameof(catalog));
 
-        /// <summary>登记地图固定点位；重复登记会拒绝，避免覆盖运行中设施。</summary>
-        public bool RegisterBuildPoint(string pointId)
-            => RegisterBuildPoint(pointId, Vector2.zero);
+        /// <summary>返回当前设施朝向的矩形占地半尺寸。</summary>
+        internal static Vector2 GetHalfExtents(string facilityId)
+            => facilityId == "barricade" ? BarricadeHalfExtents : TurretHalfExtents;
 
-        public bool RegisterBuildPoint(string pointId, Vector2 position)
+        /// <summary>读取可建造的设施规则，不依赖场地上预设的建筑坐标。</summary>
+        internal bool TryGetBuildOption(string facilityId, out DefenseFacilityDefinition definition)
         {
-            if (string.IsNullOrEmpty(pointId) || Model.BuildPoints.ContainsKey(pointId)) return false;
-            Model.BuildPoints.Add(pointId, new DefenseBuildPointState { PointId = pointId, Position = position });
+            definition = config == null ? default : FindFacility(facilityId);
+            return !string.IsNullOrEmpty(definition.Id) && definition.BuildSeconds > 0 &&
+                (this.GetModel<DefenseWaveModel>().Phase != DefenseWavePhase.Assault || definition.CanBuildDuringWave) &&
+                !string.IsNullOrEmpty(FindLevel(facilityId, 1).Id);
+        }
+
+        /// <summary>施工和完工建筑均保留占地，拆除后可立即选中释放的区域。</summary>
+        internal bool CanPlaceAt(Vector2 position, Vector2 halfExtents)
+        {
+            var run = this.GetModel<DefenseRunModel>();
+            var player = this.GetSystem<SurvivorPlayerSystem>();
+            if (run.Phase != DefenseRunPhase.Playing || (player.Position - position).sqrMagnitude > InteractionDistanceSquared ||
+                !player.HasBuildingClearance(position, halfExtents)) return false;
+            var footprint = new Rect(position - halfExtents, halfExtents * 2f);
+            if ((run.BaseHealth > 0 || run.BaseBuildRemainingSeconds > 0f) &&
+                footprint.Overlaps(new Rect(run.BasePosition - BaseHalfExtents, BaseHalfExtents * 2f))) return false;
+            foreach (var facility in Model.Facilities.Values)
+            {
+                var occupied = GetHalfExtents(facility.FacilityId);
+                if (footprint.Overlaps(new Rect(facility.Position - occupied, occupied * 2f))) return false;
+            }
             return true;
         }
 
-        /// <summary>在空点位扣费并开始建造；完工前占用点位。</summary>
-        public bool TryBuild(string pointId, string facilityId, bool inAssault)
+        /// <summary>按最新的场地条件校验并扣费，用建筑实例记录施工位置。</summary>
+        internal bool TryBuildAt(string facilityId, Vector2 position)
         {
-            if (config == null || string.IsNullOrEmpty(pointId) || string.IsNullOrEmpty(facilityId) ||
-                !Model.BuildPoints.TryGetValue(pointId, out var point) ||
-                point.FacilityInstanceId != null || point.PendingFacilityId != null) return false;
-            if (this.GetModel<DefenseRunModel>().Phase != DefenseRunPhase.Playing ||
-                !TryGetBuildOption(pointId, facilityId, inAssault, out var definition) ||
+            if (!TryGetBuildOption(facilityId, out var definition) ||
+                !CanPlaceAt(position, GetHalfExtents(facilityId)) ||
                 !TryParseCost(definition.BuildCost, out var supplyId, out var cost) ||
                 !Supplies.TrySpend(supplyId, cost)) return false;
-            point.PendingFacilityId = facilityId;
-            point.BuildRemainingSeconds = definition.BuildSeconds;
-            return true;
-        }
-
-        /// <summary>读取空点的可建造设施定义，供 HUD 显示选项与费用。</summary>
-        internal bool TryGetBuildOption(string pointId, string facilityId, bool inAssault,
-            out DefenseFacilityDefinition definition)
-        {
-            definition = default;
-            if (config == null) return false;
-            var mapId = this.GetModel<DefenseRunModel>().MapId;
-            foreach (var configuredPoint in config.BuildPoints)
-            {
-                if (configuredPoint.Id != pointId || configuredPoint.MapId != mapId) continue;
-                if (Array.IndexOf(configuredPoint.AllowedFacilityIds.Split(';'), facilityId) < 0) return false;
-                definition = FindFacility(facilityId);
-                return !string.IsNullOrEmpty(definition.Id) && definition.BuildSeconds > 0 &&
-                    (!inAssault || definition.CanBuildDuringWave) && !string.IsNullOrEmpty(FindLevel(facilityId, 1).Id);
-            }
-            return false;
-        }
-
-        /// <summary>完工后登记设施，使其参与战斗和目标选择。</summary>
-        private void CompleteBuild(DefenseBuildPointState point)
-        {
-            var facilityId = point.PendingFacilityId;
-            var level = FindLevel(facilityId, 1);
-            point.PendingFacilityId = null;
-            if (string.IsNullOrEmpty(level.Id)) return;
             var instanceId = Guid.NewGuid().ToString("N");
-            Model.Facilities[instanceId] = new DefenseFacilityState
+            Model.Facilities.Add(instanceId, new DefenseFacilityState
             {
-                InstanceId = instanceId, FacilityId = facilityId, PointId = point.PointId,
-                Level = 1, Health = level.MaxHealth, MaxHealth = level.MaxHealth
-            };
-            point.FacilityInstanceId = instanceId;
-        }
-
-        /// <summary>摧毁设施并释放固定点位，旧设施升级随实例一起清除。</summary>
-        public bool Destroy(string instanceId)
-        {
-            if (!Model.Facilities.TryGetValue(instanceId, out var facility)) return false;
-            Model.Facilities.Remove(instanceId);
-            if (Model.BuildPoints.TryGetValue(facility.PointId, out var point)) point.FacilityInstanceId = null;
+                InstanceId = instanceId, FacilityId = facilityId, Position = position,
+                Level = 1, BuildRemainingSeconds = definition.BuildSeconds
+            });
             return true;
         }
+
+        /// <summary>摧毁设施并立即释放其占地和升级状态。</summary>
+        public bool Destroy(string instanceId) => Model.Facilities.Remove(instanceId);
 
         /// <summary>读取当前设施已投入的建材，未完成的升级不计入返料。</summary>
         internal bool TryGetDemolitionRefund(string instanceId, out int refund)
@@ -122,8 +106,7 @@ namespace Game
                 this.GetModel<DefenseRunModel>().Phase != DefenseRunPhase.Playing ||
                 this.GetModel<DefenseWaveModel>().Phase != DefenseWavePhase.Rest ||
                 !Model.Facilities.TryGetValue(instanceId, out var facility) || facility.Health <= 0 ||
-                !Model.BuildPoints.TryGetValue(facility.PointId, out var point) ||
-                (point.Position - this.GetSystem<SurvivorPlayerSystem>().Position).sqrMagnitude > InteractionDistanceSquared)
+                (facility.Position - this.GetSystem<SurvivorPlayerSystem>().Position).sqrMagnitude > InteractionDistanceSquared)
                 return false;
 
             long invested = BuildingMaterials(FindFacility(facility.FacilityId).BuildCost);
@@ -146,10 +129,10 @@ namespace Game
             => TryParseCost(cost, out var supplyId, out var amount) && supplyId == DefenseSupplySystem.BuildingMaterialId
                 ? amount : 0;
 
-        /// <summary>对设施造成伤害，生命归零时释放点位。</summary>
+        /// <summary>对设施造成伤害，生命归零时释放建筑占地。</summary>
         public bool TryApplyDamage(string instanceId, int damage)
         {
-            if (damage <= 0 || !Model.Facilities.TryGetValue(instanceId, out var facility)) return false;
+            if (damage <= 0 || !Model.Facilities.TryGetValue(instanceId, out var facility) || facility.Health <= 0) return false;
             facility.HasTakenDamage = true;
             facility.Health = Math.Max(0, facility.Health - damage);
             if (facility.Health == 0) Destroy(instanceId);
@@ -168,9 +151,8 @@ namespace Game
             float nearest = float.PositiveInfinity;
             foreach (var facility in Model.Facilities.Values)
             {
-                if (facility.Health <= 0 || facility.FacilityId != "barricade" ||
-                    !Model.BuildPoints.TryGetValue(facility.PointId, out var point)) continue;
-                var offset = origin - point.Position;
+                if (facility.Health <= 0 || facility.FacilityId != "barricade") continue;
+                var offset = origin - facility.Position;
                 // 路障若建在敌人身上，允许敌人离开已有重叠区。
                 if (Mathf.Abs(offset.x) < extent.x && Mathf.Abs(offset.y) < extent.y) continue;
                 float enter = 0f, exit = 1f;
@@ -178,7 +160,7 @@ namespace Game
                     !ClipMovementAxis(offset.y, delta.y, extent.y, ref enter, ref exit) ||
                     exit <= enter || enter >= nearest) continue;
                 nearest = enter;
-                blocker = new DefenseTargetState(DefenseTargetKind.Facility, facility.InstanceId, point.Position);
+                blocker = new DefenseTargetState(DefenseTargetKind.Facility, facility.InstanceId, facility.Position);
             }
             if (float.IsPositiveInfinity(nearest)) return false;
             position = origin + delta * Mathf.Max(0f, nearest - .001f / delta.magnitude);
@@ -222,18 +204,19 @@ namespace Game
             return true;
         }
 
-        /// <summary>推进各点位的独立倒计时，摧毁后移除的设施不会完成升级。</summary>
+        /// <summary>推进各设施的施工或升级倒计时，完工的建筑从下一步起可参与战斗。</summary>
         internal void TickWork(float seconds)
         {
             if (seconds <= 0f || config == null) return;
-            foreach (var point in Model.BuildPoints.Values)
-            {
-                if (point.PendingFacilityId == null) continue;
-                point.BuildRemainingSeconds = Math.Max(0f, point.BuildRemainingSeconds - seconds);
-                if (point.BuildRemainingSeconds <= 0f) CompleteBuild(point);
-            }
             foreach (var facility in Model.Facilities.Values)
             {
+                if (facility.BuildRemainingSeconds > 0f)
+                {
+                    facility.BuildRemainingSeconds = Math.Max(0f, facility.BuildRemainingSeconds - seconds);
+                    if (facility.BuildRemainingSeconds <= 0f)
+                        facility.Health = facility.MaxHealth = FindLevel(facility.FacilityId, 1).MaxHealth;
+                    continue;
+                }
                 if (facility.Health <= 0 || facility.UpgradeRemainingSeconds <= 0f) continue;
                 facility.UpgradeRemainingSeconds = Math.Max(0f, facility.UpgradeRemainingSeconds - seconds);
                 if (facility.UpgradeRemainingSeconds > 0f) continue;
@@ -255,10 +238,10 @@ namespace Game
                 var definition = FindFacility(facility.FacilityId);
                 if (definition.Category != "Attack") continue;
                 var level = FindLevel(facility.FacilityId, facility.Level);
-                if (string.IsNullOrEmpty(level.Id) || !Model.BuildPoints.TryGetValue(facility.PointId, out var point)) continue;
+                if (string.IsNullOrEmpty(level.Id)) continue;
                 facility.AttackCooldown = Math.Max(0, facility.AttackCooldown - seconds);
                 if (facility.AttackCooldown > 0) continue;
-                Enemies.QueryTargets(point.Position, level.AttackRange, targetIds);
+                Enemies.QueryTargets(facility.Position, level.AttackRange, targetIds);
                 if (targetIds.Count == 0) continue;
                 int nearest = 0;
                 float distance = float.PositiveInfinity;
@@ -266,16 +249,16 @@ namespace Game
                 foreach (int id in targetIds)
                 {
                     if (!Enemies.TryGetTarget(id, out var target)) continue;
-                    float candidate = (target.Position - point.Position).sqrMagnitude;
+                    float candidate = (target.Position - facility.Position).sqrMagnitude;
                     if (candidate >= distance || candidate > level.AttackRange * level.AttackRange) continue;
                     nearest = id;
                     distance = candidate;
                     targetPosition = target.Position;
                 }
                 if (nearest == 0) continue;
-                Enemies.ApplyDamage(nearest, level.Damage, point.Position);
+                Enemies.ApplyDamage(nearest, level.Damage, facility.Position);
                 facility.AttackCooldown = level.AttackIntervalSeconds;
-                this.SendEvent(new DefenseTurretFiredEvent(point.Position, targetPosition));
+                this.SendEvent(new DefenseTurretFiredEvent(facility.Position, targetPosition));
             }
         }
 

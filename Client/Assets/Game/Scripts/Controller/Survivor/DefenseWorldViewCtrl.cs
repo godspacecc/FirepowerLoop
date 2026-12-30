@@ -26,6 +26,11 @@ namespace Game
         private IResourceLoader loader;
         private int loadGeneration;
         private int pendingPrefabs;
+        /// <summary>临时选址轮廓复用已预加载的正式占地标记。</summary>
+        private Transform placementPreview;
+        private Renderer placementRenderer;
+        private MaterialPropertyBlock placementColor;
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         internal bool IsReady => pendingPrefabs == 0 && LoadError == null;
         internal string LoadError { get; private set; }
@@ -77,24 +82,26 @@ namespace Game
             root.SetParent(mapRoot, false);
         }
 
-        /// <summary>按稳定身份同步据点、固定点、设施和剩余物资。</summary>
+        /// <summary>按稳定身份同步据点、施工占地、完工设施和剩余物资。</summary>
         internal void Sync(DefenseRunModel run, DefenseFacilityModel facilities, DefenseSupplyModel supplies)
         {
             if (root == null) return;
             wanted.Clear();
             if (run.BaseHealth > 0)
-                Display("base", ResourceAddress.DefenseBasePrefab, DefenseRunSystem.BasePosition)?.Sync(
+                Display("base", ResourceAddress.DefenseBasePrefab, run.BasePosition)?.Sync(
                     run.BaseHealth, run.BaseMaxHealth, run.BaseHealth < run.BaseMaxHealth);
-            foreach (var point in facilities.BuildPoints.Values)
+            if (run.BaseBuildRemainingSeconds > 0f)
+                DisplayConstruction("construction.base", run.BasePosition, DefenseFacilitySystem.BaseHalfExtents);
+            foreach (var facility in facilities.Facilities.Values)
             {
-                Display("point." + point.PointId, ResourceAddress.DefenseBuildPointPrefab, point.Position);
-                if (point.FacilityInstanceId == null ||
-                    !facilities.Facilities.TryGetValue(point.FacilityInstanceId, out var facility) ||
-                    facility.Health <= 0) continue;
+                if (facility.BuildRemainingSeconds > 0f)
+                    DisplayConstruction("construction." + facility.InstanceId, facility.Position,
+                        DefenseFacilitySystem.GetHalfExtents(facility.FacilityId));
+                if (facility.Health <= 0) continue;
                 foreach (var definition in config.Facilities)
                 {
                     if (definition.Id != facility.FacilityId) continue;
-                    Display("facility." + facility.InstanceId, definition.PrefabAddress, point.Position)?.Sync(
+                    Display("facility." + facility.InstanceId, definition.PrefabAddress, facility.Position)?.Sync(
                         facility.Health, facility.MaxHealth, facility.HasTakenDamage);
                     break;
                 }
@@ -124,6 +131,57 @@ namespace Game
             }
         }
 
+        /// <summary>将屏幕坐标投影到据点战场的局部地面。</summary>
+        internal bool TryProjectGround(Vector2 screen, out Vector2 position)
+        {
+            position = default;
+            var camera = Camera.main;
+            if (root == null || camera == null) return false;
+            var ray = camera.ScreenPointToRay(screen);
+            var ground = new Plane(root.up, root.position);
+            if (!ground.Raycast(ray, out var distance)) return false;
+            var local = root.InverseTransformPoint(ray.GetPoint(distance));
+            position = new Vector2(local.x, local.z);
+            return true;
+        }
+
+        /// <summary>显示光标所在的合法或冲突占地，共用 Prefab 材质和 Shader。</summary>
+        internal void ShowPlacement(Vector2 position, Vector2 halfExtents, bool allowed)
+        {
+            if (root == null || !prefabs.TryGetValue(ResourceAddress.DefenseBuildPointPrefab, out var prefab) || prefab == null)
+                return;
+            if (placementPreview == null)
+            {
+                placementPreview = Object.Instantiate(prefab.gameObject, root, false).transform;
+                placementPreview.name = "DefensePlacementPreview";
+                placementRenderer = placementPreview.GetComponent<Renderer>();
+                placementColor = new MaterialPropertyBlock();
+            }
+            placementPreview.localPosition = prefab.localPosition + new Vector3(position.x, .025f, position.y);
+            SetFootprintSize(placementPreview, halfExtents);
+            if (placementRenderer != null)
+            {
+                placementColor.SetColor(BaseColor, allowed ? new Color(.22f, .76f, .42f) : new Color(.88f, .28f, .23f));
+                placementRenderer.SetPropertyBlock(placementColor);
+            }
+            placementPreview.gameObject.SetActive(true);
+        }
+
+        /// <summary>选址关闭或光标离开战场时隐藏轮廓。</summary>
+        internal void HidePlacement()
+        {
+            if (placementPreview != null) placementPreview.gameObject.SetActive(false);
+        }
+
+        private void DisplayConstruction(string id, Vector2 position, Vector2 halfExtents)
+        {
+            Display(id, ResourceAddress.DefenseBuildPointPrefab, position);
+            if (objects.TryGetValue(id, out var index)) SetFootprintSize(entries[index].Object.transform, halfExtents);
+        }
+
+        private static void SetFootprintSize(Transform transform, Vector2 halfExtents)
+            => transform.localScale = new Vector3(halfExtents.x * 2f, transform.localScale.y, halfExtents.y * 2f);
+
         /// <summary>在镜头更新后统一让当前建筑的头顶血条朝向镜头。</summary>
         internal void FaceHealthBars()
         {
@@ -147,6 +205,9 @@ namespace Game
                 Object.Destroy(root.gameObject);
             }
             root = null;
+            placementPreview = null;
+            placementRenderer = null;
+            placementColor = null;
             objects.Clear();
             for (int i = 0; i < entryCount; i++) entries[i] = null;
             entryCount = 0;

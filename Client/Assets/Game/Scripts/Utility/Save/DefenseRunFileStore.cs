@@ -86,8 +86,8 @@ namespace Game
     /// <summary>据点防守进行中对局的普通数据快照。</summary>
     public sealed class DefenseRunSaveData
     {
-        /// <summary>第三版在休整检查点中记录已扣费工作的剩余时间。</summary>
-        public const int CurrentVersion = 3;
+        /// <summary>第四版记录自由选址坐标和主据点施工进度。</summary>
+        public const int CurrentVersion = 4;
         public int SaveVersion { get; set; } = CurrentVersion;
         public string RunId { get; set; }
         public string RuleId { get; set; }
@@ -95,6 +95,8 @@ namespace Game
         public int CharacterId { get; set; }
         public int BaseHealth { get; set; }
         public int BaseMaxHealth { get; set; }
+        public DefensePickupLocation BasePosition { get; set; }
+        public float BaseBuildRemainingSeconds { get; set; }
         public DefensePlayerSaveData Player { get; set; }
         public System.Collections.Generic.Dictionary<string, int> CraftedItems { get; set; } = new();
         public DefenseWaveSaveData Wave { get; set; }
@@ -141,7 +143,7 @@ namespace Game
     public sealed class DefenseFacilitySaveData
     {
         public System.Collections.Generic.List<DefenseFacilitySaveEntry> Facilities { get; set; } = new System.Collections.Generic.List<DefenseFacilitySaveEntry>();
-        /// <summary>尚未建成但已经占用点位的设施。</summary>
+        /// <summary>旧检查点中尚未建成且使用固定点位的设施。</summary>
         public DefenseBuildSaveEntry[] PendingBuilds { get; set; } = new DefenseBuildSaveEntry[0];
     }
 
@@ -158,6 +160,9 @@ namespace Game
         public string InstanceId { get; set; }
         public string FacilityId { get; set; }
         public string PointId { get; set; }
+        /// <summary>新检查点中的建筑坐标。旧检查点仍通过 PointId 找回坐标。</summary>
+        public DefensePickupLocation Position { get; set; }
+        public float BuildRemainingSeconds { get; set; }
         public int Level { get; set; }
         public int Health { get; set; }
         public int MaxHealth { get; set; }

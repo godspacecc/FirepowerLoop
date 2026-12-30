@@ -10,9 +10,9 @@ namespace Game.Tests
     {
         private const string Root="Assets/Game/Prefabs/UI/Survivor/";
 
-        /// <summary>同一设施面板在建造、研究、升级和离开点位之间切换时只显示当前操作。</summary>
+        /// <summary>设施面板按建筑施工、研究、升级和拆除状态切换操作。</summary>
         [Test]
-        public void DefenseHudShowsOnlyActionsForCurrentBuildPoint()
+        public void DefenseHudShowsActionsForSelectedBuildingAndPlacement()
         {
             const BindingFlags instanceFlags = BindingFlags.Instance | BindingFlags.NonPublic;
             var architectureField = typeof(QFramework.Architecture<Game>).GetField(
@@ -64,15 +64,13 @@ namespace Game.Tests
                 typeof(BaseUICtrl).GetField("BaseUI", instanceFlags).SetValue(controller, ui);
                 typeof(DefenseHudUICtrl).GetField("config", instanceFlags).SetValue(controller, catalog);
                 var refresh = typeof(DefenseHudUICtrl).GetMethod("RefreshFacility", instanceFlags);
-                var point = new DefenseBuildPointState { PointId = catalog.BuildPoints[0].Id };
+                ui.FacilityPanel.SetActive(true);
 
-                void CheckActions(DefenseBuildPointState selectedPoint, int materials,
+                void CheckActions(DefenseFacilityState selectedFacility, int materials,
                     params UnityEngine.UI.Button[] visible)
                 {
-                    refresh.Invoke(controller, new object[] { selectedPoint, false, true, materials });
-                    Assert.That(ui.FacilityPanel.activeSelf, Is.EqualTo(selectedPoint != null));
-                    Assert.That(ui.PointText.gameObject.activeInHierarchy, Is.EqualTo(selectedPoint != null));
-                    foreach (var button in new[] { ui.BtnBarricade, ui.BtnTurret, ui.BtnResearch, ui.BtnUpgrade,
+                    refresh.Invoke(controller, new object[] { selectedFacility, false, true, materials });
+                    foreach (var button in new[] { ui.BtnResearch, ui.BtnUpgrade,
                                  ui.BtnDemolish, ui.BtnRebuildBase, ui.BtnConfirmDemolition, ui.BtnCancelDemolition })
                         Assert.That(button.gameObject.activeInHierarchy, Is.EqualTo(System.Array.IndexOf(visible, button) >= 0),
                             button.name);
@@ -81,42 +79,42 @@ namespace Game.Tests
                 }
 
                 CheckActions(null, 100);
-                CheckActions(point, 100, ui.BtnBarricade, ui.BtnTurret);
-                point.PendingFacilityId = "turret";
-                point.BuildRemainingSeconds = 3.1f;
-                CheckActions(point, 100, ui.BtnTurret);
-                Assert.That(ui.TurretText.text, Is.EqualTo(Loc.T("ui.defense.building", 4)));
-                Assert.That(ui.BtnTurret.interactable, Is.False);
-                point.PendingFacilityId = null;
-                point.FacilityInstanceId = "tower";
-                var tower = new DefenseFacilityState { FacilityId = "turret", Level = 1, Health = 150, MaxHealth = 150 };
-                facilities.Facilities.Add(point.FacilityInstanceId, tower);
-                CheckActions(point, 100, ui.BtnResearch);
+                var construction = new DefenseFacilityState { InstanceId = "building", FacilityId = "turret", BuildRemainingSeconds = 3.1f };
+                CheckActions(construction, 100);
+                Assert.That(ui.PointText.text, Does.EndWith(Loc.T("ui.defense.building", 4)));
+                var selection = typeof(DefenseHudUICtrl).GetField("placement", instanceFlags);
+                selection.SetValue(controller, "turret");
+                CheckActions(null, 100, ui.BtnCancelDemolition);
+                Assert.That(ui.PointText.text, Is.EqualTo(Loc.T("ui.defense.placement_hint", Loc.T("ui.defense.turret"))));
+                selection.SetValue(controller, null);
+                var tower = new DefenseFacilityState { InstanceId = "tower", FacilityId = "turret", Level = 1, Health = 150, MaxHealth = 150 };
+                facilities.Facilities.Add(tower.InstanceId, tower);
+                CheckActions(tower, 100, ui.BtnResearch);
                 Assert.That(ui.BtnResearch.interactable, Is.True);
 
                 string researchId = researchSystem.GetNextResearch("turret").Id;
                 research.PendingResearchId = researchId;
                 research.RemainingSeconds = 5f;
-                CheckActions(point, 100, ui.BtnResearch);
+                CheckActions(tower, 100, ui.BtnResearch);
                 Assert.That(ui.ResearchText.text, Is.EqualTo(Loc.T("ui.defense.researching", 5)));
                 Assert.That(ui.BtnResearch.interactable, Is.False);
                 researchSystem.Tick(5f);
-                CheckActions(point, 0, ui.BtnUpgrade);
+                CheckActions(tower, 0, ui.BtnUpgrade);
                 Assert.That(ui.BtnUpgrade.interactable, Is.False);
-                CheckActions(point, 100, ui.BtnUpgrade);
+                CheckActions(tower, 100, ui.BtnUpgrade);
                 Assert.That(ui.BtnUpgrade.interactable, Is.True);
 
                 tower.UpgradeRemainingSeconds = 2f;
-                CheckActions(point, 100, ui.BtnUpgrade);
+                CheckActions(tower, 100, ui.BtnUpgrade);
                 Assert.That(ui.UpgradeText.text, Is.EqualTo(Loc.T("ui.defense.upgrading", 2)));
                 Assert.That(ui.BtnUpgrade.interactable, Is.False);
                 tower.UpgradeRemainingSeconds = 0f;
                 tower.Level = 2;
-                CheckActions(point, 100, ui.BtnResearch);
+                CheckActions(tower, 100, ui.BtnResearch);
                 tower.Level = 3;
-                CheckActions(point, 100);
+                CheckActions(tower, 100);
                 CheckActions(null, 100);
-                CheckActions(point, 100);
+                CheckActions(tower, 100);
 
                 var wave = new DefenseWaveModel();
                 architecture.RegisterModel(wave);
@@ -124,21 +122,19 @@ namespace Game.Tests
                 architecture.RegisterSystem(new SurvivorPlayerSystem());
                 run.Phase = DefenseRunPhase.Playing;
                 wave.Phase = DefenseWavePhase.Rest;
-                facilities.BuildPoints.Add(point.PointId, point);
-                tower.PointId = point.PointId;
                 tower.Level = 2;
                 tower.Health = 108;
                 tower.MaxHealth = 180;
-                CheckActions(point, 100, ui.BtnResearch, ui.BtnDemolish);
+                CheckActions(tower, 100, ui.BtnResearch, ui.BtnDemolish);
                 Assert.That(ui.DemolishText.text, Is.EqualTo(Loc.T("ui.defense.demolish_refund", 27)));
 
                 var pending = typeof(DefenseHudUICtrl).GetField("pendingDemolition", instanceFlags);
-                pending.SetValue(controller, point.FacilityInstanceId);
-                CheckActions(point, 100, ui.BtnConfirmDemolition, ui.BtnCancelDemolition);
+                pending.SetValue(controller, tower.InstanceId);
+                CheckActions(tower, 100, ui.BtnConfirmDemolition, ui.BtnCancelDemolition);
                 Assert.That(ui.PointText.text, Is.EqualTo(Loc.T("ui.defense.demolish_prompt", Loc.T("ui.defense.turret"), 27)));
 
                 wave.Phase = DefenseWavePhase.Assault;
-                CheckActions(point, 100, ui.BtnResearch);
+                CheckActions(tower, 100, ui.BtnResearch);
                 Assert.That(pending.GetValue(controller), Is.Null);
             }
             finally

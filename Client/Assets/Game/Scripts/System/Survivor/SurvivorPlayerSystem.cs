@@ -161,6 +161,24 @@ namespace Game
         private Vector2 Resolve(Vector2 position, float radius)
             => ResolvePosition(position, radius, arenaHalfWidth, arenaHalfHeight, obstacles);
 
+        /// <summary>检查完整建筑占地是否位于战场内，并与场地障碍和玩家身体分离。</summary>
+        internal bool HasBuildingClearance(Vector2 position, Vector2 halfExtents)
+        {
+            if (catalog == null || float.IsNaN(position.x) || float.IsNaN(position.y) ||
+                Mathf.Abs(position.x) + halfExtents.x > arenaHalfWidth ||
+                Mathf.Abs(position.y) + halfExtents.y > arenaHalfHeight) return false;
+            var playerOffset = Position - position;
+            var playerRadius = catalog.Rule.PlayerRadius;
+            var closest = new Vector2(Mathf.Clamp(playerOffset.x, -halfExtents.x, halfExtents.x),
+                Mathf.Clamp(playerOffset.y, -halfExtents.y, halfExtents.y));
+            if ((playerOffset - closest).sqrMagnitude < playerRadius * playerRadius) return false;
+            var footprint = new Rect(position - halfExtents, halfExtents * 2f);
+            foreach (var obstacle in obstacles)
+                if (footprint.Overlaps(new Rect(obstacle.Center - obstacle.HalfExtents, obstacle.HalfExtents * 2f)))
+                    return false;
+            return true;
+        }
+
         /// <summary>在边界和障碍内解析圆形玩家碰撞体的位置。</summary>
         internal static Vector2 ResolvePosition(Vector2 position, float radius, float halfWidth, float halfHeight,
             System.Collections.Generic.IReadOnlyList<ArcadeObstacleDefinition> arenaObstacles)

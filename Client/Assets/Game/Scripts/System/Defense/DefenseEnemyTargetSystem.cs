@@ -10,7 +10,6 @@ namespace Game
         private DefenseRunModel Run => this.GetModel<DefenseRunModel>();
         private DefenseFacilityModel Facilities => this.GetModel<DefenseFacilityModel>();
         private DefensePlayerTargetState player;
-        private DefenseTargetState baseTarget;
 
         protected override void OnInit() { }
 
@@ -18,14 +17,13 @@ namespace Game
 
         public void BeginRun(Vector2 basePosition, Vector2 playerPosition)
         {
-            baseTarget = new DefenseTargetState(DefenseTargetKind.Base, "base", basePosition);
+            Run.BasePosition = basePosition;
             player = new DefensePlayerTargetState(playerPosition);
         }
 
         public void Stop()
         {
             player = null;
-            baseTarget = default;
         }
 
         public void SetPlayerPosition(Vector2 position)
@@ -40,12 +38,14 @@ namespace Game
             if (!Run.Active) return false;
             var found = false;
             var bestDistance = float.MaxValue;
-            if (Run.BaseHealth > 0) Consider(baseTarget, enemyPosition, ref found, ref bestDistance, ref target);
+            if (Run.BaseHealth > 0) Consider(new DefenseTargetState(DefenseTargetKind.Base, "base", Run.BasePosition),
+                enemyPosition, ref found, ref bestDistance, ref target);
             if (player != null) Consider(new DefenseTargetState(DefenseTargetKind.Player, "player", player.Position), enemyPosition, ref found, ref bestDistance, ref target);
             foreach (var facility in Facilities.Facilities.Values)
             {
-                if (facility.Health <= 0 || !Facilities.BuildPoints.TryGetValue(facility.PointId, out var point)) continue;
-                Consider(new DefenseTargetState(DefenseTargetKind.Facility, facility.InstanceId, point.Position), enemyPosition, ref found, ref bestDistance, ref target);
+                if (facility.Health <= 0) continue;
+                Consider(new DefenseTargetState(DefenseTargetKind.Facility, facility.InstanceId, facility.Position),
+                    enemyPosition, ref found, ref bestDistance, ref target);
             }
             return found;
         }

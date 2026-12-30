@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using QFramework;
+using UnityEngine;
 
 namespace Game
 {
@@ -386,6 +387,17 @@ namespace Game
         /// <summary>只从已提交的据点防守状态恢复场内表现。</summary>
         private void RefreshDefenseWorld() => defenseWorld.Sync(this.GetModel<DefenseRunModel>(),
             this.GetModel<DefenseFacilityModel>(), this.GetModel<DefenseSupplyModel>());
+
+        /// <summary>将 HUD 指针投影到当前据点地图地面。</summary>
+        internal bool TryProjectDefenseGround(Vector2 screen, out Vector2 position)
+            => defenseWorld.TryProjectGround(screen, out position);
+
+        /// <summary>在地图根节点下显示当前选址占地。</summary>
+        internal void ShowDefensePlacement(Vector2 position, Vector2 halfExtents, bool allowed)
+            => defenseWorld.ShowPlacement(position, halfExtents, allowed);
+
+        /// <summary>结束据点 HUD 选址预览。</summary>
+        internal void HideDefensePlacement() => defenseWorld.HidePlacement();
 
         /// <summary>场地损坏时显示错误弹窗和返回按钮，避免玩家停在无法继续的暂停界面。</summary>
         private void ShowBattleFailure(string error)

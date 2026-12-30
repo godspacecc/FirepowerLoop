@@ -16,8 +16,6 @@ namespace Game
         private SurvivorEnemySystem Enemies => this.GetSystem<SurvivorEnemySystem>();
         /// <summary>当前对局的主据点重建规则。</summary>
         private DefenseRuleDefinition rule;
-        /// <summary>主据点与其原址共用的世界位置。</summary>
-        internal static readonly Vector2 BasePosition = Vector2.zero;
         /// <summary>本局复用的幸存者拾取半径。</summary>
         private float pickupRadius;
         /// <summary>当前进攻开始前的休整快照，进攻中的任何变动都不会写入这个快照。</summary>
@@ -59,7 +57,6 @@ namespace Game
             Model.MapId = config.Rule.MapId;
             Model.CharacterId = characterId;
             Model.BaseMaxHealth = config.Rule.BaseMaxHealth;
-            Model.BaseHealth = Model.BaseMaxHealth;
             Model.Phase = DefenseRunPhase.Preparing;
             Waves.Configure(config);
             Supplies.Configure(config);
@@ -75,10 +72,7 @@ namespace Game
             Research.BeginRun();
             Crafting.BeginRun();
             Waves.BeginRun();
-            foreach (var point in config.BuildPoints)
-                if (point.MapId == config.Rule.MapId && TryParsePosition(point.Position, out var position))
-                    Facilities.RegisterBuildPoint(point.Id, position);
-            Targets.BeginRun(BasePosition, Vector2.zero);
+            Targets.BeginRun(Vector2.zero, Vector2.zero);
             Model.Phase = DefenseRunPhase.Playing;
             return true;
         }
@@ -120,23 +114,24 @@ namespace Game
             return true;
         }
 
-        /// <summary>检查主据点原址是否可开始施工。</summary>
-        internal bool CanRebuildBase => CanOperateBase && Model.BaseHealth == 0 &&
+        /// <summary>检查当前是否有资格进入主据点重建选址。</summary>
+        internal bool CanRebuildBase => Model.Active && Model.Phase == DefenseRunPhase.Playing && Model.BaseHealth == 0 &&
             Model.BaseBuildRemainingSeconds <= 0f && rule.BaseBuildCost > 0 && rule.BaseBuildSeconds > 0 &&
             Supplies.Count(DefenseSupplySystem.BuildingMaterialId) >= rule.BaseBuildCost;
 
-        /// <summary>在主据点原址支付材料并开始重建。</summary>
-        internal bool TryRebuildBase()
+        /// <summary>在确认的合法位置扣费重建主据点，完工后才重新参与敌人索敌。</summary>
+        internal bool TryRebuildBaseAt(Vector2 position)
         {
-            if (!CanRebuildBase || !Supplies.TrySpend(DefenseSupplySystem.BuildingMaterialId, rule.BaseBuildCost))
-                return false;
+            if (!CanRebuildBase || !Facilities.CanPlaceAt(position, DefenseFacilitySystem.BaseHalfExtents) ||
+                !Supplies.TrySpend(DefenseSupplySystem.BuildingMaterialId, rule.BaseBuildCost)) return false;
+            Model.BasePosition = position;
             Model.BaseBuildRemainingSeconds = rule.BaseBuildSeconds;
             return true;
         }
 
         /// <summary>主据点操作复用固定点的交互距离。</summary>
         private bool CanOperateBase => Model.Active && Model.Phase == DefenseRunPhase.Playing &&
-            (this.GetSystem<SurvivorPlayerSystem>().Position - BasePosition).sqrMagnitude <=
+            (this.GetSystem<SurvivorPlayerSystem>().Position - Model.BasePosition).sqrMagnitude <=
             DefenseFacilitySystem.InteractionDistanceSquared;
 
         /// <summary>推进据点防守自身的波次时钟；街机幸存者不会调用此入口。</summary>
@@ -199,6 +194,8 @@ namespace Game
             {
                 RunId = Model.RunId, RuleId = Model.RuleId, MapId = Model.MapId, CharacterId = Model.CharacterId,
                 BaseHealth = Model.BaseHealth, BaseMaxHealth = Model.BaseMaxHealth,
+                BasePosition = CapturePosition(Model.BasePosition),
+                BaseBuildRemainingSeconds = Model.BaseBuildRemainingSeconds,
                 Wave = new DefenseWaveSaveData
                 {
                     WaveIndex = Wave.WaveIndex,
@@ -225,23 +222,12 @@ namespace Game
             foreach (var item in this.GetModel<DefenseFacilityModel>().Facilities.Values)
                 data.Facility.Facilities.Add(new DefenseFacilitySaveEntry
                 {
-                    InstanceId = item.InstanceId, FacilityId = item.FacilityId, PointId = item.PointId,
+                    InstanceId = item.InstanceId, FacilityId = item.FacilityId,
+                    Position = CapturePosition(item.Position), BuildRemainingSeconds = item.BuildRemainingSeconds,
                     Level = item.Level, Health = item.Health, MaxHealth = item.MaxHealth,
                     HasTakenDamage = item.HasTakenDamage, AttackCooldown = item.AttackCooldown,
                     UpgradeRemainingSeconds = item.UpgradeRemainingSeconds
                 });
-            int pendingCount = 0;
-            foreach (var point in this.GetModel<DefenseFacilityModel>().BuildPoints.Values)
-                if (point.PendingFacilityId != null) pendingCount++;
-            data.Facility.PendingBuilds = new DefenseBuildSaveEntry[pendingCount];
-            int pendingIndex = 0;
-            foreach (var point in this.GetModel<DefenseFacilityModel>().BuildPoints.Values)
-                if (point.PendingFacilityId != null)
-                    data.Facility.PendingBuilds[pendingIndex++] = new DefenseBuildSaveEntry
-                    {
-                        PointId = point.PointId, FacilityId = point.PendingFacilityId,
-                        RemainingSeconds = point.BuildRemainingSeconds
-                    };
             var research = this.GetModel<DefenseResearchModel>();
             data.Research.UnlockedResearchIds.AddRange(research.UnlockedResearchIds);
             data.Research.PendingResearchId = research.PendingResearchId;
@@ -264,6 +250,8 @@ namespace Game
             Model.MapId = data.MapId;
             Model.BaseHealth = data.BaseHealth;
             Model.BaseMaxHealth = data.BaseMaxHealth;
+            if (TryRestorePosition(data.BasePosition, out var basePosition)) Model.BasePosition = basePosition;
+            Model.BaseBuildRemainingSeconds = data.BaseHealth <= 0 ? RestoreRemaining(data.BaseBuildRemainingSeconds) : 0f;
             Wave.WaveIndex = data.Wave.WaveIndex;
             Wave.Phase = DefenseWavePhase.Rest;
             float preparation = Waves.PreparationSeconds(Wave.WaveIndex);
@@ -287,28 +275,33 @@ namespace Game
             }
             var facility = this.GetModel<DefenseFacilityModel>();
             facility.Facilities.Clear();
-            if (data.Facility != null)
+            if (data.Facility?.Facilities != null)
                 foreach (var item in data.Facility.Facilities)
                 {
-                    if (!facility.BuildPoints.TryGetValue(item.PointId, out var point) || string.IsNullOrEmpty(item.InstanceId)) continue;
+                    if (item == null || string.IsNullOrEmpty(item.InstanceId) ||
+                        (!TryRestorePosition(item.Position, out var position) &&
+                         !TryRestoreLegacyPosition(config, item.PointId, out position))) continue;
                     facility.Facilities[item.InstanceId] = new DefenseFacilityState
                     {
-                        InstanceId = item.InstanceId, FacilityId = item.FacilityId, PointId = item.PointId,
+                        InstanceId = item.InstanceId, FacilityId = item.FacilityId, Position = position,
+                        BuildRemainingSeconds = RestoreRemaining(item.BuildRemainingSeconds),
                         Level = item.Level, Health = item.Health, MaxHealth = item.MaxHealth,
                         HasTakenDamage = item.HasTakenDamage || item.Health < item.MaxHealth,
                         AttackCooldown = item.AttackCooldown,
                         UpgradeRemainingSeconds = RestoreRemaining(item.UpgradeRemainingSeconds)
                     };
-                    point.FacilityInstanceId = item.InstanceId;
                 }
             if (data.Facility?.PendingBuilds != null)
                 foreach (var item in data.Facility.PendingBuilds)
                 {
-                    if (item == null || string.IsNullOrEmpty(item.PointId) || string.IsNullOrEmpty(item.FacilityId) ||
-                        !facility.BuildPoints.TryGetValue(item.PointId, out var point) || point.FacilityInstanceId != null ||
-                        point.PendingFacilityId != null || RestoreRemaining(item.RemainingSeconds) <= 0f) continue;
-                    point.PendingFacilityId = item.FacilityId;
-                    point.BuildRemainingSeconds = item.RemainingSeconds;
+                    if (item == null || string.IsNullOrEmpty(item.FacilityId) || RestoreRemaining(item.RemainingSeconds) <= 0f ||
+                        !TryRestoreLegacyPosition(config, item.PointId, out var position)) continue;
+                    string instanceId = "legacy-build." + item.PointId;
+                    facility.Facilities.TryAdd(instanceId, new DefenseFacilityState
+                    {
+                        InstanceId = instanceId, FacilityId = item.FacilityId, Position = position,
+                        Level = 1, BuildRemainingSeconds = item.RemainingSeconds
+                    });
                 }
             var research = this.GetModel<DefenseResearchModel>();
             research.Clear();
@@ -348,6 +341,30 @@ namespace Game
         /// <summary>旧存档缺少进度字段时按零恢复，忽略无效时钟。</summary>
         private static float RestoreRemaining(float seconds)
             => seconds > 0f && !float.IsInfinity(seconds) ? seconds : 0f;
+
+        /// <summary>用现有检查点坐标格式保存建筑的战场平面位置。</summary>
+        private static DefensePickupLocation CapturePosition(Vector2 position)
+            => new DefensePickupLocation { X = position.x, Y = position.y };
+
+        private static bool TryRestorePosition(DefensePickupLocation data, out Vector2 position)
+        {
+            position = default;
+            if (data == null || float.IsNaN(data.X) || float.IsInfinity(data.X) ||
+                float.IsNaN(data.Y) || float.IsInfinity(data.Y)) return false;
+            position = new Vector2(data.X, data.Y);
+            return true;
+        }
+
+        /// <summary>旧版固定点配置仅用于还原旧检查点里的建筑坐标。</summary>
+        private static bool TryRestoreLegacyPosition(DefenseConfigCatalogDefinition config, string pointId, out Vector2 position)
+        {
+            position = default;
+            if (string.IsNullOrEmpty(pointId)) return false;
+            foreach (var point in config.BuildPoints)
+                if (point.Id == pointId && point.MapId == config.Rule.MapId)
+                    return TryParsePosition(point.Position, out position);
+            return false;
+        }
 
         public void Stop()
         {
