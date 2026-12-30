@@ -6,3 +6,4 @@
 ,turret.1,turret,1,,,150,10,8,1,0
 ,turret.2,turret,2,research.turret.damage,building_material:25,180,15,8,0.9,5
 ,turret.3,turret,3,research.turret.level3,building_material:40,220,22,9,0.8,5
+,medical_station.1,medical_station,1,,,200,0,0,0,0

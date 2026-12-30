@@ -11,7 +11,6 @@ namespace Game
         private DefenseSupplySystem Supplies => this.GetSystem<DefenseSupplySystem>();
         private DefenseFacilitySystem Facilities => this.GetSystem<DefenseFacilitySystem>();
         private DefenseResearchSystem Research => this.GetSystem<DefenseResearchSystem>();
-        private DefenseCraftingSystem Crafting => this.GetSystem<DefenseCraftingSystem>();
         private DefenseEnemyTargetSystem Targets => this.GetSystem<DefenseEnemyTargetSystem>();
         private SurvivorEnemySystem Enemies => this.GetSystem<SurvivorEnemySystem>();
         /// <summary>当前对局的主据点重建规则。</summary>
@@ -67,7 +66,6 @@ namespace Game
             Supplies.Configure(config);
             Facilities.Configure(config);
             Research.Configure(config);
-            Crafting.Configure(config);
             Supplies.BeginRun();
             Supplies.Add(config.Supplies.Count > 0 ? config.Supplies[0].Id : string.Empty, config.Rule.InitialSupply);
             foreach (var source in config.SupplySources)
@@ -75,7 +73,6 @@ namespace Game
                     Supplies.RegisterPickup(source.SourceId, source.MaxCount, new Vector2(source.PositionX, source.PositionY));
             Facilities.BeginRun();
             Research.BeginRun();
-            Crafting.BeginRun();
             Waves.BeginRun();
             Targets.BeginRun(Vector2.zero, Vector2.zero);
             Model.Phase = DefenseRunPhase.Playing;
@@ -231,7 +228,6 @@ namespace Game
                 FacingX = player.Facing.x, FacingY = player.Facing.y, HurtClock = player.HurtClock,
                 Rounds = magazine.Rounds, ReloadRemaining = magazine.ReloadRemaining, ReloadDuration = magazine.ReloadDuration
             };
-            foreach (var item in this.GetModel<DefenseCraftingModel>().Items) data.CraftedItems.Add(item.Key, item.Value);
             foreach (var item in this.GetModel<DefenseSupplyModel>().Inventory) data.Supply.Inventory[item.Key] = item.Value;
             foreach (var item in this.GetModel<DefenseSupplyModel>().PickupRemaining) data.Supply.PickupRemaining[item.Key] = item.Value;
             foreach (var item in this.GetModel<DefenseSupplyModel>().PickupPositions)
@@ -349,9 +345,6 @@ namespace Game
                 magazine.ReloadDuration = Mathf.Max(0, data.Player.ReloadDuration);
                 magazine.ReloadRemaining = Mathf.Clamp(data.Player.ReloadRemaining, 0, magazine.ReloadDuration);
             }
-            if (data.CraftedItems != null)
-                foreach (var item in data.CraftedItems)
-                    if (item.Value > 0) this.GetModel<DefenseCraftingModel>().Items[item.Key] = item.Value;
             return true;
         }
 
@@ -388,7 +381,6 @@ namespace Game
             if (!Model.Active) return;
             waveCheckpoint = null;
             Targets.Stop();
-            Crafting.Stop();
             Model.Clear();
             this.GetModel<DefenseWaveModel>().Clear();
             this.GetModel<DefenseSupplyModel>().Clear();

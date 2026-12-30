@@ -12,7 +12,6 @@ namespace Game
     /// <summary>管理据点防守 HUD 的选址、设施操作和补给入口。</summary>
     public sealed class DefenseHudUICtrl : BaseUICtrl
     {
-        private const string Medkit = "medkit";
         private const string Barricade = "barricade";
         private const string Turret = "turret";
         private const string BaseTarget = "base";
@@ -49,8 +48,8 @@ namespace Game
             UI.BtnDemolish.onClick.AddListener(RequestDemolition);
             UI.BtnCancelDemolition.onClick.AddListener(CancelAction);
             UI.BtnConfirmDemolition.onClick.AddListener(ConfirmDemolition);
-            UI.BtnCraft.onClick.AddListener(() => Act(() => this.GetSystem<DefenseCraftingSystem>().TryCraft(Medkit)));
-            UI.BtnUse.onClick.AddListener(() => Act(() => this.GetSystem<DefenseCraftingSystem>().TryConsume(Medkit)));
+            UI.BtnCraft.onClick.AddListener(() => SelectPlacement(DefenseFacilitySystem.MedicalStationId));
+            UI.BtnUse.onClick.AddListener(() => Act(() => Facilities.TryTreatPlayer(FindFacility(medicalOnly: true)?.InstanceId)));
             this.RegisterEvent<SurvivorChangedEvent>(_ =>
             {
                 if (!IsShow()) return;
@@ -231,14 +230,16 @@ namespace Game
                     DefenseFacilitySystem.InteractionDistanceSquared;
 
         /// <summary>选择最近的设施，主据点更近时由面板显示主据点操作。</summary>
-        private DefenseFacilityState FindFacility()
+        private DefenseFacilityState FindFacility(bool medicalOnly = false)
         {
             DefenseFacilityState result = null;
             var position = this.GetSystem<SurvivorPlayerSystem>().Position;
-            float best = IsNearBase() ? (position - Run.BasePosition).sqrMagnitude
+            float best = !medicalOnly && IsNearBase() ? (position - Run.BasePosition).sqrMagnitude
                 : DefenseFacilitySystem.InteractionDistanceSquared;
             foreach (var facility in this.GetModel<DefenseFacilityModel>().Facilities.Values)
             {
+                if (medicalOnly && (facility.FacilityId != DefenseFacilitySystem.MedicalStationId ||
+                    facility.Health <= 0 || facility.BuildRemainingSeconds > 0f)) continue;
                 float distance = (facility.Position - position).sqrMagnitude;
                 if (distance > best) continue;
                 best = distance;
@@ -273,23 +274,25 @@ namespace Game
             };
             UI.WaveText.text = Loc.T("ui.defense.wave", wave.WaveIndex, state);
             UI.BaseText.text = BaseStatus(Run);
-            var crafting = this.GetSystem<DefenseCraftingSystem>();
             int materials = this.GetSystem<DefenseSupplySystem>().Count(DefenseSupplySystem.BuildingMaterialId);
-            UI.SupplyText.text = Loc.T("ui.defense.materials", materials, crafting.Count(Medkit));
+            UI.SupplyText.text = Loc.T("ui.defense.materials", materials);
 
             bool available = CanAct && config != null;
             RefreshBuildOptions(available);
             RefreshEvacuation(available);
             RefreshFacility(FindFacility(), IsNearBase(), available, materials);
 
-            int craft = 0;
-            if (config != null)
-                foreach (var item in config.Recipes) if (item.Id == Medkit) craft = Cost(item.Cost);
-            LabelCost(UI.CraftText, "ui.defense.craft", craft);
-            UI.UseText.text = Loc.T("ui.defense.use");
-            UI.BtnCraft.interactable = available && materials >= craft;
+            RefreshBuildOption(UI.BtnCraft, UI.CraftText, DefenseFacilitySystem.MedicalStationId, available);
+            var station = FindFacility(medicalOnly: true);
+            int treatmentCost = Facilities.TreatmentCost;
+            bool showTreatment = station != null && placement == null && treatmentCost > 0;
+            UI.BtnUse.gameObject.SetActive(showTreatment);
+            if (!showTreatment) return;
+
+            LabelCost(UI.UseText, "ui.defense.treat", treatmentCost);
             var player = this.GetSystem<SurvivorPlayerSystem>();
-            UI.BtnUse.interactable = available && crafting.Count(Medkit) > 0 && player.Health < player.MaximumHealth;
+            UI.BtnUse.interactable = available && materials >= treatmentCost &&
+                player.Health > 0 && player.Health < player.MaximumHealth;
         }
 
         /// <summary>靠近可撤离的主据点时显示撤离按钮。</summary>
@@ -406,6 +409,7 @@ namespace Game
             {
                 Barricade => Loc.T("ui.defense.barricade"),
                 Turret => Loc.T("ui.defense.turret"),
+                DefenseFacilitySystem.MedicalStationId => Loc.T("ui.defense.medical_station"),
                 BaseTarget => Loc.T("ui.defense.base_name"),
                 _ => null
             };

@@ -352,13 +352,22 @@ namespace Game
                     BuildPoints = tables.TbDefenseBuildPoint.DataList.Select(row => new DefenseBuildPointDefinition(row.Id, row.MapId, row.Position, row.AllowedFacilityIds)).ToArray(),
                     Facilities = tables.TbDefenseFacility.DataList.Select(row => new DefenseFacilityDefinition(
                         row.Id, row.DisplayKey, row.PrefabAddress, row.Category, row.MaxLevel,
-                        row.BuildCost, row.CanBuildDuringWave, row.BuildSeconds, row.DescriptionKey)).ToArray(),
+                        row.BuildCost, row.CanBuildDuringWave, row.BuildSeconds,
+                        row.TreatmentCost, row.TreatmentHealPercent, row.DescriptionKey)).ToArray(),
                     FacilityLevels = tables.TbDefenseFacilityLevel.DataList.Select(row => new DefenseFacilityLevelDefinition(row.Id, row.FacilityId, row.Level, row.ResearchId, row.UpgradeCost, row.MaxHealth, row.Damage, row.AttackRange, row.AttackIntervalSeconds, row.UpgradeSeconds)).ToArray(),
                     Researches = tables.TbDefenseResearch.DataList.Select(row => new DefenseResearchDefinition(row.Id, row.DisplayKey, row.Cost, row.ResearchSeconds)).ToArray(),
                     Recipes = tables.TbDefenseRecipe.DataList.Select(row => new DefenseRecipeDefinition(row.Id, row.DisplayKey, row.Cost, row.ResultType, row.ResultCount)).ToArray(),
                 };
                 foreach (var facility in catalog.Facilities)
+                {
                     if (facility.BuildSeconds <= 0) { error = $"TbDefenseFacility[{facility.Id}].BuildSeconds 必须大于 0"; return false; }
+                    if (facility.TreatmentCost < 0 || facility.TreatmentHealPercent < 0 ||
+                        facility.TreatmentHealPercent > 100 || (facility.TreatmentCost == 0) != (facility.TreatmentHealPercent == 0))
+                    {
+                        error = $"TbDefenseFacility[{facility.Id}] 的治疗费用与回血比例必须同时有效";
+                        return false;
+                    }
+                }
                 var researchByFacilityLevel = new HashSet<(string FacilityId, string ResearchId)>();
                 foreach (var level in catalog.FacilityLevels)
                 {

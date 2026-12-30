@@ -811,6 +811,14 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: survivor
         UserData:
+      - CollectPath: Assets/Game/Prefabs/SceneObjects/Defense/DefenseMedicalStation.prefab
+        CollectorGUID: d14cd1275bdc4480a0e8416a21e08927
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: survivor
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/Defense/DefensePickup.prefab
         CollectorGUID: 543ff73924fb1a3448b4895257f4d791
         CollectorType: 0

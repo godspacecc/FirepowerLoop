@@ -2073,7 +2073,11 @@ namespace Game
         /// <summary>
         /// 材料 {0}  ·  治疗包 {1}
         /// </summary>
-        public static string DefenseMaterials(object arg0, object arg1) => Loc.T("ui.defense.materials", arg0, arg1);
+        public static string DefenseMaterials(object arg0) => Loc.T("ui.defense.materials", arg0);
+        /// <summary>
+        /// 医疗站
+        /// </summary>
+        public static string DefenseMedicalStation => Loc.T("ui.defense.medical_station");
         /// <summary>
         /// {0} · 点击合法地面开工
         /// </summary>
@@ -2130,6 +2134,10 @@ namespace Game
         /// 存档退出（重打本波）
         /// </summary>
         public static string DefenseSaveExitReplay => Loc.T("ui.defense.save_exit_replay");
+        /// <summary>
+        /// 治疗
+        /// </summary>
+        public static string DefenseTreat => Loc.T("ui.defense.treat");
         /// <summary>
         /// 炮塔
         /// </summary>

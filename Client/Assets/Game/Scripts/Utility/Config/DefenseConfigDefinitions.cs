@@ -112,7 +112,7 @@ namespace Game
     {
         public DefenseFacilityDefinition(string id, string displayKey, string prefabAddress, string category,
             int maxLevel, string buildCost, bool canBuildDuringWave, int buildSeconds,
-            string descriptionKey = "")
+            int treatmentCost, int treatmentHealPercent, string descriptionKey = "")
         {
             Id = id;
             DisplayKey = displayKey;
@@ -122,6 +122,8 @@ namespace Game
             BuildCost = buildCost;
             CanBuildDuringWave = canBuildDuringWave;
             BuildSeconds = buildSeconds;
+            TreatmentCost = treatmentCost;
+            TreatmentHealPercent = treatmentHealPercent;
             DescriptionKey = descriptionKey;
         }
         public string Id { get; }
@@ -133,6 +135,10 @@ namespace Game
         public bool CanBuildDuringWave { get; }
         /// <summary>建造所需对局秒数。</summary>
         public int BuildSeconds { get; }
+        /// <summary>一次治疗消耗的建材数量。</summary>
+        public int TreatmentCost { get; }
+        /// <summary>一次治疗恢复的最大生命百分比，零表示设施不提供治疗。</summary>
+        public int TreatmentHealPercent { get; }
         /// <summary>设施图鉴用途的本地化键。</summary>
         public string DescriptionKey { get; }
     }

@@ -72,7 +72,6 @@ namespace Game
             RegisterModel(new DefenseSupplyModel());
             RegisterModel(new DefenseFacilityModel());
             RegisterModel(new DefenseResearchModel());
-            RegisterModel(new DefenseCraftingModel());
         }
 
         private void RegisterUtilities()
@@ -185,7 +184,6 @@ namespace Game
             RegisterSystem(new DefenseSupplySystem());
             RegisterSystem(new DefenseFacilitySystem());
             RegisterSystem(new DefenseResearchSystem());
-            RegisterSystem(new DefenseCraftingSystem());
             RegisterSystem(new DefenseEnemyTargetSystem());
             RegisterSystem(new DefenseRunSystem());
         }

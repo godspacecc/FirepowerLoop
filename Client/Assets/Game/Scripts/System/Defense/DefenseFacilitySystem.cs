@@ -23,12 +23,16 @@ namespace Game
     {
         /// <summary>建筑交互半径为三米，此值用于平方距离比较。</summary>
         internal const float InteractionDistanceSquared = 9f;
+        /// <summary>医疗站在设施配置中的固定标识。</summary>
+        internal const string MedicalStationId = "medical_station";
 
         /// <summary>首版路障占地的半宽与半深，与占位模型共用。</summary>
         internal static readonly Vector2 BarricadeHalfExtents = new Vector2(.8f, .325f);
         /// <summary>主据点和炮塔占地半径来自当前正式 Prefab 的平面尺寸。</summary>
         internal static readonly Vector2 BaseHalfExtents = new Vector2(1.15f, 1.15f);
         private static readonly Vector2 TurretHalfExtents = new Vector2(.4f, .4f);
+        /// <summary>医疗站柜体的占地半宽和半深。</summary>
+        private static readonly Vector2 MedicalStationHalfExtents = new Vector2(.7f, .6f);
         private DefenseFacilityModel Model => this.GetModel<DefenseFacilityModel>();
         private DefenseSupplySystem Supplies => this.GetSystem<DefenseSupplySystem>();
         private DefenseResearchSystem Research => this.GetSystem<DefenseResearchSystem>();
@@ -50,7 +54,12 @@ namespace Game
 
         /// <summary>返回当前设施朝向的矩形占地半尺寸。</summary>
         internal static Vector2 GetHalfExtents(string facilityId)
-            => facilityId == "barricade" ? BarricadeHalfExtents : TurretHalfExtents;
+            => facilityId switch
+            {
+                "barricade" => BarricadeHalfExtents,
+                MedicalStationId => MedicalStationHalfExtents,
+                _ => TurretHalfExtents
+            };
 
         /// <summary>读取可建造的设施规则，不依赖场地上预设的建筑坐标。</summary>
         internal bool TryGetBuildOption(string facilityId, out DefenseFacilityDefinition definition)
@@ -97,6 +106,32 @@ namespace Game
 
         /// <summary>摧毁设施并立即释放其占地和升级状态。</summary>
         public bool Destroy(string instanceId) => Model.Facilities.Remove(instanceId);
+
+        /// <summary>读取医疗站单次治疗的建材费用，与当前阶段能否新建无关。</summary>
+        internal int TreatmentCost => config == null ? 0 : FindFacility(MedicalStationId).TreatmentCost;
+
+        /// <summary>玩家靠近完好的治疗设施时，消耗建材并立即恢复生命。</summary>
+        internal bool TryTreatPlayer(string instanceId)
+        {
+            var player = this.GetSystem<SurvivorPlayerSystem>();
+            if (config == null || string.IsNullOrEmpty(instanceId) ||
+                this.GetModel<DefenseRunModel>().Phase != DefenseRunPhase.Playing ||
+                player.Health <= 0 || player.Health >= player.MaximumHealth ||
+                !Model.Facilities.TryGetValue(instanceId, out var facility) ||
+                facility.Health <= 0 || facility.BuildRemainingSeconds > 0f ||
+                (facility.Position - player.Position).sqrMagnitude > InteractionDistanceSquared)
+                return false;
+
+            var definition = FindFacility(facility.FacilityId);
+            if (definition.TreatmentCost <= 0 || definition.TreatmentHealPercent <= 0 ||
+                definition.TreatmentHealPercent > 100 ||
+                !Supplies.TrySpend(DefenseSupplySystem.BuildingMaterialId, definition.TreatmentCost))
+                return false;
+
+            var healthToRestore = (int)((long)player.MaximumHealth * definition.TreatmentHealPercent / 100);
+            player.TryHeal(Math.Max(1, healthToRestore));
+            return true;
+        }
 
         /// <summary>读取当前设施已投入的建材，未完成的升级不计入返料。</summary>
         internal bool TryGetDemolitionRefund(string instanceId, out int refund)

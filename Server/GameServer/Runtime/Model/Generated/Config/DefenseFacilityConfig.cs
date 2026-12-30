@@ -24,6 +24,8 @@ public sealed partial class DefenseFacilityConfig : Luban.BeanBase
         BuildCost = _buf.ReadString();
         CanBuildDuringWave = _buf.ReadBool();
         BuildSeconds = _buf.ReadInt();
+        TreatmentCost = _buf.ReadInt();
+        TreatmentHealPercent = _buf.ReadInt();
         DescriptionKey = _buf.ReadString();
     }
 
@@ -40,6 +42,8 @@ public sealed partial class DefenseFacilityConfig : Luban.BeanBase
     public readonly string BuildCost;
     public readonly bool CanBuildDuringWave;
     public readonly int BuildSeconds;
+    public readonly int TreatmentCost;
+    public readonly int TreatmentHealPercent;
     /// <summary>
     /// 设施图鉴用途本地化键
     /// </summary>
@@ -63,6 +67,8 @@ public sealed partial class DefenseFacilityConfig : Luban.BeanBase
         + "BuildCost:" + BuildCost + ","
         + "CanBuildDuringWave:" + CanBuildDuringWave + ","
         + "BuildSeconds:" + BuildSeconds + ","
+        + "TreatmentCost:" + TreatmentCost + ","
+        + "TreatmentHealPercent:" + TreatmentHealPercent + ","
         + "DescriptionKey:" + DescriptionKey + ","
         + "}";
     }

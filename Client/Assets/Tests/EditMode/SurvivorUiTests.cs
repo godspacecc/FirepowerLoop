@@ -77,7 +77,7 @@ namespace Game.Tests
                                  ui.BtnDemolish, ui.BtnRebuildBase, ui.BtnConfirmDemolition, ui.BtnCancelDemolition })
                         Assert.That(button.gameObject.activeInHierarchy, Is.EqualTo(System.Array.IndexOf(visible, button) >= 0),
                             button.name);
-                    Assert.That(ui.BtnUse.gameObject.activeInHierarchy, Is.True);
+                    Assert.That(ui.BtnUse.gameObject.activeInHierarchy, Is.False);
                     Assert.That(ui.BtnCraft.gameObject.activeInHierarchy, Is.True);
                 }
 

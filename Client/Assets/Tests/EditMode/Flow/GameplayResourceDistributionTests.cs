@@ -110,9 +110,12 @@ namespace Game.Tests
                 new ByteBuf(File.ReadAllBytes("Assets/Game/Config/" + name + ".bytes"))));
             Assert.That(provider.TryGetArcadeCatalog(out var catalog, out var error), Is.True, error);
             Assert.That(provider.TryGetSurvivor(out var survivor, out error), Is.True, error);
+            Assert.That(provider.TryGetDefense(out var defense, out error), Is.True, error);
+            var medicalStation = defense.Facilities.Single(item => item.Id == "medical_station");
             var drone = catalog.SupportVisuals.Single(p => p.ProductId == "arcade.support.drone");
             foreach (var (address, tag) in new[] {
                 (survivor.EnvironmentPrefabAddress, "survivor"), (drone.ActiveVisualPrefabAddress, "arcade"),
+                (medicalStation.PrefabAddress, "survivor"),
                 ("Prefabs/SceneObjects/ArcadeDroneExplosion", "arcade")
             })
             {
@@ -123,6 +126,12 @@ namespace Game.Tests
                 var prefab = AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>(path);
                 Assert.That(prefab, Is.Not.Null, address);
                 Assert.That(prefab.GetComponentsInChildren<UnityEngine.Renderer>(true), Is.Not.Empty, address);
+                if (address == medicalStation.PrefabAddress)
+                {
+                    Assert.That(prefab.GetComponentInChildren<DefenseBuildingHealthView>(true)?.IsConfigured, Is.True);
+                    foreach (var renderer in prefab.GetComponentsInChildren<UnityEngine.MeshRenderer>(true))
+                        Assert.That(renderer.sharedMaterial?.shader?.name, Is.EqualTo("Universal Render Pipeline/Lit"));
+                }
             }
         }
 
