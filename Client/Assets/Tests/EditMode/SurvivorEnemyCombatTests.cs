@@ -270,8 +270,10 @@ namespace Game.Tests
             Assert.That(supplies.TryCollectPickup("map_material_02"), Is.True);
             Assert.That(runSystem.TryRebuildBaseAt(firstBasePosition), Is.True);
             Assert.That(supplies.Count(material), Is.Zero);
+            Assert.That(runSystem.CanEvacuate, Is.False);
             runSystem.Tick(catalog.Rule.BaseBuildSeconds);
             Assert.That(run.BaseHealth, Is.EqualTo(run.BaseMaxHealth));
+            Assert.That(runSystem.CanEvacuate, Is.True);
 
             facilities.Facilities.Add("turret-test", new DefenseFacilityState
             {
@@ -332,12 +334,26 @@ namespace Game.Tests
             Assert.That(runSystem.TryApplyBaseDamage(run.BaseMaxHealth), Is.True);
             Assert.That(run.BaseHealth, Is.Zero);
             Assert.That(run.Phase, Is.EqualTo(DefenseRunPhase.Playing));
+            Assert.That(runSystem.TryEvacuate(), Is.False);
 
             wave.WaveIndex = catalog.Rule.TotalWaves;
             wave.Phase = DefenseWavePhase.Assault;
             wave.SpawnedCount = catalog.Waves.Single(entry => entry.WaveIndex == wave.WaveIndex).EnemyCount;
             runSystem.Tick(.25f);
-            Assert.That(run.Phase, Is.EqualTo(DefenseRunPhase.Victory));
+            Assert.That(wave.Phase, Is.EqualTo(DefenseWavePhase.Completed));
+            Assert.That(run.Phase, Is.EqualTo(DefenseRunPhase.Playing));
+
+            supplies.Add(material, catalog.Rule.BaseBuildCost);
+            Assert.That(runSystem.TryRebuildBaseAt(newBasePosition), Is.True);
+            runSystem.Tick(catalog.Rule.BaseBuildSeconds);
+            playerModel.Position = newBasePosition + Vector2.right * 10f;
+            Assert.That(runSystem.TryEvacuate(), Is.False);
+            playerModel.Position = newBasePosition;
+            Assert.That(runSystem.CanEvacuate, Is.True);
+            wave.Phase = DefenseWavePhase.Assault;
+            Assert.That(runSystem.TryEvacuate(), Is.True);
+            Assert.That(run.Phase, Is.EqualTo(DefenseRunPhase.Evacuated));
+            Assert.That(runSystem.TryEvacuate(), Is.False);
 
             checkpoint.SaveVersion = 3;
             checkpoint.BasePosition = null;
@@ -355,6 +371,7 @@ namespace Game.Tests
             Assert.That(facilities.Facilities["legacy-turret"].Position, Is.EqualTo(new Vector2(0f, 4f)));
 
             playerModel.Health = 0;
+            Assert.That(runSystem.TryEvacuate(), Is.False);
             runSystem.Tick(.25f);
             Assert.That(run.Phase, Is.EqualTo(DefenseRunPhase.Failed));
         }

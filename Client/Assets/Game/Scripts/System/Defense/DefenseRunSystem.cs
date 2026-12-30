@@ -138,6 +138,18 @@ namespace Game
             (this.GetSystem<SurvivorPlayerSystem>().Position - Model.BasePosition).sqrMagnitude <=
             DefenseFacilitySystem.InteractionDistanceSquared;
 
+        /// <summary>玩家存活并靠近完工主据点时可撤离，波次阶段不参与判定。</summary>
+        internal bool CanEvacuate => CanOperateBase && Model.BaseHealth > 0 &&
+            this.GetSystem<SurvivorPlayerSystem>().Health > 0;
+
+        /// <summary>接受一次撤离请求，将本局置为撤离成功。</summary>
+        internal bool TryEvacuate()
+        {
+            if (!CanEvacuate) return false;
+            Model.Phase = DefenseRunPhase.Evacuated;
+            return true;
+        }
+
         /// <summary>推进据点防守自身的波次时钟；街机幸存者不会调用此入口。</summary>
         public void Tick(float seconds)
         {
@@ -167,12 +179,8 @@ namespace Game
             Wave.AliveEnemyCount = aliveEnemies;
             if (IsPersistenceEnabled && Wave.Phase == DefenseWavePhase.Rest && Wave.PhaseRemainingSeconds <= seconds)
                 waveCheckpoint = CaptureRestCheckpoint(Waves.PreparationSeconds(Wave.WaveIndex));
-            if (Waves.Tick(seconds, aliveEnemies))
-                Model.Phase = WavesSnapshotIsComplete() ? DefenseRunPhase.Victory : DefenseRunPhase.Playing;
+            Waves.Tick(seconds, aliveEnemies);
         }
-
-        private bool WavesSnapshotIsComplete()
-            => this.GetModel<DefenseWaveModel>().Phase == DefenseWavePhase.Completed;
 
         /// <summary>休整时保存当前进度，进攻时保存本波开打前的检查点。</summary>
         public bool TrySave(long playerId, out string error)
@@ -183,7 +191,7 @@ namespace Game
                 return false;
             }
             error = null;
-            if (!Model.Active || Model.Phase == DefenseRunPhase.Victory || Model.Phase == DefenseRunPhase.Failed)
+            if (Model.Phase != DefenseRunPhase.Playing)
             { error = "当前没有可续玩的据点防守对局"; return false; }
             var data = Wave.Phase == DefenseWavePhase.Rest
                 ? CaptureRestCheckpoint(Wave.PhaseRemainingSeconds)

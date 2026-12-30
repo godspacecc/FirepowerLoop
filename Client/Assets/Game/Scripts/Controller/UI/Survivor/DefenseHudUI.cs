@@ -31,5 +31,7 @@ namespace Game
         public TextMeshProUGUI CancelDemolitionText;
         public Button BtnConfirmDemolition;
         public TextMeshProUGUI ConfirmDemolitionText;
+        public Button BtnEvacuate;
+        public TextMeshProUGUI EvacuateText;
     }
 }

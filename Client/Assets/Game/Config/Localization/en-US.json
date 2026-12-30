@@ -973,5 +973,8 @@
   "ui.defense.demolish_confirm": "Confirm demolition",
   "ui.defense.rebuild_base_short": "Outpost · {0}",
   "ui.defense.build_menu": "Choose a building",
-  "ui.defense.placement_hint": "{0} · Click clear ground to build"
+  "ui.defense.placement_hint": "{0} · Click clear ground to build",
+  "ui.defense.waves_completed": "Waves Cleared",
+  "ui.defense.evacuate": "Evacuate",
+  "ui.defense.evacuated": "Evacuated"
 }

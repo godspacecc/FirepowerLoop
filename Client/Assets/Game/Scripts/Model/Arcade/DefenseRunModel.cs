@@ -43,7 +43,7 @@ namespace Game
         Preparing,
         Playing,
         Paused,
-        Victory,
+        Evacuated,
         Failed,
     }
 }

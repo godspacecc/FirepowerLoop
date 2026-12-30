@@ -973,5 +973,8 @@
   "ui.defense.demolish_confirm": "确认拆除",
   "ui.defense.rebuild_base_short": "主据点 {0} 建材",
   "ui.defense.build_menu": "选择要建造的建筑",
-  "ui.defense.placement_hint": "{0} · 点击合法地面开工"
+  "ui.defense.placement_hint": "{0} · 点击合法地面开工",
+  "ui.defense.waves_completed": "波次已清完",
+  "ui.defense.evacuate": "撤离",
+  "ui.defense.evacuated": "撤离成功"
 }

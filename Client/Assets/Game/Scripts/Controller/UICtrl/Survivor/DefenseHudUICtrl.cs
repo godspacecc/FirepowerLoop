@@ -43,6 +43,7 @@ namespace Game
             UI.BtnBarricade.onClick.AddListener(() => SelectPlacement(Barricade));
             UI.BtnTurret.onClick.AddListener(() => SelectPlacement(Turret));
             UI.BtnRebuildBase.onClick.AddListener(() => SelectPlacement(BaseTarget));
+            UI.BtnEvacuate.onClick.AddListener(() => Act(this.GetSystem<SurvivorSystem>().TryEvacuateDefense));
             UI.BtnResearch.onClick.AddListener(() => Act(ResearchNearbyFacility));
             UI.BtnUpgrade.onClick.AddListener(() => Act(() => Facilities.TryUpgrade(FindFacility()?.InstanceId)));
             UI.BtnDemolish.onClick.AddListener(RequestDemolition);
@@ -264,8 +265,12 @@ namespace Game
         private void Refresh()
         {
             var wave = this.GetModel<DefenseWaveModel>();
-            var state = wave.Phase == DefenseWavePhase.Rest
-                ? Loc.T("ui.defense.rest", Mathf.CeilToInt(wave.PhaseRemainingSeconds)) : Loc.T("ui.defense.assault");
+            var state = wave.Phase switch
+            {
+                DefenseWavePhase.Rest => Loc.T("ui.defense.rest", Mathf.CeilToInt(wave.PhaseRemainingSeconds)),
+                DefenseWavePhase.Completed => Loc.T("ui.defense.waves_completed"),
+                _ => Loc.T("ui.defense.assault")
+            };
             UI.WaveText.text = Loc.T("ui.defense.wave", wave.WaveIndex, state);
             UI.BaseText.text = BaseStatus(Run);
             var crafting = this.GetSystem<DefenseCraftingSystem>();
@@ -274,6 +279,7 @@ namespace Game
 
             bool available = CanAct && config != null;
             RefreshBuildOptions(available);
+            RefreshEvacuation(available);
             RefreshFacility(FindFacility(), IsNearBase(), available, materials);
 
             int craft = 0;
@@ -284,6 +290,15 @@ namespace Game
             UI.BtnCraft.interactable = available && materials >= craft;
             var player = this.GetSystem<SurvivorPlayerSystem>();
             UI.BtnUse.interactable = available && crafting.Count(Medkit) > 0 && player.Health < player.MaximumHealth;
+        }
+
+        /// <summary>靠近可撤离的主据点时显示撤离按钮。</summary>
+        private void RefreshEvacuation(bool available)
+        {
+            bool canEvacuate = RunSystem.CanEvacuate;
+            UI.BtnEvacuate.gameObject.SetActive(canEvacuate);
+            UI.BtnEvacuate.interactable = available && canEvacuate;
+            UI.EvacuateText.text = Loc.T("ui.defense.evacuate");
         }
 
         /// <summary>建造入口随战斗阶段与库存更新，主据点拆除后在任何合法位置均可选址。</summary>

@@ -262,6 +262,15 @@ namespace Game
             return !Model.Active || TryFinish(out _, publish: false);
         }
 
+        /// <summary>接受主据点撤离后立即结算，避免等待下一帧战斗推进。</summary>
+        internal bool TryEvacuateDefense()
+        {
+            if (!Model.Active || Model.Paused || Model.State == null || Model.State.Finished ||
+                !this.GetSystem<DefenseRunSystem>().TryEvacuate()) return false;
+            FinishNaturally();
+            return true;
+        }
+
         /// <summary>失败可以用同一结果重试，不覆盖本局统计。</summary>
         public bool TryFinish(out string error, bool publish = true)
         {
@@ -278,7 +287,7 @@ namespace Game
                     SurvivalSeconds = m.State.ElapsedSeconds,
                     Kills = m.Kills,
                     Level = m.State.Level,
-                    Outcome = defense.Phase == DefenseRunPhase.Victory ? "victory" : "failed"
+                    Outcome = defense.Phase == DefenseRunPhase.Evacuated ? "evacuated" : "failed"
                 };
                 if (!saved) saved = defense.TryClearCompletedSave(out error);
                 LastError = error;
@@ -459,7 +468,7 @@ namespace Game
                 Player.PresentCombatState();
                 if (!EnemySystem.SyncEnemyPresentations()) return;
                 WeaponSystem.PresentProjectiles();
-                if (defense.Phase == DefenseRunPhase.Victory || defense.Phase == DefenseRunPhase.Failed)
+                if (defense.Phase == DefenseRunPhase.Failed)
                     FinishNaturally();
                 else
                     Publish();

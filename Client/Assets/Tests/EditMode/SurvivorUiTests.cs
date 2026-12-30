@@ -54,7 +54,10 @@ namespace Game.Tests
                 Assert.That(ui.FacilityPanel.activeSelf, Is.False);
                 Assert.That(ui.BtnCraft.transform.parent, Is.SameAs(ui.BtnUse.transform.parent));
                 Assert.That(ui.BtnUse.transform.parent.parent, Is.SameAs(ui.FacilityPanel.transform.parent));
-                foreach (var button in new[] { ui.BtnDemolish, ui.BtnRebuildBase, ui.BtnConfirmDemolition, ui.BtnCancelDemolition })
+                Assert.That(collector.Get<TextMeshProUGUI>(nameof(DefenseHudUI.EvacuateText)), Is.SameAs(ui.EvacuateText));
+                Assert.That(ui.EvacuateText, Is.Not.Null);
+                foreach (var button in new[] { ui.BtnDemolish, ui.BtnRebuildBase, ui.BtnConfirmDemolition,
+                             ui.BtnCancelDemolition, ui.BtnEvacuate })
                 {
                     Assert.That(button, Is.Not.Null);
                     Assert.That(collector.Get<UnityEngine.UI.Button>(button.name), Is.SameAs(button));

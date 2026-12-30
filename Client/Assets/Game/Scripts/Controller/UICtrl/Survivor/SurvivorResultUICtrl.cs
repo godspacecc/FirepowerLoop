@@ -27,7 +27,7 @@ namespace Game
             if(result==null){Hide();return;}
             UI.TimeText.text=Texts.SurvivorTime(SurvivorHudUICtrl.FormatTime(result.SurvivalSeconds));
             UI.ScoreText.text = this.GetModel<DefenseRunModel>()?.Active == true
-                ? Loc.T(result.Outcome == "victory" ? "ui.defense.victory" : "ui.defense.defeat")
+                ? Loc.T(result.Outcome == "evacuated" ? "ui.defense.evacuated" : "ui.defense.defeat")
                 : Texts.SurvivorResultScore(result.Gold.ToString("N0"), this.GetModel<SurvivorModel>().TotalGold.ToString("N0"));
             var error=this.GetSystem<SurvivorSystem>().LastError;
             UI.ErrorText.text=string.IsNullOrEmpty(error)?string.Empty:Texts.SurvivorResultRetry(error);
