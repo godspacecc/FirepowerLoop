@@ -1,4 +1,4 @@
-##var,Id,MapId,TotalWaves,BaseMaxHealth,InitialSupply,BaseBuildCost,BaseBuildSeconds,BaseDisplayKey,BaseDescriptionKey
-##type,string,string,int,int,int,int,int,string,string
-##,标识,地图标识,总波数,据点最大生命,初始材料,主据点重建材料,主据点重建秒数,主据点名称键,主据点图鉴用途键
-,defense.default,arena.1.round.1,5,1000,0,30,5,ui.defense.base_name,ui.defense.codex.base_description
+##var,Id,MapId,TotalWaves,BaseMaxHealth,InitialSupply,BaseBuildCost,BaseBuildSeconds,BaseDisplayKey,BaseDescriptionKey,EndlessWaves,EndlessEnemyCountIncrement,EndlessEnemyCountCap
+##type,string,string,int,int,int,int,int,string,string,bool,int,int
+##,标识,地图标识,配置波数,据点最大生命,初始材料,主据点重建材料,主据点重建秒数,主据点名称键,主据点图鉴用途键,无限波次,无限阶段每波增加敌人数,无限阶段单波敌人数上限
+,defense.default,arena.1.round.1,5,1000,0,30,5,ui.defense.base_name,ui.defense.codex.base_description,true,5,60

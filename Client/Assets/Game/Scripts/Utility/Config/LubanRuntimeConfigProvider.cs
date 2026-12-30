@@ -312,6 +312,20 @@ namespace Game
                 var tables = cachedTables ?? tablesFactory();
                 var rule = tables.TbDefenseRule.DataList.SingleOrDefault();
                 if (rule == null) { error = "TbDefenseRule 没有规则"; return false; }
+                var waves = tables.TbDefenseWave.DataList.Where(row => row.RuleId == rule.Id &&
+                    row.WaveIndex >= 1 && row.WaveIndex <= rule.TotalWaves).ToArray();
+                if (rule.TotalWaves <= 0 || waves.Length != rule.TotalWaves ||
+                    waves.Select(row => row.WaveIndex).Distinct().Count() != rule.TotalWaves)
+                {
+                    error = $"TbDefenseWave[{rule.Id}] 必须连续配置第 1 波到第 {rule.TotalWaves} 波";
+                    return false;
+                }
+                if (rule.EndlessWaves && (rule.EndlessEnemyCountIncrement <= 0 ||
+                    rule.EndlessEnemyCountCap < waves.Single(row => row.WaveIndex == rule.TotalWaves).EnemyCount))
+                {
+                    error = $"TbDefenseRule[{rule.Id}] 无限波次增量必须大于 0，且上限不能低于末个配置波次的敌人数";
+                    return false;
+                }
                 var deploymentZone = tables.TbDefenseDeploymentZone.GetOrDefault(rule.MapId);
                 if (deploymentZone == null || !(deploymentZone.MinX < deploymentZone.MaxX) ||
                     !(deploymentZone.MinY < deploymentZone.MaxY) || float.IsInfinity(deploymentZone.MaxX - deploymentZone.MinX) ||
@@ -329,7 +343,8 @@ namespace Game
                 var catalog = new DefenseConfigCatalogDefinition
                 {
                     Rule = new DefenseRuleDefinition(rule.Id, rule.MapId, rule.TotalWaves, rule.BaseMaxHealth,
-                        rule.InitialSupply, rule.BaseBuildCost, rule.BaseBuildSeconds, rule.BaseDisplayKey, rule.BaseDescriptionKey),
+                        rule.InitialSupply, rule.BaseBuildCost, rule.BaseBuildSeconds, rule.BaseDisplayKey, rule.BaseDescriptionKey,
+                        rule.EndlessWaves, rule.EndlessEnemyCountIncrement, rule.EndlessEnemyCountCap),
                     DeploymentZone = Rect.MinMaxRect(deploymentZone.MinX, deploymentZone.MinY, deploymentZone.MaxX, deploymentZone.MaxY),
                     Waves = tables.TbDefenseWave.DataList.Select(row => new DefenseWaveDefinition(row.Id, row.RuleId, row.WaveIndex, row.PreparationSeconds, row.DurationSeconds, row.EnemyCount, row.SpawnIntervalSeconds, row.EnemyWeights)).ToArray(),
                     Supplies = tables.TbDefenseSupply.DataList.Select(row => new DefenseSupplyDefinition(row.Id, row.DisplayKey, row.PickupPrefabAddress, row.StackLimit)).ToArray(),

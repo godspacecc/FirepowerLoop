@@ -257,8 +257,8 @@ namespace Game
         {
             error = null;
             if (data == null || data.SaveVersion < 1 || data.SaveVersion > DefenseRunSaveData.CurrentVersion ||
-                string.IsNullOrEmpty(data.RunId) || data.Wave == null || config == null ||
-                data.Wave.WaveIndex < 1 || data.Wave.WaveIndex > config.Rule.TotalWaves)
+                string.IsNullOrEmpty(data.RunId) || data.Wave == null ||
+                !DefenseWaveSystem.TryGetWave(config, data.Wave.WaveIndex, out var savedWave))
             {
                 error = "据点防守存档内容或版本无效";
                 return false;
@@ -271,7 +271,7 @@ namespace Game
             Model.BaseBuildRemainingSeconds = data.BaseHealth <= 0 ? RestoreRemaining(data.BaseBuildRemainingSeconds) : 0f;
             Wave.WaveIndex = data.Wave.WaveIndex;
             Wave.Phase = DefenseWavePhase.Rest;
-            float preparation = Waves.PreparationSeconds(Wave.WaveIndex);
+            float preparation = savedWave.PreparationSeconds;
             Wave.PhaseRemainingSeconds = data.Wave.Phase == DefenseWavePhase.Rest
                 ? Mathf.Clamp(data.Wave.PhaseRemainingSeconds, 0f, preparation)
                 : preparation;

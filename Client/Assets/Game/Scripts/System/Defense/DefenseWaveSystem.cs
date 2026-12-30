@@ -3,7 +3,7 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>据点防守波次规则系统，当前只维护独立波次状态。</summary>
+    /// <summary>据点防守波次规则系统，负责阶段推进和生成配额。</summary>
     public sealed class DefenseWaveSystem : AbstractSystem
     {
         private DefenseWaveModel Model => this.GetModel<DefenseWaveModel>();
@@ -19,10 +19,10 @@ namespace Game
         public void BeginRun()
         {
             Model.Clear();
-            if (config == null || config.Waves.Count == 0) return;
+            if (!TryGetWave(config, 1, out var firstWave)) return;
             Model.WaveIndex = 1;
             Model.Phase = DefenseWavePhase.Rest;
-            Model.PhaseRemainingSeconds = config.Waves[0].PreparationSeconds;
+            Model.PhaseRemainingSeconds = firstWave.PreparationSeconds;
             Model.SpawnClock = 0;
         }
 
@@ -30,14 +30,14 @@ namespace Game
 
         /// <summary>读取指定波次的完整休整时长，用于重新开始该波。</summary>
         internal float PreparationSeconds(int waveIndex)
-            => TryGetWave(waveIndex, out var wave) ? wave.PreparationSeconds : 0f;
+            => TryGetWave(config, waveIndex, out var wave) ? wave.PreparationSeconds : 0f;
 
         /// <summary>推进休整和进攻计时；刷怪提交由对局协调层在阶段变化后处理。</summary>
         public bool Tick(float seconds, int aliveEnemyCount)
         {
             if (seconds <= 0 || config == null || Model.Phase == DefenseWavePhase.None || Model.Phase == DefenseWavePhase.Completed) return false;
             Model.PhaseRemainingSeconds = Math.Max(0, Model.PhaseRemainingSeconds - seconds);
-            if (!TryGetWave(Model.WaveIndex, out var wave)) return false;
+            if (!TryGetWave(config, Model.WaveIndex, out var wave)) return false;
             if (Model.Phase == DefenseWavePhase.Rest)
             {
                 if (Model.PhaseRemainingSeconds > 0) return false;
@@ -49,17 +49,18 @@ namespace Game
             {
                 return false;
             }
-            if (Model.WaveIndex >= config.Rule.TotalWaves)
+            if (!config.Rule.EndlessWaves && Model.WaveIndex >= config.Rule.TotalWaves)
             {
                 Model.Phase = DefenseWavePhase.Completed;
                 return true;
             }
-            Model.WaveIndex++;
+            // 存档和 HUD 仍用整数记录波次，达到表示上限时继续开波。
+            if (Model.WaveIndex < int.MaxValue) Model.WaveIndex++;
             Model.SpawnedCount = 0;
             Model.DefeatedCount = 0;
             Model.SpawnClock = 0;
             Model.Phase = DefenseWavePhase.Rest;
-            Model.PhaseRemainingSeconds = TryGetWave(Model.WaveIndex, out var nextWave) ? nextWave.PreparationSeconds : 0;
+            Model.PhaseRemainingSeconds = PreparationSeconds(Model.WaveIndex);
             return true;
         }
 
@@ -67,8 +68,7 @@ namespace Game
         {
             enemyId = null;
             if (config == null || Model.Phase != DefenseWavePhase.Assault || Model.WaveIndex <= 0) return false;
-            var wave = default(DefenseWaveDefinition);
-            if (!TryGetWave(Model.WaveIndex, out wave) || Model.SpawnedCount >= wave.EnemyCount) return false;
+            if (!TryGetWave(config, Model.WaveIndex, out var wave) || Model.SpawnedCount >= wave.EnemyCount) return false;
             Model.SpawnClock -= Math.Max(0, seconds);
             if (Model.SpawnClock > 0) return false;
             Model.SpawnClock = wave.SpawnIntervalSeconds;
@@ -103,17 +103,27 @@ namespace Game
         /// <summary>敌人真正创建后才消耗本波配额。</summary>
         internal void ConfirmSpawn() => Model.SpawnedCount++;
 
-        private bool TryGetWave(int index, out DefenseWaveDefinition result)
+        /// <summary>按实际波次解析配置，末波之后沿用末波参数并增加敌人配额。</summary>
+        internal static bool TryGetWave(DefenseConfigCatalogDefinition config, int index, out DefenseWaveDefinition result)
         {
+            result = default;
+            if (config == null || index < 1 || (!config.Rule.EndlessWaves && index > config.Rule.TotalWaves)) return false;
+            var templateIndex = Math.Min(index, config.Rule.TotalWaves);
             foreach (var wave in config.Waves)
             {
-                if (wave.RuleId == config.Rule.Id && wave.WaveIndex == index)
+                if (wave.RuleId != config.Rule.Id || wave.WaveIndex != templateIndex) continue;
+                if (index == templateIndex)
                 {
                     result = wave;
                     return true;
                 }
+
+                var extraEnemies = (long)(index - templateIndex) * config.Rule.EndlessEnemyCountIncrement;
+                var enemyCount = (int)Math.Min(config.Rule.EndlessEnemyCountCap, wave.EnemyCount + extraEnemies);
+                result = new DefenseWaveDefinition(wave.Id, wave.RuleId, index, wave.PreparationSeconds,
+                    wave.DurationSeconds, enemyCount, wave.SpawnIntervalSeconds, wave.EnemyWeights);
+                return true;
             }
-            result = default;
             return false;
         }
     }

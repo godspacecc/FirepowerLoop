@@ -253,7 +253,8 @@ namespace Game.Tests
             architecture.RegisterSystem(facilitySystem);
             architecture.RegisterSystem(targets);
             architecture.RegisterSystem(supplies);
-            architecture.RegisterSystem(new DefenseWaveSystem());
+            var waves = new DefenseWaveSystem();
+            architecture.RegisterSystem(waves);
             architecture.RegisterSystem(new DefenseResearchSystem());
             architecture.RegisterSystem(new DefenseCraftingSystem());
             Assert.That(runSystem.StartNew("demolition", 1, catalog, out var runError), Is.True, runError);
@@ -340,7 +341,27 @@ namespace Game.Tests
             wave.Phase = DefenseWavePhase.Assault;
             wave.SpawnedCount = catalog.Waves.Single(entry => entry.WaveIndex == wave.WaveIndex).EnemyCount;
             runSystem.Tick(.25f);
-            Assert.That(wave.Phase, Is.EqualTo(DefenseWavePhase.Completed));
+            Assert.That(wave.WaveIndex, Is.EqualTo(6));
+            Assert.That(wave.Phase, Is.EqualTo(DefenseWavePhase.Rest));
+            Assert.That(wave.PhaseRemainingSeconds, Is.EqualTo(20f));
+            Assert.That(DefenseWaveSystem.TryGetWave(catalog, 6, out var sixthWave), Is.True);
+            Assert.That(sixthWave.EnemyCount, Is.EqualTo(35));
+            Assert.That(sixthWave.SpawnIntervalSeconds, Is.EqualTo(1.5f));
+            Assert.That(DefenseWaveSystem.TryGetWave(catalog, 12, out var cappedWave), Is.True);
+            Assert.That(cappedWave.EnemyCount, Is.EqualTo(60));
+            var endlessCheckpoint = (DefenseRunSaveData)capture.Invoke(runSystem, new object[] { wave.PhaseRemainingSeconds });
+            runSystem.Stop();
+            Assert.That(runSystem.TryRestore(endlessCheckpoint, catalog, out restoreError), Is.True, restoreError);
+            Assert.That(wave.WaveIndex, Is.EqualTo(6));
+            Assert.That(waves.Tick(20f, 0), Is.True);
+            Assert.That(wave.Phase, Is.EqualTo(DefenseWavePhase.Assault));
+            wave.SpawnedCount = 34;
+            Assert.That(waves.TryConsumeSpawn(1.5f, out var enemyId), Is.True);
+            Assert.That(enemyId, Is.EqualTo("shambler"));
+            waves.ConfirmSpawn();
+            Assert.That(waves.Tick(.25f, 1), Is.False);
+            Assert.That(waves.Tick(.25f, 0), Is.True);
+            Assert.That(wave.WaveIndex, Is.EqualTo(7));
             Assert.That(run.Phase, Is.EqualTo(DefenseRunPhase.Playing));
 
             supplies.Add(material, catalog.Rule.BaseBuildCost);

@@ -24,6 +24,9 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
         BaseBuildSeconds = _buf.ReadInt();
         BaseDisplayKey = _buf.ReadString();
         BaseDescriptionKey = _buf.ReadString();
+        EndlessWaves = _buf.ReadBool();
+        EndlessEnemyCountIncrement = _buf.ReadInt();
+        EndlessEnemyCountCap = _buf.ReadInt();
     }
 
     public static DefenseRuleConfig DeserializeDefenseRuleConfig(ByteBuf _buf)
@@ -52,6 +55,18 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
     /// 主据点图鉴用途本地化键
     /// </summary>
     public readonly string BaseDescriptionKey;
+    /// <summary>
+    /// 配置波次结束后是否继续进攻
+    /// </summary>
+    public readonly bool EndlessWaves;
+    /// <summary>
+    /// 超过末个配置波次后每波增加的敌人数
+    /// </summary>
+    public readonly int EndlessEnemyCountIncrement;
+    /// <summary>
+    /// 无限阶段单波敌人数上限
+    /// </summary>
+    public readonly int EndlessEnemyCountCap;
    
     public const int __ID__ = 842183582;
     public override int GetTypeId() => __ID__;
@@ -72,6 +87,9 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
         + "BaseBuildSeconds:" + BaseBuildSeconds + ","
         + "BaseDisplayKey:" + BaseDisplayKey + ","
         + "BaseDescriptionKey:" + BaseDescriptionKey + ","
+        + "EndlessWaves:" + EndlessWaves + ","
+        + "EndlessEnemyCountIncrement:" + EndlessEnemyCountIncrement + ","
+        + "EndlessEnemyCountCap:" + EndlessEnemyCountCap + ","
         + "}";
     }
 }

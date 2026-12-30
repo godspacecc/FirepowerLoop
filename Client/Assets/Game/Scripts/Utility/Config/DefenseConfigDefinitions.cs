@@ -21,7 +21,8 @@ namespace Game
     public readonly struct DefenseRuleDefinition
     {
         public DefenseRuleDefinition(string id, string mapId, int totalWaves, int baseMaxHealth, int initialSupply,
-            int baseBuildCost, int baseBuildSeconds, string baseDisplayKey = "", string baseDescriptionKey = "")
+            int baseBuildCost, int baseBuildSeconds, string baseDisplayKey = "", string baseDescriptionKey = "",
+            bool endlessWaves = false, int endlessEnemyCountIncrement = 0, int endlessEnemyCountCap = 0)
         {
             Id = id;
             MapId = mapId;
@@ -32,10 +33,20 @@ namespace Game
             BaseBuildSeconds = baseBuildSeconds;
             BaseDisplayKey = baseDisplayKey;
             BaseDescriptionKey = baseDescriptionKey;
+            EndlessWaves = endlessWaves;
+            EndlessEnemyCountIncrement = endlessEnemyCountIncrement;
+            EndlessEnemyCountCap = endlessEnemyCountCap;
         }
         public string Id { get; }
         public string MapId { get; }
+        /// <summary>配置表中的波数，也是有限模式的最后一波。</summary>
         public int TotalWaves { get; }
+        /// <summary>配置波次结束后是否继续进攻。</summary>
+        public bool EndlessWaves { get; }
+        /// <summary>超过末个配置波次后每波增加的敌人数。</summary>
+        public int EndlessEnemyCountIncrement { get; }
+        /// <summary>无限阶段单波敌人数上限。</summary>
+        public int EndlessEnemyCountCap { get; }
         public int BaseMaxHealth { get; }
         /// <summary>重建主据点扣除的建材数量，也是初始据点的返料基数。</summary>
         public int BaseBuildCost { get; }
