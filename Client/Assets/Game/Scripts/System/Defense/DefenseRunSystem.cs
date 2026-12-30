@@ -87,12 +87,11 @@ namespace Game
             return true;
         }
 
-        /// <summary>处理敌人对据点的伤害，生命归零后结束本局。</summary>
+        /// <summary>处理敌人对据点的伤害，生命归零后可按现有建造规则重建。</summary>
         public bool TryApplyBaseDamage(int damage)
         {
             if (!Model.Active || damage <= 0 || Model.BaseHealth <= 0) return false;
             Model.BaseHealth = System.Math.Max(0, Model.BaseHealth - damage);
-            if (Model.BaseHealth == 0) Model.Phase = DefenseRunPhase.Failed;
             return true;
         }
 
@@ -105,7 +104,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>主动移除主据点，只结算返料，不触发遭敌人摧毁的结局。</summary>
+        /// <summary>主动移除主据点并按剩余耐久返还建材。</summary>
         internal bool TryDemolishBase()
         {
             if (!TryGetBaseDemolitionRefund(out var refund)) return false;

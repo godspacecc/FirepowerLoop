@@ -331,6 +331,13 @@ namespace Game.Tests
             Assert.That(nearest.Position, Is.EqualTo(newBasePosition));
             Assert.That(runSystem.TryApplyBaseDamage(run.BaseMaxHealth), Is.True);
             Assert.That(run.BaseHealth, Is.Zero);
+            Assert.That(run.Phase, Is.EqualTo(DefenseRunPhase.Playing));
+
+            wave.WaveIndex = catalog.Rule.TotalWaves;
+            wave.Phase = DefenseWavePhase.Assault;
+            wave.SpawnedCount = catalog.Waves.Single(entry => entry.WaveIndex == wave.WaveIndex).EnemyCount;
+            runSystem.Tick(.25f);
+            Assert.That(run.Phase, Is.EqualTo(DefenseRunPhase.Victory));
 
             checkpoint.SaveVersion = 3;
             checkpoint.BasePosition = null;
@@ -346,6 +353,10 @@ namespace Game.Tests
             Assert.That(runSystem.TryRestore(checkpoint, catalog, out restoreError), Is.True, restoreError);
             Assert.That(run.BasePosition, Is.EqualTo(Vector2.zero));
             Assert.That(facilities.Facilities["legacy-turret"].Position, Is.EqualTo(new Vector2(0f, 4f)));
+
+            playerModel.Health = 0;
+            runSystem.Tick(.25f);
+            Assert.That(run.Phase, Is.EqualTo(DefenseRunPhase.Failed));
         }
 
         private sealed class FixedRandom:System.Random {public override double NextDouble()=>.85;}
