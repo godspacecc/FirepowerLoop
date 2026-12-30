@@ -1,0 +1,4 @@
+##var,MapId,MinX,MinY,MaxX,MaxY
+##type,string,float,float,float,float
+##,据点地图标识,投放区横坐标下界,投放区纵坐标下界,投放区横坐标上界,投放区纵坐标上界
+,arena.1.round.1,-15,-18,-12,-15

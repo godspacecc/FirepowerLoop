@@ -181,6 +181,7 @@ namespace Game
             RegisterSystem(new SurvivorSystem());
             RegisterSystem(new SurvivorSceneFlowSystem());
             RegisterSystem(new DefenseWaveSystem());
+            RegisterSystem(new DefenseDeploymentSystem());
             RegisterSystem(new DefenseSupplySystem());
             RegisterSystem(new DefenseFacilitySystem());
             RegisterSystem(new DefenseResearchSystem());

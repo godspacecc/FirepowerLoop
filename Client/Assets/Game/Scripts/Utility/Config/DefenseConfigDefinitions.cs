@@ -6,6 +6,8 @@ namespace Game
     public sealed class DefenseConfigCatalogDefinition
     {
         public DefenseRuleDefinition Rule { get; internal set; }
+        /// <summary>当前据点地图的玩家投放矩形。</summary>
+        public UnityEngine.Rect DeploymentZone { get; internal set; }
         public IReadOnlyList<DefenseWaveDefinition> Waves { get; internal set; }
         public IReadOnlyList<DefenseSupplyDefinition> Supplies { get; internal set; }
         public IReadOnlyList<DefenseSupplySourceDefinition> SupplySources { get; internal set; }

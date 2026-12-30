@@ -178,8 +178,12 @@ namespace Game
             input.Disable();
             Publish();
         }
-        /// <summary>地图和所需资源准备好后才开始对局计时。</summary>
+        /// <summary>使用当前布局的默认出生坐标开始对局准备。</summary>
         public bool TryStart(out SurvivorErrorCode errorCode,out string errorDetail)
+            => TryStart(out errorCode, out errorDetail, null);
+
+        /// <summary>支持由据点进场流程传入本局投放坐标。</summary>
+        internal bool TryStart(out SurvivorErrorCode errorCode, out string errorDetail, Vector2? deploymentPosition)
         {
             errorCode=SurvivorErrorCode.None;errorDetail=null;
             if(Model.Active){errorCode=SurvivorErrorCode.RunAlreadyActive;errorDetail="幸存者局已经开始";return false;}
@@ -191,7 +195,7 @@ namespace Game
             Recovery.BeginRun();
             m.Kills=0;m.Score=0;m.Result=null;m.Active=true;m.Paused=false;m.RunCharacter=m.SelectedCharacter;
             saved=false;menuPaused=false;Model.ResetEntityIds();spawnClock=0;dayNightTimeOffset=0;LastError=null;
-            Player.BeginRun(new Vector2(layout.SpawnX,layout.SpawnY),config.PlayerMaxHealth);
+            Player.BeginRun(deploymentPosition ?? new Vector2(layout.SpawnX, layout.SpawnY), config.PlayerMaxHealth);
             var playerPosition=Player.Position;
             EnemyAbility.BeginRun();EnemySystem.BeginRun();Horde.BeginRun();
             Drone.BeginRun(playerPosition,Player.Facing);

@@ -149,7 +149,11 @@ namespace Game
                 cancellationToken.ThrowIfCancellationRequested();
                 loading?.ReportEntryPreparationText(loadingRequest, .82f, () => Texts.LoadingStagePlayers);
                 if (save != null) this.GetModel<SurvivorModel>().SelectedCharacter = save.CharacterId;
-                if (!system.TryStart(out errorCode,out errorDetail)) throw new SurvivorErrorException(errorCode,errorDetail);
+                UnityEngine.Vector2? deploymentPosition = null;
+                if (defenseConfig != null && save == null)
+                    deploymentPosition = this.GetSystem<DefenseDeploymentSystem>().PickPlayerSpawn(defenseConfig);
+                if (!system.TryStart(out errorCode, out errorDetail, deploymentPosition))
+                    throw new SurvivorErrorException(errorCode, errorDetail);
                 // 地图加载完成不代表农场资源已就绪；资源出错时仍按本次进入失败处理。
                 loading?.ReportEntryPreparationText(loadingRequest, .85f, () => Texts.ArcadeIslandLoading);
                 var arenaView = this.GetUtility<ISurvivorArenaPresentationPort>();

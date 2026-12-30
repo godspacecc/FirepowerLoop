@@ -53,6 +53,7 @@ public partial class Tables
     public TbSurvivorCharacter TbSurvivorCharacter {get; }
     public TbSurvivorCharacterIcon TbSurvivorCharacterIcon {get; }
     public TbDefenseRule TbDefenseRule {get; }
+    public TbDefenseDeploymentZone TbDefenseDeploymentZone {get; }
     public TbDefenseWave TbDefenseWave {get; }
     public TbDefenseSupply TbDefenseSupply {get; }
     public TbDefenseSupplySource TbDefenseSupplySource {get; }
@@ -105,6 +106,7 @@ public partial class Tables
         TbSurvivorCharacter = new TbSurvivorCharacter(loader("tbsurvivorcharacter"));
         TbSurvivorCharacterIcon = new TbSurvivorCharacterIcon(loader("tbsurvivorcharactericon"));
         TbDefenseRule = new TbDefenseRule(loader("tbdefenserule"));
+        TbDefenseDeploymentZone = new TbDefenseDeploymentZone(loader("tbdefensedeploymentzone"));
         TbDefenseWave = new TbDefenseWave(loader("tbdefensewave"));
         TbDefenseSupply = new TbDefenseSupply(loader("tbdefensesupply"));
         TbDefenseSupplySource = new TbDefenseSupplySource(loader("tbdefensesupplysource"));
@@ -159,6 +161,7 @@ public partial class Tables
         TbSurvivorCharacter.ResolveRef(this);
         TbSurvivorCharacterIcon.ResolveRef(this);
         TbDefenseRule.ResolveRef(this);
+        TbDefenseDeploymentZone.ResolveRef(this);
         TbDefenseWave.ResolveRef(this);
         TbDefenseSupply.ResolveRef(this);
         TbDefenseSupplySource.ResolveRef(this);

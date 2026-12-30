@@ -711,6 +711,13 @@
         <var name="BaseDisplayKey" type="string" comment="主据点名称本地化键"/>
         <var name="BaseDescriptionKey" type="string" comment="主据点图鉴用途本地化键"/>
     </bean>
+    <bean name="DefenseDeploymentZoneConfig" group="c">
+        <var name="MapId" type="string" comment="据点地图标识"/>
+        <var name="MinX" type="float" comment="投放区横坐标下界"/>
+        <var name="MinY" type="float" comment="投放区纵坐标下界"/>
+        <var name="MaxX" type="float" comment="投放区横坐标上界"/>
+        <var name="MaxY" type="float" comment="投放区纵坐标上界"/>
+    </bean>
     <bean name="DefenseWaveConfig" group="e">
         <var name="Id" type="string"/>
         <var name="RuleId" type="string"/>

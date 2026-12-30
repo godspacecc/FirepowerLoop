@@ -312,6 +312,14 @@ namespace Game
                 var tables = cachedTables ?? tablesFactory();
                 var rule = tables.TbDefenseRule.DataList.SingleOrDefault();
                 if (rule == null) { error = "TbDefenseRule 没有规则"; return false; }
+                var deploymentZone = tables.TbDefenseDeploymentZone.GetOrDefault(rule.MapId);
+                if (deploymentZone == null || !(deploymentZone.MinX < deploymentZone.MaxX) ||
+                    !(deploymentZone.MinY < deploymentZone.MaxY) || float.IsInfinity(deploymentZone.MaxX - deploymentZone.MinX) ||
+                    float.IsInfinity(deploymentZone.MaxY - deploymentZone.MinY))
+                {
+                    error = $"TbDefenseDeploymentZone[{rule.MapId}] 缺少有效的投放区矩形";
+                    return false;
+                }
                 if (rule.BaseBuildCost <= 0 || rule.BaseBuildSeconds <= 0 ||
                     !tables.TbDefenseSupply.DataMap.ContainsKey(DefenseSupplySystem.BuildingMaterialId))
                 {
@@ -322,6 +330,7 @@ namespace Game
                 {
                     Rule = new DefenseRuleDefinition(rule.Id, rule.MapId, rule.TotalWaves, rule.BaseMaxHealth,
                         rule.InitialSupply, rule.BaseBuildCost, rule.BaseBuildSeconds, rule.BaseDisplayKey, rule.BaseDescriptionKey),
+                    DeploymentZone = Rect.MinMaxRect(deploymentZone.MinX, deploymentZone.MinY, deploymentZone.MaxX, deploymentZone.MaxY),
                     Waves = tables.TbDefenseWave.DataList.Select(row => new DefenseWaveDefinition(row.Id, row.RuleId, row.WaveIndex, row.PreparationSeconds, row.DurationSeconds, row.EnemyCount, row.SpawnIntervalSeconds, row.EnemyWeights)).ToArray(),
                     Supplies = tables.TbDefenseSupply.DataList.Select(row => new DefenseSupplyDefinition(row.Id, row.DisplayKey, row.PickupPrefabAddress, row.StackLimit)).ToArray(),
                     SupplySources = tables.TbDefenseSupplySource.DataList.Select(row => new DefenseSupplySourceDefinition(row.Id, row.RuleId, row.SourceType, row.SourceId, row.MinCount, row.MaxCount, row.Chance, row.PositionX, row.PositionY)).ToArray(),
