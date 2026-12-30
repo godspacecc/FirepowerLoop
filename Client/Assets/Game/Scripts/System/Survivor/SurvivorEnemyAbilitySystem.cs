@@ -117,6 +117,14 @@ namespace Game
 
         internal void RemoveEnemy(int id)=>Model.Enemies.Remove(id);
 
+        /// <summary>驻守敌人开始回撤时结束正在准备的攻击，保留护盾和冷却。</summary>
+        internal void CancelWindup(int id)
+        {
+            if (!Model.Enemies.TryGetValue(id, out var state)) return;
+            state.Warning = false;
+            state.Remaining = 0f;
+        }
+
         internal void FlushDeaths()
         {
             foreach(int id in Model.Deaths)Enemies.DestroyWithoutRewards(id);

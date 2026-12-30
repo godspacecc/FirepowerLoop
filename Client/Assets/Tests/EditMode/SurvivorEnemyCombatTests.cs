@@ -4,6 +4,7 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Reflection;
 using FirepowerLoop.Arcade;
+using FirepowerLoop.MapData;
 using Luban;
 using NUnit.Framework;
 using QFramework;
@@ -231,6 +232,59 @@ namespace Game.Tests
                 Assert.That(view.MeleeFacing, Is.EqualTo(expected));
             }
         }
+        /// <summary>驻守怪开局可见、依视线追击、回到出生点后逐步回血，且独立于波次。</summary>
+        [Test]
+        public void DefenseGuardChasesReturnsAndRecoversOverFiveSeconds()
+        {
+            var catalog = Get<ArcadeConfigCatalogDefinition>("catalog");
+            var view = Get<ISurvivorTestCombatViewPort>("view");
+            var enemies = architecture.GetSystem<SurvivorEnemySystem>();
+            var walls = new[] { new ArcadeObstacleDefinition(3f, 0f, .5f, 1f) };
+            Assert.That(enemies.Configure(config, catalog, config.Layout, walls, view, view,
+                (_, _) => 0f, _ => { }, out var error, Vector2.one * 32f), Is.True, error);
+            enemies.BeginRun();
+            var point = new MapGuardSpawnPoint(Vector2.zero, "enemy.arcade.zombie.shambler");
+            Assert.That(enemies.TryValidateGuardPoints(new[] { point }, out error), Is.True, error);
+            enemies.SpawnGuards(new[] { point });
+            var enemy = Get<Dictionary<int, ArcadeEnemyRuntime>>("enemies").Values.Single();
+            Assert.That(enemy.Position, Is.EqualTo(point.Position));
+            Assert.That(enemies.ActiveWaveEnemyCount, Is.Zero);
+
+            playerModel.Position = new Vector2(6f, 0f);
+            enemies.TickEnemies(.1f);
+            Assert.That(enemy.GuardPhase, Is.EqualTo(DefenseGuardPhase.Waiting));
+            playerModel.Position = new Vector2(0f, -6f);
+            enemies.TickEnemies(.1f);
+            Assert.That(enemy.GuardPhase, Is.EqualTo(DefenseGuardPhase.Chasing));
+            Assert.That(enemy.Position.y, Is.LessThan(0f));
+
+            int damage = enemy.MaxHealth / 2;
+            enemies.ApplyDamage(enemy.Id, damage);
+            int injuredHealth = enemy.Health;
+            enemy.Position = new Vector2(0f, -15f);
+            playerModel.Position = new Vector2(0f, -26f);
+            enemies.TickEnemies(.1f);
+            Assert.That(enemy.GuardPhase, Is.EqualTo(DefenseGuardPhase.Returning));
+            Assert.That(enemy.Position.y, Is.GreaterThan(-15f));
+            enemy.Position = new Vector2(0f, -.01f);
+            enemies.TickEnemies(.1f);
+            Assert.That(enemy.GuardPhase, Is.EqualTo(DefenseGuardPhase.Recovering));
+            Assert.That(enemy.Position, Is.EqualTo(point.Position));
+            Assert.That(enemy.Health, Is.EqualTo(injuredHealth));
+
+            enemies.TickEnemies(2.5f);
+            Assert.That(enemy.Health, Is.EqualTo(injuredHealth + damage / 2));
+            enemies.TickEnemies(2.5f);
+            Assert.That(enemy.Health, Is.EqualTo(enemy.MaxHealth));
+            Assert.That(enemy.GuardPhase, Is.EqualTo(DefenseGuardPhase.Waiting));
+
+            enemy.GuardPhase = DefenseGuardPhase.Recovering;
+            enemies.ApplyDamage(enemy.Id, 1);
+            Assert.That(enemy.GuardPhase, Is.EqualTo(DefenseGuardPhase.Chasing));
+            enemies.ApplyDamage(enemy.Id, enemy.Health);
+            Assert.That(enemies.ActiveEnemyCount, Is.Zero);
+        }
+
         /// <summary>主动拆除按耐久返料，敌人仍可追击主角，主据点完工后重新成为目标。</summary>
         [Test]
         public void DefenseDemolitionKeepsWaveRunningAndOnlyRefundsOnce()

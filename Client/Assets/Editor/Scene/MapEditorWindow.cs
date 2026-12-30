@@ -2,19 +2,21 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FirepowerLoop.MapData;
 using UnityEditor;
 using UnityEngine;
 
-namespace Game
+namespace FirepowerLoop.MapAuthoring
 {
     /// <summary>在二维画布中绘制、放置和保存新地图。</summary>
     internal sealed class MapEditorWindow : EditorWindow
     {
-        private enum Layer { Safety, Buildings, Enemies }
+        private enum Layer { Safety, Buildings, Enemies, Guards }
         private static readonly Color SafeColor = new Color(.29f, .75f, .44f, .43f);
         private static readonly Color BuildingColor = new Color(.76f, .75f, .61f);
         private static readonly Color EnemyColor = new Color(.89f, .59f, .40f);
-        private readonly bool[] _visible = { true, true, true };
+        private static readonly Color GuardColor = new Color(.29f, .76f, .91f);
+        private readonly bool[] _visible = { true, true, true, true };
         private readonly List<MapEditorData> _undo = new List<MapEditorData>();
         private readonly List<MapEditorData> _redo = new List<MapEditorData>();
         private MapEditorData _map;
@@ -45,6 +47,11 @@ namespace Game
         private Color32[] _safetyPixels;
         private bool _safetyTextureDirty = true;
         private RectInt? _highlightGrid;
+        /// <summary>供驻守点属性选择的敌池标识及显示名。</summary>
+        private string[] _guardEnemyIds;
+        private string[] _guardEnemyLabels;
+        private string _guardPlacementEnemyId = "enemy.arcade.zombie.shambler";
+        private string _guardEnemyLoadError;
 
         [MenuItem("Tools/场景/地图编辑器", false, 311)]
         public static void OpenWindow()
@@ -67,6 +74,8 @@ namespace Game
                 DestroyImmediate(_safetyTexture);
             _safetyPixels = null;
         }
+
+        private void OnProjectChange() => _guardEnemyIds = null;
 
         private void OnGUI()
         {
@@ -231,7 +240,8 @@ namespace Game
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox, GUILayout.Width(190), GUILayout.ExpandHeight(true)))
             {
                 GUILayout.Label("图层", EditorStyles.boldLabel);
-                LayerRow(Layer.Enemies, "敌人刷新点", EnemyColor);
+                LayerRow(Layer.Enemies, "波次刷怪点", EnemyColor);
+                LayerRow(Layer.Guards, "驻守刷怪点", GuardColor);
                 LayerRow(Layer.Buildings, "建筑", BuildingColor);
                 LayerRow(Layer.Safety, "安全区", SafeColor);
             }
@@ -266,6 +276,7 @@ namespace Game
                     RectInt grid = MapEditorData.GetGridBounds(bounds);
                     int outside = _map.SafeCells.Count(cell => !grid.Contains(cell)) +
                         _map.EnemyPoints.Count(point => !bounds.Contains(point)) +
+                        _map.GuardPoints.Count(point => !bounds.Contains(point.Position)) +
                         _map.Buildings.Count(building => !bounds.Contains(building.Position));
                     if (outside > 0)
                         EditorGUILayout.HelpBox($"有 {outside} 个单元或对象超出新边界，请先擦除或移回范围。", MessageType.Warning);
@@ -306,11 +317,70 @@ namespace Game
                         }
                     }
                 }
+                else if (_layer == Layer.Guards)
+                    DrawGuardProperties();
                 else
-                    GUILayout.Label("敌人刷新点", EditorStyles.boldLabel);
+                    GUILayout.Label("波次刷怪点", EditorStyles.boldLabel);
                 using (new EditorGUI.DisabledScope(_selected < 0))
                     if (GUILayout.Button("删除选中项"))
                         RemoveSelected();
+            }
+        }
+
+        /// <summary>选择放置时使用的敌人，或修改已选驻守点的敌人类型。</summary>
+        private void DrawGuardProperties()
+        {
+            GUILayout.Label("驻守刷怪点", EditorStyles.boldLabel);
+            if (_guardEnemyIds == null)
+                LoadGuardEnemies();
+            if (_guardEnemyIds.Length == 0)
+            {
+                EditorGUILayout.HelpBox(_guardEnemyLoadError ?? "幸存者敌池为空。", MessageType.Warning);
+                return;
+            }
+
+            bool hasSelection = _selected >= 0 && _selected < _map.GuardPoints.Count;
+            string enemyId = hasSelection ? _map.GuardPoints[_selected].EnemyId : _guardPlacementEnemyId;
+            int current = Array.IndexOf(_guardEnemyIds, enemyId);
+            int chosen;
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label("敌人类型", GUILayout.Width(57));
+                chosen = EditorGUILayout.Popup(current, _guardEnemyLabels);
+            }
+            if (current < 0)
+                EditorGUILayout.HelpBox($"找不到敌人类型：{enemyId}", MessageType.Warning);
+            if (chosen < 0 || chosen == current)
+                return;
+
+            _guardPlacementEnemyId = _guardEnemyIds[chosen];
+            if (hasSelection)
+            {
+                Checkpoint();
+                var point = _map.GuardPoints[_selected];
+                _map.GuardPoints[_selected] = new MapGuardSpawnPoint(point.Position, _guardPlacementEnemyId);
+            }
+            _error = null;
+        }
+
+        /// <summary>直接读取编辑器中的既有 Luban 敌池资源，无需启动游戏架构。</summary>
+        private void LoadGuardEnemies()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Game/Config/tbsurvivorenemy.bytes");
+            try
+            {
+                if (asset == null)
+                    throw new InvalidDataException("找不到 tbsurvivorenemy.bytes。");
+                var entries = new global::TbSurvivorEnemy(new Luban.ByteBuf(asset.bytes)).DataList;
+                _guardEnemyIds = entries.Select(entry => entry.EnemyId).ToArray();
+                _guardEnemyLabels = entries.Select(entry => entry.Id == "shambler" ? "普通游荡者" : entry.Id).ToArray();
+                _guardEnemyLoadError = null;
+            }
+            catch (Exception error)
+            {
+                _guardEnemyIds = Array.Empty<string>();
+                _guardEnemyLabels = Array.Empty<string>();
+                _guardEnemyLoadError = "无法读取幸存者敌池。" + error.Message;
             }
         }
 
@@ -356,6 +426,21 @@ namespace Game
                 }
 
             Handles.BeginGUI();
+            if (_visible[(int)Layer.Guards])
+            {
+                for (int i = 0; i < _map.GuardPoints.Count; i++)
+                {
+                    Vector2 point = _map.GuardPoints[i].Position;
+                    Vector2 center = ToGui(point);
+                    Handles.color = previewSize && !pending.Contains(point) ? outside : GuardColor;
+                    Handles.DrawSolidDisc(center, Vector3.forward, 5f);
+                    if (_layer == Layer.Guards && _selected == i)
+                    {
+                        Handles.color = Color.white;
+                        Handles.DrawWireDisc(center, Vector3.forward, 8f);
+                    }
+                }
+            }
             if (previewSize)
             {
                 Rect limit = ToGuiRect(pending);
@@ -510,8 +595,12 @@ namespace Game
 
         private void StartPlacement(Vector2 world)
         {
-            List<Vector2> points = _layer == Layer.Buildings
-                ? _map.Buildings.Select(building => building.Position).ToList() : _map.EnemyPoints;
+            IReadOnlyList<Vector2> points = _layer switch
+            {
+                Layer.Buildings => _map.Buildings.Select(building => building.Position).ToArray(),
+                Layer.Guards => _map.GuardPoints.Select(point => point.Position).ToArray(),
+                _ => _map.EnemyPoints
+            };
             _selected = -1;
             float distance = 13 * 13;
             for (int i = points.Count - 1; i >= 0; i--)
@@ -533,17 +622,32 @@ namespace Game
                 _error = "请在右侧选择建筑预制体。";
                 return;
             }
+            if (_layer == Layer.Guards && (_guardEnemyIds == null || Array.IndexOf(_guardEnemyIds, _guardPlacementEnemyId) < 0))
+            {
+                _error = "请在右侧选择有效的驻守敌人。";
+                return;
+            }
             _error = null;
             Checkpoint();
             if (_layer == Layer.Buildings)
+            {
+                _selected = _map.Buildings.Count;
                 _map.Buildings.Add(new MapEditorData.Building
                 {
                     Guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(_prefab)),
                     Position = world
                 });
+            }
+            else if (_layer == Layer.Guards)
+            {
+                _selected = _map.GuardPoints.Count;
+                _map.GuardPoints.Add(new MapGuardSpawnPoint(world, _guardPlacementEnemyId));
+            }
             else
+            {
+                _selected = _map.EnemyPoints.Count;
                 _map.EnemyPoints.Add(world);
-            _selected = points.Count - (_layer == Layer.Enemies ? 1 : 0);
+            }
         }
 
         private void MoveSelected(Vector2 world)
@@ -559,6 +663,11 @@ namespace Game
                 item.Position = world;
                 _map.Buildings[_selected] = item;
             }
+            else if (_layer == Layer.Guards)
+            {
+                var point = _map.GuardPoints[_selected];
+                _map.GuardPoints[_selected] = new MapGuardSpawnPoint(world, point.EnemyId);
+            }
             else
                 _map.EnemyPoints[_selected] = world;
         }
@@ -568,6 +677,8 @@ namespace Game
             Checkpoint();
             if (_layer == Layer.Buildings)
                 _map.Buildings.RemoveAt(_selected);
+            else if (_layer == Layer.Guards)
+                _map.GuardPoints.RemoveAt(_selected);
             else
                 _map.EnemyPoints.RemoveAt(_selected);
             _selected = -1;
@@ -600,6 +711,7 @@ namespace Game
             copy.SafeCells.UnionWith(map.SafeCells);
             copy.Buildings.AddRange(map.Buildings);
             copy.EnemyPoints.AddRange(map.EnemyPoints);
+            copy.GuardPoints.AddRange(map.GuardPoints);
             return copy;
         }
 

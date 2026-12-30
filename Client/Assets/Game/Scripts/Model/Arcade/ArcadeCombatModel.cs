@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Game
 {
+    /// <summary>据点驻守敌人从警戒到追击、回撤和治疗的状态。</summary>
+    internal enum DefenseGuardPhase { None, Waiting, Chasing, Returning, Recovering }
+
     /// <summary>Boss 当前执行到的技能阶段。</summary>
     public enum ArcadeBossPhase
     {
@@ -48,6 +51,12 @@ namespace Game
         public Vector2 Position;
         /// <summary>本帧据点普通敌人的攻击接触点，供模型和近战动作读取。</summary>
         public Vector2? DefenseAttackPoint;
+        /// <summary>驻守状态及本局出生点，普通敌人的状态为 None。</summary>
+        public DefenseGuardPhase GuardPhase;
+        public Vector2 GuardHome;
+        /// <summary>从抵达驻守点开始计算的回血时间和起始生命值。</summary>
+        public float GuardRecoveryElapsed;
+        public int GuardRecoveryStartHealth;
         /// <summary>敌人当前生命值。</summary>
         public int Health;
         /// <summary>敌人最大生命值。</summary>
@@ -102,6 +111,10 @@ namespace Game
         {
             DockSeaEntry = default;OutsideEntry=default;
             StageEnemy=default;
+            GuardPhase = DefenseGuardPhase.None;
+            GuardHome = default;
+            GuardRecoveryElapsed = 0f;
+            GuardRecoveryStartHealth = 0;
             EvolutionBurnContactSeconds=0;
             FlameHitRemainingSeconds=0;LastDamageWasFlame=false;
             Id = 0;

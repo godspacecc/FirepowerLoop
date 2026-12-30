@@ -172,7 +172,7 @@ namespace Game
             Facilities.TickWork(seconds);
             Facilities.Tick(seconds);
             Supplies.CollectNearby(this.GetSystem<SurvivorPlayerSystem>().Position, pickupRadius);
-            var aliveEnemies = Enemies.ActiveEnemyCount;
+            var aliveEnemies = Enemies.ActiveWaveEnemyCount;
             Wave.AliveEnemyCount = aliveEnemies;
             if (IsPersistenceEnabled && Wave.Phase == DefenseWavePhase.Rest && Wave.PhaseRemainingSeconds <= seconds)
                 waveCheckpoint = CaptureRestCheckpoint(Waves.PreparationSeconds(Wave.WaveIndex));

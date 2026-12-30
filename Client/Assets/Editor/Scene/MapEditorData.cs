@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using FirepowerLoop.MapData;
+using MapContext = Game.MapContext;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Game
+namespace FirepowerLoop.MapAuthoring
 {
     /// <summary>供地图编辑器重开地图的源数据，区域网格以一米为单位。</summary>
     internal sealed class MapEditorData
@@ -16,7 +18,8 @@ namespace Game
         internal const string SceneDirectory = "Assets/Game/Scenes/Maps";
         internal const string PlayDirectory = "Assets/Game/Config/Maps";
         internal const int MaxSize = 1024;
-        private const int Version = 1;
+        private const int LegacyVersion = 1;
+        private const int GuardVersion = 3;
         private const int SourceMagic = 0x4352534D;
         private const int PlayMagic = 0x594C504D;
 
@@ -26,6 +29,8 @@ namespace Game
         internal readonly HashSet<Vector2Int> SafeCells = new HashSet<Vector2Int>();
         internal readonly List<Building> Buildings = new List<Building>();
         internal readonly List<Vector2> EnemyPoints = new List<Vector2>();
+        /// <summary>开局生成的驻守敌人及其位置。</summary>
+        internal readonly List<MapGuardSpawnPoint> GuardPoints = new List<MapGuardSpawnPoint>();
 
         /// <summary>建筑采用 Unity 资产 GUID，重命名预制体不会破坏引用。</summary>
         internal struct Building
@@ -58,7 +63,9 @@ namespace Game
         internal static MapEditorData Read(string path)
         {
             using var reader = new BinaryReader(File.OpenRead(path));
-            if (reader.ReadInt32() != SourceMagic || reader.ReadInt32() != Version)
+            int magic = reader.ReadInt32();
+            int version = reader.ReadInt32();
+            if (magic != SourceMagic || (version != LegacyVersion && version != GuardVersion))
                 throw new InvalidDataException("地图源文件格式或版本不受支持。");
 
             var map = new MapEditorData
@@ -96,6 +103,20 @@ namespace Game
                     Rotation = reader.ReadSingle()
                 });
             }
+            if (version >= GuardVersion)
+            {
+                if (reader.ReadInt32() != 0)
+                    throw new InvalidDataException("当前地图源文件包含需要更新编辑器才能读取的预设设施。");
+                int guardCount = ReadCount(reader);
+                for (int i = 0; i < guardCount; i++)
+                {
+                    var point = new MapGuardSpawnPoint(ReadPosition(reader), reader.ReadString());
+                    ValidateGuardPoint(map.Bounds, point);
+                    map.GuardPoints.Add(point);
+                }
+                if (reader.BaseStream.Position != reader.BaseStream.Length)
+                    throw new InvalidDataException("地图源文件含有多余数据。");
+            }
             return map;
         }
 
@@ -105,7 +126,8 @@ namespace Game
             using var stream = new MemoryStream();
             using var writer = new BinaryWriter(stream);
             writer.Write(source ? SourceMagic : PlayMagic);
-            writer.Write(Version);
+            int version = GuardPoints.Count > 0 ? GuardVersion : LegacyVersion;
+            writer.Write(version);
             writer.Write(Width);
             writer.Write(Height);
             RectInt grid = Grid;
@@ -131,8 +153,30 @@ namespace Game
                     writer.Write(building.Rotation);
                 }
             }
+            if (version >= GuardVersion)
+            {
+                // 第三版预留设施段，随后写入驻守点。
+                writer.Write(0);
+                writer.Write(GuardPoints.Count);
+                foreach (MapGuardSpawnPoint guard in GuardPoints)
+                {
+                    ValidateGuardPoint(Bounds, guard);
+                    WritePosition(writer, guard.Position);
+                    writer.Write(guard.EnemyId);
+                }
+            }
             writer.Flush();
             return stream.ToArray();
+        }
+
+        /// <summary>拒绝超出地图或敌人标识无效的驻守点。</summary>
+        private static void ValidateGuardPoint(Rect bounds, MapGuardSpawnPoint guard)
+        {
+            Vector2 position = guard.Position;
+            if (!(position.x >= bounds.xMin && position.x <= bounds.xMax &&
+                  position.y >= bounds.yMin && position.y <= bounds.yMax) ||
+                string.IsNullOrWhiteSpace(guard.EnemyId) || guard.EnemyId.Length > 128)
+                throw new InvalidDataException("驻守刷怪点位置或敌人标识无效。");
         }
 
         internal bool SameScene(MapEditorData saved) => saved != null &&

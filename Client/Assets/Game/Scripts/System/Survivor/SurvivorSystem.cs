@@ -177,6 +177,8 @@ namespace Game
                     Throwable.MovementFraction,
                     ReportEnemySystemFailure,out detail,map?.HalfSize,map?.EnemyPoints))
                 {errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=detail;return false;}
+                if (map?.GuardPoints.Length > 0 && !EnemySystem.TryValidateGuardPoints(map.GuardPoints, out detail))
+                {errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=detail;return false;}
                 EnemyAura.Configure(config);
                 // 幸存者从场内爬出不再依赖场外入口；地图障碍位置仍由同一地图数据决定。
                 store = new SurvivorResultFileStore(1);
@@ -232,6 +234,7 @@ namespace Game
                     arenaView.SetRoundLayout(layout);
                 }
                 else arenaView.UseAuthoredMap(this.GetModel<MapSceneModel>().CurrentHandle.Context.MapContentRoot.transform, mapBlockers);
+                if (map?.GuardPoints.Length > 0) EnemySystem.SpawnGuards(map.GuardPoints);
                 playerView.SetPlayerWeapon(WeaponSystem.PrimaryWeapon);
                 input.Enable();
                 Publish();

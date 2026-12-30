@@ -203,6 +203,30 @@ namespace Game
             return true;
         }
 
+        /// <summary>驻守敌人只透过畅通的视线发现玩家，施工中的设施尚未遮挡。</summary>
+        internal bool BlocksGuardSight(Vector2 origin, Vector2 destination)
+        {
+            var delta = destination - origin;
+            var run = this.GetModel<DefenseRunModel>();
+            if (run.BaseHealth > 0 && run.BaseBuildRemainingSeconds <= 0f &&
+                TryGetBuildingEntry(origin - run.BasePosition, delta, BaseHalfExtents, out _)) return true;
+            foreach (var facility in Model.Facilities.Values)
+                if (facility.Health > 0 && facility.BuildRemainingSeconds <= 0f &&
+                    TryGetBuildingEntry(origin - facility.Position, delta, GetHalfExtents(facility.FacilityId), out _))
+                    return true;
+            return false;
+        }
+
+        /// <summary>求位移首次进入建筑占地的比例，允许角色先退出已有重叠。</summary>
+        private static bool TryGetBuildingEntry(Vector2 offset, Vector2 delta, Vector2 extent, out float enter)
+        {
+            enter = 0f;
+            if (Mathf.Abs(offset.x) < extent.x && Mathf.Abs(offset.y) < extent.y) return false;
+            float exit = 1f;
+            return ClipMovementAxis(offset.x, delta.x, extent.x, ref enter, ref exit) &&
+                ClipMovementAxis(offset.y, delta.y, extent.y, ref enter, ref exit) && exit > enter;
+        }
+
         /// <summary>返回近战实际接触的路障表面位置。</summary>
         internal Vector2 GetAttackPoint(DefenseTargetState target, Vector2 origin)
         {

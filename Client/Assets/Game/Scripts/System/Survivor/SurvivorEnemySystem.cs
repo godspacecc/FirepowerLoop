@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FirepowerLoop.MapData;
 using FirepowerLoop.Arcade;
 using QFramework;
 using UnityEngine;
@@ -145,6 +146,8 @@ namespace Game
         }
 
         internal int ActiveEnemyCount => enemies.Count;
+        /// <summary>波次清场只统计波次生成的敌人。</summary>
+        internal int ActiveWaveEnemyCount => enemies.Values.Count(enemy => enemy.GuardPhase == DefenseGuardPhase.None);
 
         /// <summary>创建普通敌人；找不到可用地面时本次不生成。</summary>
         public bool TrySpawnEnemy(out string error) => TrySpawnEnemyForMode(null, out error);
@@ -163,7 +166,6 @@ namespace Game
                 error = $"波次配置引用了不存在的敌人 {enemyId}";
                 return false;
             }
-            var selected=enemyConfigs[choice.EnemyId];
             float radius=catalog.Rule.EnemyContactRadius*choice.BodyRadiusMultiplier;
             SurvivorGroundEntryState groundEntry = default;
             Vector2 position;
@@ -182,6 +184,42 @@ namespace Game
                 if(!Entry.TrySampleSpawn(radius,player,config.MinimumSpawnDistance,out groundEntry))return true;
                 position=SurvivorGroundEntryRules.Position(groundEntry);
             }
+            var enemy = CreateModeEnemy(choice, position);
+            Entry.Track(enemy.Id,groundEntry);
+            return true;
+        }
+
+        /// <summary>校验驻守点有合法敌种，且敌人的身体能放在地图地面上。</summary>
+        internal bool TryValidateGuardPoints(IReadOnlyList<MapGuardSpawnPoint> points, out string error)
+        {
+            error = null;
+            foreach (var point in points)
+            {
+                var shape = Shape(point.EnemyId);
+                if (shape == null || !CanFitAuthoredSpawn(point.Position, catalog.Rule.EnemyContactRadius * shape.BodyRadiusMultiplier))
+                {
+                    error = $"驻守刷怪点 {point.Position} 的敌人 {point.EnemyId} 不可用或与地图障碍重叠";
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>开局一次性生成地图预设的驻守敌人，直接使用地面位置。</summary>
+        internal void SpawnGuards(IReadOnlyList<MapGuardSpawnPoint> points)
+        {
+            foreach (var point in points)
+            {
+                var enemy = CreateModeEnemy(Shape(point.EnemyId), point.Position);
+                enemy.GuardHome = point.Position;
+                enemy.GuardPhase = DefenseGuardPhase.Waiting;
+            }
+        }
+
+        /// <summary>创建共享配置和死亡结算的波次或驻守敌人。</summary>
+        private ArcadeEnemyRuntime CreateModeEnemy(SurvivorEnemyDefinition choice, Vector2 position)
+        {
+            var selected = enemyConfigs[choice.EnemyId];
             double minutes=Model.State.ElapsedSeconds/60;
             int health=(int)Math.Min(int.MaxValue,Math.Round(selected.MaxHP*choice.HealthMultiplier*(1+minutes*config.EnemyHealthGrowthPerMinute),MidpointRounding.AwayFromZero));
             var enemy=new ArcadeEnemyRuntime
@@ -192,15 +230,18 @@ namespace Game
                 Speed=selected.MoveSpeed*choice.SpeedMultiplier*(float)(1+minutes*config.EnemySpeedGrowthPerMinute)
             };
             enemies.Add(enemy.Id,enemy);
-            Entry.Track(enemy.Id,groundEntry);
             TrackStatusTarget(enemy);
-            return true;
+            return enemy;
         }
 
         /// <summary>地图点位避开边界、建筑及紧邻玩家的位置。</summary>
         private bool IsValidAuthoredSpawn(Vector2 point, float radius)
+            => (point - player).sqrMagnitude >= config.MinimumSpawnDistance * config.MinimumSpawnDistance &&
+               CanFitAuthoredSpawn(point, radius);
+
+        /// <summary>检查敌人整个身体是否在场内且避开静态地图障碍。</summary>
+        private bool CanFitAuthoredSpawn(Vector2 point, float radius)
             => Mathf.Abs(point.x) + radius < HalfWidth && Mathf.Abs(point.y) + radius < HalfHeight &&
-               (point - player).sqrMagnitude >= config.MinimumSpawnDistance * config.MinimumSpawnDistance &&
                !obstacles.Any(obstacle => Mathf.Abs(obstacle.Center.x - point.x) < obstacle.HalfExtents.x + radius &&
                                           Mathf.Abs(obstacle.Center.y - point.y) < obstacle.HalfExtents.y + radius);
 
@@ -223,6 +264,8 @@ namespace Game
         internal bool ApplyDamage(int targetId,int damage,Vector2? source=null)
         {
             if(damage<=0||!enemies.TryGetValue(targetId,out var enemy))return false;
+            if (enemy.GuardPhase == DefenseGuardPhase.Recovering)
+                enemy.GuardPhase = DefenseGuardPhase.Chasing;
             if(Ability.ApplyShieldDamage(enemy.Id,enemy.ConfigId,damage))damage=0;
             enemy.Health=Math.Max(0,enemy.Health-damage);
             if(damage>0&&enemy.Health>0&&source.HasValue)enemyView.PlaySurvivorEnemyHit(enemy.Id,enemy.Position-source.Value);
@@ -427,6 +470,8 @@ namespace Game
             {
                 enemy.DefenseAttackPoint = null;
                 float moveSeconds=ElementMovementSeconds(enemy,dt);
+                bool isGuard = enemy.GuardPhase != DefenseGuardPhase.None;
+                if (isGuard && !CanGuardChase(enemy, dt, moveSeconds, defending)) continue;
                 if(Entry.Advance(enemy.Id,dt,out var entryPosition))
                 {
                     if (defending && DefenseFacilities.TryBlockMovement(enemy.Position, entryPosition, EnemyRadius(enemy),
@@ -440,7 +485,7 @@ namespace Game
                 }
                 TryGetTarget(enemy.Id,out var enemySnapshot);
                 var defenseTarget = default(DefenseTargetState);
-                bool usesDefenseTarget = defending && DefenseTargets.TryGetNearestTarget(enemy.Position, out defenseTarget);
+                bool usesDefenseTarget = defending && !isGuard && DefenseTargets.TryGetNearestTarget(enemy.Position, out defenseTarget);
                 Vector2 movementTarget = usesDefenseTarget ? DefenseFacilities.GetAttackPoint(defenseTarget, enemy.Position) : player;
                 if(Ability.TickEnemy(enemySnapshot,dt))
                 {
@@ -498,6 +543,68 @@ namespace Game
                 {if(Player.TryApplyDamage(enemy.Damage,enemy.Position))enemy.AttackSequence++;}
             }
             Ability.FlushDeaths();
+        }
+
+        /// <summary>推进驻守行为，追击阶段复用普通敌人的移动和攻击。</summary>
+        private bool CanGuardChase(ArcadeEnemyRuntime enemy, float dt, float moveSeconds, bool defending)
+        {
+            const float detectionDistance = 8f;
+            const float leashDistance = 14f;
+            const float recoverySeconds = 5f;
+            if (enemy.GuardPhase == DefenseGuardPhase.Chasing)
+            {
+                if ((enemy.Position - enemy.GuardHome).sqrMagnitude <= leashDistance * leashDistance) return true;
+                enemy.GuardPhase = DefenseGuardPhase.Returning;
+                enemy.MeleeWindupActive = false;
+                enemy.MeleeWindupRemaining = 0f;
+                Ability.CancelWindup(enemy.Id);
+            }
+            if (enemy.GuardPhase == DefenseGuardPhase.Returning)
+            {
+                var field = NavigationFor(enemy);
+                field.SetTarget(enemy.GuardHome);
+                var destination = field.Move(enemy.Position, enemy.GuardHome, enemy.Speed * moveSeconds);
+                field.SetTarget(player);
+                if (defending && DefenseFacilities.TryBlockMovement(enemy.Position, destination, EnemyRadius(enemy),
+                    out var stopped, out var barricade))
+                {
+                    enemy.Position = stopped;
+                    var contact = DefenseFacilities.GetAttackPoint(barricade, stopped);
+                    enemy.DefenseAttackPoint = contact;
+                    TickMeleeTarget(enemy, dt, barricade, contact, true);
+                    return false;
+                }
+                enemy.Position = destination;
+                enemy.DefenseAttackPoint = enemy.GuardHome;
+                if ((enemy.Position - enemy.GuardHome).sqrMagnitude > .0001f) return false;
+                enemy.Position = enemy.GuardHome;
+                enemy.MeleeWindupActive = false;
+                enemy.MeleeWindupRemaining = 0f;
+                enemy.GuardPhase = enemy.Health < enemy.MaxHealth ? DefenseGuardPhase.Recovering : DefenseGuardPhase.Waiting;
+                enemy.GuardRecoveryElapsed = 0f;
+                enemy.GuardRecoveryStartHealth = enemy.Health;
+                return false;
+            }
+            if (Player.Health > 0 && (player - enemy.Position).sqrMagnitude <= detectionDistance * detectionDistance &&
+                !SurvivorCombatGeometryUtility.IsSegmentBlocked(enemy.Position, player, obstacles) &&
+                (!defending || !DefenseFacilities.BlocksGuardSight(enemy.Position, player)))
+            {
+                enemy.GuardPhase = DefenseGuardPhase.Chasing;
+                return true;
+            }
+            if (enemy.GuardPhase == DefenseGuardPhase.Recovering)
+            {
+                enemy.GuardRecoveryElapsed = Mathf.Min(recoverySeconds, enemy.GuardRecoveryElapsed + dt);
+                float fraction = enemy.GuardRecoveryElapsed / recoverySeconds;
+                enemy.Health = Mathf.Max(enemy.Health, enemy.GuardRecoveryStartHealth +
+                    Mathf.FloorToInt((enemy.MaxHealth - enemy.GuardRecoveryStartHealth) * fraction));
+                if (enemy.GuardRecoveryElapsed >= recoverySeconds)
+                {
+                    enemy.Health = enemy.MaxHealth;
+                    enemy.GuardPhase = DefenseGuardPhase.Waiting;
+                }
+            }
+            return false;
         }
 
         private bool ApplyDefenseTargetDamage(DefenseTargetState target, int damage, Vector2 source)
