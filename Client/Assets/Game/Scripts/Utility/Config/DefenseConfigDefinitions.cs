@@ -19,7 +19,7 @@ namespace Game
     public readonly struct DefenseRuleDefinition
     {
         public DefenseRuleDefinition(string id, string mapId, int totalWaves, int baseMaxHealth, int initialSupply,
-            int baseBuildCost, int baseBuildSeconds)
+            int baseBuildCost, int baseBuildSeconds, string baseDisplayKey = "", string baseDescriptionKey = "")
         {
             Id = id;
             MapId = mapId;
@@ -28,6 +28,8 @@ namespace Game
             InitialSupply = initialSupply;
             BaseBuildCost = baseBuildCost;
             BaseBuildSeconds = baseBuildSeconds;
+            BaseDisplayKey = baseDisplayKey;
+            BaseDescriptionKey = baseDescriptionKey;
         }
         public string Id { get; }
         public string MapId { get; }
@@ -37,6 +39,10 @@ namespace Game
         public int BaseBuildCost { get; }
         /// <summary>主据点重建工期，单位为秒。</summary>
         public int BaseBuildSeconds { get; }
+        /// <summary>主据点名称的本地化键。</summary>
+        public string BaseDisplayKey { get; }
+        /// <summary>主据点图鉴用途的本地化键。</summary>
+        public string BaseDescriptionKey { get; }
         public int InitialSupply { get; }
     }
 
@@ -91,8 +97,20 @@ namespace Game
 
     public readonly struct DefenseFacilityDefinition
     {
-        public DefenseFacilityDefinition(string id, string displayKey, string prefabAddress, string category, int maxLevel, string buildCost, bool canBuildDuringWave, int buildSeconds)
-        { Id = id; DisplayKey = displayKey; PrefabAddress = prefabAddress; Category = category; MaxLevel = maxLevel; BuildCost = buildCost; CanBuildDuringWave = canBuildDuringWave; BuildSeconds = buildSeconds; }
+        public DefenseFacilityDefinition(string id, string displayKey, string prefabAddress, string category,
+            int maxLevel, string buildCost, bool canBuildDuringWave, int buildSeconds,
+            string descriptionKey = "")
+        {
+            Id = id;
+            DisplayKey = displayKey;
+            PrefabAddress = prefabAddress;
+            Category = category;
+            MaxLevel = maxLevel;
+            BuildCost = buildCost;
+            CanBuildDuringWave = canBuildDuringWave;
+            BuildSeconds = buildSeconds;
+            DescriptionKey = descriptionKey;
+        }
         public string Id { get; }
         public string DisplayKey { get; }
         public string PrefabAddress { get; }
@@ -102,6 +120,8 @@ namespace Game
         public bool CanBuildDuringWave { get; }
         /// <summary>建造所需对局秒数。</summary>
         public int BuildSeconds { get; }
+        /// <summary>设施图鉴用途的本地化键。</summary>
+        public string DescriptionKey { get; }
     }
 
     public readonly struct DefenseFacilityLevelDefinition

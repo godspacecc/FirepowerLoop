@@ -1,5 +1,5 @@
-##var,Id,DisplayKey,PrefabAddress,Category,MaxLevel,BuildCost,CanBuildDuringWave,BuildSeconds
-##type,string,string,string,string,int,string,bool,int
-##,标识,显示键,预制体地址,类别,最大等级,建造消耗,战斗中可建造,建造秒数
-,barricade,defense.facility.barricade,Prefabs/SceneObjects/Defense/DefenseBarricade,Blocker,2,building_material:10,true,3
-,turret,defense.facility.turret,Prefabs/SceneObjects/Defense/DefenseTurret,Attack,3,building_material:20,true,5
+##var,Id,DisplayKey,PrefabAddress,Category,MaxLevel,BuildCost,CanBuildDuringWave,BuildSeconds,DescriptionKey
+##type,string,string,string,string,int,string,bool,int,string
+##,标识,名称本地化键,预制体地址,类别,最大等级,建造消耗,战斗中可建造,建造秒数,图鉴用途本地化键
+,barricade,ui.defense.barricade,Prefabs/SceneObjects/Defense/DefenseBarricade,Blocker,2,building_material:10,true,3,ui.defense.codex.barricade_description
+,turret,ui.defense.turret,Prefabs/SceneObjects/Defense/DefenseTurret,Attack,3,building_material:20,true,5,ui.defense.codex.turret_description

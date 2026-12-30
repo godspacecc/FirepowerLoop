@@ -125,7 +125,8 @@ namespace Game
             return true;
         }
 
-        private static int BuildingMaterials(string cost)
+        /// <summary>按建造规则解析设施消耗的建材数量。</summary>
+        internal static int BuildingMaterials(string cost)
             => TryParseCost(cost, out var supplyId, out var amount) && supplyId == DefenseSupplySystem.BuildingMaterialId
                 ? amount : 0;
 

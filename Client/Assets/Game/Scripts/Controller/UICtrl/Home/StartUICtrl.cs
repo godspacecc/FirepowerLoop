@@ -39,6 +39,7 @@ namespace Game
             BindMenuButton(UI.BtnNewGame, OpenModeSelection);
             BindMenuButton(UI.BtnContinue, ContinueDefense);
             BindMenuButton(UI.BtnShop, OnShopClick);
+            BindMenuButton(UI.BtnBuildingCodex, OpenBuildingCodex);
             BindMenuButton(UI.BtnCheckUpdate, OnCheckUpdateClick);
             BindMenuButton(UI.BtnSetting, OnSettingClick);
             BindMenuButton(UI.BtnExit, OnExitClick);
@@ -246,6 +247,22 @@ namespace Game
         {
             if (!IsShow()) return;
             UIHelper.ShowUI<MainMenuShopUICtrl>().RefreshContent();
+        }
+
+        /// <summary>取得完整的据点防守配置后，才允许玩家打开图鉴。</summary>
+        private void OpenBuildingCodex()
+        {
+            if (!IsShow()) return;
+
+            var provider = this.GetUtility<IRuntimeConfigProvider>();
+            if (!provider.TryGetDefense(out var config, out var error))
+            {
+                Log.Warning($"[StartUICtrl] 建筑图鉴配置读取失败：{error}");
+                Notify.ShowFloatTips(Texts.DefenseCodexUnavailable);
+                return;
+            }
+
+            UIHelper.GetOrCreateUI<BuildingCodexUICtrl>().Open(config);
         }
 
         /// <summary>打开设置界面。</summary>

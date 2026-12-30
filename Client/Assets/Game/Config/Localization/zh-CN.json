@@ -766,7 +766,7 @@
   "ui.survivor.upgrade.RecoveryStill.detail": "站定{0}秒回血：{1}% → {2}%/秒\n最大生命比例；恢复三选一",
   "ui.survivor.upgrade.RecoverySafe.detail": "无伤{0}秒回血：{1}% → {2}%/秒\n最大生命比例；恢复三选一",
   "ui.survivor.upgrade.RecoveryAlways.detail": "持续回血：{1}% → {2}%/秒\n最大生命比例；恢复三选一",
-  "ui.survivor.hud.clock": "游戏时间 {0}",
+  "ui.survivor.hud.clock": "当前时间 {0}",
   "ui.survivor.modifier.Fire": "燃烧弹头",
   "ui.survivor.modifier.Frost": "冰霜弹头",
   "ui.survivor.modifier.Fire.detail": "燃烧{0}秒：弹伤{1}%→{2}%/秒\n火焰／冰霜／穿透三选一",
@@ -976,5 +976,16 @@
   "ui.defense.placement_hint": "{0} · 点击合法地面开工",
   "ui.defense.waves_completed": "波次已清完",
   "ui.defense.evacuate": "撤离",
-  "ui.defense.evacuated": "撤离成功"
+  "ui.defense.evacuated": "撤离成功",
+  "ui.defense.codex.base_description": "提供撤离点，也是建造其他建筑的基础",
+  "ui.defense.codex.barricade_description": "阻挡敌人，保护防线",
+  "ui.defense.codex.turret_description": "自动攻击范围内的敌人",
+  "ui.defense.codex.medical_station_description": "消耗建材进行现场治疗",
+  "ui.defense.codex.menu": "图鉴",
+  "ui.defense.codex.title": "建筑图鉴",
+  "ui.defense.codex.unlocked": "已解锁建筑",
+  "ui.defense.codex.construction_cost": "建造 {0} 建材",
+  "ui.defense.codex.reconstruction_cost": "重建 {0} 建材",
+  "ui.defense.codex.free": "免费建造",
+  "ui.defense.codex.unavailable": "暂时无法读取建筑图鉴"
 }

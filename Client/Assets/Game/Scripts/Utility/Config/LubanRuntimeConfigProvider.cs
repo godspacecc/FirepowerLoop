@@ -321,12 +321,14 @@ namespace Game
                 var catalog = new DefenseConfigCatalogDefinition
                 {
                     Rule = new DefenseRuleDefinition(rule.Id, rule.MapId, rule.TotalWaves, rule.BaseMaxHealth,
-                        rule.InitialSupply, rule.BaseBuildCost, rule.BaseBuildSeconds),
+                        rule.InitialSupply, rule.BaseBuildCost, rule.BaseBuildSeconds, rule.BaseDisplayKey, rule.BaseDescriptionKey),
                     Waves = tables.TbDefenseWave.DataList.Select(row => new DefenseWaveDefinition(row.Id, row.RuleId, row.WaveIndex, row.PreparationSeconds, row.DurationSeconds, row.EnemyCount, row.SpawnIntervalSeconds, row.EnemyWeights)).ToArray(),
                     Supplies = tables.TbDefenseSupply.DataList.Select(row => new DefenseSupplyDefinition(row.Id, row.DisplayKey, row.PickupPrefabAddress, row.StackLimit)).ToArray(),
                     SupplySources = tables.TbDefenseSupplySource.DataList.Select(row => new DefenseSupplySourceDefinition(row.Id, row.RuleId, row.SourceType, row.SourceId, row.MinCount, row.MaxCount, row.Chance, row.PositionX, row.PositionY)).ToArray(),
                     BuildPoints = tables.TbDefenseBuildPoint.DataList.Select(row => new DefenseBuildPointDefinition(row.Id, row.MapId, row.Position, row.AllowedFacilityIds)).ToArray(),
-                    Facilities = tables.TbDefenseFacility.DataList.Select(row => new DefenseFacilityDefinition(row.Id, row.DisplayKey, row.PrefabAddress, row.Category, row.MaxLevel, row.BuildCost, row.CanBuildDuringWave, row.BuildSeconds)).ToArray(),
+                    Facilities = tables.TbDefenseFacility.DataList.Select(row => new DefenseFacilityDefinition(
+                        row.Id, row.DisplayKey, row.PrefabAddress, row.Category, row.MaxLevel,
+                        row.BuildCost, row.CanBuildDuringWave, row.BuildSeconds, row.DescriptionKey)).ToArray(),
                     FacilityLevels = tables.TbDefenseFacilityLevel.DataList.Select(row => new DefenseFacilityLevelDefinition(row.Id, row.FacilityId, row.Level, row.ResearchId, row.UpgradeCost, row.MaxHealth, row.Damage, row.AttackRange, row.AttackIntervalSeconds, row.UpgradeSeconds)).ToArray(),
                     Researches = tables.TbDefenseResearch.DataList.Select(row => new DefenseResearchDefinition(row.Id, row.DisplayKey, row.Cost, row.ResearchSeconds)).ToArray(),
                     Recipes = tables.TbDefenseRecipe.DataList.Select(row => new DefenseRecipeDefinition(row.Id, row.DisplayKey, row.Cost, row.ResultType, row.ResultCount)).ToArray(),

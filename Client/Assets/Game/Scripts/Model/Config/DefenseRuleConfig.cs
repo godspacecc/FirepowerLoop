@@ -22,6 +22,8 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
         InitialSupply = _buf.ReadInt();
         BaseBuildCost = _buf.ReadInt();
         BaseBuildSeconds = _buf.ReadInt();
+        BaseDisplayKey = _buf.ReadString();
+        BaseDescriptionKey = _buf.ReadString();
     }
 
     public static DefenseRuleConfig DeserializeDefenseRuleConfig(ByteBuf _buf)
@@ -42,6 +44,14 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
     /// 主据点重建秒数
     /// </summary>
     public readonly int BaseBuildSeconds;
+    /// <summary>
+    /// 主据点名称本地化键
+    /// </summary>
+    public readonly string BaseDisplayKey;
+    /// <summary>
+    /// 主据点图鉴用途本地化键
+    /// </summary>
+    public readonly string BaseDescriptionKey;
    
     public const int __ID__ = 842183582;
     public override int GetTypeId() => __ID__;
@@ -60,6 +70,8 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
         + "InitialSupply:" + InitialSupply + ","
         + "BaseBuildCost:" + BaseBuildCost + ","
         + "BaseBuildSeconds:" + BaseBuildSeconds + ","
+        + "BaseDisplayKey:" + BaseDisplayKey + ","
+        + "BaseDescriptionKey:" + BaseDescriptionKey + ","
         + "}";
     }
 }

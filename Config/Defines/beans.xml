@@ -708,6 +708,8 @@
         <var name="InitialSupply" type="int"/>
         <var name="BaseBuildCost" type="int" comment="主据点重建材料"/>
         <var name="BaseBuildSeconds" type="int" comment="主据点重建秒数"/>
+        <var name="BaseDisplayKey" type="string" comment="主据点名称本地化键"/>
+        <var name="BaseDescriptionKey" type="string" comment="主据点图鉴用途本地化键"/>
     </bean>
     <bean name="DefenseWaveConfig" group="e">
         <var name="Id" type="string"/>
@@ -751,6 +753,7 @@
         <var name="BuildCost" type="string"/>
         <var name="CanBuildDuringWave" type="bool"/>
         <var name="BuildSeconds" type="int"/>
+        <var name="DescriptionKey" type="string" comment="设施图鉴用途本地化键"/>
     </bean>
     <bean name="DefenseFacilityLevelConfig" group="e">
         <var name="Id" type="string"/>
