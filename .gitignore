@@ -124,6 +124,11 @@ Client/UserSettings/
 /Client/Assets/StreamingAssets/yoo/DefaultPackage.meta
 /Tools/ProtocolGenerator/bin/
 /Client/Assets/HybridCLRGenerate/
+# 保留 Dlls/.gitkeep 和 Dlls.meta，打包时在本机生成代码资产。
+/Client/Assets/Game/Dlls/*.dll.bytes
+/Client/Assets/Game/Dlls/*.dll.bytes.meta
+/Client/Assets/Game/Dlls/HybridCLRAssemblyList.bytes
+/Client/Assets/Game/Dlls/HybridCLRAssemblyList.bytes.meta
 /Client/Assets/Art
 # 海岸样板迁移前仅本机保存的第三方候选素材
 /Client/Assets/ThirdParty/ALP_Assets/Nature Package - Forest Environment/Bushes02.fbx*
