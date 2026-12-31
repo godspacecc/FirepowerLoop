@@ -148,6 +148,7 @@ namespace Game
             RegisterSystem(new CombatSoundSystem());
             RegisterSystem(new HotKeySystem());
             RegisterMapSystem();
+            RegisterSystem(new MapBuildSystem());
             RegisterSurvivorSystems();
             RegisterSystem(new ServerTestCmdSystem());
             RegisterSystem(new TestCmdSystem());

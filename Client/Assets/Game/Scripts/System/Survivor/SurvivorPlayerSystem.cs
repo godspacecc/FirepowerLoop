@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FirepowerLoop.Arcade;
 using QFramework;
 using UnityEngine;
@@ -15,7 +16,7 @@ namespace Game
         /// <summary>本局出生点及场地配置。</summary>
         private ArcadeRoundLayoutParameters layout;
         /// <summary>本局用于检查玩家移动的障碍物。</summary>
-        private ArcadeObstacleDefinition[] obstacles = Array.Empty<ArcadeObstacleDefinition>();
+        private IReadOnlyList<ArcadeObstacleDefinition> obstacles = Array.Empty<ArcadeObstacleDefinition>();
         /// <summary>负责显示玩家移动和战斗状态的接口。</summary>
         private ISurvivorPlayerPresentationPort view;
         /// <summary>昼夜视距查询使用的本局经过时间。</summary>
@@ -51,7 +52,7 @@ namespace Game
 
         /// <summary>设置本局场地、昼夜范围和玩家显示接口。</summary>
         public void Configure(SurvivorConfiguration survivor, ArcadeConfigCatalogDefinition arcade,
-            ArcadeRoundLayoutParameters round, ArcadeObstacleDefinition[] arenaObstacles,
+            ArcadeRoundLayoutParameters round, IReadOnlyList<ArcadeObstacleDefinition> arenaObstacles,
             ISurvivorPlayerPresentationPort combatView, Vector2? authoredHalfSize = null)
         {
             config = survivor ?? throw new ArgumentNullException(nameof(survivor));
@@ -75,6 +76,9 @@ namespace Game
                     break;
                 }
         }
+
+        /// <summary>地图制作改变固定障碍后，更换玩家所用的场景障碍。</summary>
+        internal void ReplaceArenaObstacles(IReadOnlyList<ArcadeObstacleDefinition> current) => obstacles = current;
 
         /// <summary>开始新局，按当前场地和障碍约束出生位置。</summary>
         public void BeginRun(Vector2 spawnPosition, int maximumHealth)

@@ -2044,6 +2044,183 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mapContentRoot: {fileID: 1340901652}
   dynamicObjectRoot: {fileID: 1354031953}
+  buildingLayoutRevision: 9D374B622441BCEC1C31B1A12128032E740683B6169A71CD415D6FC8AD54DEFB
+  sceneBuildings:
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1486027229}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 2120837576}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1667574598}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1845449417}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1238233605}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1596479282}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1024876611}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1206681435}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1809819038}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 184353854}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 582682483}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1868069093}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 501187485}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 660730338}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 932140066}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 689667535}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 634649332}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1033219453}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1438213755}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 2055128897}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1156286116}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 99464485}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1167941300}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1723535885}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1306625231}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 997157880}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1114385710}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 536968705}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 67023045}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 2043044}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 629727462}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 1301142058}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 915848843}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 296125086}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
+  - prefabGuid: 5202158f029c08547b00b39fcbc33906
+    instance: {fileID: 249353780}
+    isDestructible: 0
+    doesNotBlockMovement: 0
+    initialDurability: 0
 --- !u!4 &1001250897
 Transform:
   m_ObjectHideFlags: 0

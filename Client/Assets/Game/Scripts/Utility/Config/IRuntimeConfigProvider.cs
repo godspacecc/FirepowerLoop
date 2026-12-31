@@ -30,6 +30,10 @@ namespace Game
         bool TryGetDefenseMap(string mapId, out DefenseMapOption map, out DefenseConfigCatalogDefinition config, out string error)
         { map = null; config = null; error = "据点地图配置不可用"; return false; }
 
+        /// <summary>读取创造面板的物件目录和摆放默认值。</summary>
+        bool TryGetMapCreateItems(out IReadOnlyList<MapCreateItemDefinition> value, out string error)
+        { value = Array.Empty<MapCreateItemDefinition>(); error = "创造物件目录不可用"; return false; }
+
         /// <summary>正式数据源要求完整敌池；旧提供者不伪造新配置。</summary>
         bool HasSurvivorEnemyRoster => false;
         bool TryGetSurvivorEnemyRoster(out SurvivorEnemyRoster value,out string error)

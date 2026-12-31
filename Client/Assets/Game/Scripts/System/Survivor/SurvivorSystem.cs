@@ -15,7 +15,7 @@ namespace Game
         private ArcadeConfigCatalogDefinition catalog;
         private ArcadeRoundLayoutParameters layout;
         private EnemyConfigDefinition enemyConfig;
-        private ArcadeObstacleDefinition[] obstacles;
+        private readonly List<ArcadeObstacleDefinition> obstacles = new();
         private ISurvivorCombatViewPort view;
         private ISurvivorArenaPresentationPort arenaView;
         private ISurvivorPlayerPresentationPort playerView;
@@ -144,24 +144,15 @@ namespace Game
                 var support=catalog.SupportVisuals.Single(x=>x.ProductId=="arcade.support.drone");
                 var droneVisual=new ArcadePowerupDefinition("survivor.drone",global::ArcadePowerupBehavior.Drone,support.ActiveVisualPrefabAddress,false,new Vector3(0,1.6f,0),0,0,0,0,0,0);
                 // 经验模型由幸存者独立配置提供，不再借用金币掉落。
-                obstacles=layout.Obstacles.Select(o=>new ArcadeObstacleDefinition(o.X,o.Y,o.HalfWidth,o.HalfHeight,o.BlocksProjectiles)).ToArray();
+                obstacles.Clear();
                 if (map != null)
                 {
                     var context = this.GetModel<MapSceneModel>().CurrentHandle.Context;
-                    var movementOnly = context.MapContentRoot.transform.Find(MapContext.MovementOnlyRootName);
-                    var authoredBlockers = context.MapContentRoot.GetComponentsInChildren<Collider>()
-                        .Where(collider => collider.enabled && !collider.isTrigger &&
-                            collider.name != "地面" && collider.name != "地图边界" &&
-                            !collider.transform.IsChildOf(context.DynamicObjectRoot))
-                        .Select(collider => (Bounds: collider.bounds,
-                            BlocksProjectiles: movementOnly == null || !collider.transform.IsChildOf(movementOnly)))
-                        .Where(blocker => blocker.Bounds.extents.x > 0 && blocker.Bounds.extents.z > 0).ToArray();
-                    mapBlockers = authoredBlockers.Where(blocker => blocker.BlocksProjectiles)
-                        .Select(blocker => blocker.Bounds).ToArray();
-                    obstacles = authoredBlockers.Select(blocker => new ArcadeObstacleDefinition(
-                        blocker.Bounds.center.x, blocker.Bounds.center.z, blocker.Bounds.extents.x,
-                        blocker.Bounds.extents.z, blocker.BlocksProjectiles)).ToArray();
+                    mapBlockers = ReadAuthoredObstacles(context);
                 }
+                else
+                    obstacles.AddRange(layout.Obstacles.Select(o =>
+                        new ArcadeObstacleDefinition(o.X,o.Y,o.HalfWidth,o.HalfHeight,o.BlocksProjectiles)));
                 StatusEffectOwner.Configure(config);
                 UpgradeSystem.Configure(config);
                 Player.Configure(config,catalog,layout,obstacles,playerView,map?.HalfSize);
@@ -195,6 +186,40 @@ namespace Game
                     return false;
                 return true;
             }catch(Exception ex){errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=ex.Message;return false;}
+        }
+
+        /// <summary>统一读取开局与制作模式更新后的正式场景碰撞。</summary>
+        private Bounds[] ReadAuthoredObstacles(MapContext context)
+        {
+            Physics.SyncTransforms();
+            var movementOnly = context.MapContentRoot.transform.Find(MapContext.MovementOnlyRootName);
+            var blockers = new List<Bounds>();
+            var mapBuild = this.GetSystem<MapBuildSystem>();
+            mapBuild?.RefreshHitOnlyShapes();
+            foreach (var collider in context.MapContentRoot.GetComponentsInChildren<Collider>())
+            {
+                if (!collider.enabled || collider.isTrigger || collider.name == "地面" ||
+                    collider.name == "地图边界" || collider.transform.IsChildOf(context.DynamicObjectRoot))
+                    continue;
+                var buildingBounds = collider.bounds;
+                if (buildingBounds.extents.x <= 0f || buildingBounds.extents.z <= 0f) continue;
+                bool blocksProjectiles = movementOnly == null || !collider.transform.IsChildOf(movementOnly);
+                if (blocksProjectiles) blockers.Add(buildingBounds);
+                int objectId = mapBuild?.DestructibleObjectId(collider.transform) ?? 0;
+                obstacles.Add(new ArcadeObstacleDefinition(buildingBounds.center.x, buildingBounds.center.z,
+                    buildingBounds.extents.x, buildingBounds.extents.z, blocksProjectiles, objectId));
+            }
+            return blockers.ToArray();
+        }
+
+        /// <summary>固定建筑落地后同步移动、寻路、弹道和视野使用的同一份碰撞数据。</summary>
+        internal void RefreshAuthoredObstacles(MapContext context)
+        {
+            obstacles.Clear();
+            var blockers = ReadAuthoredObstacles(context);
+            Player.ReplaceArenaObstacles(obstacles);
+            EnemySystem.RebuildMapNavigation();
+            arenaView.RefreshAuthoredMapBlockers(context.MapContentRoot.transform, blockers);
         }
         /// <summary>敌人系统无法恢复表现对象时统一暂停输入并刷新幸存者界面。</summary>
         private void ReportEnemySystemFailure(string error)

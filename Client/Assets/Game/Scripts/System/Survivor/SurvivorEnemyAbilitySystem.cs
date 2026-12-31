@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FirepowerLoop.Arcade;
 using QFramework;
 using UnityEngine;
@@ -11,7 +12,7 @@ namespace Game
         private const float BlastSeconds=.4f;
         private SurvivorConfiguration config;
         private ArcadeConfigCatalogDefinition catalog;
-        private ArcadeObstacleDefinition[] obstacles=Array.Empty<ArcadeObstacleDefinition>();
+        private IReadOnlyList<ArcadeObstacleDefinition> obstacles=Array.Empty<ArcadeObstacleDefinition>();
         private ISurvivorEnemyPresentationPort enemyView;
         private SurvivorEnemyAbilityModel Model=>this.GetModel<SurvivorEnemyAbilityModel>();
         private SurvivorEnemySystem Enemies=>this.GetSystem<SurvivorEnemySystem>();
@@ -22,7 +23,7 @@ namespace Game
         protected override void OnDeinit()=>Stop();
 
         public void Configure(SurvivorConfiguration survivor,ArcadeConfigCatalogDefinition arcade,
-            ArcadeObstacleDefinition[] arenaObstacles,ISurvivorEnemyPresentationPort enemyPresentation)
+            IReadOnlyList<ArcadeObstacleDefinition> arenaObstacles,ISurvivorEnemyPresentationPort enemyPresentation)
         {
             config=survivor??throw new ArgumentNullException(nameof(survivor));catalog=arcade??throw new ArgumentNullException(nameof(arcade));
             obstacles=arenaObstacles??Array.Empty<ArcadeObstacleDefinition>();

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FirepowerLoop.Arcade;
 using QFramework;
 using UnityEngine;
@@ -11,7 +12,7 @@ namespace Game
         public const float MissileWarningSeconds=.75f,MissileDescentSeconds=.9f;
         private const int MissileSampleBudget=12;
         private SurvivorConfiguration config;
-        private ArcadeObstacleDefinition[] obstacles=Array.Empty<ArcadeObstacleDefinition>();
+        private IReadOnlyList<ArcadeObstacleDefinition> obstacles=Array.Empty<ArcadeObstacleDefinition>();
         private ISurvivorSupportWeaponPresentationPort supportView;
         private ISurvivorProjectilePresentationPort projectileView;
         private ISurvivorArenaPresentationPort arenaView;
@@ -24,7 +25,7 @@ namespace Game
         protected override void OnInit() { }
         protected override void OnDeinit()=>Stop();
 
-        public void Configure(SurvivorConfiguration survivor,ArcadeObstacleDefinition[] arenaObstacles,
+        public void Configure(SurvivorConfiguration survivor,IReadOnlyList<ArcadeObstacleDefinition> arenaObstacles,
             ISurvivorSupportWeaponPresentationPort supportPresentation,ISurvivorProjectilePresentationPort projectilePresentation,
             ISurvivorArenaPresentationPort arenaPresentation)
         {

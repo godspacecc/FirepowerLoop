@@ -90,6 +90,16 @@ namespace Game
             roundLayoutReady = true;
         }
 
+        /// <summary>仅替换固定建筑遮挡，动态设施继续使用原有注册。</summary>
+        public void RefreshAuthoredMapBlockers(Transform mapContent, IReadOnlyList<Bounds> blockers)
+        {
+            buildingSurfaces = mapContent.GetComponentsInChildren<SurvivorBuildingSurface>();
+            sightBlockers.RemoveRange(0, fixedSightBlockerCount);
+            sightBlockers.InsertRange(0, blockers.Select(AtSightHeight));
+            fixedSightBlockerCount = blockers.Count;
+            visibilityField?.InvalidateBlockers();
+        }
+
         /// <summary>据点建筑按占地遮挡视线，低矮轮廓同样覆盖玩家眼高。</summary>
         private Bounds AtSightHeight(Bounds bounds)
         {

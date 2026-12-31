@@ -39,6 +39,8 @@ namespace Game
         void SetSurvivorEnvironment(string address) { }
         /// <summary>使用已经加载的正式地图场景。</summary>
         void UseAuthoredMap(Transform mapContent, IReadOnlyList<Bounds> blockers) { }
+        /// <summary>刷新固定建筑遮挡，保留对局中已登记的设施遮挡。</summary>
+        void RefreshAuthoredMapBlockers(Transform mapContent, IReadOnlyList<Bounds> blockers) { }
         /// <summary>更新完工建筑对当前视野的遮挡。</summary>
         void SetDefenseBuildingVisibility(IReadOnlyList<SurvivorBuildingSurface> surfaces, bool present) { }
         bool IsRoundLayoutReady => true;

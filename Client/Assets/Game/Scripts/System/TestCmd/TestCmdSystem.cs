@@ -146,6 +146,9 @@ namespace Game
                 return ExecuteSurvivor(trimmed, parts);
             }
 
+            if (string.Equals(parts[0], "mapbuild", StringComparison.OrdinalIgnoreCase))
+                return ExecuteMapBuild(trimmed, parts);
+
             if (string.Equals(parts[0], "log", StringComparison.OrdinalIgnoreCase))
             {
                 return ExecuteRuntimeLog(trimmed, parts);
@@ -379,6 +382,25 @@ namespace Game
                 : Warning(TestCmdResultCode.StateRejected, message), true);
         }
 
+        /// <summary>解析地图制作与波次开关，不在指令层维护地图状态。</summary>
+        private TestCmdExecutionResult ExecuteMapBuild(string original, string[] parts)
+        {
+            bool waveCommand = parts.Length == 3 && string.Equals(parts[1], "waves", StringComparison.OrdinalIgnoreCase);
+            bool enabled = string.Equals(parts[^1], "on", StringComparison.OrdinalIgnoreCase);
+            if ((!waveCommand && parts.Length != 2) ||
+                (!enabled && !string.Equals(parts[^1], "off", StringComparison.OrdinalIgnoreCase)))
+                return Finish(original, Warning(TestCmdResultCode.UsageError,
+                    "用法：#mapbuild on / off；#mapbuild waves on / off"), true);
+
+            var system = this.GetSystem<MapBuildSystem>();
+            bool success = waveCommand
+                ? system.TrySetWavesPaused(!enabled, out var message)
+                : system.TrySetEnabled(enabled, out message);
+            return Finish(original, success
+                ? Result(true, true, TestCmdResultCode.MapBuildChanged, message)
+                : Warning(TestCmdResultCode.StateRejected, message), true);
+        }
+
         private static bool IsDecimalIntegerShape(string value)
         {
             if (string.IsNullOrEmpty(value))
@@ -463,6 +485,7 @@ namespace Game
                 case TestCmdResultCode.CameraModeChanged:
                 case TestCmdResultCode.MobileInputModeChanged:
                 case TestCmdResultCode.SurvivorSpawnChanged:
+                case TestCmdResultCode.MapBuildChanged:
                 case TestCmdResultCode.SurvivorDayNightTimeChanged:
                 case TestCmdResultCode.AppearanceGalleryOpened:
                 case TestCmdResultCode.RuntimeLogOpenRequested:

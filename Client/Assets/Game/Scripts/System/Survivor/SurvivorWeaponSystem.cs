@@ -17,7 +17,7 @@ namespace Game
         internal ArcadeWeaponDefinition EquippedPrimary => defenseWeapon ?? weapon;
         internal bool HasRifleEquipped => defenseWeapon == null;
         private ArcadePowerupDefinition droneVisual;
-        private ArcadeObstacleDefinition[] obstacles;
+        private IReadOnlyList<ArcadeObstacleDefinition> obstacles;
         private ISurvivorProjectilePresentationPort projectileView;
         private ISurvivorPlayerPresentationPort playerView;
         private ISurvivorArenaPresentationPort arenaView;
@@ -47,7 +47,7 @@ namespace Game
         /// <summary>设置本局武器、障碍物和显示接口；由幸存者系统逐帧更新武器。</summary>
         public void Configure(SurvivorConfiguration survivor,ArcadeConfigCatalogDefinition arcade,
             ArcadeWeaponDefinition primaryWeapon,ArcadePowerupDefinition dronePresentation,
-            ArcadeObstacleDefinition[] arenaObstacles,ISurvivorProjectilePresentationPort projectilePresentation,
+            IReadOnlyList<ArcadeObstacleDefinition> arenaObstacles,ISurvivorProjectilePresentationPort projectilePresentation,
             ISurvivorPlayerPresentationPort playerPresentation,ISurvivorArenaPresentationPort arenaPresentation)
         {
             config=survivor;
@@ -182,6 +182,33 @@ namespace Game
                 if (offset.sqrMagnitude > range * range ||
                     (offset.sqrMagnitude > .0001f && Vector2.Dot(facing, offset.normalized) < minimumDot)) continue;
                 EnemyOwner.ApplyDamage(id, blade.Damage, player);
+            }
+            var mapBuild = this.GetSystem<MapBuildSystem>();
+            if (mapBuild?.HasDestructibleObjects != true) return;
+
+            int closestObject = 0;
+            float closestDistance = range;
+            FindMeleeObject(obstacles);
+            FindMeleeObject(mapBuild.HitOnlyShapes);
+            if (closestObject != 0) mapBuild.ApplyObjectDamage(closestObject, blade.Damage);
+
+            void FindMeleeObject(IReadOnlyList<ArcadeObstacleDefinition> candidates)
+            {
+                foreach (var obstacle in candidates)
+                {
+                    if (obstacle.DestructibleObjectId == 0) continue;
+                    Vector2 offset = obstacle.Center - player;
+                    if (offset.sqrMagnitude > .0001f && Vector2.Dot(facing, offset.normalized) < minimumDot) continue;
+                    if (!SurvivorCombatGeometryUtility.TryHitDestructibleObject(player, obstacle.Center, obstacles,
+                            mapBuild.HitOnlyShapes, out int objectId, out float fraction) ||
+                        objectId != obstacle.DestructibleObjectId)
+                        continue;
+
+                    float distance = offset.magnitude * fraction;
+                    if (distance > closestDistance) continue;
+                    closestObject = objectId;
+                    closestDistance = distance;
+                }
             }
         }
 
@@ -345,6 +372,7 @@ namespace Game
         private void AdvanceBullets(float dt)
         {
             EnemyOwner.EnsureHordeSpatial();expiredBullets.Clear();Modifiers.ClearPendingChildren();
+            var mapBuild = this.GetSystem<MapBuildSystem>();
             foreach(var bullet in bullets.Values)
             {
                 var old=bullet.Position;bool limited=bullet.SourceWeaponId!="survivor.drone";
@@ -373,15 +401,26 @@ namespace Game
                     State.segmentHits.Add((id,fraction));
                 }
                 State.segmentHits.Sort((a,b)=>{int order=a.Fraction.CompareTo(b.Fraction);return order!=0?order:a.Id.CompareTo(b.Id);});
+                int objectId = 0;
+                float objectFraction = 1f;
+                bool hitsObject = limited && mapBuild?.HasDestructibleObjects == true &&
+                    SurvivorCombatGeometryUtility.TryHitDestructibleObject(old, next, obstacles,
+                        mapBuild.HitOnlyShapes, out objectId, out objectFraction);
                 bool remove=false;
                 foreach(var hit in State.segmentHits)
                 {
+                    if (hitsObject && hit.Fraction >= objectFraction) break;
                     if(!EnemyOwner.TryGetTarget(hit.Id,out var enemy))continue;
                     var point=Vector2.Lerp(old,next,hit.Fraction);if(Blocked(old,point)){remove=true;break;}
                     bullet.HitEnemyIds.Add(hit.Id);EnemyOwner.ApplyDamage(enemy.Id,bullet.Damage,enemy.Position-bullet.Velocity);
                     Modifiers.OnProjectileHit(bullet,hit.Id,point);
                     bullet.RemainingHits=Math.Max(1,bullet.RemainingHits)-1;
                     if(bullet.RemainingHits==0){remove=true;break;}
+                }
+                if (!remove && hitsObject)
+                {
+                    mapBuild.ApplyObjectDamage(objectId, bullet.Damage);
+                    remove = true;
                 }
                 bullet.Position=next;
                 if(remove||bullet.RemainingSeconds<=0||Blocked(old,next)||(limited&&!InsidePlayerVisibility(next)))expiredBullets.Add(bullet.Id);

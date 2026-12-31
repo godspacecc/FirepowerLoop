@@ -726,6 +726,16 @@
         <var name="SortOrder" type="int"/>
         <var name="Enabled" type="bool"/>
     </bean>
+    <bean name="MapCreateItemConfig" group="c">
+        <var name="Id" type="string"/>
+        <var name="PrefabGuid" type="string"/>
+        <var name="PrefabAddress" type="string"/>
+        <var name="ThumbnailAddress" type="string"/>
+        <var name="DisplayKey" type="string"/>
+        <var name="BlocksMovement" type="bool"/>
+        <var name="IsDestructible" type="bool"/>
+        <var name="InitialDurability" type="int"/>
+    </bean>
     <bean name="DefenseDeploymentZoneConfig" group="c">
         <var name="MapId" type="string" comment="据点地图标识"/>
         <var name="MinX" type="float" comment="投放区横坐标下界"/>

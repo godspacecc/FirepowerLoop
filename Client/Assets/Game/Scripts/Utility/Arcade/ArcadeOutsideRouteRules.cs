@@ -80,14 +80,30 @@ namespace FirepowerLoop.Arcade
         }
         /// <summary>检查路线是否穿过矩形障碍；障碍按敌人半径加宽，路线中途也会检查。</summary>
         public static bool Intersects(float ax,float az,float bx,float bz,ArcadeLayoutObstacle o,float radius)
+            => TryIntersect(ax, az, bx, bz, o, radius, out _);
+
+        /// <summary>返回线段最先进入障碍的位置比例。</summary>
+        internal static bool TryIntersect(float ax, float az, float bx, float bz, ArcadeLayoutObstacle o,
+            float radius, out float fraction, bool includeTouch = false)
         {
             double enter=0,exit=1;
-            return Slab(ax,bx-ax,o.X-o.HalfWidth-radius,o.X+o.HalfWidth+radius,ref enter,ref exit)&&
-                Slab(az,bz-az,o.Y-o.HalfHeight-radius,o.Y+o.HalfHeight+radius,ref enter,ref exit)&&enter<exit;
+            bool hit = Slab(ax,bx-ax,o.X-o.HalfWidth-radius,o.X+o.HalfWidth+radius,ref enter,ref exit,includeTouch)&&
+                Slab(az,bz-az,o.Y-o.HalfHeight-radius,o.Y+o.HalfHeight+radius,ref enter,ref exit,includeTouch);
+            fraction = hit ? (float)enter : 1f;
+            return hit;
         }
         /// <summary>检查一条线段是否穿过单轴范围。</summary>
-        private static bool Slab(double start,double delta,double min,double max,ref double enter,ref double exit)
-        {if(Math.Abs(delta)<1e-12)return start>min&&start<max;double a=(min-start)/delta,b=(max-start)/delta;enter=Math.Max(enter,Math.Min(a,b));exit=Math.Min(exit,Math.Max(a,b));return enter<exit;}
+        private static bool Slab(double start, double delta, double min, double max, ref double enter,
+            ref double exit, bool includeTouch)
+        {
+            if (Math.Abs(delta) < 1e-12)
+                return includeTouch ? start >= min && start <= max : start > min && start < max;
+            double first = (min - start) / delta;
+            double second = (max - start) / delta;
+            enter = Math.Max(enter, Math.Min(first, second));
+            exit = Math.Min(exit, Math.Max(first, second));
+            return includeTouch ? enter <= exit : enter < exit;
+        }
         /// <summary>比较入口位置时允许 1 毫米误差；地图配置变化后要重新检查例外位置。</summary>
         private static bool Near(float a,float b)=>Math.Abs(a-b)<.001f;
     }

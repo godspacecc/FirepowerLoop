@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using FirepowerLoop.MapData;
 using MapContext = Game.MapContext;
 using UnityEditor;
@@ -21,6 +22,8 @@ namespace FirepowerLoop.MapAuthoring
         private const int LegacyVersion = 1;
         private const int GuardVersion = 3;
         private const int TerrainSourceVersion = 4;
+        private const int DestructibleSourceVersion = 5;
+        private const int PlacementPropertiesSourceVersion = 6;
         private const int SourceMagic = 0x4352534D;
         private const int PlayMagic = 0x594C504D;
 
@@ -41,6 +44,22 @@ namespace FirepowerLoop.MapAuthoring
             internal string Guid;
             internal Vector2 Position;
             internal float Rotation;
+            /// <summary>局内追加的可摧毁物件，旧地图建筑留空。</summary>
+            internal bool IsDestructible;
+            /// <summary>初始耐久覆盖值，零表示沿用早期可摧毁物件的默认耐久。</summary>
+            internal int InitialDurability;
+            // 保留旧地图与现有编辑器建筑结构的默认阻挡行为。
+            private bool allowsMovement;
+
+            /// <summary>是否阻挡玩家和敌人通行。</summary>
+            internal bool BlocksMovement
+            {
+                get => !allowsMovement;
+                set => allowsMovement = !value;
+            }
+
+            /// <summary>旧版建筑格式无法表示的实例属性。</summary>
+            internal bool HasPlacementOverrides => !BlocksMovement || InitialDurability != 0;
         }
 
         internal Rect Bounds => GetBounds(Width, Height);
@@ -58,9 +77,7 @@ namespace FirepowerLoop.MapAuthoring
             Mathf.CeilToInt(bounds.xMax) - Mathf.FloorToInt(bounds.xMin),
             Mathf.CeilToInt(bounds.yMax) - Mathf.FloorToInt(bounds.yMin));
 
-        internal static bool IsValidId(string id) => !string.IsNullOrEmpty(id) && id.Length <= 64 &&
-            id.All(c => c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_' || c == '-') &&
-            id.Any(c => char.IsLetterOrDigit(c));
+        internal static bool IsValidId(string id) => MapBuildingLayout.IsValidMapId(id);
 
         /// <summary>读取保存的源数据，校验版本与尺寸后再交给编辑窗口。</summary>
         internal static MapEditorData Read(string path)
@@ -68,7 +85,7 @@ namespace FirepowerLoop.MapAuthoring
             using var reader = new BinaryReader(File.OpenRead(path));
             int magic = reader.ReadInt32();
             int version = reader.ReadInt32();
-            if (magic != SourceMagic || (version != LegacyVersion && version != GuardVersion && version != TerrainSourceVersion))
+            if (magic != SourceMagic || (version != LegacyVersion && (version < GuardVersion || version > PlacementPropertiesSourceVersion)))
                 throw new InvalidDataException("地图源文件格式或版本不受支持。");
 
             var map = new MapEditorData
@@ -99,12 +116,20 @@ namespace FirepowerLoop.MapAuthoring
             int buildingCount = ReadCount(reader);
             for (int i = 0; i < buildingCount; i++)
             {
-                map.Buildings.Add(new Building
+                var building = new Building
                 {
                     Guid = reader.ReadString(),
                     Position = ReadPosition(reader),
-                    Rotation = reader.ReadSingle()
-                });
+                    Rotation = reader.ReadSingle(),
+                    IsDestructible = version >= DestructibleSourceVersion && reader.ReadBoolean()
+                };
+                if (version >= PlacementPropertiesSourceVersion)
+                {
+                    building.BlocksMovement = reader.ReadBoolean();
+                    building.InitialDurability = reader.ReadInt32();
+                    ValidatePlacementDurability(building);
+                }
+                map.Buildings.Add(building);
             }
             if (version >= GuardVersion)
             {
@@ -142,8 +167,15 @@ namespace FirepowerLoop.MapAuthoring
             using var writer = new BinaryWriter(stream);
             writer.Write(source ? SourceMagic : PlayMagic);
             int version = GuardPoints.Count > 0 ? GuardVersion : LegacyVersion;
-            if (source && RiverCells.Count > 0)
-                version = TerrainSourceVersion;
+            if (source)
+            {
+                if (Buildings.Any(building => building.HasPlacementOverrides))
+                    version = PlacementPropertiesSourceVersion;
+                else if (Buildings.Any(building => building.IsDestructible))
+                    version = DestructibleSourceVersion;
+                else if (RiverCells.Count > 0)
+                    version = TerrainSourceVersion;
+            }
             writer.Write(version);
             writer.Write(Width);
             writer.Write(Height);
@@ -168,11 +200,19 @@ namespace FirepowerLoop.MapAuthoring
                     writer.Write(building.Guid);
                     WritePosition(writer, building.Position);
                     writer.Write(building.Rotation);
+                    if (version >= DestructibleSourceVersion)
+                        writer.Write(building.IsDestructible);
+                    if (version >= PlacementPropertiesSourceVersion)
+                    {
+                        ValidatePlacementDurability(building);
+                        writer.Write(building.BlocksMovement);
+                        writer.Write(building.InitialDurability);
+                    }
                 }
             }
             if (version >= GuardVersion)
             {
-                // 第三版预留设施段，随后写入驻守点。
+                // 第三版起预留设施段，随后写入驻守点。
                 writer.Write(0);
                 writer.Write(GuardPoints.Count);
                 foreach (MapGuardSpawnPoint guard in GuardPoints)
@@ -210,6 +250,89 @@ namespace FirepowerLoop.MapAuthoring
         internal bool SameScene(MapEditorData saved) => saved != null &&
             Width == saved.Width && Height == saved.Height && Buildings.SequenceEqual(saved.Buildings) &&
             RiverCells.SetEquals(saved.RiverCells);
+
+        /// <summary>按固定顺序计算静态场景内容版本，地图其他图层独立编辑。</summary>
+        internal string GetBuildingLayoutRevision()
+        {
+            using var hash = SHA256.Create();
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            writer.Write(Width);
+            writer.Write(Height);
+            writer.Write(Buildings.Count);
+            foreach (Building building in Buildings)
+            {
+                writer.Write(building.Guid);
+                WritePosition(writer, building.Position);
+                writer.Write(building.Rotation);
+            }
+            writer.Write(RiverCells.Count);
+            foreach (Vector2Int cell in RiverCells.OrderBy(cell => cell.y).ThenBy(cell => cell.x))
+            {
+                writer.Write(cell.x);
+                writer.Write(cell.y);
+            }
+            // 无新版实例属性时沿用旧指纹，已保存的制作布局仍可导入。
+            if (Buildings.Any(building => building.HasPlacementOverrides))
+            {
+                writer.Write(PlacementPropertiesSourceVersion);
+                foreach (Building building in Buildings)
+                {
+                    writer.Write(building.IsDestructible);
+                    writer.Write(building.BlocksMovement);
+                    writer.Write(building.InitialDurability);
+                }
+            }
+            else if (Buildings.Any(building => building.IsDestructible))
+            {
+                writer.Write(DestructibleSourceVersion);
+                foreach (Building building in Buildings)
+                    writer.Write(building.IsDestructible);
+            }
+            writer.Flush();
+            stream.Position = 0;
+            return BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", string.Empty);
+        }
+
+        /// <summary>验证客户端布局的来源与所有资源引用，再替换当前地图的固定建筑层。</summary>
+        internal bool TryImportBuildingLayout(MapBuildingLayout layout, out string error)
+        {
+            if (!layout.TryValidate(Id, GetBuildingLayoutRevision(), Bounds, out error))
+                return false;
+
+            var imported = new List<Building>(layout.Buildings.Count);
+            foreach (MapBuildingPlacement placement in layout.Buildings)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(placement.PrefabGuid);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (!MapEditorExport.IsBuildingPrefab(prefab))
+                {
+                    error = $"找不到布局引用的正式建筑预制体：{placement.PrefabGuid}";
+                    return false;
+                }
+
+                imported.Add(new Building
+                {
+                    Guid = placement.PrefabGuid,
+                    Position = new Vector2(placement.X, placement.Z),
+                    Rotation = placement.Rotation,
+                    IsDestructible = placement.IsDestructible,
+                    BlocksMovement = placement.BlocksMovement,
+                    InitialDurability = placement.InitialDurability
+                });
+            }
+
+            Buildings.Clear();
+            Buildings.AddRange(imported);
+            return true;
+        }
+
+        /// <summary>校验实例耐久，兼容旧版可摧毁物件没有覆盖值的记录。</summary>
+        private static void ValidatePlacementDurability(Building building)
+        {
+            if (building.InitialDurability < 0 || (!building.IsDestructible && building.InitialDurability != 0))
+                throw new InvalidDataException("建筑实例的初始耐久无效。");
+        }
 
         private static int ReadCount(BinaryReader reader)
         {
@@ -251,6 +374,112 @@ namespace FirepowerLoop.MapAuthoring
             AssetDatabase.GetAssetPath(prefab).StartsWith(PrefabRoot, StringComparison.Ordinal) &&
             PrefabUtility.IsPartOfPrefabAsset(prefab);
 
+        /// <summary>为已经生成的场景补录建筑引用，保留场景中的对象、组件及摆放。</summary>
+        internal static bool TryMigrateBuildingLayoutMetadata(MapEditorData map, out string error)
+        {
+            error = null;
+            if (!File.Exists(map.ScenePath))
+            {
+                error = "地图尚未生成场景。";
+                return false;
+            }
+            if (SceneManager.GetSceneByPath(map.ScenePath).isLoaded)
+            {
+                error = "请先关闭已打开的同名生成场景。";
+                return false;
+            }
+
+            Scene previous = SceneManager.GetActiveScene();
+            Scene scene = default;
+            try
+            {
+                scene = EditorSceneManager.OpenScene(map.ScenePath, OpenSceneMode.Additive);
+                var contexts = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<MapContext>(true)).ToArray();
+                if (contexts.Length != 1 || contexts[0].MapContentRoot == null)
+                {
+                    error = "地图场景缺少唯一可用的地图上下文。";
+                    return false;
+                }
+
+                MapContext context = contexts[0];
+                string revision = map.GetBuildingLayoutRevision();
+                if (context.BuildingLayoutRevision == revision && context.SceneBuildings.Count == map.Buildings.Count &&
+                    context.SceneBuildings.Zip(map.Buildings, (sceneBuilding, placement) =>
+                        sceneBuilding.Instance != null &&
+                        sceneBuilding.IsDestructible == placement.IsDestructible &&
+                        sceneBuilding.BlocksMovement == placement.BlocksMovement &&
+                        sceneBuilding.InitialDurability == placement.InitialDurability)
+                        .All(matches => matches))
+                    return true;
+
+                // 旧版生成器将固定建筑作为地图内容根的直接子节点。
+                var candidates = context.MapContentRoot.transform.Cast<Transform>()
+                    .Where(child => PrefabUtility.IsOutermostPrefabInstanceRoot(child.gameObject))
+                    .Select(child => new Game.MapSceneBuilding(
+                        AssetDatabase.AssetPathToGUID(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(child.gameObject)),
+                        child))
+                    .ToList();
+                var sceneBuildings = new Game.MapSceneBuilding[map.Buildings.Count];
+                for (int i = 0; i < sceneBuildings.Length; i++)
+                {
+                    MapEditorData.Building placement = map.Buildings[i];
+                    int index = candidates.FindIndex(candidate => MatchesPlacement(candidate, placement));
+                    if (index < 0)
+                    {
+                        error = $"地图场景与地图源文件不一致，无法匹配固定建筑 {i + 1}。";
+                        return false;
+                    }
+
+                    sceneBuildings[i] = new Game.MapSceneBuilding(placement.Guid, candidates[index].Instance,
+                        placement.IsDestructible, placement.BlocksMovement, placement.InitialDurability);
+                    candidates.RemoveAt(index);
+                }
+
+                foreach (var placement in sceneBuildings)
+                {
+                    if (!placement.BlocksMovement &&
+                        !ConfigureNonblockingCollision(placement.Instance.gameObject, placement.IsDestructible))
+                    {
+                        error = $"无法为地图建筑配置受击形状：{placement.Instance.name}。";
+                        return false;
+                    }
+                }
+
+                context.SetAuthoredBuildings(revision, sceneBuildings);
+                EditorSceneManager.MarkSceneDirty(scene);
+                if (EditorSceneManager.SaveScene(scene))
+                    return true;
+
+                error = "无法保存地图场景的固定建筑信息。";
+                return false;
+            }
+            catch (Exception exception)
+            {
+                error = exception.Message;
+                return false;
+            }
+            finally
+            {
+                if (scene.IsValid() && scene.isLoaded)
+                    EditorSceneManager.CloseScene(scene, true);
+                if (previous.IsValid() && previous.isLoaded)
+                    SceneManager.SetActiveScene(previous);
+            }
+        }
+
+        /// <summary>新旧场景都按地图源中的资源和摆放位置识别建筑实例。</summary>
+        private static bool MatchesPlacement(Game.MapSceneBuilding candidate, MapEditorData.Building placement)
+        {
+            const float positionToleranceSquared = .000001f;
+            const float angleTolerance = .01f;
+            Transform instance = candidate.Instance;
+            Vector3 position = instance.position;
+            return candidate.PrefabGuid == placement.Guid &&
+                (new Vector2(position.x, position.z) - placement.Position).sqrMagnitude <= positionToleranceSquared &&
+                Mathf.Abs(Mathf.DeltaAngle(instance.eulerAngles.y, placement.Rotation)) <= angleTolerance;
+        }
+
         /// <summary>使用现有正式材质，为新地图生成静态地面、边界和建筑。</summary>
         private static void GenerateScene(MapEditorData map)
         {
@@ -274,7 +503,7 @@ namespace FirepowerLoop.MapAuthoring
             {
                 var root = new GameObject("地图静态内容");
                 SceneManager.MoveGameObjectToScene(root, scene);
-                AttachMapContext(root);
+                MapContext context = AttachMapContext(root);
                 var floor = new GameObject("地面", typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
                 floor.transform.SetParent(root.transform, false);
                 Rect bounds = map.Bounds;
@@ -295,6 +524,7 @@ namespace FirepowerLoop.MapAuthoring
                 AddBoundary(root.transform, new Vector3(bounds.center.x, 1, bounds.yMax + 0.5f),
                     new Vector3(bounds.width, 2, 1));
 
+                var sceneBuildings = new Game.MapSceneBuilding[prefabs.Length];
                 for (int i = 0; i < prefabs.Length; i++)
                 {
                     MapEditorData.Building placement = map.Buildings[i];
@@ -302,9 +532,15 @@ namespace FirepowerLoop.MapAuthoring
                     instance.transform.SetPositionAndRotation(
                         new Vector3(placement.Position.x, 0, placement.Position.y),
                         Quaternion.Euler(0, placement.Rotation, 0));
-                    EnsureBuildingCollision(instance);
+                    if (placement.BlocksMovement)
+                        EnsureBuildingCollision(instance);
+                    else if (!ConfigureNonblockingCollision(instance, placement.IsDestructible))
+                        throw new InvalidOperationException($"无法为地图建筑配置受击形状：{instance.name}。");
+                    sceneBuildings[i] = new Game.MapSceneBuilding(placement.Guid, instance.transform,
+                        placement.IsDestructible, placement.BlocksMovement, placement.InitialDurability);
                 }
 
+                context.SetAuthoredBuildings(map.GetBuildingLayoutRevision(), sceneBuildings);
                 RiverSceneExport.Generate(map, root.transform);
                 if (!EditorSceneManager.SaveScene(scene, map.ScenePath))
                     throw new IOException("无法保存生成的地图场景。");
@@ -315,6 +551,18 @@ namespace FirepowerLoop.MapAuthoring
                 if (previous.IsValid() && previous.isLoaded)
                     SceneManager.SetActiveScene(previous);
             }
+        }
+
+        /// <summary>导出不阻挡通行物件的碰撞覆盖，保留可摧毁物件的受击形状。</summary>
+        private static bool ConfigureNonblockingCollision(GameObject instance, bool isDestructible)
+        {
+            if (!Game.MapBuildingCollision.Configure(instance, false, isDestructible))
+                return false;
+
+            foreach (var collider in instance.GetComponentsInChildren<Collider>(true))
+                if (PrefabUtility.IsPartOfPrefabInstance(collider))
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(collider);
+            return true;
         }
 
         /// <summary>建筑优先采用预制体碰撞，没有实体碰撞时按可见网格补齐。</summary>
@@ -340,7 +588,7 @@ namespace FirepowerLoop.MapAuthoring
         }
 
         /// <summary>给已生成的静态内容补上正式地图加载器所需的上下文和动态根。</summary>
-        internal static void AttachMapContext(GameObject contentRoot)
+        internal static MapContext AttachMapContext(GameObject contentRoot)
         {
             if (contentRoot.transform.parent != null || contentRoot.GetComponentInParent<MapContext>() != null)
                 throw new InvalidOperationException("地图静态内容已归属于地图上下文。");
@@ -349,10 +597,12 @@ namespace FirepowerLoop.MapAuthoring
             contentRoot.transform.SetParent(contextRoot.transform, true);
             var dynamicRoot = new GameObject("DynamicObjectRoot");
             dynamicRoot.transform.SetParent(contentRoot.transform, false);
-            var serialized = new SerializedObject(contextRoot.GetComponent<MapContext>());
+            var context = contextRoot.GetComponent<MapContext>();
+            var serialized = new SerializedObject(context);
             serialized.FindProperty("mapContentRoot").objectReferenceValue = contentRoot;
             serialized.FindProperty("dynamicObjectRoot").objectReferenceValue = dynamicRoot.transform;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            return context;
         }
 
         private static Mesh GetGroundMesh()

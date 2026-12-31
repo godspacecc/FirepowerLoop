@@ -5,6 +5,7 @@ using System.Linq;
 using FirepowerLoop.MapData;
 using UnityEditor;
 using UnityEngine;
+using MapBuildingLayoutStore = Game.MapBuildingLayoutStore;
 
 namespace FirepowerLoop.MapAuthoring
 {
@@ -44,6 +45,9 @@ namespace FirepowerLoop.MapAuthoring
         private GameObject _prefab;
         private Rect _canvas;
         private string _error;
+        private bool _canMergeBuildingLayout;
+        private DateTime? _buildingLayoutWriteTime;
+        private long _buildingLayoutLength;
         private bool _referencePanel;
         private ReferenceImageSettings _referenceImage;
         private Texture2D _referenceTexture;
@@ -101,7 +105,18 @@ namespace FirepowerLoop.MapAuthoring
             ReleaseReferenceTexture();
         }
 
-        private void OnProjectChange() => _guardEnemyIds = null;
+        private void OnProjectChange()
+        {
+            _guardEnemyIds = null;
+            _buildingLayoutWriteTime = null;
+        }
+
+        private void OnInspectorUpdate()
+        {
+            if (_map == null || hasUnsavedChanges) return;
+
+            RefreshBuildingMerge();
+        }
 
         private void OnGUI()
         {
@@ -151,6 +166,13 @@ namespace FirepowerLoop.MapAuthoring
                 using (new EditorGUI.DisabledScope(_redo.Count == 0))
                     if (GUILayout.Button("重做", EditorStyles.toolbarButton))
                         Restore(_redo, _undo);
+                if (_canMergeBuildingLayout)
+                {
+                    string tip = hasUnsavedChanges ? "请先保存地图中的其他修改。" : "合并本机制作布局并重新生成场景。";
+                    using (new EditorGUI.DisabledScope(hasUnsavedChanges || EditorApplication.isPlayingOrWillChangePlaymode))
+                        if (GUILayout.Button(new GUIContent("合并物件到场景", tip), EditorStyles.toolbarButton))
+                            MergeBuildingLayout();
+                }
                 if (GUILayout.Button("保存地图", EditorStyles.toolbarButton))
                     TrySave();
             }
@@ -237,6 +259,8 @@ namespace FirepowerLoop.MapAuthoring
             _creating = _settings = false;
             _error = null;
             hasUnsavedChanges = dirty;
+            _canMergeBuildingLayout = false;
+            _buildingLayoutWriteTime = null;
             _undo.Clear();
             _redo.Clear();
             _selected = -1;
@@ -244,6 +268,7 @@ namespace FirepowerLoop.MapAuthoring
             _zoom = 1f;
             SyncSize();
             RestoreReferenceImage();
+            if (!dirty) RefreshBuildingMerge();
             Repaint();
         }
 
@@ -259,6 +284,8 @@ namespace FirepowerLoop.MapAuthoring
                 MapEditorExport.Save(_map);
                 _error = null;
                 hasUnsavedChanges = false;
+                _buildingLayoutWriteTime = null;
+                RefreshBuildingMerge();
                 return true;
             }
             catch (Exception error)
@@ -266,6 +293,86 @@ namespace FirepowerLoop.MapAuthoring
                 _error = error.Message;
                 return false;
             }
+        }
+
+        /// <summary>检测当前地图的本机布局，仅在有效摆放有变化时显示合并入口。</summary>
+        private void RefreshBuildingMerge()
+        {
+            var store = new MapBuildingLayoutStore(_map.Id);
+            var file = new FileInfo(store.FilePath);
+            DateTime? writeTime = file.Exists ? file.LastWriteTimeUtc : (DateTime?)null;
+            long length = file.Exists ? file.Length : 0;
+            if (writeTime == _buildingLayoutWriteTime && length == _buildingLayoutLength && writeTime.HasValue)
+                return;
+
+            _buildingLayoutWriteTime = writeTime;
+            _buildingLayoutLength = length;
+            bool canMerge = writeTime.HasValue && ReadBuildingMerge(store, out _, out _);
+            if (canMerge == _canMergeBuildingLayout) return;
+            _canMergeBuildingLayout = canMerge;
+            Repaint();
+        }
+
+        /// <summary>复用地图版本、坐标和预制体校验，在副本上比较布局差异。</summary>
+        private bool ReadBuildingMerge(MapBuildingLayoutStore store, out MapEditorData merged, out string error)
+        {
+            merged = null;
+            if (!store.TryRead(out var layout, out error) || layout == null)
+                return false;
+
+            MapEditorData candidate = CopyMap(_map);
+            if (!candidate.TryImportBuildingLayout(layout, out error) || candidate.Buildings.SequenceEqual(_map.Buildings))
+                return false;
+
+            merged = candidate;
+            return true;
+        }
+
+        /// <summary>重新校验并保存地图，成功后备份本次布局，避免下次开局重新应用。</summary>
+        private void MergeBuildingLayout()
+        {
+            if (hasUnsavedChanges || EditorApplication.isPlayingOrWillChangePlaymode) return;
+
+            var store = new MapBuildingLayoutStore(_map.Id);
+            var file = new FileInfo(store.FilePath);
+            if (!file.Exists || !ReadBuildingMerge(store, out var merged, out _error))
+            {
+                _buildingLayoutWriteTime = null;
+                RefreshBuildingMerge();
+                return;
+            }
+
+            try
+            {
+                MapEditorExport.Save(merged);
+            }
+            catch (Exception error)
+            {
+                _error = error.Message;
+                return;
+            }
+
+            Checkpoint();
+            _map = merged;
+            hasUnsavedChanges = false;
+            _layer = Layer.Buildings;
+            _visible[(int)_layer] = true;
+            _selected = -1;
+            try
+            {
+                var latest = new FileInfo(store.FilePath);
+                if (latest.Exists && latest.LastWriteTimeUtc == file.LastWriteTimeUtc && latest.Length == file.Length)
+                    File.Move(store.FilePath, $"{store.FilePath}.{Guid.NewGuid():N}.merged");
+                else if (latest.Exists)
+                    _error = "地图已保存。布局文件在合并时发生变化，已保留该文件。";
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                _error = $"地图已保存，但布局备份失败：{error.Message}";
+            }
+
+            _buildingLayoutWriteTime = null;
+            RefreshBuildingMerge();
         }
 
         private void DrawLayers()

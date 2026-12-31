@@ -123,6 +123,14 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: startup
         UserData:
+      - CollectPath: Assets/Game/Art/UI/Survivor/MapCreate/Barrel.png
+        CollectorGUID: 4f8564dcf95d4fe29aa65149ac2f725c
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: arcade
+        UserData:
     - GroupName: SharedFonts
       GroupDesc: "\u5171\u4EAB\u5B57\u4F53\u8D44\u6E90"
       AssetTags: 

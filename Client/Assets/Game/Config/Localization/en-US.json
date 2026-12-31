@@ -1012,5 +1012,13 @@
   "ui.run_mission.reward": "Reward: {0} materials",
   "ui.run_mission.reward_received": "Received {0} materials",
   "ui.run_mission.close": "Close",
-  "ui.defense.pickup_weapon": "Pick up {0}"
+  "ui.defense.pickup_weapon": "Pick up {0}",
+  "ui.defense.fixed_barrel": "Barrel",
+  "ui.map_create.title": "Create",
+  "ui.map_create.catalog": "Objects",
+  "ui.map_create.blocks_movement": "Blocks movement",
+  "ui.map_create.destructible": "Destructible",
+  "ui.map_create.initial_durability": "Initial durability",
+  "ui.map_create.place": "Start placing",
+  "ui.map_create.project_path": "Project path"
 }

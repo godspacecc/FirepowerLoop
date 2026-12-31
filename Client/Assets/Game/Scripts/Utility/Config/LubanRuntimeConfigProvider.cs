@@ -307,6 +307,54 @@ namespace Game
         public bool TryGetDefense(out DefenseConfigCatalogDefinition value, out string error)
             => TryGetDefenseRule("defense.default", out value, out error);
 
+        /// <summary>按配置顺序验证和读取可摆放的创造物件。</summary>
+        public bool TryGetMapCreateItems(out IReadOnlyList<MapCreateItemDefinition> value, out string error)
+        {
+            value = Array.Empty<MapCreateItemDefinition>();
+            try
+            {
+                var rows = (cachedTables ?? tablesFactory()).TbMapCreateItem.DataList;
+                var items = new List<MapCreateItemDefinition>(rows.Count);
+                var prefabGuids = new HashSet<Guid>();
+                foreach (var row in rows)
+                {
+                    if (string.IsNullOrWhiteSpace(row.Id) || string.IsNullOrWhiteSpace(row.DisplayKey) ||
+                        !Guid.TryParseExact(row.PrefabGuid, "N", out var prefabGuid) || prefabGuid == Guid.Empty ||
+                        !prefabGuids.Add(prefabGuid) ||
+                        !IsMapCreateAssetAddress(row.PrefabAddress, "Prefabs/") ||
+                        !IsMapCreateAssetAddress(row.ThumbnailAddress, "Art/UI/") ||
+                        (row.IsDestructible ? row.InitialDurability <= 0 : row.InitialDurability != 0))
+                    {
+                        error = $"TbMapCreateItem[{row.Id}] 的标识、资源引用或默认耐久无效";
+                        return false;
+                    }
+
+                    items.Add(new MapCreateItemDefinition(row.Id, prefabGuid.ToString("N"), row.PrefabAddress,
+                        row.ThumbnailAddress, row.DisplayKey, row.BlocksMovement, row.IsDestructible, row.InitialDurability));
+                }
+
+                value = items.AsReadOnly();
+                error = null;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                error = "创造物件目录不可用：" + exception.Message;
+                return false;
+            }
+        }
+
+        /// <summary>创造目录使用 Game 根目录下无扩展名的完整逻辑地址。</summary>
+        private static bool IsMapCreateAssetAddress(string address, string root)
+        {
+            if (string.IsNullOrWhiteSpace(address) || !address.StartsWith(root, StringComparison.Ordinal) ||
+                address.IndexOf('\\') >= 0 || address.IndexOf(':') >= 0 || System.IO.Path.HasExtension(address))
+                return false;
+
+            return address.Split('/').All(segment => !string.IsNullOrWhiteSpace(segment) &&
+                segment == segment.Trim() && segment != "." && segment != "..");
+        }
+
         /// <summary>按配置顺序返回据点防守的新开局地图。</summary>
         public IReadOnlyList<DefenseMapOption> GetDefenseMaps()
             => (cachedTables ?? tablesFactory()).TbDefenseMap.DataList.Where(row => row.Enabled)

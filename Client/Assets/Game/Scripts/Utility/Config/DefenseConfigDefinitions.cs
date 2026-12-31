@@ -2,6 +2,35 @@ using System.Collections.Generic;
 
 namespace Game
 {
+    /// <summary>创造面板中的模型选项与摆放默认值。</summary>
+    public readonly struct MapCreateItemDefinition
+    {
+        public MapCreateItemDefinition(string id, string prefabGuid, string prefabAddress, string thumbnailAddress,
+            string displayKey, bool blocksMovement, bool isDestructible, int initialDurability)
+        {
+            Id = id;
+            PrefabGuid = prefabGuid;
+            PrefabAddress = prefabAddress;
+            ThumbnailAddress = thumbnailAddress;
+            DisplayKey = displayKey;
+            BlocksMovement = blocksMovement;
+            IsDestructible = isDestructible;
+            InitialDurability = initialDurability;
+        }
+
+        /// <summary>创造目录的稳定标识。</summary>
+        public string Id { get; }
+        /// <summary>地图布局引用的正式预制体 GUID。</summary>
+        public string PrefabGuid { get; }
+        public string PrefabAddress { get; }
+        public string ThumbnailAddress { get; }
+        public string DisplayKey { get; }
+        public bool BlocksMovement { get; }
+        public bool IsDestructible { get; }
+        /// <summary>启用可摧毁时的默认初始耐久。</summary>
+        public int InitialDurability { get; }
+    }
+
     /// <summary>由配置表登记的据点地图入口。</summary>
     public sealed class DefenseMapOption
     {

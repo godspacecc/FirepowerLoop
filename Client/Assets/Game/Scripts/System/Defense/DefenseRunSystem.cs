@@ -185,7 +185,8 @@ namespace Game
                 this.GetSystem<RunMissionSystem>()?.Stop();
                 return;
             }
-            if (Waves.TryConsumeSpawn(seconds, out var enemyId))
+            bool wavesPaused = this.GetSystem<MapBuildSystem>()?.WavesPaused == true;
+            if (!wavesPaused && Waves.TryConsumeSpawn(seconds, out var enemyId))
             {
                 var before = Enemies.ActiveEnemyCount;
                 if (!Enemies.TrySpawnEnemyForMode(enemyId, out var error))
@@ -205,9 +206,21 @@ namespace Game
             Supplies.CollectNearby(this.GetSystem<SurvivorPlayerSystem>().Position, pickupRadius);
             var aliveEnemies = Enemies.ActiveWaveEnemyCount;
             Wave.AliveEnemyCount = aliveEnemies;
+            if (wavesPaused) return;
             if (IsPersistenceEnabled && Wave.Phase == DefenseWavePhase.Rest && Wave.PhaseRemainingSeconds <= seconds)
                 waveCheckpoint = CaptureRestCheckpoint(Waves.PreparationSeconds(Wave.WaveIndex));
             Waves.Tick(seconds, aliveEnemies);
+        }
+
+        /// <summary>制作模式暂停时清掉波次敌人，恢复后从当前波休整阶段继续。</summary>
+        internal void RestartCurrentWaveForMapBuild()
+        {
+            if (Wave.Phase == DefenseWavePhase.None || Wave.Phase == DefenseWavePhase.Completed) return;
+            Enemies.ClearWaveEnemies();
+            Wave.Phase = DefenseWavePhase.Rest;
+            Wave.PhaseRemainingSeconds = Waves.PreparationSeconds(Wave.WaveIndex);
+            Wave.SpawnedCount = Wave.DefeatedCount = Wave.AliveEnemyCount = 0;
+            Wave.SpawnClock = 0;
         }
 
         /// <summary>休整时保存当前进度，进攻时保存本波开打前的检查点。</summary>

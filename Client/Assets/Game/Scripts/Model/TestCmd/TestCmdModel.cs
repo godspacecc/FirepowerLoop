@@ -83,7 +83,9 @@ namespace Game
         /// <summary>幸存者昼夜时间已更新。</summary>
         SurvivorDayNightTimeChanged,
         /// <summary>已请求进入联机大厅。</summary>
-        OnlineEntryRequested
+        OnlineEntryRequested,
+        /// <summary>固定建筑制作设置已更新。</summary>
+        MapBuildChanged
     }
 
     public readonly struct TestCmdExecutionResult

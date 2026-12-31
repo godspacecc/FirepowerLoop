@@ -35,6 +35,8 @@ namespace Game
         public TextMeshProUGUI EvacuateText;
         public Button BtnBuildMenu;
         public TextMeshProUGUI BuildMenuText;
+        public Button BtnFixedBuildingMenu;
+        public TextMeshProUGUI FixedBuildingMenuText;
         public CanvasGroup BuildViewport;
         public TextMeshProUGUI BarricadeCostText;
         public TextMeshProUGUI TurretCostText;

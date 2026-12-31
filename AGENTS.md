@@ -23,6 +23,7 @@
 
 ## 资源和视觉
 
+- 创造面板首版按 [场景地图说明](Docs/历史/规范/场景地图说明.md) 独立设置每个非地形物件的通行阻挡和可摧毁性，允许导出四种属性组合。
 - 在 `Client/Assets` 新增、导入、生成、移动或改名资源前，先读 [Unity 工程资源目录规范](Docs/历史/规范/Unity工程资源目录规范.md)。沿用现有目录职责与命名；新增一级分类、改变职责、归属不明或需要例外时，先确认并更新规范。保留资源及 `.meta`。
 - 动态加载资源的新增、替换、移动、改名、地址配置和失败排查，必须使用 `resource-load-check`。验证本次请求地址对应的真实 YooAsset 收集结果、下载标签和预加载链路；分别说明源收集、运行和发布包验证边界，不因此触发构建。
 - 运行时可见资源硬门禁：配置表中的 `PrefabAddress`、`PickupPrefabAddress` 或同类地址必须指向 `Client/Assets/Game/Prefabs/` 下的正式 Prefab。正式玩法禁止使用 `GameObject.CreatePrimitive`、Unity 默认材质、运行时临时材质或未登记的 `Shader.Find` 生成可见对象。资源诊断必须检查配置地址对应的 Prefab、Renderer 材质、Shader 与 YooAsset 收集结果。打包前预检失败时不得提交或继续打包。

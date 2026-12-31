@@ -612,10 +612,17 @@ namespace Game
     public readonly struct ArcadeObstacleDefinition
     {
         public ArcadeObstacleDefinition(float centerX, float centerY, float halfWidth, float halfHeight, bool blocksProjectiles = true)
+            : this(centerX, centerY, halfWidth, halfHeight, blocksProjectiles, 0)
+        {
+        }
+
+        internal ArcadeObstacleDefinition(float centerX, float centerY, float halfWidth, float halfHeight,
+            bool blocksProjectiles, int destructibleObjectId)
         {
             BlocksProjectiles = blocksProjectiles;
             Center = new Vector2(centerX, centerY);
             HalfExtents = new Vector2(halfWidth, halfHeight);
+            DestructibleObjectId = destructibleObjectId;
         }
 
         /// <summary>以竞技场中心为原点的局部坐标。</summary>
@@ -624,6 +631,8 @@ namespace Game
         public bool BlocksProjectiles { get; }
         /// <summary>轴对齐矩形的半宽与半高，单位为米。</summary>
         public Vector2 HalfExtents { get; }
+        /// <summary>当局可受击场景物件的碰撞身份，普通障碍为零。</summary>
+        internal int DestructibleObjectId { get; }
     }
 
     public sealed class ArcadeArenaDefinition

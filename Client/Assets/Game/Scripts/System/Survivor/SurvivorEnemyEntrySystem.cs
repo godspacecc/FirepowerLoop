@@ -14,7 +14,7 @@ namespace Game
         /// <summary>竞技场安全边界与敌人基础半径。</summary>
         private float halfWidth, halfHeight, enemyContactRadius;
         /// <summary>爬出刷点要避开的正式障碍。</summary>
-        private ArcadeObstacleDefinition[] obstacles = Array.Empty<ArcadeObstacleDefinition>();
+        private IReadOnlyList<ArcadeObstacleDefinition> obstacles = Array.Empty<ArcadeObstacleDefinition>();
         /// <summary>由敌人系统提供的只读整段导航可达性查询。</summary>
         private Func<float, Vector2, Vector2, bool> validatePath;
         private SurvivorEnemyEntryModel Model => this.GetModel<SurvivorEnemyEntryModel>();
@@ -25,7 +25,7 @@ namespace Game
         /// <summary>设置敌人出现位置和身体动作数据；能否到达由敌人系统检查。</summary>
         internal void Configure(SurvivorConfiguration survivor, SurvivorEnemyRoster roster,
             Dictionary<string, EnemyConfigDefinition> enemyConfigs, float arenaHalfWidth, float arenaHalfHeight,
-            float baseEnemyRadius, ArcadeObstacleDefinition[] arenaObstacles,
+            float baseEnemyRadius, IReadOnlyList<ArcadeObstacleDefinition> arenaObstacles,
             Func<float, Vector2, Vector2, bool> pathValidator)
         {
             config = survivor ?? throw new ArgumentNullException(nameof(survivor));

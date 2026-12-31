@@ -16,6 +16,8 @@ namespace Game
         private const string Barricade = "barricade";
         private const string Turret = "turret";
         private const string BaseTarget = "base";
+        /// <summary>创造面板选中的模型共用 HUD 地面选址输入。</summary>
+        private const string CreateTarget = "mapbuild.item";
 
         private DefenseHudUI UI => (DefenseHudUI)BaseUI;
         private DefenseRunModel Run => this.GetModel<DefenseRunModel>();
@@ -25,9 +27,11 @@ namespace Game
         private int lastSwapFrame = -1;
         private DefenseRunSystem RunSystem => this.GetSystem<DefenseRunSystem>();
         private SurvivorSceneFlowSystem SceneFlow => this.GetSystem<SurvivorSceneFlowSystem>();
+        private MapBuildSystem MapBuild => this.GetSystem<MapBuildSystem>();
         private DefenseConfigCatalogDefinition config;
         /// <summary>当前建造列表的目标状态、展开高度和过渡协程。</summary>
         private bool buildMenuOpen;
+        private MapCreateSelection createSelection;
         private float buildMenuHeight;
         private Coroutine buildMenuTransition;
         /// <summary>由玩家选中的建筑种类，存在时点击地面提交施工。</summary>
@@ -59,6 +63,7 @@ namespace Game
         {
             buildMenuHeight = ((RectTransform)UI.BuildViewport.transform).rect.height;
             UI.BtnBuildMenu.onClick.AddListener(ToggleBuildMenu);
+            UI.BtnFixedBuildingMenu?.onClick.AddListener(OpenCreatePanel);
             UI.BtnBarricade.onClick.AddListener(() => SelectPlacement(Barricade));
             UI.BtnTurret.onClick.AddListener(() => SelectPlacement(Turret));
             UI.BtnRebuildBase.onClick.AddListener(() => SelectPlacement(BaseTarget));
@@ -115,6 +120,7 @@ namespace Game
         {
             UIHelper.BlockingUIChanged -= OnBlockingUIChanged;
             SetBuildMenuOpen(false, animate: false);
+            UIHelper.HideUI<MapCreateUICtrl>();
             ClearPlacement();
             config = null;
             pendingDemolition = null;
@@ -271,6 +277,7 @@ namespace Game
         {
             if (!CanAct || !CanSelectPlacement(facilityId)) return;
             SetBuildMenuOpen(false, animate: true);
+            if (facilityId != CreateTarget) createSelection = default;
             pendingDemolition = null;
             placement = facilityId;
             pressedOnGround = false;
@@ -282,6 +289,31 @@ namespace Game
         private void ToggleBuildMenu()
         {
             if (CanAct && config != null) SetBuildMenuOpen(!buildMenuOpen, animate: true);
+        }
+
+        /// <summary>只有可操作的制作模式允许打开独立创造面板。</summary>
+        private void OpenCreatePanel()
+        {
+            if (!CanAct || MapBuild?.Enabled != true) return;
+            SetBuildMenuOpen(false, animate: true);
+            ClearPlacement();
+            UIHelper.ShowUI<MapCreateUICtrl>();
+        }
+
+        /// <summary>确认创造面板参数后，回到现有 HUD 的地面选址。</summary>
+        internal void BeginCreatePlacement(MapCreateSelection selection)
+        {
+            if (!CanAct || MapBuild?.Enabled != true || !selection.IsValid) return;
+            createSelection = selection;
+            SelectPlacement(CreateTarget);
+        }
+
+        private void RefreshCreateButton()
+        {
+            if (UI.BtnFixedBuildingMenu == null) return;
+            bool enabled = CanAct && MapBuild?.Enabled == true;
+            UI.BtnFixedBuildingMenu.gameObject.SetActive(enabled);
+            UI.FixedBuildingMenuText.text = Loc.T("ui.map_create.title");
         }
 
         /// <summary>展开时向下显示各行，收起时立即停止接收列表输入。</summary>
@@ -338,6 +370,7 @@ namespace Game
 
         private bool CanSelectPlacement(string facilityId)
         {
+            if (facilityId == CreateTarget) return MapBuild?.Enabled == true && createSelection.IsValid;
             if (config == null) return false;
             if (facilityId == BaseTarget) return RunSystem.CanRebuildBase;
             return Facilities.TryGetBuildOption(facilityId, out var definition) &&
@@ -384,9 +417,14 @@ namespace Game
                 return;
             }
 
-            var halfExtents = placement == BaseTarget
-                ? DefenseFacilitySystem.BaseHalfExtents : DefenseFacilitySystem.GetHalfExtents(placement);
-            bool allowed = Facilities.CanPlaceAt(position, halfExtents);
+            var halfExtents = placement switch
+            {
+                BaseTarget => DefenseFacilitySystem.BaseHalfExtents,
+                CreateTarget => createSelection.Item.HalfExtents,
+                _ => DefenseFacilitySystem.GetHalfExtents(placement)
+            };
+            bool allowed = placement == CreateTarget
+                ? MapBuild.CanPlace(createSelection, position) : Facilities.CanPlaceAt(position, halfExtents);
             SceneFlow.ShowDefensePlacement(position, halfExtents, allowed);
             if (submit && allowed && TryPlaceAt(position)) ClearPlacement();
         }
@@ -404,9 +442,14 @@ namespace Game
             return false;
         }
 
-        /// <summary>使用选中的建筑类型提交坐标，扣费和占地在 System 内重新校验。</summary>
+        /// <summary>将坐标交给对应系统重新校验和提交。</summary>
         private bool TryPlaceAt(Vector2 position)
-            => placement == BaseTarget ? RunSystem.TryRebuildBaseAt(position) : Facilities.TryBuildAt(placement, position);
+            => placement switch
+            {
+                BaseTarget => RunSystem.TryRebuildBaseAt(position),
+                CreateTarget => MapBuild.TryPlace(createSelection, position),
+                _ => Facilities.TryBuildAt(placement, position)
+            };
 
         private void CancelAction()
         {
@@ -419,6 +462,7 @@ namespace Game
         {
             if (placement == null) return;
             placement = null;
+            createSelection = default;
             pressedOnGround = false;
             SceneFlow.HideDefensePlacement();
         }
@@ -541,6 +585,7 @@ namespace Game
 
         private void Refresh()
         {
+            RefreshCreateButton();
             RefreshGroundWeapon();
             RefreshWeaponSlots();
             var wave = this.GetModel<DefenseWaveModel>();
@@ -671,7 +716,9 @@ namespace Game
 
             if (placement != null)
             {
-                UI.PointText.text = Loc.T("ui.defense.placement_hint", FacilityLabel(placement));
+                string placementLabel = placement == CreateTarget
+                    ? Loc.T(createSelection.Item.Definition.DisplayKey) : FacilityLabel(placement);
+                UI.PointText.text = Loc.T("ui.defense.placement_hint", placementLabel);
                 UI.CancelDemolitionText.text = Texts.CommonCancel;
                 UI.BtnCancelDemolition.gameObject.SetActive(true);
                 return;

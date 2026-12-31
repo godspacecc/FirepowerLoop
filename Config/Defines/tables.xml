@@ -48,6 +48,7 @@
     <table name="TbSurvivorCharacterIcon" value="SurvivorCharacterIconConfig" input="survivor_character_icon.csv" group="c"/>
     <table name="TbDefenseRule" value="DefenseRuleConfig" input="defense_rule.csv" group="e"/>
     <table name="TbDefenseMap" value="DefenseMapConfig" input="defense_map.csv" index="MapId" group="c"/>
+    <table name="TbMapCreateItem" value="MapCreateItemConfig" input="map_create_item.csv" group="c"/>
     <table name="TbDefenseDeploymentZone" value="DefenseDeploymentZoneConfig" input="defense_deployment_zone.csv" index="MapId" group="c"/>
     <table name="TbDefenseWave" value="DefenseWaveConfig" input="defense_wave.csv" group="e"/>
     <table name="TbDefenseSupply" value="DefenseSupplyConfig" input="defense_supply.csv" group="e"/>

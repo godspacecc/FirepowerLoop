@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FirepowerLoop.Arcade;
 using QFramework;
 using UnityEngine;
@@ -12,7 +13,7 @@ namespace Game
         private const float DamageStep=.25f;
         private const string Molotov="Molotov",SlimeBottle="SlimeBottle";
         private SurvivorConfiguration config;
-        private ArcadeObstacleDefinition[] obstacles=Array.Empty<ArcadeObstacleDefinition>();
+        private IReadOnlyList<ArcadeObstacleDefinition> obstacles=Array.Empty<ArcadeObstacleDefinition>();
         private ISurvivorThrowablePresentationPort view;
         private ISurvivorArenaPresentationPort arenaView;
         private SurvivorThrowableModel Model=>this.GetModel<SurvivorThrowableModel>();
@@ -28,7 +29,7 @@ namespace Game
         protected override void OnInit() { }
         protected override void OnDeinit()=>Stop();
 
-        public void Configure(SurvivorConfiguration survivor,ArcadeObstacleDefinition[] arenaObstacles,
+        public void Configure(SurvivorConfiguration survivor,IReadOnlyList<ArcadeObstacleDefinition> arenaObstacles,
             ISurvivorThrowablePresentationPort throwablePresentation,ISurvivorArenaPresentationPort arenaPresentation)
         {
             config=survivor??throw new ArgumentNullException(nameof(survivor));

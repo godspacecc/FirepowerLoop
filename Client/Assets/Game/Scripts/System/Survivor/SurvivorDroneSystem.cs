@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FirepowerLoop.Arcade;
 using QFramework;
 using UnityEngine;
@@ -11,7 +12,7 @@ namespace Game
         private SurvivorConfiguration config;
         private ArcadeConfigCatalogDefinition catalog;
         private ArcadePowerupDefinition visual;
-        private ArcadeObstacleDefinition[] obstacles=Array.Empty<ArcadeObstacleDefinition>();
+        private IReadOnlyList<ArcadeObstacleDefinition> obstacles=Array.Empty<ArcadeObstacleDefinition>();
         private ISurvivorSupportWeaponPresentationPort view;
         private ISurvivorArenaPresentationPort arenaView;
         private SurvivorDroneModel Model=>this.GetModel<SurvivorDroneModel>();
@@ -23,7 +24,7 @@ namespace Game
         protected override void OnDeinit()=>Stop();
 
         public void Configure(SurvivorConfiguration survivor,ArcadeConfigCatalogDefinition arcade,ArcadePowerupDefinition droneVisual,
-            ArcadeObstacleDefinition[] arenaObstacles,ISurvivorSupportWeaponPresentationPort supportPresentation,
+            IReadOnlyList<ArcadeObstacleDefinition> arenaObstacles,ISurvivorSupportWeaponPresentationPort supportPresentation,
             ISurvivorArenaPresentationPort arenaPresentation)
         {
             config=survivor??throw new ArgumentNullException(nameof(survivor));catalog=arcade??throw new ArgumentNullException(nameof(arcade));

@@ -1012,5 +1012,13 @@
   "ui.run_mission.reward": "奖励 {0} 建材",
   "ui.run_mission.reward_received": "已获得 {0} 建材",
   "ui.run_mission.close": "关闭",
-  "ui.defense.pickup_weapon": "拾取{0}"
+  "ui.defense.pickup_weapon": "拾取{0}",
+  "ui.defense.fixed_barrel": "铁桶",
+  "ui.map_create.title": "创造",
+  "ui.map_create.catalog": "物件目录",
+  "ui.map_create.blocks_movement": "阻挡通行",
+  "ui.map_create.destructible": "可摧毁",
+  "ui.map_create.initial_durability": "初始耐久",
+  "ui.map_create.place": "开始摆放",
+  "ui.map_create.project_path": "项目路径"
 }

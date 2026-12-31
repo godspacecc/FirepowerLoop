@@ -23,7 +23,7 @@ namespace Game
         private SurvivorConfiguration config;
         private ArcadeConfigCatalogDefinition catalog;
         private ArcadeRoundLayoutParameters layout;
-        private ArcadeObstacleDefinition[] obstacles;
+        private IReadOnlyList<ArcadeObstacleDefinition> obstacles;
         private ISurvivorEnemyPresentationPort enemyView;
         private ISurvivorArenaPresentationPort arenaView;
         private Action<string> reportBattleFailure;
@@ -102,7 +102,7 @@ namespace Game
 
         /// <summary>接收已检查的对局配置和敌人显示接口，并在进入地图前确认敌人资源可用。</summary>
         public bool Configure(SurvivorConfiguration survivor,ArcadeConfigCatalogDefinition arcade,
-            ArcadeRoundLayoutParameters round,ArcadeObstacleDefinition[] arenaObstacles,
+            ArcadeRoundLayoutParameters round,IReadOnlyList<ArcadeObstacleDefinition> arenaObstacles,
             ISurvivorEnemyPresentationPort enemyPresentation,ISurvivorArenaPresentationPort arenaPresentation,
             Func<int,Vector2,float> areaSlowFractionQuery,
             Action<string> battleFailureSink,out string error, Vector2? mapHalfSize = null,
@@ -130,11 +130,24 @@ namespace Game
         {
             State.Stop();
             Entry.Stop();
+            RebuildMapNavigation();
+        }
+
+        /// <summary>地图固定障碍变化时更新寻路缓存，保留现有敌人和待入场状态。</summary>
+        internal void RebuildMapNavigation()
+        {
             navigation=new SurvivorNavigation(HalfWidth,HalfHeight,catalog.Rule.EnemyContactRadius,obstacles);
-            navigation.SetTarget(player);
             PrepareSizedNavigation();
             pickupNavigation=new SurvivorNavigation(HalfWidth,HalfHeight,catalog.Rule.PlayerRadius,obstacles);
-            pickupNavigation.SetTarget(player);
+            UpdateNavigationTargets();
+        }
+
+        /// <summary>移除当波敌人，不触发击杀、掉落或任务奖励。</summary>
+        internal void ClearWaveEnemies()
+        {
+            foreach (var enemy in enemies.Values.Where(enemy => enemy.GuardPhase == DefenseGuardPhase.None).ToArray())
+                DestroyWithoutRewards(enemy.Id);
+            InvalidateSpatialFrame();
         }
 
         /// <summary>在敌人阶段统一更新导航目标，保持不同体型只重算一次。</summary>

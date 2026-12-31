@@ -11,7 +11,7 @@ namespace Game
     {
         private const float BlastSeconds=.4f;
         private SurvivorConfiguration config;
-        private ArcadeObstacleDefinition[] obstacles=Array.Empty<ArcadeObstacleDefinition>();
+        private IReadOnlyList<ArcadeObstacleDefinition> obstacles=Array.Empty<ArcadeObstacleDefinition>();
         private ISurvivorProjectilePresentationPort view;
         private SurvivorWeaponModifierModel Model=>this.GetModel<SurvivorWeaponModifierModel>();
         private SurvivorWeaponUpgradeSystem Upgrades=>this.GetSystem<SurvivorWeaponUpgradeSystem>();
@@ -24,7 +24,7 @@ namespace Game
         protected override void OnInit() { }
         protected override void OnDeinit()=>Stop();
 
-        public void Configure(SurvivorConfiguration survivor,ArcadeObstacleDefinition[] arenaObstacles,ISurvivorProjectilePresentationPort combatView)
+        public void Configure(SurvivorConfiguration survivor,IReadOnlyList<ArcadeObstacleDefinition> arenaObstacles,ISurvivorProjectilePresentationPort combatView)
         {
             config=survivor??throw new ArgumentNullException(nameof(survivor));
             obstacles=arenaObstacles??Array.Empty<ArcadeObstacleDefinition>();view=combatView??throw new ArgumentNullException(nameof(combatView));

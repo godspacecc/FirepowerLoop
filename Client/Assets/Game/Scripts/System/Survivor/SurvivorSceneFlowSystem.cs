@@ -160,7 +160,7 @@ namespace Game
         {
             if (cancellationToken.IsCancellationRequested || lifetime.IsCancellationRequested)
                 return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled, "幸存者开局已取消");
-            if (!this.GetUtility<IRuntimeConfigProvider>().TryGetSurvivor(out _, out var error))
+            if (!this.GetUtility<IRuntimeConfigProvider>().TryGetSurvivor(out var survivorConfig, out var error))
                 return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.ResourcePreparationFailed, error);
             if (this.GetSystem<SurvivorSystem>().Snapshot.Active)
                 return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.RunAlreadyActive, "请先结束当前幸存者局");
@@ -179,6 +179,13 @@ namespace Game
                 if (!result.Success) return result;
                 entered = true;
                 cancellationToken.ThrowIfCancellationRequested();
+                if (defenseConfig?.Gameplay != null)
+                {
+                    var map = this.GetModel<MapSceneModel>();
+                    await this.GetSystem<MapBuildSystem>().PrepareAsync(defenseConfig.Map.MapId,
+                        map.CurrentHandle.Context, defenseConfig.Gameplay.HalfSize,
+                        survivorConfig.Layout.BarrelHealth, cancellationToken);
+                }
                 loading?.ReportEntryPreparationText(loadingRequest, .82f, () => Texts.LoadingStagePlayers);
                 if (save != null) this.GetModel<SurvivorModel>().SelectedCharacter = save.CharacterId;
                 UnityEngine.Vector2? deploymentPosition = null;
@@ -321,9 +328,15 @@ namespace Game
             if (cancellationToken.IsCancellationRequested) return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled);
             var system = this.GetSystem<SurvivorSystem>();
             busy = true;
-            string stage = "SaveResult";
+            string stage = "SaveMapLayout";
             try
             {
+                if (!this.GetSystem<MapBuildSystem>().TrySave(out var layoutError))
+                {
+                    Log.Error($"[SurvivorSceneFlowSystem] ReturnToMenu/SaveMapLayout: {layoutError}");
+                    return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.Unexpected, layoutError);
+                }
+                stage = "SaveResult";
                 // 先占用退场流程，保存结算时发布的状态不会再次打开结算界面。
                 if (system.Snapshot.Active && !system.TryFinish(out var error))
                 {

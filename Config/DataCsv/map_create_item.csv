@@ -1,0 +1,4 @@
+##var,Id,PrefabGuid,PrefabAddress,ThumbnailAddress,DisplayKey,BlocksMovement,IsDestructible,InitialDurability
+##type,string,string,string,string,string,bool,bool,int
+##,目录标识,模型资源 GUID,模型预制体地址,缩略图地址,名称本地化键,默认阻挡通行,默认可摧毁,默认初始耐久
+,barrel,5202158f029c08547b00b39fcbc33906,Prefabs/SceneObjects/ArcadeDropBarrel,Art/UI/Survivor/MapCreate/Barrel,ui.defense.fixed_barrel,true,true,40

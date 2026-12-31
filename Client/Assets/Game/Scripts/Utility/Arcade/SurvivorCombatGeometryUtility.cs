@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using FirepowerLoop.Arcade;
 using UnityEngine;
 
@@ -7,8 +8,41 @@ namespace Game
     /// <summary>检查子弹或范围攻击的直线路径是否被障碍挡住。</summary>
     public static class SurvivorCombatGeometryUtility
     {
+        /// <summary>寻找最先被玩家武器击中的可摧毁物件，实体障碍仍会截住武器。</summary>
+        internal static bool TryHitDestructibleObject(Vector2 from, Vector2 to,
+            IReadOnlyList<ArcadeObstacleDefinition> obstacles, IReadOnlyList<ArcadeObstacleDefinition> hitOnlyShapes,
+            out int objectId, out float fraction)
+        {
+            int nearestId = 0;
+            float nearestFraction = 1f;
+            bool foundBlocker = false;
+            FindNearest(obstacles);
+            FindNearest(hitOnlyShapes);
+            objectId = nearestId;
+            fraction = nearestFraction;
+            return objectId != 0;
+
+            void FindNearest(IReadOnlyList<ArcadeObstacleDefinition> candidates)
+            {
+                foreach (var obstacle in candidates)
+                {
+                    if (!obstacle.BlocksProjectiles) continue;
+                    var wall = new ArcadeLayoutObstacle(obstacle.Center.x, obstacle.Center.y,
+                        obstacle.HalfExtents.x, obstacle.HalfExtents.y);
+                    if (!ArcadeOutsideRouteRules.TryIntersect(from.x, from.y, to.x, to.y, wall, 0f, out var entry,
+                            includeTouch: true) || entry > nearestFraction ||
+                        (foundBlocker && entry == nearestFraction && obstacle.DestructibleObjectId != 0))
+                        continue;
+
+                    foundBlocker = true;
+                    nearestFraction = entry;
+                    nearestId = obstacle.DestructibleObjectId;
+                }
+            }
+        }
+
         /// <summary>检查攻击路径是否穿过可挡子弹的障碍。</summary>
-        public static bool IsSegmentBlocked(Vector2 from,Vector2 to,ArcadeObstacleDefinition[] obstacles)
+        public static bool IsSegmentBlocked(Vector2 from,Vector2 to,IReadOnlyList<ArcadeObstacleDefinition> obstacles)
         {
             foreach(var obstacle in obstacles??Array.Empty<ArcadeObstacleDefinition>())
             {
@@ -20,7 +54,7 @@ namespace Game
         }
 
         /// <summary>按固定间隔检查路径上的点是否落在障碍内。</summary>
-        public static bool IsBlocked(Vector2 from,Vector2 to,ArcadeObstacleDefinition[] obstacles)
+        public static bool IsBlocked(Vector2 from,Vector2 to,IReadOnlyList<ArcadeObstacleDefinition> obstacles)
         {
             int steps=Math.Max(1,Mathf.CeilToInt(Vector2.Distance(from,to)/.1f));
             var sampledEnd=Vector2.Lerp(from,to,1f);
