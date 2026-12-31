@@ -1,4 +1,5 @@
 using System;
+using FirepowerLoop.MapData;
 using System.Collections.Generic;
 using QFramework;
 using UnityEngine;
@@ -27,7 +28,7 @@ namespace Game
         internal const string MedicalStationId = "medical_station";
 
         /// <summary>首版路障占地的半宽与半深，与占位模型共用。</summary>
-        internal static readonly Vector2 BarricadeHalfExtents = new Vector2(.8f, .325f);
+        internal static readonly Vector2 BarricadeHalfExtents = MapFacilityPlacement.BarricadeHalfExtents;
         /// <summary>主据点和炮塔占地半径来自当前正式 Prefab 的平面尺寸。</summary>
         internal static readonly Vector2 BaseHalfExtents = new Vector2(1.15f, 1.15f);
         private static readonly Vector2 TurretHalfExtents = new Vector2(.4f, .4f);
@@ -53,13 +54,43 @@ namespace Game
             => config = catalog ?? throw new ArgumentNullException(nameof(catalog));
 
         /// <summary>返回当前设施朝向的矩形占地半尺寸。</summary>
-        internal static Vector2 GetHalfExtents(string facilityId)
-            => facilityId switch
+        internal static Vector2 GetHalfExtents(string facilityId, byte quarterTurns = 0)
+        {
+            var extents = facilityId switch
             {
                 "barricade" => BarricadeHalfExtents,
                 MedicalStationId => MedicalStationHalfExtents,
                 _ => TurretHalfExtents
             };
+            return (quarterTurns & 1) == 0 ? extents : new Vector2(extents.y, extents.x);
+        }
+
+        /// <summary>开局注册免费完工的地图设施，使用正式的一级生命值。</summary>
+        internal bool TryAddMapPreset(MapFacilityPlacement placement, out string error)
+        {
+            error = null;
+            var definition = FindFacility(placement.FacilityId);
+            var level = FindLevel(placement.FacilityId, 1);
+            Vector2 extents = GetHalfExtents(placement.FacilityId, placement.QuarterTurns);
+            var footprint = new Rect(placement.Position - extents, extents * 2f);
+            var player = this.GetSystem<SurvivorPlayerSystem>();
+            if (placement.FacilityId != MapFacilityPlacement.BarricadeId || placement.QuarterTurns > 3 ||
+                string.IsNullOrEmpty(definition.Id) || level.MaxHealth <= 0 ||
+                !player.HasBuildingClearance(placement.Position, extents) || OverlapsFacility(footprint))
+            {
+                error = $"预设路障配置或占地无效：{placement.Position}";
+                return false;
+            }
+
+            string id = Guid.NewGuid().ToString("N");
+            Model.Facilities.Add(id, new DefenseFacilityState
+            {
+                InstanceId = id, FacilityId = placement.FacilityId, Position = placement.Position,
+                QuarterTurns = placement.QuarterTurns, IsMapPreset = true,
+                Level = 1, Health = level.MaxHealth, MaxHealth = level.MaxHealth
+            });
+            return true;
+        }
 
         /// <summary>读取可建造的设施规则，不依赖场地上预设的建筑坐标。</summary>
         internal bool TryGetBuildOption(string facilityId, out DefenseFacilityDefinition definition)
@@ -80,12 +111,17 @@ namespace Game
             var footprint = new Rect(position - halfExtents, halfExtents * 2f);
             if ((run.BaseHealth > 0 || run.BaseBuildRemainingSeconds > 0f) &&
                 footprint.Overlaps(new Rect(run.BasePosition - BaseHalfExtents, BaseHalfExtents * 2f))) return false;
+            return !OverlapsFacility(footprint);
+        }
+
+        private bool OverlapsFacility(Rect footprint)
+        {
             foreach (var facility in Model.Facilities.Values)
             {
-                var occupied = GetHalfExtents(facility.FacilityId);
-                if (footprint.Overlaps(new Rect(facility.Position - occupied, occupied * 2f))) return false;
+                var occupied = GetHalfExtents(facility.FacilityId, facility.QuarterTurns);
+                if (footprint.Overlaps(new Rect(facility.Position - occupied, occupied * 2f))) return true;
             }
-            return true;
+            return false;
         }
 
         /// <summary>按最新的场地条件校验并扣费，用建筑实例记录施工位置。</summary>
@@ -144,7 +180,7 @@ namespace Game
                 (facility.Position - this.GetSystem<SurvivorPlayerSystem>().Position).sqrMagnitude > InteractionDistanceSquared)
                 return false;
 
-            long invested = BuildingMaterials(FindFacility(facility.FacilityId).BuildCost);
+            long invested = facility.IsMapPreset ? 0 : BuildingMaterials(FindFacility(facility.FacilityId).BuildCost);
             for (var level = 2; level <= facility.Level; level++)
                 invested += BuildingMaterials(FindLevel(facility.FacilityId, level).UpgradeCost);
 
@@ -175,6 +211,31 @@ namespace Game
             return true;
         }
 
+        /// <summary>驻守敌人只透过畅通的视线发现玩家，施工中的设施尚未遮挡。</summary>
+        internal bool BlocksGuardSight(Vector2 origin, Vector2 destination)
+        {
+            var delta = destination - origin;
+            var run = this.GetModel<DefenseRunModel>();
+            if (run.BaseHealth > 0 && run.BaseBuildRemainingSeconds <= 0f &&
+                TryGetBuildingEntry(origin - run.BasePosition, delta, BaseHalfExtents, out _)) return true;
+            foreach (var facility in Model.Facilities.Values)
+                if (facility.Health > 0 && facility.BuildRemainingSeconds <= 0f &&
+                    TryGetBuildingEntry(origin - facility.Position, delta, GetHalfExtents(facility.FacilityId, facility.QuarterTurns), out _))
+                    return true;
+            return false;
+        }
+
+        /// <summary>用同一套建筑占地截停玩家，斜向受阻时沿建筑边缘滑行。</summary>
+        internal Vector2 ResolvePlayerMovement(Vector2 origin, Vector2 destination, float radius)
+        {
+            if (!TryBlockMovement(origin, destination, radius, out var stopped, out _)) return destination;
+            var xTarget = new Vector2(destination.x, stopped.y);
+            TryBlockMovement(stopped, xTarget, radius, out stopped, out _);
+            var yTarget = new Vector2(stopped.x, destination.y);
+            TryBlockMovement(stopped, yTarget, radius, out stopped, out _);
+            return stopped;
+        }
+
         /// <summary>沿角色的移动线段查找最近的完工建筑，并将角色截停在建筑外缘。</summary>
         internal bool TryBlockMovement(Vector2 origin, Vector2 destination, float radius,
             out Vector2 position, out DefenseTargetState blocker)
@@ -196,7 +257,7 @@ namespace Game
             {
                 if (facility.Health <= 0 || facility.BuildRemainingSeconds > 0f)
                     continue;
-                var extent = GetHalfExtents(facility.FacilityId) + padding;
+                var extent = GetHalfExtents(facility.FacilityId, facility.QuarterTurns) + padding;
                 if (!TryGetBuildingEntry(origin - facility.Position, delta, extent, out float enter) || enter >= nearest)
                     continue;
                 nearest = enter;
@@ -205,20 +266,6 @@ namespace Game
             if (float.IsPositiveInfinity(nearest)) return false;
             position = origin + delta * Mathf.Max(0f, nearest - .001f / delta.magnitude);
             return true;
-        }
-
-        /// <summary>驻守敌人只透过畅通的视线发现玩家，施工中的设施尚未遮挡。</summary>
-        internal bool BlocksGuardSight(Vector2 origin, Vector2 destination)
-        {
-            var delta = destination - origin;
-            var run = this.GetModel<DefenseRunModel>();
-            if (run.BaseHealth > 0 && run.BaseBuildRemainingSeconds <= 0f &&
-                TryGetBuildingEntry(origin - run.BasePosition, delta, BaseHalfExtents, out _)) return true;
-            foreach (var facility in Model.Facilities.Values)
-                if (facility.Health > 0 && facility.BuildRemainingSeconds <= 0f &&
-                    TryGetBuildingEntry(origin - facility.Position, delta, GetHalfExtents(facility.FacilityId), out _))
-                    return true;
-            return false;
         }
 
         /// <summary>求位移首次进入建筑占地的比例，允许角色先退出已有重叠。</summary>
@@ -238,7 +285,7 @@ namespace Game
             if (target.Kind == DefenseTargetKind.Base)
                 extents = BaseHalfExtents;
             else if (target.Kind == DefenseTargetKind.Facility && Model.Facilities.TryGetValue(target.Id, out var facility))
-                extents = GetHalfExtents(facility.FacilityId);
+                extents = GetHalfExtents(facility.FacilityId, facility.QuarterTurns);
             else
                 return target.Position;
             var offset = origin - target.Position;
@@ -288,7 +335,7 @@ namespace Game
                 if (facility.BuildRemainingSeconds > 0f)
                 {
                     facility.BuildRemainingSeconds = AdvanceConstruction(facility.BuildRemainingSeconds, seconds,
-                        facility.Position, GetHalfExtents(facility.FacilityId));
+                        facility.Position, GetHalfExtents(facility.FacilityId, facility.QuarterTurns));
                     if (facility.BuildRemainingSeconds <= 0f)
                         facility.Health = facility.MaxHealth = FindLevel(facility.FacilityId, 1).MaxHealth;
                     continue;

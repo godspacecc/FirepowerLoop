@@ -21,6 +21,9 @@ namespace Game
         public string FacilityId;
         /// <summary>建筑占地中心的战场平面坐标，施工和完工共用。</summary>
         public Vector2 Position;
+        /// <summary>地图预设的朝向，以及是否由地图免费提供初建。</summary>
+        public byte QuarterTurns;
+        public bool IsMapPreset;
         /// <summary>施工剩余对局秒数，施工中的建筑暂不参与战斗。</summary>
         public float BuildRemainingSeconds;
         public int Level;

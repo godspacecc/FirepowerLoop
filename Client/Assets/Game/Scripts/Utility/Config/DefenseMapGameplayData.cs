@@ -11,6 +11,7 @@ namespace Game
         internal Vector2 HalfSize { get; private set; }
         internal Vector2[] SafetyCells { get; private set; }
         internal Vector2[] EnemyPoints { get; private set; }
+        internal MapFacilityPlacement[] Facilities { get; private set; }
         /// <summary>本局开场生成一次的驻守敌人点位。</summary>
         internal MapGuardSpawnPoint[] GuardPoints { get; private set; }
 
@@ -19,7 +20,7 @@ namespace Game
             using var reader = new BinaryReader(new MemoryStream(bytes));
             int magic = reader.ReadInt32();
             int version = reader.ReadInt32();
-            if (magic != 0x594C504D || (version != 1 && version != 3))
+            if (magic != 0x594C504D || version < 1 || version > 3)
                 throw new InvalidDataException("据点地图玩法文件格式或版本无效");
 
             int width = reader.ReadInt32();
@@ -51,11 +52,27 @@ namespace Game
                     throw new InvalidDataException("据点地图敌人刷新点超出边界");
                 points[i] = point;
             }
+            var facilities = Array.Empty<MapFacilityPlacement>();
+            if (version >= 2)
+            {
+                int count = reader.ReadInt32();
+                if (count < 0 || count > (reader.BaseStream.Length - reader.BaseStream.Position) / 10)
+                    throw new InvalidDataException("据点地图预设设施数据不完整");
+                facilities = new MapFacilityPlacement[count];
+                for (int i = 0; i < count; i++)
+                {
+                    string id = reader.ReadString();
+                    var position = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+                    byte quarterTurns = reader.ReadByte();
+                    if (id != MapFacilityPlacement.BarricadeId || quarterTurns > 3 ||
+                        !(Mathf.Abs(position.x) <= halfSize.x && Mathf.Abs(position.y) <= halfSize.y))
+                        throw new InvalidDataException("据点地图预设设施类型、位置或朝向无效");
+                    facilities[i] = new MapFacilityPlacement(id, position, quarterTurns);
+                }
+            }
             var guards = Array.Empty<MapGuardSpawnPoint>();
             if (version >= 3)
             {
-                if (reader.ReadInt32() != 0)
-                    throw new InvalidDataException("据点地图包含需要更新客户端才能读取的预设设施");
                 int count = reader.ReadInt32();
                 if (count < 0 || (long)count * 9 > reader.BaseStream.Length - reader.BaseStream.Position)
                     throw new InvalidDataException("据点地图驻守刷怪点数据不完整");
@@ -74,7 +91,7 @@ namespace Game
                 throw new InvalidDataException("据点地图玩法文件含有多余数据");
             return new DefenseMapGameplayData
             {
-                HalfSize = halfSize, SafetyCells = cells.ToArray(), EnemyPoints = points,
+                HalfSize = halfSize, SafetyCells = cells.ToArray(), EnemyPoints = points, Facilities = facilities,
                 GuardPoints = guards
             };
         }

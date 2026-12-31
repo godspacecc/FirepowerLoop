@@ -173,6 +173,8 @@ namespace Game
                     Throwable.MovementFraction,
                     ReportEnemySystemFailure,out detail,map?.HalfSize,map?.EnemyPoints))
                 {errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=detail;return false;}
+                if (map?.EnemyPoints.Length > 0)
+                    Player.AddWaveSpawnObstacles(map.EnemyPoints, EnemySystem.MaximumBodyRadius);
                 if (map?.GuardPoints.Length > 0 && !EnemySystem.TryValidateGuardPoints(map.GuardPoints, out detail))
                 {errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=detail;return false;}
                 EnemyAura.Configure(config);
@@ -218,6 +220,7 @@ namespace Game
             obstacles.Clear();
             var blockers = ReadAuthoredObstacles(context);
             Player.ReplaceArenaObstacles(obstacles);
+            Player.AddWaveSpawnObstacles(authoredMap?.EnemyPoints, EnemySystem.MaximumBodyRadius);
             EnemySystem.RebuildMapNavigation();
             arenaView.RefreshAuthoredMapBlockers(context.MapContentRoot.transform, blockers);
         }

@@ -15,6 +15,7 @@ namespace FirepowerLoop.MapAuthoring
         private enum Layer { Safety, Buildings, Enemies, Guards, Terrain }
         private static readonly Color SafeColor = new Color(.29f, .75f, .44f, .43f);
         private static readonly Color BuildingColor = new Color(.76f, .75f, .61f);
+        private static readonly Color FacilityColor = new Color(.89f, .66f, .34f);
         private static readonly Color EnemyColor = new Color(.89f, .59f, .40f);
         private static readonly Color GuardColor = new Color(.29f, .76f, .91f);
         private static readonly Color RiverColor = new Color(.28f, .56f, .72f);
@@ -30,6 +31,8 @@ namespace FirepowerLoop.MapAuthoring
         private int _height = 112;
         private int _radius = 8;
         private int _selected = -1;
+        private bool _facilityMode;
+        private byte _placementQuarterTurns;
         private Vector2 _pan;
         private float _zoom = 1f;
         private bool _creating;
@@ -357,6 +360,7 @@ namespace FirepowerLoop.MapAuthoring
             hasUnsavedChanges = false;
             _layer = Layer.Buildings;
             _visible[(int)_layer] = true;
+            _facilityMode = false;
             _selected = -1;
             try
             {
@@ -424,7 +428,8 @@ namespace FirepowerLoop.MapAuthoring
                         _map.RiverCells.Count(cell => !grid.Contains(cell)) +
                         _map.EnemyPoints.Count(point => !bounds.Contains(point)) +
                         _map.GuardPoints.Count(point => !bounds.Contains(point.Position)) +
-                        _map.Buildings.Count(building => !bounds.Contains(building.Position));
+                        _map.Buildings.Count(building => !bounds.Contains(building.Position)) +
+                        _map.Facilities.Count(facility => !MapEditorData.ContainsFacility(bounds, facility));
                     if (outside > 0)
                         EditorGUILayout.HelpBox($"有 {outside} 个单元或对象超出新边界，请先擦除或移回范围。", MessageType.Warning);
                     using (new EditorGUI.DisabledScope(outside > 0 || !ValidSize(_width, _height) ||
@@ -449,21 +454,16 @@ namespace FirepowerLoop.MapAuthoring
                 if (_layer == Layer.Buildings)
                 {
                     GUILayout.Label("建筑", EditorStyles.boldLabel);
-                    _prefab = (GameObject)EditorGUILayout.ObjectField("放置预制体", _prefab, typeof(GameObject), false);
-                    if (_prefab != null && !MapEditorExport.IsBuildingPrefab(_prefab))
-                        EditorGUILayout.HelpBox("请选择 Game/Prefabs 下的正式预制体。", MessageType.Warning);
-                    if (_selected >= 0 && _selected < _map.Buildings.Count)
+                    bool facilityMode = GUILayout.Toolbar(_facilityMode ? 1 : 0, new[] { "固定建筑", "功能建筑" }) == 1;
+                    if (_facilityMode != facilityMode)
                     {
-                        MapEditorData.Building item = _map.Buildings[_selected];
-                        GUILayout.Label("选中：" + Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(item.Guid)));
-                        float rotation = EditorGUILayout.DelayedFloatField("旋转角度", item.Rotation);
-                        if (!Mathf.Approximately(rotation, item.Rotation) && !float.IsNaN(rotation) && !float.IsInfinity(rotation))
-                        {
-                            Checkpoint();
-                            item.Rotation = rotation;
-                            _map.Buildings[_selected] = item;
-                        }
+                        _facilityMode = facilityMode;
+                        _selected = -1;
+                        _error = null;
                     }
+                    if (_facilityMode)
+                        DrawFacilityProperties();
+                    else DrawStaticBuildingProperties();
                 }
                 else if (_layer == Layer.Guards)
                     DrawGuardProperties();
@@ -684,6 +684,43 @@ namespace FirepowerLoop.MapAuthoring
             }
         }
 
+        private void DrawStaticBuildingProperties()
+        {
+            _prefab = (GameObject)EditorGUILayout.ObjectField("放置预制体", _prefab, typeof(GameObject), false);
+            if (_prefab != null && !MapEditorExport.IsBuildingPrefab(_prefab))
+                EditorGUILayout.HelpBox("请选择 Game/Prefabs 下的正式预制体。", MessageType.Warning);
+            if (_selected < 0 || _selected >= _map.Buildings.Count)
+                return;
+
+            MapEditorData.Building item = _map.Buildings[_selected];
+            GUILayout.Label("选中：" + Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(item.Guid)));
+            float rotation = EditorGUILayout.DelayedFloatField("旋转角度", item.Rotation);
+            if (!Mathf.Approximately(rotation, item.Rotation) && !float.IsNaN(rotation) && !float.IsInfinity(rotation))
+            {
+                Checkpoint();
+                item.Rotation = rotation;
+                _map.Buildings[_selected] = item;
+            }
+        }
+
+        private void DrawFacilityProperties()
+        {
+            EditorGUILayout.LabelField("设施", "路障");
+            byte angle = _selected >= 0 ? _map.Facilities[_selected].QuarterTurns : _placementQuarterTurns;
+            int turn = 0;
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("−90°")) turn = -1;
+                GUILayout.Label($"{angle * 90}°");
+                if (GUILayout.Button("＋90°")) turn = 1;
+            }
+            GUILayout.Label("对局开始时已建成，可被摧毁。", EditorStyles.wordWrappedMiniLabel);
+            if (turn == 0) return;
+            byte rotated = (byte)((angle + turn + 4) % 4);
+            if (_selected < 0) _placementQuarterTurns = rotated;
+            else UpdateFacility(_map.Facilities[_selected].Position, rotated, recordUndo: true);
+        }
+
         private void DrawCanvas()
         {
             if (Event.current.type != EventType.Repaint)
@@ -713,13 +750,23 @@ namespace FirepowerLoop.MapAuthoring
             if (_visible[(int)Layer.Safety])
                 DrawCells(_safetyPreview, _map.SafeCells, SafeColor, mapRect, highlightedGrid, outside);
             if (_visible[(int)Layer.Buildings])
+            {
                 for (int i = 0; i < _map.Buildings.Count; i++)
                 {
                     MapEditorData.Building item = _map.Buildings[i];
                     DrawMarker(item.Position, new Vector2(22, 15), item.Rotation,
                         previewSize && !pending.Contains(item.Position) ? outside : BuildingColor,
-                        _layer == Layer.Buildings && _selected == i);
+                        _layer == Layer.Buildings && !_facilityMode && _selected == i);
                 }
+                for (int i = 0; i < _map.Facilities.Count; i++)
+                {
+                    MapFacilityPlacement facility = _map.Facilities[i];
+                    DrawMarker(facility.Position, new Vector2(Mathf.Max(20, 1.6f * scale), Mathf.Max(8, .65f * scale)),
+                        facility.QuarterTurns * 90,
+                        previewSize && !MapEditorData.ContainsFacility(pending, facility) ? outside : FacilityColor,
+                        _layer == Layer.Buildings && _facilityMode && _selected == i);
+                }
+            }
             if (_visible[(int)Layer.Enemies])
                 for (int i = 0; i < _map.EnemyPoints.Count; i++)
                 {
@@ -900,6 +947,7 @@ namespace FirepowerLoop.MapAuthoring
                 {
                     case Layer.Buildings:
                         EraseItems(_map.Buildings, building => Hit(building.Position));
+                        EraseItems(_map.Facilities, facility => Hit(facility.Position));
                         break;
                     case Layer.Enemies:
                         EraseItems(_map.EnemyPoints, Hit);
@@ -955,6 +1003,7 @@ namespace FirepowerLoop.MapAuthoring
         {
             IReadOnlyList<Vector2> points = _layer switch
             {
+                Layer.Buildings when _facilityMode => _map.Facilities.Select(facility => facility.Position).ToArray(),
                 Layer.Buildings => _map.Buildings.Select(building => building.Position).ToArray(),
                 Layer.Guards => _map.GuardPoints.Select(point => point.Position).ToArray(),
                 _ => _map.EnemyPoints
@@ -973,6 +1022,11 @@ namespace FirepowerLoop.MapAuthoring
             {
                 _drag = true;
                 _dragRecorded = false;
+                return;
+            }
+            if (_layer == Layer.Buildings && _facilityMode)
+            {
+                UpdateFacility(world, _placementQuarterTurns, recordUndo: true);
                 return;
             }
             if (_layer == Layer.Buildings && !MapEditorExport.IsBuildingPrefab(_prefab))
@@ -1010,6 +1064,12 @@ namespace FirepowerLoop.MapAuthoring
 
         private void MoveSelected(Vector2 world)
         {
+            if (_layer == Layer.Buildings && _facilityMode)
+            {
+                if (UpdateFacility(world, _map.Facilities[_selected].QuarterTurns, !_dragRecorded))
+                    _dragRecorded = true;
+                return;
+            }
             if (!_dragRecorded)
             {
                 Checkpoint();
@@ -1033,13 +1093,36 @@ namespace FirepowerLoop.MapAuthoring
         private void RemoveSelected()
         {
             Checkpoint();
-            if (_layer == Layer.Buildings)
+            if (_layer == Layer.Buildings && _facilityMode)
+                _map.Facilities.RemoveAt(_selected);
+            else if (_layer == Layer.Buildings)
                 _map.Buildings.RemoveAt(_selected);
             else if (_layer == Layer.Guards)
                 _map.GuardPoints.RemoveAt(_selected);
             else
                 _map.EnemyPoints.RemoveAt(_selected);
             _selected = -1;
+        }
+
+        private bool UpdateFacility(Vector2 position, byte quarterTurns, bool recordUndo)
+        {
+            var placement = new MapFacilityPlacement(MapFacilityPlacement.BarricadeId, position, quarterTurns);
+            Rect footprint = placement.Footprint;
+            if (!MapEditorData.ContainsFacility(_map.Bounds, placement) ||
+                _map.Facilities.Where((_, index) => index != _selected).Any(other => footprint.Overlaps(other.Footprint)))
+            {
+                _error = "路障超出地图范围或与其他路障重叠。";
+                return false;
+            }
+            _error = null;
+            if (recordUndo) Checkpoint();
+            if (_selected < 0)
+            {
+                _selected = _map.Facilities.Count;
+                _map.Facilities.Add(placement);
+            }
+            else _map.Facilities[_selected] = placement;
+            return true;
         }
 
         private void Checkpoint()
@@ -1069,6 +1152,7 @@ namespace FirepowerLoop.MapAuthoring
             copy.SafeCells.UnionWith(map.SafeCells);
             copy.RiverCells.UnionWith(map.RiverCells);
             copy.Buildings.AddRange(map.Buildings);
+            copy.Facilities.AddRange(map.Facilities);
             copy.EnemyPoints.AddRange(map.EnemyPoints);
             copy.GuardPoints.AddRange(map.GuardPoints);
             return copy;

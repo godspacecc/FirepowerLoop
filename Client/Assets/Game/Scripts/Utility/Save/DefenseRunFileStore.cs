@@ -162,6 +162,9 @@ namespace Game
         public string PointId { get; set; }
         /// <summary>新检查点中的建筑坐标。旧检查点仍通过 PointId 找回坐标。</summary>
         public DefensePickupLocation Position { get; set; }
+        /// <summary>预设设施的朝向与初建来源，旧记录使用默认值。</summary>
+        public byte QuarterTurns { get; set; }
+        public bool IsMapPreset { get; set; }
         public float BuildRemainingSeconds { get; set; }
         public int Level { get; set; }
         public int Health { get; set; }

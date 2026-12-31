@@ -105,7 +105,7 @@ namespace Game
             wanted.Clear();
             blockersChanged = false;
             if (run.BaseHealth > 0 || run.BaseBuildRemainingSeconds > 0f)
-                SyncBuilding("base", ResourceAddress.DefenseBasePrefab, run.BasePosition,
+                SyncBuilding("base", ResourceAddress.DefenseBasePrefab, run.BasePosition, 0,
                     run.BaseBuildRemainingSeconds, config.Rule.BaseBuildSeconds,
                     run.BaseHealth, run.BaseMaxHealth, run.BaseHealth < run.BaseMaxHealth);
             if (run.BaseBuildRemainingSeconds > 0f)
@@ -114,13 +114,13 @@ namespace Game
             {
                 if (facility.BuildRemainingSeconds > 0f)
                     DisplayConstructionFootprint("construction." + facility.InstanceId, facility.Position,
-                        DefenseFacilitySystem.GetHalfExtents(facility.FacilityId));
+                        DefenseFacilitySystem.GetHalfExtents(facility.FacilityId, facility.QuarterTurns));
                 else if (facility.Health <= 0) continue;
                 foreach (var definition in config.Facilities)
                 {
                     if (definition.Id != facility.FacilityId) continue;
                     SyncBuilding("facility." + facility.InstanceId, definition.PrefabAddress, facility.Position,
-                        facility.BuildRemainingSeconds, definition.BuildSeconds,
+                        facility.QuarterTurns, facility.BuildRemainingSeconds, definition.BuildSeconds,
                         facility.Health, facility.MaxHealth, facility.HasTakenDamage);
                     break;
                 }
@@ -223,10 +223,10 @@ namespace Game
         }
 
         /// <summary>使用实际工期升高同一个建筑实例，完工后才注册视野遮挡。</summary>
-        private void SyncBuilding(string id, string address, Vector2 position,
+        private void SyncBuilding(string id, string address, Vector2 position, byte quarterTurns,
             float remaining, int duration, int health, int maxHealth, bool hasTakenDamage)
         {
-            var entry = Display(id, address, position, building: true);
+            var entry = Display(id, address, position, building: true, quarterTurns: quarterTurns);
             if (entry == null) return;
             var building = entry.Object.transform;
             if (remaining > 0f)
@@ -308,7 +308,7 @@ namespace Game
 
         /// <summary>按稳定身份获取或创建场内表现对象。</summary>
         private WorldEntry Display(string id, string address, Vector2 position,
-            bool building = false, bool pickup = false, bool groundWeapon = false)
+            bool building = false, bool pickup = false, byte quarterTurns = 0, bool groundWeapon = false)
         {
             wanted.Add(id);
             if (objects.TryGetValue(id, out var index)) return entries[index];
@@ -319,6 +319,7 @@ namespace Game
             var go = Object.Instantiate(prefab.gameObject, root, false);
             go.name = id;
             go.transform.localPosition = prefab.localPosition + new Vector3(position.x, 0f, position.y);
+            go.transform.localRotation = Quaternion.Euler(0f, 90f * quarterTurns, 0f) * prefab.localRotation;
             if (groundWeapon)
             {
                 go.transform.localPosition = new Vector3(position.x, .18f, position.y);

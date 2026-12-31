@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FirepowerLoop.Arcade;
 using QFramework;
 using UnityEngine;
@@ -80,6 +81,14 @@ namespace Game
         /// <summary>地图制作改变固定障碍后，更换玩家所用的场景障碍。</summary>
         internal void ReplaceArenaObstacles(IReadOnlyList<ArcadeObstacleDefinition> current) => obstacles = current;
 
+        /// <summary>波次刷新点作为玩家移动与建造额外使用的障碍。</summary>
+        internal void AddWaveSpawnObstacles(Vector2[] points, float halfExtent)
+        {
+            if (points == null || points.Length == 0) return;
+            obstacles = obstacles.Concat(points.Select(point =>
+                new ArcadeObstacleDefinition(point.x, point.y, halfExtent, halfExtent, blocksProjectiles: false))).ToArray();
+        }
+
         /// <summary>开始新局，按当前场地和障碍约束出生位置。</summary>
         public void BeginRun(Vector2 spawnPosition, int maximumHealth)
         {
@@ -107,7 +116,7 @@ namespace Game
             Vector2 previousPosition = Position;
             Vector2 movement = moveInput * (float)(config.PlayerMoveSpeed * (1 + Upgrades.Bonus("MoveSpeed"))) * deltaTime;
             if (movement.sqrMagnitude > 0)
-                Model.SetPosition(Resolve(Position + movement * contactMoveMultiplier, catalog.Rule.PlayerRadius));
+                Model.SetPosition(ResolveMovement(Position + movement * contactMoveMultiplier));
 
             view?.SetPlayer(Position, Facing, true, IsInvulnerable);
             SyncPositionFromView();
@@ -153,7 +162,7 @@ namespace Game
         public void SyncPositionFromView()
         {
             if (view != null && view.TryGetPlayerPosition(out var actualPosition))
-                Model.SetPosition(Resolve(actualPosition, catalog.Rule.PlayerRadius));
+                Model.SetPosition(ResolveMovement(actualPosition));
         }
 
         /// <summary>在原玩家表现阶段同步朝向、无敌闪烁和生命条。</summary>
@@ -170,6 +179,15 @@ namespace Game
         /// <summary>将玩家中心限制在场地内，并沿最短方向推出矩形障碍。</summary>
         private Vector2 Resolve(Vector2 position, float radius)
             => ResolvePosition(position, radius, arenaHalfWidth, arenaHalfHeight, obstacles);
+
+        /// <summary>先处理地图障碍，再在据点防守中考虑当前的完工建筑。</summary>
+        private Vector2 ResolveMovement(Vector2 destination)
+        {
+            float radius = catalog.Rule.PlayerRadius;
+            destination = Resolve(destination, radius);
+            if (this.GetModel<DefenseRunModel>()?.Active != true) return destination;
+            return this.GetSystem<DefenseFacilitySystem>().ResolvePlayerMovement(Position, destination, radius);
+        }
 
         /// <summary>检查完整建筑占地是否位于战场内，并与场地障碍和玩家身体分离。</summary>
         internal bool HasBuildingClearance(Vector2 position, Vector2 halfExtents)

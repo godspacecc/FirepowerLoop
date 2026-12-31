@@ -63,6 +63,10 @@ namespace Game
 
         /// <summary>创建据点防守本局的独立状态，不启动现有幸存者升级或抽卡流程。</summary>
         public bool StartNew(string runId, int characterId, DefenseConfigCatalogDefinition config, out string error)
+            => StartRun(runId, characterId, config, true, out error);
+
+        private bool StartRun(string runId, int characterId, DefenseConfigCatalogDefinition config,
+            bool addMapPresets, out string error)
         {
             error = null;
             if (Model.Active) { error = "据点防守对局已经开始"; return false; }
@@ -89,6 +93,13 @@ namespace Game
                 if (source.RuleId == config.Rule.Id && source.SourceType == "MapPickup")
                     Supplies.RegisterPickup(source.SourceId, source.MaxCount, new Vector2(source.PositionX, source.PositionY));
             Facilities.BeginRun();
+            if (addMapPresets && config.Gameplay != null)
+                foreach (var preset in config.Gameplay.Facilities)
+                    if (!Facilities.TryAddMapPreset(preset, out error))
+                    {
+                        Stop();
+                        return false;
+                    }
             Research.BeginRun();
             Waves.BeginRun();
             Targets.BeginRun(Vector2.zero, Vector2.zero);
@@ -281,6 +292,7 @@ namespace Game
                 {
                     InstanceId = item.InstanceId, FacilityId = item.FacilityId,
                     Position = CapturePosition(item.Position), BuildRemainingSeconds = item.BuildRemainingSeconds,
+                    QuarterTurns = item.QuarterTurns, IsMapPreset = item.IsMapPreset,
                     Level = item.Level, Health = item.Health, MaxHealth = item.MaxHealth,
                     HasTakenDamage = item.HasTakenDamage, AttackCooldown = item.AttackCooldown,
                     UpgradeRemainingSeconds = item.UpgradeRemainingSeconds
@@ -303,7 +315,7 @@ namespace Game
                 error = "据点防守存档内容或版本无效";
                 return false;
             }
-            if (!StartNew(data.RunId, data.CharacterId, config, out error)) return false;
+            if (!StartRun(data.RunId, data.CharacterId, config, false, out error)) return false;
             Model.MapId = data.MapId;
             Model.BaseHealth = data.BaseHealth;
             Model.BaseMaxHealth = data.BaseMaxHealth;
@@ -341,6 +353,7 @@ namespace Game
                     facility.Facilities[item.InstanceId] = new DefenseFacilityState
                     {
                         InstanceId = item.InstanceId, FacilityId = item.FacilityId, Position = position,
+                        QuarterTurns = (byte)(item.QuarterTurns % 4), IsMapPreset = item.IsMapPreset,
                         BuildRemainingSeconds = RestoreRemaining(item.BuildRemainingSeconds),
                         Level = item.Level, Health = item.Health, MaxHealth = item.MaxHealth,
                         HasTakenDamage = item.HasTakenDamage || item.Health < item.MaxHealth,

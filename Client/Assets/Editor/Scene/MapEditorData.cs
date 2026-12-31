@@ -20,6 +20,7 @@ namespace FirepowerLoop.MapAuthoring
         internal const string PlayDirectory = "Assets/Game/Config/Maps";
         internal const int MaxSize = 1024;
         private const int LegacyVersion = 1;
+        private const int FacilityVersion = 2;
         private const int GuardVersion = 3;
         private const int TerrainSourceVersion = 4;
         private const int DestructibleSourceVersion = 5;
@@ -34,6 +35,7 @@ namespace FirepowerLoop.MapAuthoring
         /// <summary>涂画的河流格子，保存时导出为静态水面和碰撞。</summary>
         internal readonly HashSet<Vector2Int> RiverCells = new HashSet<Vector2Int>();
         internal readonly List<Building> Buildings = new List<Building>();
+        internal readonly List<MapFacilityPlacement> Facilities = new List<MapFacilityPlacement>();
         internal readonly List<Vector2> EnemyPoints = new List<Vector2>();
         /// <summary>开局生成的驻守敌人及其位置。</summary>
         internal readonly List<MapGuardSpawnPoint> GuardPoints = new List<MapGuardSpawnPoint>();
@@ -85,7 +87,7 @@ namespace FirepowerLoop.MapAuthoring
             using var reader = new BinaryReader(File.OpenRead(path));
             int magic = reader.ReadInt32();
             int version = reader.ReadInt32();
-            if (magic != SourceMagic || (version != LegacyVersion && (version < GuardVersion || version > PlacementPropertiesSourceVersion)))
+            if (magic != SourceMagic || version < LegacyVersion || version > PlacementPropertiesSourceVersion)
                 throw new InvalidDataException("地图源文件格式或版本不受支持。");
 
             var map = new MapEditorData
@@ -131,10 +133,14 @@ namespace FirepowerLoop.MapAuthoring
                 }
                 map.Buildings.Add(building);
             }
+            if (version >= FacilityVersion)
+            {
+                int facilityCount = ReadCount(reader);
+                for (int i = 0; i < facilityCount; i++)
+                    map.Facilities.Add(new MapFacilityPlacement(reader.ReadString(), ReadPosition(reader), reader.ReadByte()));
+            }
             if (version >= GuardVersion)
             {
-                if (reader.ReadInt32() != 0)
-                    throw new InvalidDataException("当前地图源文件包含需要更新编辑器才能读取的预设设施。");
                 int guardCount = ReadCount(reader);
                 for (int i = 0; i < guardCount; i++)
                 {
@@ -166,7 +172,7 @@ namespace FirepowerLoop.MapAuthoring
             using var stream = new MemoryStream();
             using var writer = new BinaryWriter(stream);
             writer.Write(source ? SourceMagic : PlayMagic);
-            int version = GuardPoints.Count > 0 ? GuardVersion : LegacyVersion;
+            int version = GuardPoints.Count > 0 ? GuardVersion : Facilities.Count > 0 ? FacilityVersion : LegacyVersion;
             if (source)
             {
                 if (Buildings.Any(building => building.HasPlacementOverrides))
@@ -210,10 +216,21 @@ namespace FirepowerLoop.MapAuthoring
                     }
                 }
             }
+            if (version >= FacilityVersion)
+            {
+                writer.Write(Facilities.Count);
+                foreach (MapFacilityPlacement facility in Facilities)
+                {
+                    if (facility.FacilityId != MapFacilityPlacement.BarricadeId || facility.QuarterTurns > 3 ||
+                        !ContainsFacility(Bounds, facility))
+                        throw new InvalidDataException("预设设施类型、位置或朝向无效。");
+                    writer.Write(facility.FacilityId);
+                    WritePosition(writer, facility.Position);
+                    writer.Write(facility.QuarterTurns);
+                }
+            }
             if (version >= GuardVersion)
             {
-                // 第三版起预留设施段，随后写入驻守点。
-                writer.Write(0);
                 writer.Write(GuardPoints.Count);
                 foreach (MapGuardSpawnPoint guard in GuardPoints)
                 {
@@ -235,6 +252,14 @@ namespace FirepowerLoop.MapAuthoring
             }
             writer.Flush();
             return stream.ToArray();
+        }
+
+        /// <summary>检查设施完整占地图形是否在边界内。</summary>
+        internal static bool ContainsFacility(Rect bounds, MapFacilityPlacement facility)
+        {
+            Rect footprint = facility.Footprint;
+            return footprint.xMin >= bounds.xMin && footprint.xMax <= bounds.xMax &&
+                footprint.yMin >= bounds.yMin && footprint.yMax <= bounds.yMax;
         }
 
         /// <summary>拒绝超出地图或敌人标识无效的驻守点。</summary>

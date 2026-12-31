@@ -71,6 +71,9 @@ namespace Game
         }
 
         internal int HordeRosterCount=>enemyRoster?.Entries.Count??0;
+        /// <summary>波次敌人使用的最大身体半径，用于给地图刷新点预留空间。</summary>
+        internal float MaximumBodyRadius => catalog.Rule.EnemyContactRadius *
+            enemyRoster.Entries.Max(entry => entry.BodyRadiusMultiplier);
         internal string HordeRosterEntryId(int index)=>enemyRoster.Entries[index].EnemyId;
         internal bool TryPrewarmHordeEnemy(string enemyId,int desired,out bool warmed,out string error)
             =>enemyView.TryPrewarmSurvivorEnemy(enemyId,desired,out warmed,out error);
