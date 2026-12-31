@@ -50,6 +50,42 @@ namespace Game.Tests
             SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,Get<ArcadeConfigCatalogDefinition>("catalog"),Get<ISurvivorTestCombatViewPort>("view"),Get<ArcadeObstacleDefinition[]>("obstacles"),model);
         }
         [Test]
+        public void DefenseGroundWeaponSwapKeepsRifleAmmo()
+        {
+            Assert.That(provider.TryGetDefenseMap("map_example", out var map, out var defense, out var error), Is.True, error);
+            architecture.RegisterModel(new DefenseRunModel { Phase = DefenseRunPhase.Playing });
+            architecture.RegisterModel(new DefenseGroundWeaponModel());
+            var app = new AppStateModel();
+            app.CurrentState.Value = AppState.Playing;
+            architecture.RegisterModel(app);
+            architecture.RegisterSystem(system);
+            var groundWeapons = new DefenseGroundWeaponSystem();
+            architecture.RegisterSystem(groundWeapons);
+            groundWeapons.Begin(defense, map.MapId);
+
+            var magazine = architecture.GetSystem<SurvivorMagazineSystem>();
+            magazine.BeginRun(defense.Rule.RifleReserveCapacity);
+            Assert.That(magazine.TryConsumeRound(), Is.True);
+            var before = magazine.Snapshot;
+            var sword = defense.GroundWeapons.Single(x => x.WeaponId == "weapon.short-sword");
+            playerModel.Position = sword.Position + Vector2.down * 5f;
+            Assert.That(groundWeapons.TryGetNearby(out _), Is.False);
+            playerModel.Position = sword.Position;
+            Assert.That(groundWeapons.TryGetNearby(out var nearby), Is.True);
+            Assert.That(nearby.WeaponId, Is.EqualTo(sword.WeaponId));
+            Assert.That(groundWeapons.TrySwap(nearby.Id), Is.True);
+            Assert.That(weaponSystem.EquippedPrimary.Id, Is.EqualTo(sword.WeaponId));
+            Assert.That(groundWeapons.TryGetNearby(out var dropped), Is.True);
+            Assert.That(dropped.Position, Is.EqualTo(sword.Position));
+            Assert.That(dropped.WeaponId, Is.EqualTo(config.WeaponId));
+            Assert.That(groundWeapons.TrySwap(dropped.Id), Is.True);
+            Assert.That(weaponSystem.HasRifleEquipped, Is.True);
+            Assert.That(magazine.Snapshot.Rounds, Is.EqualTo(before.Rounds));
+            Assert.That(magazine.Snapshot.ReserveRounds, Is.EqualTo(before.ReserveRounds));
+            groundWeapons.Stop();
+        }
+
+        [Test]
         public void SpawnSwitchPausesBothSpawnPathsAndExistingEnemiesKeepMoving()
         {
             Prepare();

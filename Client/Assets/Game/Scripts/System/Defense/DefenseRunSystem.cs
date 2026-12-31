@@ -75,6 +75,7 @@ namespace Game
             Research.BeginRun();
             Waves.BeginRun();
             Targets.BeginRun(Vector2.zero, Vector2.zero);
+            this.GetSystem<DefenseGroundWeaponSystem>()?.Begin(config, Model.MapId);
             Model.Phase = DefenseRunPhase.Playing;
             return true;
         }
@@ -389,6 +390,7 @@ namespace Game
             if (!Model.Active) return;
             waveCheckpoint = null;
             Targets.Stop();
+            this.GetSystem<DefenseGroundWeaponSystem>()?.Stop();
             Model.Clear();
             this.GetModel<DefenseWaveModel>().Clear();
             this.GetModel<DefenseSupplyModel>().Clear();

@@ -44,5 +44,7 @@ namespace Game
         public TextMeshProUGUI RifleAmmoHintText;
         public Button BtnRefillAmmo;
         public TextMeshProUGUI RefillAmmoText;
+        public Button BtnSwapWeapon;
+        public TextMeshProUGUI SwapWeaponText;
     }
 }

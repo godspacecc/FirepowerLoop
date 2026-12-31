@@ -87,7 +87,7 @@ namespace Game
         /// <summary>热键和移动端按钮共用的主动换弹可用状态。</summary>
         public bool CanRequestReload => IsRunActive && !Model.Paused &&
             this.GetModel<AppStateModel>().CurrentState.Value == AppState.Playing &&
-            !UIHelper.HasUIOpen && WeaponLevel("Rifle") > 0 && Magazine.CanStartReload;
+            !UIHelper.HasUIOpen && WeaponSystem.HasRifleEquipped && WeaponLevel("Rifle") > 0 && Magazine.CanStartReload;
         /// <summary>由输入层提交主动换弹意图，弹匣系统负责裁决并维护状态。</summary>
         public bool TryRequestReload()
         {
@@ -316,7 +316,7 @@ namespace Game
         {
             if (!IsRunActive || Model.Paused ||
                 this.GetModel<AppStateModel>().CurrentState.Value != AppState.Playing ||
-                UIHelper.HasUIOpen || !this.GetSystem<DefenseRunSystem>().TryRefillPlayerAmmo()) return false;
+                UIHelper.HasUIOpen || !WeaponSystem.HasRifleEquipped || !this.GetSystem<DefenseRunSystem>().TryRefillPlayerAmmo()) return false;
             Publish();
             return true;
         }
@@ -459,7 +459,7 @@ namespace Game
             m.MolotovCooldownRemaining=Throwable.MolotovCooldownRemaining;m.MolotovCooldownDuration=Throwable.MolotovCooldownDuration;
             m.SlimeBottleCooldownRemaining=Throwable.SlimeBottleCooldownRemaining;m.SlimeBottleCooldownDuration=Throwable.SlimeBottleCooldownDuration;
             m.RocketCooldownRemaining=Support.CooldownRemaining;m.RocketCooldownDuration=Support.CooldownDuration;
-            bool reloading=m.Active&&m.State!=null&&!m.State.Finished&&magazine.ReloadRemaining>0&&magazine.ReloadDuration>0;
+            bool reloading=WeaponSystem.HasRifleEquipped&&m.Active&&m.State!=null&&!m.State.Finished&&magazine.ReloadRemaining>0&&magazine.ReloadDuration>0;
             playerView?.SetPlayerReload(reloading,reloading?magazine.ReloadProgress:0f);
             // 余弹改由底部武器图标外圈显示，隐藏重复的头顶数字；换弹动作与进度仍保留。
             playerView?.SetPlayerAmmo(false,magazine.Rounds,magazine.Capacity);
@@ -515,7 +515,7 @@ namespace Game
             EnsureStatusEffectConfiguration();StatusEffectOwner.Tick(dt,EnemySystem);EnemyAura.Tick(dt);EnemySystem.TickEnemies(dt);EnemyAbility.AdvanceProjectiles(dt);EnemySystem.RebuildHordeSpatial();
             // 保持旧武器帧内顺序；每个可选功能由各自 System 推进。
             Modifier.TickEffects(dt);
-            Magazine.AdvanceReload(dt);
+            if (WeaponSystem.HasRifleEquipped) Magazine.AdvanceReload(dt);
             WeaponSystem.TickPrimaryWeapon(input.MoveInput);
             Drone.Tick(dt);
             Throwable.Tick(dt);

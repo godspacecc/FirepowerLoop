@@ -391,6 +391,13 @@ namespace Game
                     Waves = tables.TbDefenseWave.DataList.Select(row => new DefenseWaveDefinition(row.Id, row.RuleId, row.WaveIndex, row.PreparationSeconds, row.DurationSeconds, row.EnemyCount, row.SpawnIntervalSeconds, row.EnemyWeights)).ToArray(),
                     Supplies = tables.TbDefenseSupply.DataList.Select(row => new DefenseSupplyDefinition(row.Id, row.DisplayKey, row.PickupPrefabAddress, row.StackLimit)).ToArray(),
                     SupplySources = tables.TbDefenseSupplySource.DataList.Select(row => new DefenseSupplySourceDefinition(row.Id, row.RuleId, row.SourceType, row.SourceId, row.MinCount, row.MaxCount, row.Chance, row.PositionX, row.PositionY)).ToArray(),
+                    GroundWeapons = tables.TbDefenseGroundWeapon.DataList.Where(row => row.RuleId == rule.Id)
+                        .Select(row => new DefenseGroundWeaponDefinition
+                        {
+                            MapId = row.MapId, WeaponId = row.WeaponId, PickupPrefabAddress = row.PickupPrefabAddress,
+                            DisplayKey = row.DisplayKey, SpawnOnMap = row.SpawnOnMap,
+                            Position = new Vector2(row.PositionX, row.PositionY), EnemyId = row.EnemyId, DropChance = row.DropChance
+                        }).ToArray(),
                     BuildPoints = tables.TbDefenseBuildPoint.DataList.Select(row => new DefenseBuildPointDefinition(row.Id, row.MapId, row.Position, row.AllowedFacilityIds)).ToArray(),
                     Facilities = tables.TbDefenseFacility.DataList.Select(row => new DefenseFacilityDefinition(
                         row.Id, row.DisplayKey, row.PrefabAddress, row.Category, row.MaxLevel,
@@ -400,6 +407,21 @@ namespace Game
                     Researches = tables.TbDefenseResearch.DataList.Select(row => new DefenseResearchDefinition(row.Id, row.DisplayKey, row.Cost, row.ResearchSeconds)).ToArray(),
                     Recipes = tables.TbDefenseRecipe.DataList.Select(row => new DefenseRecipeDefinition(row.Id, row.DisplayKey, row.Cost, row.ResultType, row.ResultCount)).ToArray(),
                 };
+                foreach (var group in catalog.GroundWeapons.GroupBy(row => row.MapId))
+                {
+                    if (group.GroupBy(row => row.WeaponId).Any(items => items.Count() != 1) ||
+                        group.Any(row => string.IsNullOrWhiteSpace(row.DisplayKey) ||
+                            !row.PickupPrefabAddress.StartsWith("Prefabs/", StringComparison.Ordinal) ||
+                            !(row.DropChance >= 0f && row.DropChance <= 1f) ||
+                            (row.DropChance > 0f && string.IsNullOrWhiteSpace(row.EnemyId)) ||
+                            float.IsNaN(row.Position.x) || float.IsInfinity(row.Position.x) ||
+                            float.IsNaN(row.Position.y) || float.IsInfinity(row.Position.y)) ||
+                        group.GroupBy(row => row.EnemyId).Any(items => items.Sum(row => row.DropChance) > 1f))
+                    {
+                        error = $"TbDefenseGroundWeapon[{group.Key}] 的武器、资源、点位或掉落概率无效";
+                        return false;
+                    }
+                }
                 foreach (var facility in catalog.Facilities)
                 {
                     if (facility.BuildSeconds <= 0) { error = $"TbDefenseFacility[{facility.Id}].BuildSeconds 必须大于 0"; return false; }

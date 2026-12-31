@@ -445,7 +445,7 @@ namespace Game
 
         /// <summary>只从已提交的据点防守状态恢复场内表现。</summary>
         internal void RefreshDefenseWorld() => defenseWorld.Sync(this.GetModel<DefenseRunModel>(),
-            this.GetModel<DefenseFacilityModel>(), this.GetModel<DefenseSupplyModel>());
+            this.GetModel<DefenseFacilityModel>(), this.GetModel<DefenseSupplyModel>(), this.GetModel<DefenseGroundWeaponModel>());
 
         /// <summary>在拆除事务成功当帧刷新建筑与敌人显示。</summary>
         internal void RefreshDefenseDemolition()

@@ -749,6 +749,19 @@
         <var name="PickupPrefabAddress" type="string"/>
         <var name="StackLimit" type="int"/>
     </bean>
+    <bean name="DefenseGroundWeaponConfig" group="e">
+        <var name="Id" type="string"/>
+        <var name="RuleId" type="string"/>
+        <var name="MapId" type="string"/>
+        <var name="WeaponId" type="string"/>
+        <var name="PickupPrefabAddress" type="string"/>
+        <var name="DisplayKey" type="string"/>
+        <var name="SpawnOnMap" type="bool"/>
+        <var name="PositionX" type="float"/>
+        <var name="PositionY" type="float"/>
+        <var name="EnemyId" type="string"/>
+        <var name="DropChance" type="float"/>
+    </bean>
     <bean name="DefenseSupplySourceConfig" group="e">
         <var name="Id" type="string"/>
         <var name="RuleId" type="string"/>

@@ -12,6 +12,10 @@ namespace Game
         private SurvivorConfiguration config;
         private ArcadeConfigCatalogDefinition catalog;
         private ArcadeWeaponDefinition weapon;
+        /// <summary>据点换装后的手持武器，空值表示本局初始步枪。</summary>
+        private ArcadeWeaponDefinition? defenseWeapon;
+        internal ArcadeWeaponDefinition EquippedPrimary => defenseWeapon ?? weapon;
+        internal bool HasRifleEquipped => defenseWeapon == null;
         private ArcadePowerupDefinition droneVisual;
         private ArcadeObstacleDefinition[] obstacles;
         private ISurvivorProjectilePresentationPort projectileView;
@@ -99,6 +103,7 @@ namespace Game
         /// <summary>退出本局时清除核心步枪弹丸状态。</summary>
         public void Stop()
         {
+            defenseWeapon = null;
             State.Stop();
         }
 
@@ -109,7 +114,78 @@ namespace Game
         internal void AdvanceFrameClock(float deltaTime)=>fireClock-=deltaTime;
 
         /// <summary>由幸存者帧编排者推进步枪索敌与射击。</summary>
-        internal void TickPrimaryWeapon(Vector2 moveInput)=>Fire(moveInput);
+        internal void TickPrimaryWeapon(Vector2 moveInput)
+        {
+            if (defenseWeapon.HasValue) SwingDefenseWeapon(defenseWeapon.Value, moveInput);
+            else Fire(moveInput);
+        }
+
+        /// <summary>武器在同一视野内，且与角色之间没有墙体。</summary>
+        internal bool CanReachGroundWeapon(Vector2 position) => arenaView != null &&
+            arenaView.IsSurvivorPointVisible(position) && !Blocked(player, position);
+
+        /// <summary>手持表现切换时保持步枪弹匣和当前攻击冷却。</summary>
+        internal bool TryEquipDefenseWeapon(string id)
+        {
+            if (id == weapon.Id) defenseWeapon = null;
+            else
+            {
+                bool found = false;
+                foreach (var candidate in catalog.Weapons)
+                {
+                    if (candidate.Id != id || candidate.Behavior != global::ArcadeWeaponBehavior.Melee) continue;
+                    defenseWeapon = candidate;
+                    found = true;
+                    break;
+                }
+                if (!found) return false;
+            }
+            rifleFacingTarget = 0;
+            playerView.SetPlayerWeapon(EquippedPrimary);
+            return true;
+        }
+
+        /// <summary>自动面向最近可见敌人，并伤害扇形内未被遮挡的目标。</summary>
+        private void SwingDefenseWeapon(ArcadeWeaponDefinition blade, Vector2 moveInput)
+        {
+            if (fireClock > 0f) { FaceMovementWhenNotFiring(moveInput); return; }
+            float range = blade.MeleeRange;
+            EnemyOwner.QueryTargets(player, range, targetCandidates);
+            int closestId = 0;
+            float nearest = range * range;
+            foreach (var id in targetCandidates)
+            {
+                if (!TryGetMeleeTarget(id, out var enemy)) continue;
+                var offset = enemy.Position - player;
+                float distance = offset.sqrMagnitude;
+                if (distance > nearest || (distance == nearest && closestId != 0 && id > closestId)) continue;
+                nearest = distance;
+                closestId = id;
+            }
+            if (closestId == 0 || !EnemyOwner.TryGetTarget(closestId, out var closest))
+            {
+                FaceMovementWhenNotFiring(moveInput);
+                return;
+            }
+            var aim = closest.Position - player;
+            if (aim.sqrMagnitude > .0001f) facing = aim.normalized;
+            fireClock = blade.FireIntervalSeconds;
+            playerView.SetPlayerFireSequence(++fireSequence, fireClock);
+            float minimumDot = Mathf.Cos(blade.MeleeArcDegrees * .5f * Mathf.Deg2Rad);
+            foreach (var id in targetCandidates)
+            {
+                if (!TryGetMeleeTarget(id, out var enemy)) continue;
+                var offset = enemy.Position - player;
+                if (offset.sqrMagnitude > range * range ||
+                    (offset.sqrMagnitude > .0001f && Vector2.Dot(facing, offset.normalized) < minimumDot)) continue;
+                EnemyOwner.ApplyDamage(id, blade.Damage, player);
+            }
+        }
+
+        /// <summary>沿用现有地面可攻击判定，避免击中尚未进入地面的敌人。</summary>
+        private bool TryGetMeleeTarget(int id, out SurvivorEnemySnapshot enemy) =>
+            EnemyOwner.TryGetTarget(id, out enemy) && enemy.Health > 0 && CanSeeTarget(enemy.Position) &&
+            !Blocked(player, enemy.Position) && EnemyOwner.CanAimGroundBody(id, player, .75f);
         /// <summary>由幸存者帧编排者推进共享弹丸集合。</summary>
         internal void AdvanceProjectileFrame(float deltaTime)=>AdvanceBullets(deltaTime);
 

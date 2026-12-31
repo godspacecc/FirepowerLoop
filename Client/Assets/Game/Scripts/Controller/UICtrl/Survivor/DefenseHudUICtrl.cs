@@ -20,6 +20,9 @@ namespace Game
         private DefenseHudUI UI => (DefenseHudUI)BaseUI;
         private DefenseRunModel Run => this.GetModel<DefenseRunModel>();
         private DefenseFacilitySystem Facilities => this.GetSystem<DefenseFacilitySystem>();
+        private DefenseGroundWeaponSystem GroundWeapons => this.GetSystem<DefenseGroundWeaponSystem>();
+        private string swapTarget;
+        private int lastSwapFrame = -1;
         private DefenseRunSystem RunSystem => this.GetSystem<DefenseRunSystem>();
         private SurvivorSceneFlowSystem SceneFlow => this.GetSystem<SurvivorSceneFlowSystem>();
         private DefenseConfigCatalogDefinition config;
@@ -50,6 +53,7 @@ namespace Game
             UI.BtnTurret.onClick.AddListener(() => SelectPlacement(Turret));
             UI.BtnRebuildBase.onClick.AddListener(() => SelectPlacement(BaseTarget));
             UI.BtnEvacuate.onClick.AddListener(() => Act(this.GetSystem<SurvivorSystem>().TryEvacuateDefense));
+            UI.BtnSwapWeapon.onClick.AddListener(SwapNearbyWeapon);
             UI.BtnRefillAmmo.onClick.AddListener(() => Act(this.GetSystem<SurvivorSystem>().TryRequestBaseAmmoRefill));
             UI.BtnResearch.onClick.AddListener(() => Act(ResearchNearbyFacility));
             UI.BtnUpgrade.onClick.AddListener(() => Act(() => Facilities.TryUpgrade(FindFacility()?.InstanceId)));
@@ -62,6 +66,7 @@ namespace Game
             {
                 if (!IsShow()) return;
                 UpdatePlacement();
+                if (Keyboard.current?.eKey.wasPressedThisFrame == true && swapTarget != null) SwapNearbyWeapon();
                 Refresh();
             }).UnRegisterWhenGameObjectDestroyed(BaseUI);
             this.RegisterEvent<LanguageChangedEvent>(_ => RefreshIfVisible()).UnRegisterWhenGameObjectDestroyed(BaseUI);
@@ -336,8 +341,35 @@ namespace Game
             if (IsShow()) Refresh();
         }
 
+        /// <summary>向对局提交界面上显示的武器并同步地面表现。</summary>
+        private void SwapNearbyWeapon()
+        {
+            Act(() =>
+            {
+                if (lastSwapFrame == Time.frameCount || placement != null || pendingDemolition != null ||
+                    !GroundWeapons.TrySwap(swapTarget)) return false;
+                lastSwapFrame = Time.frameCount;
+                SceneFlow.RefreshDefenseWorld();
+                return true;
+            });
+        }
+
+        /// <summary>显示当前可交换目标和独立于触屏按钮的键盘提示。</summary>
+        private void RefreshGroundWeapon()
+        {
+            swapTarget = null;
+            if (CanAct && placement == null && pendingDemolition == null && GroundWeapons.TryGetNearby(out var pickup))
+            {
+                swapTarget = pickup.Id;
+                string label = Loc.T("ui.defense.swap_weapon", Loc.T(GroundWeapons.DisplayKey(pickup.WeaponId)));
+                UI.SwapWeaponText.text = this.GetSystem<MobileInputSystem>().IsMobileInputMode ? label : "E  " + label;
+            }
+            UI.BtnSwapWeapon.gameObject.SetActive(swapTarget != null);
+        }
+
         private void Refresh()
         {
+            RefreshGroundWeapon();
             var wave = this.GetModel<DefenseWaveModel>();
             var state = wave.Phase switch
             {
@@ -373,12 +405,15 @@ namespace Game
         {
             var magazine = this.GetSystem<SurvivorMagazineSystem>();
             var ammo = magazine.Snapshot;
-            UI.RifleAmmoText.text = Loc.T("ui.defense.rifle_ammo", ammo.Rounds, ammo.ReserveRounds);
-            bool empty = ammo.Rounds == 0 && ammo.ReserveRounds == 0;
+            var weapons = this.GetSystem<SurvivorWeaponSystem>();
+            bool rifle = weapons.HasRifleEquipped;
+            UI.RifleAmmoText.text = rifle ? Loc.T("ui.defense.rifle_ammo", ammo.Rounds, ammo.ReserveRounds)
+                : Loc.T(GroundWeapons.DisplayKey(weapons.EquippedPrimary.Id));
+            bool empty = rifle && ammo.Rounds == 0 && ammo.ReserveRounds == 0;
             UI.RifleAmmoHintText.gameObject.SetActive(empty && Run.Phase == DefenseRunPhase.Playing);
             if (empty) UI.RifleAmmoHintText.text = Loc.T("ui.defense.rifle_ammo_empty");
 
-            bool canReachBase = RunSystem.CanUseCompletedBase && placement == null && pendingDemolition == null;
+            bool canReachBase = rifle && RunSystem.CanUseCompletedBase && placement == null && pendingDemolition == null;
             UI.BtnRefillAmmo.gameObject.SetActive(canReachBase);
             UI.BtnRefillAmmo.interactable = available && canReachBase && magazine.CanRefill;
             UI.RefillAmmoText.text = Loc.T("ui.defense.refill_ammo");

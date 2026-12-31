@@ -51,6 +51,7 @@
     <table name="TbDefenseDeploymentZone" value="DefenseDeploymentZoneConfig" input="defense_deployment_zone.csv" index="MapId" group="c"/>
     <table name="TbDefenseWave" value="DefenseWaveConfig" input="defense_wave.csv" group="e"/>
     <table name="TbDefenseSupply" value="DefenseSupplyConfig" input="defense_supply.csv" group="e"/>
+    <table name="TbDefenseGroundWeapon" value="DefenseGroundWeaponConfig" input="defense_ground_weapon.csv" group="e"/>
     <table name="TbDefenseSupplySource" value="DefenseSupplySourceConfig" input="defense_supply_source.csv" group="e"/>
     <table name="TbDefenseBuildPoint" value="DefenseBuildPointConfig" input="defense_build_point.csv" group="e"/>
     <table name="TbDefenseFacility" value="DefenseFacilityConfig" input="defense_facility.csv" group="e"/>

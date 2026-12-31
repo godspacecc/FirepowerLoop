@@ -1000,6 +1000,8 @@
   "ui.defense.rifle_ammo": "弹药 {0} / {1}",
   "ui.defense.rifle_ammo_empty": "返回主据点补给",
   "ui.defense.refill_ammo": "补满弹药",
+  "ui.defense.swap_weapon": "换成{0}",
+  "ui.defense.weapon.rifle": "步枪",
   "ui.defense.build": "建造",
   "ui.defense.build_material_cost": "{0} 建材",
   "ui.defense.android.coming_soon": "功能开发中 敬请期待"

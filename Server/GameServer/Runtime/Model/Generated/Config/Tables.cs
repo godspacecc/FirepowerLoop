@@ -51,6 +51,7 @@ public partial class Tables
     public TbDefenseRule TbDefenseRule {get; }
     public TbDefenseWave TbDefenseWave {get; }
     public TbDefenseSupply TbDefenseSupply {get; }
+    public TbDefenseGroundWeapon TbDefenseGroundWeapon {get; }
     public TbDefenseSupplySource TbDefenseSupplySource {get; }
     public TbDefenseBuildPoint TbDefenseBuildPoint {get; }
     public TbDefenseFacility TbDefenseFacility {get; }
@@ -98,6 +99,7 @@ public partial class Tables
         TbDefenseRule = new TbDefenseRule(loader("tbdefenserule"));
         TbDefenseWave = new TbDefenseWave(loader("tbdefensewave"));
         TbDefenseSupply = new TbDefenseSupply(loader("tbdefensesupply"));
+        TbDefenseGroundWeapon = new TbDefenseGroundWeapon(loader("tbdefensegroundweapon"));
         TbDefenseSupplySource = new TbDefenseSupplySource(loader("tbdefensesupplysource"));
         TbDefenseBuildPoint = new TbDefenseBuildPoint(loader("tbdefensebuildpoint"));
         TbDefenseFacility = new TbDefenseFacility(loader("tbdefensefacility"));
@@ -147,6 +149,7 @@ public partial class Tables
         TbDefenseRule.ResolveRef(this);
         TbDefenseWave.ResolveRef(this);
         TbDefenseSupply.ResolveRef(this);
+        TbDefenseGroundWeapon.ResolveRef(this);
         TbDefenseSupplySource.ResolveRef(this);
         TbDefenseBuildPoint.ResolveRef(this);
         TbDefenseFacility.ResolveRef(this);

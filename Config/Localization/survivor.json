@@ -32,6 +32,8 @@
   "ui.defense.materials": { "zh-CN": "材料 {0}", "en-US": "Materials {0}" },
   "ui.defense.rifle_ammo": { "zh-CN": "弹药 {0} / {1}", "en-US": "Ammo {0} / {1}" },
   "ui.defense.rifle_ammo_empty": { "zh-CN": "返回主据点补给", "en-US": "Return to the outpost" },
+  "ui.defense.swap_weapon": { "zh-CN": "换成{0}", "en-US": "Equip {0}" },
+  "ui.defense.weapon.rifle": { "zh-CN": "步枪", "en-US": "Rifle" },
   "ui.defense.refill_ammo": { "zh-CN": "补满弹药", "en-US": "Refill ammo" },
   "ui.defense.point_near": { "zh-CN": "固定建造点", "en-US": "Build Point" },
   "ui.defense.point_far": { "zh-CN": "靠近固定建造点以建造", "en-US": "Approach a build point to build" },

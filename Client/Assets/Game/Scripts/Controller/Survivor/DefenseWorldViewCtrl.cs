@@ -61,6 +61,8 @@ namespace Game
                 pickupAddress = catalog.Supplies[0].PickupPrefabAddress;
                 addresses.Add(pickupAddress);
             }
+            foreach (var weapon in catalog.GroundWeapons)
+                if (weapon.MapId == (catalog.Map?.MapId ?? catalog.Rule.MapId)) addresses.Add(weapon.PickupPrefabAddress);
             int generation = loadGeneration;
             foreach (var address in addresses)
             {
@@ -93,7 +95,7 @@ namespace Game
         }
 
         /// <summary>按稳定身份同步据点、施工占地、完工设施和剩余物资。</summary>
-        internal void Sync(DefenseRunModel run, DefenseFacilityModel facilities, DefenseSupplyModel supplies)
+        internal void Sync(DefenseRunModel run, DefenseFacilityModel facilities, DefenseSupplyModel supplies, DefenseGroundWeaponModel weapons = null)
         {
             if (root == null) return;
             wanted.Clear();
@@ -119,6 +121,16 @@ namespace Game
             }
             foreach (var pickup in supplies.PickupPositions)
                 Display("pickup." + pickup.Key, pickupAddress, pickup.Value, pickup: true);
+
+            if (weapons != null)
+                foreach (var pickup in weapons.Pickups.Values)
+                    foreach (var weapon in config.GroundWeapons)
+                    {
+                        if (weapon.MapId != run.MapId || weapon.WeaponId != pickup.WeaponId) continue;
+                        Display("weapon." + pickup.Id + "." + pickup.WeaponId, weapon.PickupPrefabAddress,
+                            pickup.Position, pickup: true, groundWeapon: true);
+                        break;
+                    }
 
             retired.Clear();
             foreach (var item in objects)
@@ -249,7 +261,7 @@ namespace Game
 
         /// <summary>获取或创建场内对象，并返回其可选的建筑血条。</summary>
         private DefenseBuildingHealthView Display(string id, string address, Vector2 position,
-            bool building = false, bool pickup = false)
+            bool building = false, bool pickup = false, bool groundWeapon = false)
         {
             wanted.Add(id);
             if (objects.TryGetValue(id, out var index)) return entries[index].Health;
@@ -260,6 +272,11 @@ namespace Game
             var go = Object.Instantiate(prefab.gameObject, root, false);
             go.name = id;
             go.transform.localPosition = prefab.localPosition + new Vector3(position.x, 0f, position.y);
+            if (groundWeapon)
+            {
+                go.transform.localPosition = new Vector3(position.x, .18f, position.y);
+                go.transform.localRotation = Quaternion.Euler(82f, 35f, 0f);
+            }
             var health = FindHealth(go);
             var surfaces = building ? go.GetComponentsInChildren<SurvivorBuildingSurface>() : null;
             if (surfaces != null)

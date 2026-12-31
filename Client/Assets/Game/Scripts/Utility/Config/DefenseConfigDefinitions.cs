@@ -26,11 +26,26 @@ namespace Game
         public IReadOnlyList<DefenseWaveDefinition> Waves { get; internal set; }
         public IReadOnlyList<DefenseSupplyDefinition> Supplies { get; internal set; }
         public IReadOnlyList<DefenseSupplySourceDefinition> SupplySources { get; internal set; }
+        /// <summary>本规则可用的地面武器，按当前地图筛选。</summary>
+        internal IReadOnlyList<DefenseGroundWeaponDefinition> GroundWeapons { get; set; } = System.Array.Empty<DefenseGroundWeaponDefinition>();
         public IReadOnlyList<DefenseBuildPointDefinition> BuildPoints { get; internal set; }
         public IReadOnlyList<DefenseFacilityDefinition> Facilities { get; internal set; }
         public IReadOnlyList<DefenseFacilityLevelDefinition> FacilityLevels { get; internal set; }
         public IReadOnlyList<DefenseResearchDefinition> Researches { get; internal set; }
         public IReadOnlyList<DefenseRecipeDefinition> Recipes { get; internal set; }
+    }
+
+    /// <summary>据点地图内武器的表现、固定位置与敌人掉落规则。</summary>
+    internal sealed class DefenseGroundWeaponDefinition
+    {
+        internal string MapId;
+        internal string WeaponId;
+        internal string PickupPrefabAddress;
+        internal string DisplayKey;
+        internal bool SpawnOnMap;
+        internal UnityEngine.Vector2 Position;
+        internal string EnemyId;
+        internal float DropChance;
     }
 
     public readonly struct DefenseRuleDefinition
