@@ -1,6 +1,6 @@
 # FirepowerLoop 本地修复
 
-本包基于 OpenUPM 发布的 AI Game Developer — MCP 1.2.0，保留原许可证和资源 meta。
+本包基于 OpenUPM 发布的 AI Game Developer — MCP 2.4.0，保留原许可证和资源 meta。
 Unity 使用此嵌入包，不再使用 Library/PackageCache 中的注册表副本。
 
 2026-10-15：修复 `Editor/Scripts/Utils/LinkExtractor.cs` 在构建预处理期间调用
@@ -36,3 +36,10 @@ SHA256SUMS 校验，原项目端口 21032 保持不变，Unity 管理器确认 R
 scenes | select name path isDirty rootCount
 console | where logType == "Error" | sort sequence desc | first 5 | select message timestamp
 ```
+
+## 2026-12-30 升级至 2.4.0
+
+上游构建回调仍在主线程等待 Client.List()。迁移已注册包读取修复，并保留新版 Player opt-in 的包筛选和清理逻辑。无 BuildReport 的定向检查按未启用 MCP Player 处理。
+
+Unity 已实际加载 Embedded 2.4.0，`McpBuildPreprocessorTests` 仅运行预处理合并与清理的具名 EditMode 用例，1 项通过。未执行 Player Build。
+配套服务 9.7.3 的 Windows 发布包已核对官方 SHA256SUMS，Unity 确认服务 Running 且版本匹配。FirepowerLoop 继续使用本工程 21032 端口。
