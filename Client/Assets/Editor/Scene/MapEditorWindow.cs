@@ -134,7 +134,7 @@ namespace FirepowerLoop.MapAuthoring
                 string primaryTool = _layer == Layer.Safety ? "画笔" : "放置 / 移动";
                 if (GUILayout.Toggle(!_panTool && !_erase, primaryTool, EditorStyles.toolbarButton))
                     _panTool = _erase = false;
-                if (_layer == Layer.Safety && GUILayout.Toggle(_erase, "橡皮擦", EditorStyles.toolbarButton))
+                if (GUILayout.Toggle(_erase, "橡皮擦", EditorStyles.toolbarButton))
                 {
                     _erase = true;
                     _panTool = false;
@@ -292,9 +292,9 @@ namespace FirepowerLoop.MapAuthoring
                     }
                     return;
                 }
-                if (_layer == Layer.Safety)
+                if (_erase || _layer == Layer.Safety)
                 {
-                    GUILayout.Label("画笔设置", EditorStyles.boldLabel);
+                    GUILayout.Label(_erase ? "橡皮擦设置" : "画笔设置", EditorStyles.boldLabel);
                     _radius = EditorGUILayout.IntSlider("半径（格）", _radius, 1, 32);
                     return;
                 }
@@ -450,8 +450,8 @@ namespace FirepowerLoop.MapAuthoring
                     new Vector3(limit.xMin, limit.yMin));
             }
             Vector2 mouse = Event.current.mousePosition;
-            if (area.Contains(mouse) && mapRect.Contains(mouse) && _layer == Layer.Safety &&
-                _visible[(int)Layer.Safety] && !_panTool && !_space)
+            if (area.Contains(mouse) && mapRect.Contains(mouse) && (_erase || _layer == Layer.Safety) &&
+                _visible[(int)_layer] && !_panTool && !_space)
             {
                 Handles.color = Color.white;
                 Handles.DrawWireDisc(mouse, Vector3.forward, _radius * scale);
@@ -544,12 +544,12 @@ namespace FirepowerLoop.MapAuthoring
             else if (inside && current.type == EventType.MouseDown && current.button == 0 &&
                 _visible[(int)_layer] && _map.Bounds.Contains(world))
             {
-                if (_layer == Layer.Safety)
+                if (_erase || _layer == Layer.Safety)
                 {
-                    Checkpoint();
                     _stroke = true;
+                    _dragRecorded = false;
                     _previous = world;
-                    Paint(world);
+                    ApplyBrush(world);
                 }
                 else
                     StartPlacement(world);
@@ -558,18 +558,70 @@ namespace FirepowerLoop.MapAuthoring
             else if (inside && current.type == EventType.MouseDrag && (_stroke || _drag))
             {
                 if (_stroke && _map.Bounds.Contains(world))
-                {
-                    int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(_previous, world) / Mathf.Max(1, _radius / 2f)));
-                    for (int i = 1; i <= steps; i++)
-                        Paint(Vector2.Lerp(_previous, world, (float)i / steps));
-                    _previous = world;
-                }
+                    ApplyBrush(world);
                 else if (_drag && _map.Bounds.Contains(world))
                     MoveSelected(world);
                 current.Use();
             }
             if ((inside || _panning) && mouseEvent)
                 Repaint();
+        }
+
+        /// <summary>沿拖动轨迹连续擦除，整个笔划共用一次撤销记录。</summary>
+        private void ApplyBrush(Vector2 world)
+        {
+            if (_layer == Layer.Safety)
+            {
+                RecordStroke();
+                int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(_previous, world) / Mathf.Max(1, _radius / 2f)));
+                for (int i = 1; i <= steps; i++)
+                    Paint(Vector2.Lerp(_previous, world, (float)i / steps));
+            }
+            else
+            {
+                Vector2 movement = world - _previous;
+                float lengthSquared = movement.sqrMagnitude;
+                float radiusSquared = _radius * _radius;
+                bool Hit(Vector2 position)
+                {
+                    Vector2 offset = position - _previous;
+                    float fraction = lengthSquared > 0f
+                        ? Mathf.Clamp01(Vector2.Dot(offset, movement) / lengthSquared)
+                        : 0f;
+                    return (offset - movement * fraction).sqrMagnitude <= radiusSquared;
+                }
+
+                switch (_layer)
+                {
+                    case Layer.Buildings:
+                        EraseItems(_map.Buildings, building => Hit(building.Position));
+                        break;
+                    case Layer.Enemies:
+                        EraseItems(_map.EnemyPoints, Hit);
+                        break;
+                    case Layer.Guards:
+                        EraseItems(_map.GuardPoints, point => Hit(point.Position));
+                        break;
+                }
+            }
+            _previous = world;
+        }
+
+        private void EraseItems<T>(List<T> items, Predicate<T> hit)
+        {
+            if (!_dragRecorded && !items.Exists(hit))
+                return;
+            RecordStroke();
+            if (items.RemoveAll(hit) > 0)
+                _selected = -1;
+        }
+
+        private void RecordStroke()
+        {
+            if (_dragRecorded)
+                return;
+            Checkpoint();
+            _dragRecorded = true;
         }
 
         private void Paint(Vector2 center)
