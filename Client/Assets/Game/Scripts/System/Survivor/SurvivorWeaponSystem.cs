@@ -14,8 +14,11 @@ namespace Game
         private ArcadeWeaponDefinition weapon;
         /// <summary>据点换装后的手持武器，空值表示本局初始步枪。</summary>
         private ArcadeWeaponDefinition? defenseWeapon;
+        /// <summary>由本图玩家配置提供的徒手近战参数，空标识表示没有实际装备。</summary>
+        private ArcadeWeaponDefinition? defenseFists;
         internal ArcadeWeaponDefinition EquippedPrimary => defenseWeapon ?? weapon;
         internal bool HasRifleEquipped => defenseWeapon == null;
+        internal bool IsDefenseUnarmed => defenseWeapon.HasValue && string.IsNullOrEmpty(defenseWeapon.Value.Id);
         private ArcadePowerupDefinition droneVisual;
         private IReadOnlyList<ArcadeObstacleDefinition> obstacles;
         private ISurvivorProjectilePresentationPort projectileView;
@@ -48,7 +51,8 @@ namespace Game
         public void Configure(SurvivorConfiguration survivor,ArcadeConfigCatalogDefinition arcade,
             ArcadeWeaponDefinition primaryWeapon,ArcadePowerupDefinition dronePresentation,
             IReadOnlyList<ArcadeObstacleDefinition> arenaObstacles,ISurvivorProjectilePresentationPort projectilePresentation,
-            ISurvivorPlayerPresentationPort playerPresentation,ISurvivorArenaPresentationPort arenaPresentation)
+            ISurvivorPlayerPresentationPort playerPresentation,ISurvivorArenaPresentationPort arenaPresentation,
+            PlayerConfigDefinition? defensePlayer = null)
         {
             config=survivor;
             catalog=arcade;
@@ -58,6 +62,11 @@ namespace Game
             projectileView=projectilePresentation??throw new ArgumentNullException(nameof(projectilePresentation));
             playerView=playerPresentation??throw new ArgumentNullException(nameof(playerPresentation));
             arenaView=arenaPresentation??throw new ArgumentNullException(nameof(arenaPresentation));
+            defenseFists = null;
+            if (defensePlayer is PlayerConfigDefinition fighter)
+                defenseFists = new ArcadeWeaponDefinition(null, null, null, false, Vector3.zero,
+                    fighter.UnarmedAttackDamage, fighter.UnarmedAttackCooldownSeconds, 0f, 0f, 0, 0f,
+                    global::ArcadeWeaponBehavior.Melee, 1, 0f, fighter.UnarmedAttackRange, fighter.UnarmedMeleeArcDegrees);
         }
 
         /// <summary>新局由武器系统建立槽位集合，初始主武器占用第一槽。</summary>
@@ -150,6 +159,16 @@ namespace Game
             return true;
         }
 
+        /// <summary>收起手持武器并切换到拳头，保留弹药和攻击冷却。</summary>
+        internal bool TryEquipDefenseFists()
+        {
+            if (!defenseFists.HasValue || IsDefenseUnarmed) return false;
+            defenseWeapon = defenseFists;
+            rifleFacingTarget = 0;
+            playerView.SetPlayerWeapon((string)null);
+            return true;
+        }
+
         /// <summary>拾取前确认武器可以作为据点手持武器。</summary>
         internal bool CanEquipDefenseWeapon(string id) => TryResolveDefenseWeapon(id, out _);
 
@@ -172,7 +191,8 @@ namespace Game
         {
             float range = blade.MeleeRange;
             fireClock = blade.FireIntervalSeconds;
-            playerView.SetPlayerFireSequence(++fireSequence, fireClock);
+            if (IsDefenseUnarmed) playerView.PlayDefenseFistPunch(fireClock);
+            else playerView.SetPlayerFireSequence(++fireSequence, fireClock);
             float minimumDot = Mathf.Cos(blade.MeleeArcDegrees * .5f * Mathf.Deg2Rad);
             EnemyOwner.QueryTargets(player, range, targetCandidates);
             foreach (var id in targetCandidates)

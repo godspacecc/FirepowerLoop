@@ -115,6 +115,8 @@ namespace Game.Tests
             if(name=="player")return (T)(object)((IBelongToArchitecture)system).GetArchitecture().GetModel<SurvivorPlayerModel>().Position;
             if(name=="facing")return (T)(object)((IBelongToArchitecture)system).GetArchitecture().GetModel<SurvivorPlayerModel>().Facing;
             if(name=="hurtClock")return (T)(object)((IBelongToArchitecture)system).GetArchitecture().GetModel<SurvivorPlayerModel>().HurtClock;
+            if (name == "obstacles" && typeof(T) == typeof(ArcadeObstacleDefinition[]))
+                return (T)(object)Get<List<ArcadeObstacleDefinition>>(system, name).ToArray();
             var (owner,field,property)=FindMember(system,name);
             if(field!=null)return (T)field.GetValue(owner);
             if(property!=null)return (T)property.GetValue(owner);
@@ -129,7 +131,18 @@ namespace Game.Tests
             if(name=="facing"){player.Facing=(Vector2)value;return;}
             if(name=="hurtClock"){player.HurtClock=(float)value;return;}
             var owners=Owners(system);
-            if(name=="obstacles"||name=="view")
+            if (name == "obstacles")
+            {
+                // 正式运行就地更新共享障碍列表，测试也保留同一列表实例。
+                var entries = ((IEnumerable<ArcadeObstacleDefinition>)value).ToArray();
+                var obstacles = Get<List<ArcadeObstacleDefinition>>(system, name);
+                obstacles.Clear();
+                obstacles.AddRange(entries);
+                foreach (var owner in owners.Where(owner => !ReferenceEquals(owner, system)))
+                    owner.GetType().GetField(name, Flags)?.SetValue(owner, obstacles);
+                return;
+            }
+            if(name=="view")
             {
                 foreach(var owner in owners)
                 {

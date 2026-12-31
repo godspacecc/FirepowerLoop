@@ -145,10 +145,16 @@ namespace Game
                 var droneVisual=new ArcadePowerupDefinition("survivor.drone",global::ArcadePowerupBehavior.Drone,support.ActiveVisualPrefabAddress,false,new Vector3(0,1.6f,0),0,0,0,0,0,0);
                 // 经验模型由幸存者独立配置提供，不再借用金币掉落。
                 obstacles.Clear();
+                PlayerConfigDefinition? defensePlayer = null;
                 if (map != null)
                 {
-                    var context = this.GetModel<MapSceneModel>().CurrentHandle.Context;
-                    mapBlockers = ReadAuthoredObstacles(context);
+                    var scene = this.GetModel<MapSceneModel>();
+                    if (!provider.TryGetMapSpawns(scene.CurrentMapId, out var spawns, out detail) ||
+                        !provider.TryGetPlayer(spawns.Single(spawn => spawn.ObjectType == MapSpawnObjectType.Player).ConfigId,
+                            out var playerConfig, out detail))
+                    {errorCode=SurvivorErrorCode.ResourcePreparationFailed;errorDetail=detail;return false;}
+                    defensePlayer = playerConfig;
+                    mapBlockers = ReadAuthoredObstacles(scene.CurrentHandle.Context);
                 }
                 else
                     obstacles.AddRange(layout.Obstacles.Select(o =>
@@ -166,7 +172,7 @@ namespace Game
                 Modifier.Configure(config,obstacles,projectileView);
                 Pickup.Configure(config,catalog);
                 WeaponSystem.Configure(config,catalog,primaryWeapon,droneVisual,obstacles,
-                    projectileView,playerView,arenaView);
+                    projectileView,playerView,arenaView,defensePlayer);
                 EnemyAbility.Configure(config,catalog,obstacles,enemyView);
                 Horde.Configure(config);
                 if(!EnemySystem.Configure(config,catalog,layout,obstacles,enemyView,arenaView,

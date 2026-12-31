@@ -10,7 +10,8 @@ namespace Game
         internal readonly Dictionary<string, DefenseGroundWeaponPickup> Pickups = new();
         /// <summary>按快捷键顺序保存武器标识，空值表示空槽。</summary>
         internal readonly string[] Slots = new string[2];
-        internal int ActiveSlot;
+        /// <summary>当前携带槽，空手时保留为上一次使用的武器槽。</summary>
+        internal int LastWeaponSlot;
         protected override void OnInit() { }
     }
 

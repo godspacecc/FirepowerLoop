@@ -189,6 +189,9 @@ namespace Game
         private bool muzzleFlashEnabled;
         // 受击暂时关闭上半身武器层；恢复时根据当前控制器选定的姿态重新计算。
         private float rangedAimSuppressionRemainingSeconds;
+        /// <summary>空手出拳的表现时间和右臂骨骼，与战斗冷却分离。</summary>
+        private float fistPunchStart, fistPunchDuration;
+        private Transform fistUpperArm, fistLowerArm, fistHand;
         private bool arcadePresentationActive;
         /// <summary>随玩家 Prefab 显式加载保护环 Shader，避免安卓依赖全局查找缓存。</summary>
         [SerializeField] private Shader arcadeProtectionShader;
@@ -618,6 +621,42 @@ namespace Game
 
         public void PlayWeaponSwingFeedback() => PlayWeaponSwingFeedback(0f);
 
+        /// <summary>在当前空手动作上播放短促出拳，移动仍由 Animator 驱动。</summary>
+        internal void PlayDefenseFistPunch(float attackIntervalSeconds)
+        {
+            if (!presentationAlive || animator == null || !animator.isHuman) return;
+            fistUpperArm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            fistLowerArm = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+            fistHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            if (fistUpperArm == null || fistLowerArm == null || fistHand == null) return;
+            fistPunchStart = Time.time;
+            fistPunchDuration = Mathf.Min(.32f, attackIntervalSeconds);
+        }
+
+        /// <summary>上臂和前臂快速伸向前方，再退回当帧空手姿态。</summary>
+        private void ApplyDefenseFistPunch()
+        {
+            if (!presentationAlive || fistPunchDuration <= 0f) return;
+            float progress = (Time.time - fistPunchStart) / fistPunchDuration;
+            if (progress >= 1f)
+            {
+                fistPunchDuration = 0f;
+                return;
+            }
+            const float reachPeak = .28f;
+            float weight = progress < reachPeak ? progress / reachPeak : (1f - progress) / (1f - reachPeak);
+            weight = Mathf.SmoothStep(0f, 1f, weight);
+            AimBone(fistUpperArm, fistLowerArm, transform.forward + transform.right * .12f - transform.up * .20f);
+            AimBone(fistLowerArm, fistHand, transform.forward - transform.right * .10f + transform.up * .06f);
+
+            void AimBone(Transform bone, Transform next, Vector3 direction)
+            {
+                var pose = bone.rotation;
+                var aim = Quaternion.FromToRotation(next.position - bone.position, direction) * pose;
+                bone.rotation = Quaternion.Slerp(pose, aim, weight);
+            }
+        }
+
         /// <summary>街机按既有间隔压缩挥刀；普通单次劈砍读取动作的表现时长，其余零值沿用原速。</summary>
         public void PlayWeaponSwingFeedback(float attackIntervalSeconds)
         {
@@ -787,6 +826,7 @@ namespace Game
             if (animator == null || !animator.isActiveAndEnabled) return;
             if(survivorHitActive)survivorHit?.ApplyPose();else arcadeDamage?.ApplyHurtPose(animator);
             if(SwimmingPresentation){ApplySwimmingPresentation(Time.deltaTime);return;}
+            ApplyDefenseFistPunch();
             if (GetComponent<CharacterWeaponPresenter>() != null && sharedWeaponAnimationActive) return;
             if (Time.time < projectileBodyRecoilEndTime)
             {
@@ -1250,6 +1290,7 @@ namespace Game
         /// <summary>切装或既有中断发生时撤销攻击速度及旧触发，不抢占受击和死亡状态。</summary>
         internal void ResetWeaponAttackPresentation(bool switchingWeapon = false)
         {
+            fistPunchDuration = 0f;
             GetComponent<CharacterWeaponPresenter>()?.ClearUpperBodyGunFire();
             singleAttackSpeedResetRemainingSeconds = 0f;
             SetAttackPlaybackSpeed(1f);

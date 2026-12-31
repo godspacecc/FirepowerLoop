@@ -58,3 +58,4 @@ namespace Game
         public Image WeaponSlot2Icon;
     }
 }
+        public Button BtnFistSlot;

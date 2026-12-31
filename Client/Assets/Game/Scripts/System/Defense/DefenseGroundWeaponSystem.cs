@@ -13,7 +13,9 @@ namespace Game
         private readonly Dictionary<string, DefenseGroundWeaponDefinition> definitions = new();
         private IUnRegister defeated;
 
-        internal int ActiveSlot => Model.ActiveSlot;
+        /// <summary>空手使用独立拳头槽，两个携带槽的索引保持不变。</summary>
+        internal const int FistSlot = -1;
+        internal int ActiveSlot => Weapons.IsDefenseUnarmed ? FistSlot : Model.LastWeaponSlot;
         internal bool HasEmptySlot => Array.IndexOf(Model.Slots, null) >= 0;
         internal string WeaponInSlot(int slot) => Model.Slots[slot];
 
@@ -39,7 +41,7 @@ namespace Game
         {
             Model.Pickups.Clear();
             Array.Clear(Model.Slots, 0, Model.Slots.Length);
-            Model.ActiveSlot = 0;
+            Model.LastWeaponSlot = 0;
             definitions.Clear();
         }
 
@@ -71,8 +73,9 @@ namespace Game
             foreach (var candidate in Model.Pickups.Values)
             {
                 float distance = (candidate.Position - position).sqrMagnitude;
-                if (distance > nearest || candidate.WeaponId == Weapons.EquippedPrimary.Id ||
+                if (distance > nearest || candidate.WeaponId == replacedWeapon ||
                     !Weapons.CanReachGroundWeapon(candidate.Position)) continue;
+            string replacedWeapon = HasEmptySlot ? Weapons.EquippedPrimary.Id : Model.Slots[Model.LastWeaponSlot];
                 if (distance == nearest && pickup.Id != null && string.CompareOrdinal(candidate.Id, pickup.Id) >= 0) continue;
                 nearest = distance;
                 pickup = candidate;
@@ -83,9 +86,9 @@ namespace Game
         /// <summary>切换到有武器的槽位。步枪弹药和攻击冷却由战斗系统保留。</summary>
         internal bool TrySelectSlot(int slot)
         {
-            if (!CanInteract || slot < 0 || slot >= Model.Slots.Length || slot == Model.ActiveSlot ||
+            if (!CanInteract || slot < 0 || slot >= Model.Slots.Length || slot == ActiveSlot ||
                 !Weapons.TryEquipDefenseWeapon(Model.Slots[slot])) return false;
-            Model.ActiveSlot = slot;
+            Model.LastWeaponSlot = slot;
             return true;
         }
 
@@ -95,6 +98,14 @@ namespace Game
             if (!CanInteract || !TryGetNearby(out var pickup) || pickup.Id != pickupId ||
                 !Weapons.CanEquipDefenseWeapon(pickup.WeaponId)) return false;
             int emptySlot = Array.IndexOf(Model.Slots, null);
+        /// <summary>快捷键在空手和上一次手持武器间切换。</summary>
+        internal bool TryToggleFists() => Weapons.IsDefenseUnarmed
+            ? TrySelectSlot(Model.LastWeaponSlot)
+            : TrySelectFists();
+
+        /// <summary>直接选中拳头槽，不改变持有的两把武器。</summary>
+        internal bool TrySelectFists() => CanInteract && Weapons.TryEquipDefenseFists();
+
             if (emptySlot >= 0)
             {
                 Model.Slots[emptySlot] = pickup.WeaponId;
@@ -102,7 +113,7 @@ namespace Game
                 return true;
             }
 
-            int activeSlot = Model.ActiveSlot;
+            int activeSlot = Model.LastWeaponSlot;
             string previous = Model.Slots[activeSlot];
             if (!definitions.ContainsKey(previous)) return false;
             if (!Weapons.TryEquipDefenseWeapon(pickup.WeaponId)) return false;

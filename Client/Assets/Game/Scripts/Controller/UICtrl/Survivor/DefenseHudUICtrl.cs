@@ -71,6 +71,7 @@ namespace Game
             UI.BtnSwapWeapon.onClick.AddListener(PickUpNearbyWeapon);
             UI.BtnWeaponSlot1.onClick.AddListener(() => SelectWeaponSlot(0));
             UI.BtnWeaponSlot2.onClick.AddListener(() => SelectWeaponSlot(1));
+            UI.BtnFistSlot.onClick.AddListener(() => SelectFists(GroundWeapons.TrySelectFists));
             UI.BtnRefillAmmo.onClick.AddListener(() => Act(this.GetSystem<SurvivorSystem>().TryRequestBaseAmmoRefill));
             UI.BtnResearch.onClick.AddListener(() => Act(ResearchNearbyFacility));
             UI.BtnUpgrade.onClick.AddListener(() => Act(() => Facilities.TryUpgrade(FindFacility()?.InstanceId)));
@@ -550,7 +551,7 @@ namespace Game
             });
         }
 
-        /// <summary>数字键选择携带槽，交互键拾取当前提示的地面武器。</summary>
+        /// <summary>数字键选择携带槽，X 收起或拔出武器，E 拾取当前提示的地面武器。</summary>
         private void ReadWeaponHotkeys()
         {
             var keyboard = Keyboard.current;
@@ -568,9 +569,16 @@ namespace Game
         }
 
         /// <summary>显示当前可交换目标和独立于触屏按钮的键盘提示。</summary>
+            else if (keyboard.xKey.wasPressedThisFrame) SelectFists(GroundWeapons.TryToggleFists);
         private void RefreshGroundWeapon()
         {
             swapTarget = null;
+        /// <summary>拳头点击和快捷键共用据点 HUD 的战斗输入门禁。</summary>
+        private void SelectFists(System.Func<bool> action)
+        {
+            if (placement == null && pendingDemolition == null) Act(action);
+        }
+
             if (CanAct && placement == null && pendingDemolition == null && GroundWeapons.TryGetNearby(out var pickup))
             {
                 swapTarget = pickup.Id;
@@ -634,6 +642,7 @@ namespace Game
                 "weapon.greatsword" => UI.GreatswordSlotSprite,
                 _ when weaponId == rifle => UI.RifleSlotSprite,
                 _ => null
+            RenderWeaponSlotSelection(UI.BtnFistSlot, activeSlot == DefenseGroundWeaponSystem.FistSlot, canSelect);
             };
         }
 
@@ -643,7 +652,6 @@ namespace Game
             icon.sprite = sprite;
             button.targetGraphic.color = active ? new Color32(229, 197, 126, 255) : new Color32(119, 131, 127, 255);
             button.interactable = canSelect && !active;
-            button.gameObject.SetActive(sprite != null);
         }
 
         /// <summary>同步步枪弹量，靠近可用主据点时显示补给按钮。</summary>
@@ -651,10 +659,17 @@ namespace Game
         {
             var magazine = this.GetSystem<SurvivorMagazineSystem>();
             var ammo = magazine.Snapshot;
+            RenderWeaponSlotSelection(button, active, canSelect);
+            button.gameObject.SetActive(sprite != null);
+        }
+
+        /// <summary>三个槽共用同一套当前选中描边。</summary>
+        private static void RenderWeaponSlotSelection(Button button, bool active, bool canSelect)
+        {
             var weapons = this.GetSystem<SurvivorWeaponSystem>();
             bool rifle = weapons.HasRifleEquipped;
             UI.RifleAmmoText.text = rifle ? Loc.T("ui.defense.rifle_ammo", ammo.Rounds, ammo.ReserveRounds)
-                : Loc.T(GroundWeapons.DisplayKey(weapons.EquippedPrimary.Id));
+                : weapons.IsDefenseUnarmed ? string.Empty : Loc.T(GroundWeapons.DisplayKey(weapons.EquippedPrimary.Id));
             bool empty = rifle && ammo.Rounds == 0 && ammo.ReserveRounds == 0;
             UI.RifleAmmoHintText.gameObject.SetActive(empty && Run.Phase == DefenseRunPhase.Playing);
             if (empty) UI.RifleAmmoHintText.text = Loc.T("ui.defense.rifle_ammo_empty");

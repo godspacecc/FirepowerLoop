@@ -58,6 +58,8 @@ namespace Game
         void PlayWeaponSwingFeedback();
         /// <summary>单人街机的实际攻击间隔（秒），仅控制挥刀播放；其他实现保留原始反馈。</summary>
         void PlayWeaponSwingFeedback(float attackIntervalSeconds) => PlayWeaponSwingFeedback();
+        /// <summary>在当前空手站姿或移动上叠加一次出拳。</summary>
+        void PlayDefenseFistPunch(float attackIntervalSeconds) { }
         /// <summary>执行已由武器系统接受的连招段；段号从零开始，时长单位为秒。</summary>
         void PlayMeleeComboStage(int stage, float durationSeconds) => PlayWeaponSwingFeedback(durationSeconds);
         /// <summary>连招结束或被打断时清除挥刀动作，不改变攻击冷却或命中结果。</summary>

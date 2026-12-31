@@ -53,6 +53,12 @@ namespace Game.Tests
         public void DefenseWeaponSlotsFillThenSwapAndKeepRifleAmmo()
         {
             Assert.That(provider.TryGetDefenseMap("map_example", out var map, out var defense, out var error), Is.True, error);
+            Assert.That(provider.TryGetMapSpawns(map.MapId, out var spawns, out error), Is.True, error);
+            var spawn = spawns.Single(value => value.ObjectType == MapSpawnObjectType.Player);
+            Assert.That(provider.TryGetPlayer(spawn.ConfigId, out var fighter, out error), Is.True, error);
+            var view = Get<ISurvivorTestCombatViewPort>("view");
+            weaponSystem.Configure(config, Get<ArcadeConfigCatalogDefinition>("catalog"), weaponSystem.PrimaryWeapon,
+                default, Array.Empty<ArcadeObstacleDefinition>(), view, view, view, fighter);
             architecture.RegisterModel(new DefenseRunModel { Phase = DefenseRunPhase.Playing });
             architecture.RegisterModel(new DefenseGroundWeaponModel());
             var app = new AppStateModel();
@@ -77,7 +83,26 @@ namespace Game.Tests
             playerModel.Position = sword.Position;
             Assert.That(groundWeapons.TryGetNearby(out var nearby), Is.True);
             Assert.That(nearby.WeaponId, Is.EqualTo(sword.WeaponId));
+            Assert.That(groundWeapons.TryToggleFists(), Is.True);
+            Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(DefenseGroundWeaponSystem.FistSlot));
+            Assert.That(weaponSystem.HasRifleEquipped, Is.False);
+            Assert.That(weaponSystem.EquippedPrimary.Damage, Is.EqualTo(fighter.UnarmedAttackDamage));
+            Assert.That(weaponSystem.EquippedPrimary.MeleeRange, Is.EqualTo(fighter.UnarmedAttackRange));
+            Assert.That(weaponSystem.EquippedPrimary.FireIntervalSeconds, Is.EqualTo(fighter.UnarmedAttackCooldownSeconds));
+            Assert.That(weaponSystem.EquippedPrimary.MeleeArcDegrees, Is.EqualTo(fighter.UnarmedMeleeArcDegrees));
+            var enemies = Get<Dictionary<int, ArcadeEnemyRuntime>>("enemies");
+            var aimed = new ArcadeEnemyRuntime
+            {
+                Id = 100, Health = 100, Position = playerModel.Position + Vector2.right * (fighter.UnarmedAttackRange * .75f)
+            };
+            enemies.Add(aimed.Id, aimed);
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aimed.Position, true);
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aimed.Position, true);
+            Assert.That(aimed.Health, Is.EqualTo(100 - fighter.UnarmedAttackDamage));
+            enemies.Remove(aimed.Id);
             Assert.That(groundWeapons.TryPickup(nearby.Id), Is.True);
+            Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(DefenseGroundWeaponSystem.FistSlot));
+            Assert.That(groundWeapons.TryToggleFists(), Is.True);
             Assert.That(weaponSystem.HasRifleEquipped, Is.True);
             Assert.That(groundWeapons.WeaponInSlot(1), Is.EqualTo(sword.WeaponId));
             Assert.That(groundWeapons.TryGetNearby(out _), Is.False);
@@ -86,8 +111,10 @@ namespace Game.Tests
             Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(1));
 
             playerModel.Position = greatsword.Position;
+            Assert.That(groundWeapons.TrySelectFists(), Is.True);
             Assert.That(groundWeapons.TryGetNearby(out var replacement), Is.True);
             Assert.That(groundWeapons.TryPickup(replacement.Id), Is.True);
+            Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(1));
             Assert.That(weaponSystem.EquippedPrimary.Id, Is.EqualTo(greatsword.WeaponId));
             Assert.That(groundWeapons.WeaponInSlot(0), Is.EqualTo(config.WeaponId));
             Assert.That(groundWeapons.TryGetNearby(out var dropped), Is.True);

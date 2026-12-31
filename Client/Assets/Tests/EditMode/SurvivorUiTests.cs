@@ -421,9 +421,14 @@ namespace Game.Tests
                 Assert.That(bar.anchorMax, Is.EqualTo(health.anchorMax));
                 Assert.That(bar.anchoredPosition.y - bar.rect.height / 2, Is.GreaterThan(health.anchoredPosition.y + health.rect.height / 2));
 
+                Assert.That(ui.BtnFistSlot, Is.Not.Null);
+                Assert.That(collector.Get<UnityEngine.UI.Button>(nameof(DefenseHudUI.BtnFistSlot)), Is.SameAs(ui.BtnFistSlot));
                 DefenseHudUICtrl.RenderWeaponSlot(ui.BtnWeaponSlot2, ui.WeaponSlot2Icon, ui.ShortSwordSlotSprite, false, true);
                 Assert.That(ui.BtnWeaponSlot2.gameObject.activeSelf, Is.True);
                 Assert.That(ui.BtnWeaponSlot2.interactable, Is.True);
+                Assert.That(ui.BtnFistSlot.gameObject.activeSelf, Is.True);
+                Assert.That(ui.BtnFistSlot.GetComponentInChildren<TMP_Text>(true).text, Is.EqualTo("X"));
+                Assert.That(ui.BtnFistSlot.transform.GetSiblingIndex(), Is.LessThan(ui.BtnWeaponSlot1.transform.GetSiblingIndex()));
                 Assert.That(ui.WeaponSlot2Icon.sprite, Is.SameAs(ui.ShortSwordSlotSprite));
                 var inactiveColor = ui.BtnWeaponSlot2.targetGraphic.color;
                 DefenseHudUICtrl.RenderWeaponSlot(ui.BtnWeaponSlot2, ui.WeaponSlot2Icon, ui.GreatswordSlotSprite, true, true);

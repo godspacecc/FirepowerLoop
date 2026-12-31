@@ -356,6 +356,10 @@ namespace Game
             ViewRef?.PlayWeaponSwingFeedback(attackIntervalSeconds);
         }
 
+        /// <summary>由本机角色视图播放空手攻击动作。</summary>
+        public void PlayDefenseFistPunch(float attackIntervalSeconds)
+            => ViewRef?.PlayDefenseFistPunch(attackIntervalSeconds);
+
         public void PlayMeleeComboStage(int stage, float durationSeconds) => ViewRef?.PlayMeleeComboStage(stage, durationSeconds);
         public void StopMeleeCombo() => ViewRef?.StopMeleeCombo();
 

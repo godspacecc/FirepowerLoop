@@ -69,6 +69,8 @@ namespace Game
         void SetPlayerFireSequence(int sequence) { }
         /// <summary>设置本次挥刀间隔，供街机角色播放挥刀动作。</summary>
         void SetPlayerFireSequence(int sequence, float attackIntervalSeconds) => SetPlayerFireSequence(sequence);
+        /// <summary>播放据点空手出拳，不改变攻击判定。</summary>
+        void PlayDefenseFistPunch(float attackIntervalSeconds) { }
         void SetPlayerHealth(int current, int maximum);
         /// <summary>玩家受伤后按受力方向播放击退动作；方向未知时不播放。</summary>
         void PlaySurvivorPlayerHit(Vector2 push) { }

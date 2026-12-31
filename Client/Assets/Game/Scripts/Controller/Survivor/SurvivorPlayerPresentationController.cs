@@ -256,6 +256,10 @@ namespace Game
         /// <summary>射击序号变化时播放一次开火动作和声音。</summary>
         public void SetPlayerFireSequence(int sequence) => SetPlayerFireSequence(sequence, 0f);
 
+        /// <summary>空手使用独立动作，不走枪口或武器挥砍表现。</summary>
+        public void PlayDefenseFistPunch(float attackIntervalSeconds)
+            => playerMotor?.PlayDefenseFistPunch(attackIntervalSeconds);
+
         /// <summary>攻击间隔只影响近战动作节奏，不参与射速或伤害计算。</summary>
         public void SetPlayerFireSequence(int sequence, float attackIntervalSeconds)
         {
