@@ -516,7 +516,14 @@ namespace Game
             // 保持旧武器帧内顺序；每个可选功能由各自 System 推进。
             Modifier.TickEffects(dt);
             if (WeaponSystem.HasRifleEquipped) Magazine.AdvanceReload(dt);
-            WeaponSystem.TickPrimaryWeapon(input.MoveInput);
+            if (defending)
+            {
+                var hud = UIHelper.GetUICtrl<DefenseHudUICtrl>();
+                bool attackHeld = false;
+                var aimPoint = hud?.ReadPrimaryAim(out attackHeld);
+                WeaponSystem.TickDefensePrimaryWeapon(input.MoveInput, aimPoint, attackHeld);
+            }
+            else WeaponSystem.TickPrimaryWeapon(input.MoveInput);
             Drone.Tick(dt);
             Throwable.Tick(dt);
             Support.Tick(dt);

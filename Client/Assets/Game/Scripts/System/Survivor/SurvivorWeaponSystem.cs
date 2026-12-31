@@ -113,11 +113,27 @@ namespace Game
         /// <summary>唯一战斗帧在既有时钟位置推进步枪冷却。</summary>
         internal void AdvanceFrameClock(float deltaTime)=>fireClock-=deltaTime;
 
-        /// <summary>由幸存者帧编排者推进步枪索敌与射击。</summary>
-        internal void TickPrimaryWeapon(Vector2 moveInput)
+        /// <summary>街机幸存者步枪继续按原规则自动索敌。</summary>
+        internal void TickPrimaryWeapon(Vector2 moveInput) => Fire(moveInput);
+
+        /// <summary>据点手持武器朝玩家指定的方向攻击，冷却期间仍可转动瞄准。</summary>
+        internal void TickDefensePrimaryWeapon(Vector2 moveInput, Vector2? aimPoint, bool attackHeld)
         {
-            if (defenseWeapon.HasValue) SwingDefenseWeapon(defenseWeapon.Value, moveInput);
-            else Fire(moveInput);
+            if (!aimPoint.HasValue)
+            {
+                FaceMovementWhenNotFiring(moveInput);
+                return;
+            }
+
+            var direction = aimPoint.Value - player;
+            if (direction.sqrMagnitude <= .0001f) return;
+            facing = direction.normalized;
+            if (!attackHeld || fireClock > 0f) return;
+
+            if (defenseWeapon.HasValue)
+                SwingDefenseWeapon(defenseWeapon.Value);
+            else if (Magazine.CanFire && TryFirePrimary())
+                FireRifle(config.WeaponLevel("Rifle", State.Loadout.LevelOf("Rifle")));
         }
 
         /// <summary>武器在同一视野内，且与角色之间没有墙体。</summary>
@@ -145,33 +161,14 @@ namespace Game
             return true;
         }
 
-        /// <summary>自动面向最近可见敌人，并伤害扇形内未被遮挡的目标。</summary>
-        private void SwingDefenseWeapon(ArcadeWeaponDefinition blade, Vector2 moveInput)
+        /// <summary>沿当前朝向挥击，伤害扇形内未被遮挡的可见目标。</summary>
+        private void SwingDefenseWeapon(ArcadeWeaponDefinition blade)
         {
-            if (fireClock > 0f) { FaceMovementWhenNotFiring(moveInput); return; }
             float range = blade.MeleeRange;
-            EnemyOwner.QueryTargets(player, range, targetCandidates);
-            int closestId = 0;
-            float nearest = range * range;
-            foreach (var id in targetCandidates)
-            {
-                if (!TryGetMeleeTarget(id, out var enemy)) continue;
-                var offset = enemy.Position - player;
-                float distance = offset.sqrMagnitude;
-                if (distance > nearest || (distance == nearest && closestId != 0 && id > closestId)) continue;
-                nearest = distance;
-                closestId = id;
-            }
-            if (closestId == 0 || !EnemyOwner.TryGetTarget(closestId, out var closest))
-            {
-                FaceMovementWhenNotFiring(moveInput);
-                return;
-            }
-            var aim = closest.Position - player;
-            if (aim.sqrMagnitude > .0001f) facing = aim.normalized;
             fireClock = blade.FireIntervalSeconds;
             playerView.SetPlayerFireSequence(++fireSequence, fireClock);
             float minimumDot = Mathf.Cos(blade.MeleeArcDegrees * .5f * Mathf.Deg2Rad);
+            EnemyOwner.QueryTargets(player, range, targetCandidates);
             foreach (var id in targetCandidates)
             {
                 if (!TryGetMeleeTarget(id, out var enemy)) continue;
@@ -240,6 +237,12 @@ namespace Game
             if(!EnemyOwner.TryGetTarget(target,out var selected))return;
             var aim=selected.Position-player;
             if(aim.sqrMagnitude>.0001f)facing=aim.normalized;
+            FireRifle(level);
+        }
+
+        /// <summary>手动与自动步枪共用齐射、冷却和开火表现。</summary>
+        private void FireRifle(SurvivorWeaponLevelDefinition level)
+        {
             fireClock=level.FireIntervalSeconds/(float)(1+Bonus("FireRate"));
             ShootRifleVolley(level);playerView.SetPlayerFireSequence(++fireSequence,fireClock);
         }

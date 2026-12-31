@@ -38,6 +38,8 @@ namespace Game
         private bool pressedOnGround;
         private bool touchPlacement;
         private Vector2 pointerDownPosition;
+        /// <summary>仅从可瞄准的战场地面按下左键，才允许持续攻击。</summary>
+        private bool attackStartedOnGround;
         private readonly List<RaycastResult> pointerHits = new List<RaycastResult>();
         private PointerEventData pointerEvent;
 
@@ -65,6 +67,7 @@ namespace Game
             this.RegisterEvent<SurvivorChangedEvent>(_ =>
             {
                 if (!IsShow()) return;
+                if (attackStartedOnGround && this.GetModel<SurvivorModel>().Paused) attackStartedOnGround = false;
                 UpdatePlacement();
                 if (Keyboard.current?.eKey.wasPressedThisFrame == true && swapTarget != null) SwapNearbyWeapon();
                 Refresh();
@@ -72,7 +75,11 @@ namespace Game
             this.RegisterEvent<LanguageChangedEvent>(_ => RefreshIfVisible()).UnRegisterWhenGameObjectDestroyed(BaseUI);
             this.RegisterEvent<AppStateChangedEvent>(_ =>
             {
-                if (IsShow() && !CanAct) ClearPlacement();
+                if (IsShow() && !CanAct)
+                {
+                    attackStartedOnGround = false;
+                    ClearPlacement();
+                }
                 RefreshIfVisible();
             }).UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
@@ -94,14 +101,44 @@ namespace Game
             ClearPlacement();
             config = null;
             pendingDemolition = null;
+            attackStartedOnGround = false;
             pointerEvent = null;
         }
 
         /// <summary>打开暂停等阻塞界面时退出选址并清除按下状态。</summary>
         private void OnBlockingUIChanged(bool blocking)
         {
-            if (blocking) ClearPlacement();
+            if (blocking)
+            {
+                attackStartedOnGround = false;
+                ClearPlacement();
+            }
             RefreshIfVisible();
+        }
+
+        /// <summary>在武器帧读取鼠标瞄准，界面和选址优先处理左键。</summary>
+        internal Vector2? ReadPrimaryAim(out bool attackHeld)
+        {
+            attackHeld = false;
+            var mouse = Mouse.current;
+            if (!CanAct || placement != null || pendingDemolition != null || mouse == null || !Application.isFocused)
+            {
+                attackStartedOnGround = false;
+                return null;
+            }
+
+            var screen = mouse.position.ReadValue();
+            if (!new Rect(0f, 0f, Screen.width, Screen.height).Contains(screen) || IsOverUI(screen) ||
+                !SceneFlow.TryProjectDefenseGround(screen, out var position))
+            {
+                attackStartedOnGround = false;
+                return null;
+            }
+
+            attackStartedOnGround = mouse.leftButton.isPressed &&
+                (attackStartedOnGround || mouse.leftButton.wasPressedThisFrame);
+            attackHeld = attackStartedOnGround;
+            return position;
         }
 
         /// <summary>仅在战斗可操作时接受请求。</summary>

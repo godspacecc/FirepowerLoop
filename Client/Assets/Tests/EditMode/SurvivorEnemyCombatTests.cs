@@ -321,6 +321,53 @@ namespace Game.Tests
             Assert.That(enemies.ActiveEnemyCount, Is.Zero);
         }
 
+        /// <summary>据点步枪需要按住攻击，且可向没有目标的方向射击。</summary>
+        [Test]
+        public void DefenseRifleRequiresHeldAttackAndFiresTowardPointer()
+        {
+            playerModel.Position = Vector2.zero;
+            var magazine = architecture.GetSystem<SurvivorMagazineSystem>();
+            int initialRounds = magazine.Snapshot.Rounds;
+            var bullets = Get<Dictionary<int, ArcadeProjectileRuntime>>("bullets");
+
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, false);
+            Assert.That(playerModel.Facing, Is.EqualTo(Vector2.right));
+            Assert.That(bullets, Is.Empty);
+
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
+            Assert.That(bullets.Values.Single().Velocity.normalized, Is.EqualTo(Vector2.right));
+            Assert.That(magazine.Snapshot.Rounds, Is.EqualTo(initialRounds - 1));
+
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.up, true);
+            Assert.That(bullets.Count, Is.EqualTo(1));
+            weaponSystem.AdvanceFrameClock(1f);
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.up, false);
+            Assert.That(bullets.Count, Is.EqualTo(1));
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.up, true);
+            Assert.That(bullets.Count, Is.EqualTo(2));
+            Assert.That(bullets.Values.Any(projectile => projectile.Velocity.normalized == Vector2.up), Is.True);
+        }
+
+        /// <summary>据点近战使用鼠标扇形，背后更近的敌人也不会吸引挥击。</summary>
+        [Test]
+        public void DefenseMeleeHitsOnlyInManualAimArc()
+        {
+            playerModel.Position = Vector2.zero;
+            Assert.That(weaponSystem.TryEquipDefenseWeapon("weapon.short-sword"), Is.True);
+            var blade = weaponSystem.EquippedPrimary;
+            var aimed = new ArcadeEnemyRuntime { Id = 100, Health = 1000, Position = Vector2.right * blade.MeleeRange * .75f };
+            var behind = new ArcadeEnemyRuntime { Id = 101, Health = 1000, Position = Vector2.left * blade.MeleeRange * .5f };
+            var enemies = Get<Dictionary<int, ArcadeEnemyRuntime>>("enemies");
+            enemies.Add(aimed.Id, aimed);
+            enemies.Add(behind.Id, behind);
+
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, false);
+            Assert.That(aimed.Health, Is.EqualTo(1000));
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
+            Assert.That(aimed.Health, Is.EqualTo(1000 - blade.Damage));
+            Assert.That(behind.Health, Is.EqualTo(1000));
+        }
+
         /// <summary>主动拆除按耐久返料，敌人仍可追击主角，主据点完工后重新成为目标。</summary>
         [Test]
         public void DefenseDemolitionKeepsWaveRunningAndOnlyRefundsOnce()
