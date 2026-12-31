@@ -218,9 +218,9 @@ namespace Game.Tests
             run.Active = true;
             run.BaseHealth = 100;
 
-            var basePosition = new Vector2(1.4f, 0f);
+            var basePosition = new Vector2(3.5f, 0f);
             var playerPosition = new Vector2(5f, -4f);
-            var barricadePosition = new Vector2(2f, .8f);
+            var barricadePosition = new Vector2(1.3f, .05f);
             Set("player", playerPosition);
             targets.BeginRun(basePosition, playerPosition);
             var barricade = new DefenseFacilityState
@@ -237,7 +237,7 @@ namespace Game.Tests
             };
             Get<Dictionary<int,ArcadeEnemyRuntime>>("enemies").Add(enemy.Id, enemy);
             Assert.That(targets.TryGetNearestTarget(enemy.Position, out var nearest), Is.True);
-            Assert.That(nearest.Kind, Is.EqualTo(DefenseTargetKind.Base));
+            Assert.That(nearest.Kind, Is.EqualTo(DefenseTargetKind.Facility));
             enemies.TickEnemies(.2f);
             var blockedTarget = new DefenseTargetState(DefenseTargetKind.Facility, barricade.InstanceId, barricadePosition);
             AssertFacing(facilitySystem.GetAttackPoint(blockedTarget, enemy.Position));
@@ -251,7 +251,8 @@ namespace Game.Tests
             Assert.That(facilitySystem.TryApplyDamage(barricade.InstanceId, 10), Is.True);
             for (int frame = 0; frame < 40 && run.BaseHealth == 100; frame++) enemies.TickEnemies(.05f);
             Assert.That(run.BaseHealth, Is.EqualTo(90));
-            AssertFacing(basePosition);
+            AssertFacing(facilitySystem.GetAttackPoint(
+                new DefenseTargetState(DefenseTargetKind.Base, "base", basePosition), enemy.Position));
 
             playerPosition = enemy.Position + Vector2.down * .5f;
             Set("player", playerPosition);
@@ -268,6 +269,55 @@ namespace Game.Tests
                 Assert.That(view.MeleeFacing, Is.EqualTo(expected));
             }
         }
+
+        /// <summary>所有完工建筑截停敌人，施工和拆除后的占地可通行。</summary>
+        [Test]
+        public void DefenseBuildingsBlockEnemiesAfterConstruction()
+        {
+            var run = new DefenseRunModel { BaseHealth = 100 };
+            var facilities = new DefenseFacilityModel();
+            var facilitySystem = new DefenseFacilitySystem();
+            architecture.RegisterModel(run);
+            architecture.RegisterModel(facilities);
+            architecture.RegisterSystem(facilitySystem);
+
+            var origin = new Vector2(-4f, .2f);
+            var destination = new Vector2(4f, .2f);
+            const float radius = .3f;
+            AssertBlocked(DefenseTargetKind.Base, DefenseFacilitySystem.BaseHalfExtents.x);
+            run.BaseHealth = 0;
+            Assert.That(facilitySystem.TryBlockMovement(origin, destination, radius, out _, out _), Is.False);
+
+            foreach (var id in new[] { "barricade", "turret", DefenseFacilitySystem.MedicalStationId })
+            {
+                var facility = new DefenseFacilityState
+                {
+                    InstanceId = id, FacilityId = id, Health = 100, BuildRemainingSeconds = .05f
+                };
+                facilities.Facilities.Add(id, facility);
+                Assert.That(facilitySystem.TryBlockMovement(origin, destination, radius, out _, out _), Is.False);
+                facility.BuildRemainingSeconds = 0f;
+                AssertBlocked(DefenseTargetKind.Facility, DefenseFacilitySystem.GetHalfExtents(id).x);
+                Assert.That(facilitySystem.Destroy(id), Is.True);
+                Assert.That(facilitySystem.TryBlockMovement(origin, destination, radius, out _, out _), Is.False);
+            }
+
+            var enemy = new ArcadeEnemyRuntime { Id = 11, Health = 100 };
+            Get<Dictionary<int, ArcadeEnemyRuntime>>("enemies").Add(enemy.Id, enemy);
+            var footprint = DefenseFacilitySystem.BaseHalfExtents;
+            Assert.That(facilitySystem.AdvanceConstruction(.05f, .05f, Vector2.zero, footprint), Is.EqualTo(.05f));
+            enemy.Position = destination;
+            Assert.That(facilitySystem.AdvanceConstruction(.05f, .05f, Vector2.zero, footprint), Is.Zero);
+
+            void AssertBlocked(DefenseTargetKind kind, float halfWidth)
+            {
+                Assert.That(facilitySystem.TryBlockMovement(origin, destination, radius, out var stopped, out var blocker), Is.True);
+                Assert.That(blocker.Kind, Is.EqualTo(kind));
+                Assert.That(stopped.x, Is.EqualTo(-halfWidth - radius - .001f).Within(.0001f));
+                Assert.That(facilitySystem.GetAttackPoint(blocker, stopped), Is.EqualTo(new Vector2(-halfWidth, origin.y)));
+            }
+        }
+
         /// <summary>驻守怪开局可见、依视线追击、回到出生点后逐步回血，且独立于波次。</summary>
         [Test]
         public void DefenseGuardChasesReturnsAndRecoversOverFiveSeconds()

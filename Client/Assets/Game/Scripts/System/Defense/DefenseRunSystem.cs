@@ -196,7 +196,8 @@ namespace Game
             Research.Tick(seconds);
             if (Model.BaseBuildRemainingSeconds > 0f && seconds > 0f)
             {
-                Model.BaseBuildRemainingSeconds = Mathf.Max(0f, Model.BaseBuildRemainingSeconds - seconds);
+                Model.BaseBuildRemainingSeconds = Facilities.AdvanceConstruction(Model.BaseBuildRemainingSeconds, seconds,
+                    Model.BasePosition, DefenseFacilitySystem.BaseHalfExtents);
                 if (Model.BaseBuildRemainingSeconds <= 0f) Model.BaseHealth = Model.BaseMaxHealth;
             }
             Facilities.TickWork(seconds);

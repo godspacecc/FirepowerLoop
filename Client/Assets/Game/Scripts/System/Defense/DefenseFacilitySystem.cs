@@ -175,7 +175,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>沿敌人的本帧移动路径查找第一个活着的路障，截停在其外缘。</summary>
+        /// <summary>沿角色的移动线段查找最近的完工建筑，并将角色截停在建筑外缘。</summary>
         internal bool TryBlockMovement(Vector2 origin, Vector2 destination, float radius,
             out Vector2 position, out DefenseTargetState blocker)
         {
@@ -183,18 +183,22 @@ namespace Game
             blocker = default;
             var delta = destination - origin;
             if (delta.sqrMagnitude <= .000001f) return false;
-            var extent = BarricadeHalfExtents + Vector2.one * Mathf.Max(0f, radius);
+            var padding = Vector2.one * Mathf.Max(0f, radius);
             float nearest = float.PositiveInfinity;
+            var run = this.GetModel<DefenseRunModel>();
+            if (run.BaseHealth > 0 && run.BaseBuildRemainingSeconds <= 0f &&
+                TryGetBuildingEntry(origin - run.BasePosition, delta, BaseHalfExtents + padding, out float baseEntry))
+            {
+                nearest = baseEntry;
+                blocker = new DefenseTargetState(DefenseTargetKind.Base, "base", run.BasePosition);
+            }
             foreach (var facility in Model.Facilities.Values)
             {
-                if (facility.Health <= 0 || facility.FacilityId != "barricade") continue;
-                var offset = origin - facility.Position;
-                // 路障若建在敌人身上，允许敌人离开已有重叠区。
-                if (Mathf.Abs(offset.x) < extent.x && Mathf.Abs(offset.y) < extent.y) continue;
-                float enter = 0f, exit = 1f;
-                if (!ClipMovementAxis(offset.x, delta.x, extent.x, ref enter, ref exit) ||
-                    !ClipMovementAxis(offset.y, delta.y, extent.y, ref enter, ref exit) ||
-                    exit <= enter || enter >= nearest) continue;
+                if (facility.Health <= 0 || facility.BuildRemainingSeconds > 0f)
+                    continue;
+                var extent = GetHalfExtents(facility.FacilityId) + padding;
+                if (!TryGetBuildingEntry(origin - facility.Position, delta, extent, out float enter) || enter >= nearest)
+                    continue;
                 nearest = enter;
                 blocker = new DefenseTargetState(DefenseTargetKind.Facility, facility.InstanceId, facility.Position);
             }
@@ -227,16 +231,27 @@ namespace Game
                 ClipMovementAxis(offset.y, delta.y, extent.y, ref enter, ref exit) && exit > enter;
         }
 
-        /// <summary>返回近战实际接触的路障表面位置。</summary>
+        /// <summary>返回近战实际接触的建筑表面位置，玩家目标沿用角色坐标。</summary>
         internal Vector2 GetAttackPoint(DefenseTargetState target, Vector2 origin)
         {
-            if (target.Kind != DefenseTargetKind.Facility ||
-                !Model.Facilities.TryGetValue(target.Id, out var facility) || facility.FacilityId != "barricade")
+            Vector2 extents;
+            if (target.Kind == DefenseTargetKind.Base)
+                extents = BaseHalfExtents;
+            else if (target.Kind == DefenseTargetKind.Facility && Model.Facilities.TryGetValue(target.Id, out var facility))
+                extents = GetHalfExtents(facility.FacilityId);
+            else
                 return target.Position;
             var offset = origin - target.Position;
             return target.Position + new Vector2(
-                Mathf.Clamp(offset.x, -BarricadeHalfExtents.x, BarricadeHalfExtents.x),
-                Mathf.Clamp(offset.y, -BarricadeHalfExtents.y, BarricadeHalfExtents.y));
+                Mathf.Clamp(offset.x, -extents.x, extents.x),
+                Mathf.Clamp(offset.y, -extents.y, extents.y));
+        }
+
+        /// <summary>工期结束时等待占地内的敌人离开，避免建筑完工时把敌人留在模型里。</summary>
+        internal float AdvanceConstruction(float remaining, float seconds, Vector2 position, Vector2 halfExtents)
+        {
+            if (remaining > seconds) return remaining - seconds;
+            return Enemies.HasEnemyOverlappingBuilding(position, halfExtents) ? remaining : 0f;
         }
 
         private static bool ClipMovementAxis(float origin, float movement, float extent, ref float enter, ref float exit)
@@ -272,7 +287,8 @@ namespace Game
             {
                 if (facility.BuildRemainingSeconds > 0f)
                 {
-                    facility.BuildRemainingSeconds = Math.Max(0f, facility.BuildRemainingSeconds - seconds);
+                    facility.BuildRemainingSeconds = AdvanceConstruction(facility.BuildRemainingSeconds, seconds,
+                        facility.Position, GetHalfExtents(facility.FacilityId));
                     if (facility.BuildRemainingSeconds <= 0f)
                         facility.Health = facility.MaxHealth = FindLevel(facility.FacilityId, 1).MaxHealth;
                     continue;

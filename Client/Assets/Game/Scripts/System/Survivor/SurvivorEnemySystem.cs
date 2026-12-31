@@ -390,6 +390,20 @@ namespace Game
         private float EnemyRadius(ArcadeEnemyRuntime enemy)
             =>catalog.Rule.EnemyContactRadius*(Shape(enemy.ConfigId)?.BodyRadiusMultiplier??1);
 
+        /// <summary>按移动阻挡使用的身体半径检查敌人是否占住即将完工的建筑。</summary>
+        internal bool HasEnemyOverlappingBuilding(Vector2 center, Vector2 halfExtents)
+        {
+            foreach (var enemy in enemies.Values)
+            {
+                if (enemy.Health <= 0) continue;
+                float radius = EnemyRadius(enemy);
+                var offset = enemy.Position - center;
+                if (Mathf.Abs(offset.x) < halfExtents.x + radius && Mathf.Abs(offset.y) < halfExtents.y + radius)
+                    return true;
+            }
+            return false;
+        }
+
         /// <summary>接触站稳的活敌人时保留七成实际移速，多名敌人只算一次。</summary>
         internal float ContactMoveMultiplier()
         {
@@ -510,33 +524,33 @@ namespace Game
                     if (usesDefenseTarget) field.SetTarget(player);
                 }
                 Vector2 blockedPosition = enemy.Position;
-                DefenseTargetState barricade = default;
-                bool touchingBarricade = defending && DefenseFacilities.TryBlockMovement(origin, enemy.Position,
-                    EnemyRadius(enemy), out blockedPosition, out barricade);
-                if (touchingBarricade) enemy.Position = blockedPosition;
+                DefenseTargetState building = default;
+                bool touchingBuilding = defending && DefenseFacilities.TryBlockMovement(origin, enemy.Position,
+                    EnemyRadius(enemy), out blockedPosition, out building);
+                if (touchingBuilding) enemy.Position = blockedPosition;
                 else if (defending && configured && enemy.MeleeWindupActive)
                 {
-                    // 前摇时没有位移，沿目标方向复核敌人是否仍贴着路障。
-                    touchingBarricade = DefenseFacilities.TryBlockMovement(origin, movementTarget, EnemyRadius(enemy),
-                        out blockedPosition, out barricade) && (blockedPosition - origin).sqrMagnitude <= .000001f;
+                    // 前摇时没有位移，沿目标方向复核敌人是否仍贴着建筑。
+                    touchingBuilding = DefenseFacilities.TryBlockMovement(origin, movementTarget, EnemyRadius(enemy),
+                        out blockedPosition, out building) && (blockedPosition - origin).sqrMagnitude <= .000001f;
                 }
-                if (touchingBarricade)
+                if (touchingBuilding)
                 {
                     usesDefenseTarget = true;
-                    defenseTarget = barricade;
+                    defenseTarget = building;
                 }
                 var attackPoint = usesDefenseTarget ? DefenseFacilities.GetAttackPoint(defenseTarget, enemy.Position) : player;
                 if (usesDefenseTarget) enemy.DefenseAttackPoint = attackPoint;
                 if(configured)
                 {
-                    if (usesDefenseTarget) TickMeleeTarget(enemy, dt, defenseTarget, attackPoint, touchingBarricade);
+                    if (usesDefenseTarget) TickMeleeTarget(enemy, dt, defenseTarget, attackPoint, touchingBuilding);
                     else TickMeleeEnemy(enemy, dt);
                 }
                 else if (usesDefenseTarget)
                 {
                     float contactRadius = catalog.Rule.EnemyContactRadius;
                     if (defenseTarget.Kind == DefenseTargetKind.Player) contactRadius += catalog.Rule.PlayerRadius;
-                    if ((touchingBarricade || Vector2.Distance(enemy.Position, attackPoint) <= contactRadius) &&
+                    if ((touchingBuilding || Vector2.Distance(enemy.Position, attackPoint) <= contactRadius) &&
                         ApplyDefenseTargetDamage(defenseTarget, enemy.Damage, enemy.Position)) enemy.AttackSequence++;
                 }
                 else if(!Player.IsInvulnerable&&Vector2.Distance(enemy.Position,player)<=catalog.Rule.PlayerRadius+catalog.Rule.EnemyContactRadius)
@@ -566,12 +580,12 @@ namespace Game
                 var destination = field.Move(enemy.Position, enemy.GuardHome, enemy.Speed * moveSeconds);
                 field.SetTarget(player);
                 if (defending && DefenseFacilities.TryBlockMovement(enemy.Position, destination, EnemyRadius(enemy),
-                    out var stopped, out var barricade))
+                    out var stopped, out var building))
                 {
                     enemy.Position = stopped;
-                    var contact = DefenseFacilities.GetAttackPoint(barricade, stopped);
+                    var contact = DefenseFacilities.GetAttackPoint(building, stopped);
                     enemy.DefenseAttackPoint = contact;
-                    TickMeleeTarget(enemy, dt, barricade, contact, true);
+                    TickMeleeTarget(enemy, dt, building, contact, true);
                     return false;
                 }
                 enemy.Position = destination;
@@ -619,12 +633,12 @@ namespace Game
 
         /// <summary>复用近战前摇和冷却，对当前目标结算伤害。</summary>
         private void TickMeleeTarget(ArcadeEnemyRuntime enemy,float dt,DefenseTargetState? defenseTarget,Vector2 contact,
-            bool touchingBarricade = false)
+            bool touchingBuilding = false)
         {
             var definition=enemyConfigs[enemy.ConfigId];
             enemy.AttackCooldown=Math.Max(0,enemy.AttackCooldown-dt);
             enemy.MeleeRecoveryRemaining=Math.Max(0,enemy.MeleeRecoveryRemaining-dt);
-            if(enemy.OutsideEntry.Active||(!touchingBarricade&&Vector2.Distance(enemy.Position,contact)>MeleeReach(enemy,definition)+.0001f))
+            if(enemy.OutsideEntry.Active||(!touchingBuilding&&Vector2.Distance(enemy.Position,contact)>MeleeReach(enemy,definition)+.0001f))
             {enemy.MeleeWindupActive=false;enemy.MeleeWindupRemaining=0;return;}
             if(enemy.MeleeRecoveryRemaining>0||enemy.AttackCooldown>0)return;
             if(!enemy.MeleeWindupActive)
