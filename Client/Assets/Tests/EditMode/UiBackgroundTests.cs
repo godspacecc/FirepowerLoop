@@ -80,6 +80,30 @@ namespace Game.Tests
             BeginSurvivor();architecture.SendEvent(new MapLoadingStartedEvent("unrelated-map"));AssertImage("01-island");
         }
 
+        [Test] public void DefenseArtworkStaysThroughDownloadAndMapLoad()
+        {
+            const string mapId = "map_example";
+            var artwork = AssetDatabase.LoadAssetAtPath<Sprite>(Art + "08-fort.png");
+            int request = controller.BeginDefenseEntryPreparation(mapId, artwork, default);
+            AssertImage("08-fort");
+
+            controller.BeginResourceDownload(7);
+            AssertImage("08-fort");
+            controller.EndResourceDownload(7, true);
+            Assert.That(view.MapRoot.activeSelf, Is.True);
+            AssertImage("08-fort");
+
+            architecture.SendEvent(new MapLoadingStartedEvent(mapId));
+            architecture.SendEvent(new MapLoadingCompletedEvent(mapId));
+            Assert.That(controller.IsShow(), Is.True);
+            AssertImage("08-fort");
+            controller.EndEntryPreparation(request);
+            Assert.That(controller.IsShow(), Is.False);
+
+            controller.BeginDefenseEntryPreparation(mapId, null, default);
+            AssertImage("01-island");
+        }
+
         [Test] public void FormalMenuAndLobbyReferenceAdoptedImages()
         {
             var menu = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/UI/Home/Start.prefab");

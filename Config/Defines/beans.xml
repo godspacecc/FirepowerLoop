@@ -719,6 +719,7 @@
         <var name="NameKey" type="string"/>
         <var name="DescriptionKey" type="string"/>
         <var name="PreviewAddress" type="string"/>
+        <var name="LoadingBackgroundAddress" type="string" comment="进场背景的资源地址，留空时使用备用图"/>
         <var name="GameplayDataAddress" type="string"/>
         <var name="DefenseRuleId" type="string#ref=TbDefenseRule"/>
         <var name="SortOrder" type="int"/>

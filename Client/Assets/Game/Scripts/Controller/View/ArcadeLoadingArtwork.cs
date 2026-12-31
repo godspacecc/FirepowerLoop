@@ -34,5 +34,8 @@ namespace Game
         }
         /// <summary>准备期按明确入口身份显示；资源缺失时仍有默认背景。</summary>
         public void ShowSurvivor()=>target.sprite=survivorArtwork!=null?survivorArtwork:fallback;
+
+        /// <summary>显示地图配置的背景，缺失时沿用普通加载备用图。</summary>
+        public void ShowMap(Sprite artwork) => target.sprite = artwork != null ? artwork : fallback;
     }
 }

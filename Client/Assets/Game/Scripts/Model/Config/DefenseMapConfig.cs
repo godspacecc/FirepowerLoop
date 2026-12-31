@@ -20,6 +20,7 @@ public sealed partial class DefenseMapConfig : Luban.BeanBase
         NameKey = _buf.ReadString();
         DescriptionKey = _buf.ReadString();
         PreviewAddress = _buf.ReadString();
+        LoadingBackgroundAddress = _buf.ReadString();
         GameplayDataAddress = _buf.ReadString();
         DefenseRuleId = _buf.ReadString();
         DefenseRuleId_Ref = null;
@@ -37,6 +38,10 @@ public sealed partial class DefenseMapConfig : Luban.BeanBase
     public readonly string NameKey;
     public readonly string DescriptionKey;
     public readonly string PreviewAddress;
+    /// <summary>
+    /// 进场背景的资源地址，留空时使用备用图
+    /// </summary>
+    public readonly string LoadingBackgroundAddress;
     public readonly string GameplayDataAddress;
     public readonly string DefenseRuleId;
     public DefenseRuleConfig DefenseRuleId_Ref;
@@ -59,6 +64,7 @@ public sealed partial class DefenseMapConfig : Luban.BeanBase
         + "NameKey:" + NameKey + ","
         + "DescriptionKey:" + DescriptionKey + ","
         + "PreviewAddress:" + PreviewAddress + ","
+        + "LoadingBackgroundAddress:" + LoadingBackgroundAddress + ","
         + "GameplayDataAddress:" + GameplayDataAddress + ","
         + "DefenseRuleId:" + DefenseRuleId + ","
         + "SortOrder:" + SortOrder + ","

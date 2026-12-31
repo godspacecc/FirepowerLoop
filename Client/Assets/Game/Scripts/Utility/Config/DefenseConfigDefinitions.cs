@@ -9,6 +9,8 @@ namespace Game
         public string NameKey { get; internal set; }
         public string DescriptionKey { get; internal set; }
         public string PreviewAddress { get; internal set; }
+        /// <summary>开局遮罩显示前读取的地图背景地址。</summary>
+        public string LoadingBackgroundAddress { get; internal set; }
         public string GameplayDataAddress { get; internal set; }
     }
 

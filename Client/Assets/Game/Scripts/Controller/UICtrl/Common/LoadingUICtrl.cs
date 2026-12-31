@@ -36,6 +36,9 @@ namespace Game
         private bool entryUsesLoadingTitle;
         /// <summary>入口准备期固定幸存者身份，不能借用残留闯关或联机存档选图。</summary>
         private bool survivorEntryArtwork;
+        /// <summary>只在当前地图的加载窗口内持有配置背景和资源句柄。</summary>
+        private Sprite entryArtwork;
+        private ResourceLoadHandle entryArtworkHandle;
         /// <summary>最近地图请求是否为基地；下载覆盖显示期间仍保留，结束后恢复。</summary>
         private bool baseMapLoading;
         /// <summary>最近地图进度，范围 0～1；下载覆盖期间继续由地图事件更新。</summary>
@@ -94,6 +97,11 @@ namespace Game
         protected override void OnHide()
         {
             if (displayMode == DisplayMode.ResourceDownload && downloadActive) downloadDismissed = true;
+            if (entryArtworkHandle.IsValid)
+            {
+                UI.LoadingArtwork.ShowArena(0);
+                ReleaseEntryArtwork();
+            }
             if (UnityEngine.EventSystems.EventSystem.current != null)
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
         }
@@ -102,6 +110,15 @@ namespace Game
         protected override void OnUnload()
         {
             survivorEntryArtwork=false;
+            ReleaseEntryArtwork();
+        }
+
+        /// <summary>清理当前地图图片，避免下一次进场复用旧图。</summary>
+        private void ReleaseEntryArtwork()
+        {
+            entryArtwork = null;
+            if (entryArtworkHandle.IsValid) ResourceLoader.Release(entryArtworkHandle);
+            entryArtworkHandle = default;
         }
 
         private void OnStageChanged(MapLoadingStageEvent evt)
@@ -147,6 +164,7 @@ namespace Game
         private void OnLoadingStarted(MapLoadingStartedEvent evt)
         {
             if(!entryPreparing||evt.MapId!=MapIds.Arcade)survivorEntryArtwork=false;
+            if (evt.MapId != loadingMapId) ReleaseEntryArtwork();
             loadingMapId=evt.MapId;mapStage=null;mapFailureReason=null;
             mapLoadingStartedAt=DateTime.Now;
             failureLogsCopied=false;
@@ -166,22 +184,32 @@ namespace Game
 
         /// <summary>点击开局立即显示现有地图加载界面；先订阅事件，再交接后续地图进度。</summary>
         public int BeginEntryPreparation(string mapId)
-            =>BeginEntryPreparationCore(mapId,false);
+            => BeginEntryPreparationCore(mapId, false, false);
 
         /// <summary>幸存者从资源准备起使用独立背景；新请求接管后旧令牌不能清理新背景。</summary>
-        public int BeginSurvivorEntryPreparation()=>BeginEntryPreparationCore(MapIds.Arcade,true);
+        public int BeginSurvivorEntryPreparation() => BeginEntryPreparationCore(MapIds.Arcade, true, true);
 
-        private int BeginEntryPreparationCore(string mapId,bool survivor)
+        /// <summary>在显示窗口前绑定据点地图背景，并接管资源句柄。</summary>
+        internal int BeginDefenseEntryPreparation(string mapId, Sprite artwork, ResourceLoadHandle handle)
+            => BeginEntryPreparationCore(mapId, false, true, artwork, handle);
+
+        private int BeginEntryPreparationCore(string mapId, bool survivor, bool useLoadingTitle,
+            Sprite artwork = null, ResourceLoadHandle artworkHandle = default)
         {
-            survivorEntryArtwork=survivor;
+            ReleaseEntryArtwork();
+            loadingMapId = mapId;
+            entryArtwork = artwork;
+            entryArtworkHandle = artworkHandle;
+            survivorEntryArtwork = survivor;
             entryPreparing = true;
             entryProgress = 0f;
-            entryUsesLoadingTitle = survivor;
-            entryStageText = survivor ? null : () => Texts.OptionalExpeditionPreparing;
+            entryUsesLoadingTitle = useLoadingTitle;
+            entryStageText = useLoadingTitle ? null : () => Texts.OptionalExpeditionPreparing;
             int requestId = ++entryRequestId;
             OnLoadingStarted(new MapLoadingStartedEvent(mapId));
             mapLoadingActive = false;
             if (UI != null) RefreshPresentation();
+            else ReleaseEntryArtwork();
             return requestId;
         }
 
@@ -303,6 +331,11 @@ namespace Game
         /// <summary>根据地图编号选择背景，不按关卡序号；下载界面等其他情况使用默认图。</summary>
         private void RefreshArtwork()
         {
+            if (entryArtwork != null)
+            {
+                UI.LoadingArtwork.ShowMap(entryArtwork);
+                return;
+            }
             // 资源下载覆盖及地图进度事件不能把幸存者插画换成旧存档的关卡图。
             if(survivorEntryArtwork&&loadingMapId==MapIds.Arcade){UI.LoadingArtwork.ShowSurvivor();return;}
             UI.LoadingArtwork.ShowArena(0);
@@ -369,12 +402,12 @@ namespace Game
                 UI.BtnBack.interactable = true;
                 RefreshPresentation();
             }
-            if (mapLoadingActive)
+            if (mapLoadingActive || entryPreparing && string.IsNullOrEmpty(mapError))
             {
                 displayMode = DisplayMode.Map;
                 Show();
                 RefreshPresentation();
-                SetMapProgress(mapProgress);
+                if (!success && entryPreparing) Notify.ShowFloatTips(Texts.OptionalContentFailed);
                 return;
             }
             if (!string.IsNullOrEmpty(mapError))

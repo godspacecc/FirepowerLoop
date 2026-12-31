@@ -99,6 +99,14 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: startup
         UserData: 
+      - CollectPath: Assets/Game/Art/UI/ArcadeBackgrounds/08-fort.png
+        CollectorGUID: 18951d9b0f78fdc45b1cf22dfeb8ca1a
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: startup
+        UserData:
       - CollectPath: Assets/Game/Art/UI/Items
         CollectorGUID: 5dc48d83a6848a7409752ed869b7d4a6
         CollectorType: 0

@@ -71,20 +71,40 @@ namespace Game
             bool restoreStartUI = startUI != null && startUI.IsShow();
             LoadingUICtrl loading = null;
             int loadingRequest = 0;
+            ResourceLoadHandle artworkHandle = default;
             bool ready = false;
             busy = true;
             try
             {
-                if (restoreStartUI)
+                if (restoreStartUI || defenseConfig != null)
                 {
-                    // 先显示加载界面再退出菜单；资源准备和地图加载使用同一条开局流程。
-                    loading = UIHelper.ShowUI<LoadingUICtrl>();
+                    // 在遮罩第一帧之前确定地图背景，后续下载和地图事件沿用该图。
+                    var defenseMap = defenseConfig?.Map;
+                    Sprite artwork = null;
+                    if (!string.IsNullOrWhiteSpace(defenseMap?.LoadingBackgroundAddress))
+                    {
+                        var completion = new UniTaskCompletionSource<Sprite>();
+                        artworkHandle = ResourceLoader.LoadAssetAsync<Sprite>(defenseMap.LoadingBackgroundAddress,
+                            sprite => completion.TrySetResult(sprite));
+                        artwork = await completion.Task.AttachExternalCancellation(linked.Token);
+                    }
+                    linked.Token.ThrowIfCancellationRequested();
+                    loading = UIHelper.GetOrCreateUI<LoadingUICtrl>();
+                    if (defenseConfig != null)
+                    {
+                        loadingRequest = loading.BeginDefenseEntryPreparation(
+                            defenseMap?.MapId ?? MapIds.Arcade, artwork, artworkHandle);
+                        artworkHandle = default;
+                    }
+                    else
+                    {
+                        loadingRequest = loading.BeginSurvivorEntryPreparation();
+                    }
                     if (loading == null || !loading.IsShow())
                     {
                         UIHelper.HideUI<SurvivorEntryUICtrl>();
                         return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.ResourcePreparationFailed, "无法显示开局加载界面");
                     }
-                    loadingRequest = loading.BeginSurvivorEntryPreparation();
                     UIHelper.HideUI<SurvivorEntryUICtrl>();
                     UIHelper.HideUI<GameModeSelectUICtrl>();
                     UIHelper.HideUI<DefenseMapSelectUICtrl>();
@@ -117,6 +137,7 @@ namespace Game
             }
             finally
             {
+                if (artworkHandle.IsValid) ResourceLoader.Release(artworkHandle);
                 UIHelper.HideUI<SurvivorEntryUICtrl>();
                 loading?.EndEntryPreparation(loadingRequest, ready);
                 busy = false;

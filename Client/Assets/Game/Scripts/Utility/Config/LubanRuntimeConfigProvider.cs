@@ -335,7 +335,8 @@ namespace Game
             => new DefenseMapOption
             {
                 MapId = row.MapId, NameKey = row.NameKey, DescriptionKey = row.DescriptionKey,
-                PreviewAddress = row.PreviewAddress, GameplayDataAddress = row.GameplayDataAddress
+                PreviewAddress = row.PreviewAddress, LoadingBackgroundAddress = row.LoadingBackgroundAddress,
+                GameplayDataAddress = row.GameplayDataAddress
             };
 
         /// <summary>读取选中地图绑定的防守规则及关联配置。</summary>
