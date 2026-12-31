@@ -10,6 +10,8 @@ namespace Game
         private bool joystickRegistered;
         /// <summary>昼夜游戏时钟按分钟缓存，暂停和测试跳转都读取同一表现时钟。</summary>
         private long renderedClockMinute=long.MinValue;
+        // 天气预报只在剩余整秒或语言改变时重绘。
+        private int renderedForecastSeconds = -1;
         /// <summary>列表读取当前装备；空槽和已有武器使用相同的卡片布局。</summary>
         private string[] weaponKinds=System.Array.Empty<string>();
         /// <summary>负责金币拾取飞行和余额文字表现。</summary>
@@ -31,12 +33,18 @@ namespace Game
             UI.BtnPause.onClick.AddListener(() => this.GetSystem<HotKeySystem>().TryExecuteAction(HotKeyActionIds.TogglePause));
             UI.BtnReload.onClick.AddListener(() => this.GetSystem<HotKeySystem>().TryExecuteAction(HotKeyActionIds.Reload));
             this.RegisterEvent<SurvivorChangedEvent>(_ => { if(IsShow()) Refresh(); }).UnRegisterWhenGameObjectDestroyed(BaseUI);
-            this.RegisterEvent<LanguageChangedEvent>(_ => { if(IsShow()){Refresh();RenderSurvivorClock(this.GetSystem<SurvivorSystem>().DayNightPresentationSeconds,true);} }).UnRegisterWhenGameObjectDestroyed(BaseUI);
+            this.RegisterEvent<LanguageChangedEvent>(_ => {
+                if (!IsShow()) return;
+                renderedForecastSeconds = -1;
+                Refresh();
+                RenderSurvivorClock(this.GetSystem<SurvivorSystem>().DayNightPresentationSeconds,true);
+            }).UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
         protected override void OnShow()
         {
             if(!joystickRegistered){UIHelper.BlockingUIChanged+=OnBlockingUiChanged;LifeCycle.RegisterUpdate(RefreshVisibleHud);joystickRegistered=true;}
             renderedClockMinute=long.MinValue;
+            renderedForecastSeconds=-1;
             Canvas.ForceUpdateCanvases();RefreshJoystick();Refresh();
         }
         protected override void OnHide()=>ReleaseJoystick();
@@ -75,6 +83,15 @@ namespace Game
             return true;
         }
         private void OnBlockingUiChanged(bool blocked)=>RefreshJoystick();
+
+        /// <summary>显示战斗系统提供的雷暴倒计时，不自行推进时间。</summary>
+        private void RenderWeatherForecast(int seconds)
+        {
+            if (seconds == renderedForecastSeconds) return;
+            renderedForecastSeconds = seconds;
+            UI.WeatherForecastText.gameObject.SetActive(seconds > 0);
+            if (seconds > 0) UI.WeatherForecastText.text = Loc.T("ui.survivor.weather.storm_in", seconds);
+        }
         /// <summary>由拾取反馈调用；只有金币 HUD 正在显示时接收动画。</summary>
         public bool TryPlayGoldPickup(long amount,Vector2 screenPosition)
         {
@@ -113,6 +130,7 @@ namespace Game
             UI.HealthText.text=Texts.SurvivorHudHealth(s.Health,s.MaximumHealth);
             UI.TimeText.text=Texts.SurvivorTime(FormatTime(s.SurvivalSeconds));
             RenderSurvivorClock(this.GetSystem<SurvivorSystem>().DayNightPresentationSeconds,false);
+            RenderWeatherForecast(this.GetSystem<SurvivorWeatherSystem>()?.ForecastSeconds ?? 0);
             goldFlightPresenter.RefreshGoldNumber();
             UI.HealthBar.value=s.MaximumHealth>0?Mathf.Clamp01((float)s.Health/s.MaximumHealth):0;
             UI.ExperienceBar.value=s.RequiredExperience>0?Mathf.Clamp01((float)s.Experience/s.RequiredExperience):0;

@@ -57,6 +57,17 @@ public sealed partial class SurvivorRuleConfig : Luban.BeanBase
         HordeSpawnAttempts = _buf.ReadInt();
         MaxSplitProjectiles = _buf.ReadInt();
         MaxBlastEffects = _buf.ReadInt();
+        WeatherArenaNumber = _buf.ReadInt();
+        WeatherRainAt = _buf.ReadFloat();
+        WeatherForecastAt = _buf.ReadFloat();
+        WeatherStormAt = _buf.ReadFloat();
+        WeatherStormEnd = _buf.ReadFloat();
+        WeatherFirstStrikeAt = _buf.ReadFloat();
+        WeatherStrikeInterval = _buf.ReadFloat();
+        WeatherStrikeCount = _buf.ReadInt();
+        WeatherStrikeWarning = _buf.ReadFloat();
+        WeatherStrikeRadius = _buf.ReadFloat();
+        WeatherStrikeDamage = _buf.ReadInt();
     }
 
     public static SurvivorRuleConfig DeserializeSurvivorRuleConfig(ByteBuf _buf)
@@ -106,6 +117,17 @@ public sealed partial class SurvivorRuleConfig : Luban.BeanBase
     public readonly int HordeSpawnAttempts;
     public readonly int MaxSplitProjectiles;
     public readonly int MaxBlastEffects;
+    public readonly int WeatherArenaNumber;
+    public readonly float WeatherRainAt;
+    public readonly float WeatherForecastAt;
+    public readonly float WeatherStormAt;
+    public readonly float WeatherStormEnd;
+    public readonly float WeatherFirstStrikeAt;
+    public readonly float WeatherStrikeInterval;
+    public readonly int WeatherStrikeCount;
+    public readonly float WeatherStrikeWarning;
+    public readonly float WeatherStrikeRadius;
+    public readonly int WeatherStrikeDamage;
    
     public const int __ID__ = -595115244;
     public override int GetTypeId() => __ID__;
@@ -159,6 +181,17 @@ public sealed partial class SurvivorRuleConfig : Luban.BeanBase
         + "HordeSpawnAttempts:" + HordeSpawnAttempts + ","
         + "MaxSplitProjectiles:" + MaxSplitProjectiles + ","
         + "MaxBlastEffects:" + MaxBlastEffects + ","
+        + "WeatherArenaNumber:" + WeatherArenaNumber + ","
+        + "WeatherRainAt:" + WeatherRainAt + ","
+        + "WeatherForecastAt:" + WeatherForecastAt + ","
+        + "WeatherStormAt:" + WeatherStormAt + ","
+        + "WeatherStormEnd:" + WeatherStormEnd + ","
+        + "WeatherFirstStrikeAt:" + WeatherFirstStrikeAt + ","
+        + "WeatherStrikeInterval:" + WeatherStrikeInterval + ","
+        + "WeatherStrikeCount:" + WeatherStrikeCount + ","
+        + "WeatherStrikeWarning:" + WeatherStrikeWarning + ","
+        + "WeatherStrikeRadius:" + WeatherStrikeRadius + ","
+        + "WeatherStrikeDamage:" + WeatherStrikeDamage + ","
         + "}";
     }
 }

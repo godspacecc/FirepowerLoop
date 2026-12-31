@@ -8,6 +8,8 @@ namespace FirepowerLoop.Arcade
     {
         /// <summary>幸存者模式规则的配置编号。</summary>
         public string Id { get; private set; }
+        /// <summary>街机幸存者指定场地的独立天气参数。</summary>
+        internal Game.SurvivorWeatherConfig Weather { get; private set; }
         /// <summary>本局所有强化卡共用的刷新次数。</summary>
         public int UpgradeRefreshes { get; private set; }
         /// <summary>金币掉落概率的倍率；不影响经验掉落或其他模式。</summary>
@@ -244,6 +246,7 @@ namespace FirepowerLoop.Arcade
                 throw new ArgumentException("武器等级表中存在未定义武器");
             return new SurvivorConfiguration {
                 Id = r.Id,
+                Weather = Game.SurvivorWeatherConfig.Read(r, tables),
 
                 HordeGridSize=r.HordeGridSize,
                 HordeSeedCount=r.HordeSeedCount,

@@ -557,6 +557,18 @@
 
         <var name="MaxSplitProjectiles" type="int"/>
         <var name="MaxBlastEffects" type="int"/>
+        <!-- 按场地启用幸存者天气，0 表示关闭。 -->
+        <var name="WeatherArenaNumber" type="int"/>
+        <var name="WeatherRainAt" type="float"/>
+        <var name="WeatherForecastAt" type="float"/>
+        <var name="WeatherStormAt" type="float"/>
+        <var name="WeatherStormEnd" type="float"/>
+        <var name="WeatherFirstStrikeAt" type="float"/>
+        <var name="WeatherStrikeInterval" type="float"/>
+        <var name="WeatherStrikeCount" type="int"/>
+        <var name="WeatherStrikeWarning" type="float"/>
+        <var name="WeatherStrikeRadius" type="float"/>
+        <var name="WeatherStrikeDamage" type="int"/>
     </bean>
     <!-- 玩家本局强化效果；候选顺序、权重与互斥由独立抽卡表管理。 -->
     <bean name="SurvivorPlayerUpgradeConfig" group="e">

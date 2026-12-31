@@ -12,6 +12,7 @@ namespace Game
         private static readonly Unity.Profiling.ProfilerMarker SurvivorFrameMarker=new Unity.Profiling.ProfilerMarker(Unity.Profiling.ProfilerCategory.Scripts,"FirepowerLoop.Survivor.Frame");
         // 本局依赖及运行实体只由本系统创建和释放。
         private SurvivorConfiguration config;
+        private SurvivorWeatherSystem Weather => this.GetSystem<SurvivorWeatherSystem>();
         private ArcadeConfigCatalogDefinition catalog;
         private ArcadeRoundLayoutParameters layout;
         private EnemyConfigDefinition enemyConfig;
@@ -267,6 +268,8 @@ namespace Game
                 view.Begin(layout.ArenaConfigNumber, HalfWidth, HalfHeight, obstacles);
                 playerView.SetSurvivorHitFeedbackActive(true);
                 arenaView.BeginSurvivorDayNight();
+                Weather?.Begin(config.Weather, layout.ArenaConfigNumber, map != null);
+                arenaView.SetWeatherRequired(Weather?.Active == true);
                 if (map == null)
                 {
                     arenaView.SetSurvivorEnvironment(config.EnvironmentPrefabAddress);
@@ -282,7 +285,7 @@ namespace Game
             catch(Exception ex){Stop();errorCode=SurvivorErrorCode.Unexpected;errorDetail=ex.Message;return false;}
         }
         /// <summary>清理本局，不改闯关进度；正常退出前必须先保存结算结果。</summary>
-        public void Stop(){spawningEnabled=true;dayNightTimeOffset=0;battlePrepared=false;input?.Disable();Recovery.Stop();Player.Stop();Pickup.Stop();Horde.Stop();EnemySystem.Stop();EnemyAura.Stop();EnemyAbility.Stop();Throwable.Stop();Drone.Stop();Support.Stop();Modifier.Stop();WeaponSystem.Stop();Magazine.Stop();UpgradeSystem.Stop();WeaponUpgradeSystem.Stop();DraftSystem.Stop();StatusEffectOwner.EndRun();if(ownsView)view?.End();ownsView=false;Model.Active=false;Model.Paused=false;Model.RifleAmmo=Model.RifleMagazineSize=0;Model.RifleReloadTimeRemaining=Model.RifleReloadProgress=0;Model.MolotovCooldownRemaining=Model.MolotovCooldownDuration=0;Model.SlimeBottleCooldownRemaining=Model.SlimeBottleCooldownDuration=0;Model.RocketCooldownRemaining=Model.RocketCooldownDuration=0;}
+        public void Stop(){Weather?.Stop();spawningEnabled=true;dayNightTimeOffset=0;battlePrepared=false;input?.Disable();Recovery.Stop();Player.Stop();Pickup.Stop();Horde.Stop();EnemySystem.Stop();EnemyAura.Stop();EnemyAbility.Stop();Throwable.Stop();Drone.Stop();Support.Stop();Modifier.Stop();WeaponSystem.Stop();Magazine.Stop();UpgradeSystem.Stop();WeaponUpgradeSystem.Stop();DraftSystem.Stop();StatusEffectOwner.EndRun();if(ownsView)view?.End();ownsView=false;Model.Active=false;Model.Paused=false;Model.RifleAmmo=Model.RifleMagazineSize=0;Model.RifleReloadTimeRemaining=Model.RifleReloadProgress=0;Model.MolotovCooldownRemaining=Model.MolotovCooldownDuration=0;Model.SlimeBottleCooldownRemaining=Model.SlimeBottleCooldownDuration=0;Model.RocketCooldownRemaining=Model.RocketCooldownDuration=0;}
 
         /// <summary>允许在幸存者生存局暂停期间切换刷怪，离场后恢复默认。</summary>
         internal bool TrySetSpawningForTests(bool enabled, out string message)
@@ -368,6 +371,8 @@ namespace Game
         public bool TryFinish(out string error, bool publish = true)
         {
             error=null;var m=Model;if(m.State==null){error="当前没有幸存者局";return false;}
+            Weather?.Stop();
+            arenaView?.ClearWeather();
             var defense = this.GetSystem<DefenseRunSystem>();
             if (defense?.IsActive == true)
             {
@@ -519,7 +524,11 @@ namespace Game
                 return;
             }
             if(!string.IsNullOrEmpty(arenaView.RoundLayoutLoadError)){if(LastError!=arenaView.RoundLayoutLoadError){LastError=arenaView.RoundLayoutLoadError;m.Paused=true;Publish();}return;}
-            if(!arenaView.IsRoundLayoutReady||!throwableView.IsSurvivorMolotovReady||!throwableView.IsSurvivorSlimeBottleReady||m.Paused||this.GetModel<AppStateModel>().CurrentState.Value!=AppState.Playing||UIHelper.HasUIOpen)return;
+            if(!arenaView.IsRoundLayoutReady||!throwableView.IsSurvivorMolotovReady||!throwableView.IsSurvivorSlimeBottleReady||m.Paused||this.GetModel<AppStateModel>().CurrentState.Value!=AppState.Playing||UIHelper.HasUIOpen)
+            {
+                arenaView.SuspendWeather();
+                return;
+            }
             if(frameSeconds<=0)return;
             var defense = this.GetSystem<DefenseRunSystem>();
             bool defending = defense?.IsActive == true;
@@ -547,6 +556,12 @@ namespace Game
                 }
             }
             EnsureStatusEffectConfiguration();StatusEffectOwner.Tick(dt,EnemySystem);EnemyAura.Tick(dt);EnemySystem.TickEnemies(dt);EnemyAbility.AdvanceProjectiles(dt);EnemySystem.RebuildHordeSpatial();
+            var weather = Weather;
+            if (!defending && weather?.Active == true && Player.Health > 0)
+            {
+                weather.Advance(m.State.ElapsedSeconds, Player, EnemySystem);
+                arenaView.RenderWeather(weather.Presentation, Player.Position, weather.Radius, m.State.ElapsedSeconds, dt);
+            }
             // 保持旧武器帧内顺序；每个可选功能由各自 System 推进。
             Modifier.TickEffects(dt);
             if (WeaponSystem.HasRifleEquipped) Magazine.AdvanceReload(dt);

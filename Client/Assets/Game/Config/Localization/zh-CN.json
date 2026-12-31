@@ -1021,6 +1021,7 @@
   "ui.map_create.initial_durability": "初始耐久",
   "ui.map_create.place": "开始摆放",
   "ui.map_create.project_path": "项目路径",
+  "ui.survivor.weather.storm_in": "雷暴将在 {0} 秒后到来",
   "ui.map_create.wooden_barrel": "木桶",
   "ui.map_create.wooden_chest": "木箱",
   "ui.map_create.rubble_pile": "碎石堆",

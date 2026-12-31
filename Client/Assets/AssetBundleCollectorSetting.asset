@@ -949,6 +949,22 @@ MonoBehaviour:
       AssetTags: 
       ActiveRuleName: EnableGroup
       Collectors:
+      - CollectPath: Assets/Game/Audio/Sound/SurvivorWeatherRain.wav
+        CollectorGUID: 00e0609f442a216458a6e9b056ae1357
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: survivor
+        UserData:
+      - CollectPath: Assets/Game/Audio/Sound/SurvivorWeatherThunder.wav
+        CollectorGUID: 8e08797d03607c94cadd9384dbf8827e
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: survivor
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/AmbienceFire.wav
         CollectorGUID: a87401ca83f7c8f43ab0a5dfdeb33b9b
         CollectorType: 0

@@ -22,5 +22,6 @@ namespace Game
         public TextMeshProUGUI ClockText;
         public CustomListView GoldFlightList;
         public SurvivorHurtEdgeView HurtEdges;
+        public TextMeshProUGUI WeatherForecastText;
     }
 }

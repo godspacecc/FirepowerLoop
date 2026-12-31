@@ -49,6 +49,7 @@ namespace Game
         private void RegisterSurvivorModels()
         {
             RegisterModel(new SurvivorModel());
+            RegisterModel(new SurvivorWeatherModel());
             RegisterModel(new SurvivorPlayerModel());
             RegisterModel(new SurvivorRecoveryModel());
             RegisterModel(new SurvivorUpgradeModel());
@@ -180,6 +181,7 @@ namespace Game
             RegisterSystem(new SurvivorWeaponUpgradeSystem());
             RegisterSystem(new SurvivorDraftSystem());
             RegisterSystem(new SurvivorPickupSystem());
+            RegisterSystem(new SurvivorWeatherSystem());
             RegisterSystem(new SurvivorSystem());
             RegisterSystem(new SurvivorSceneFlowSystem());
             RegisterSystem(new DefenseWaveSystem());

@@ -1,4 +1,5 @@
 {
+  "ui.survivor.weather.storm_in": { "zh-CN": "雷暴将在 {0} 秒后到来", "en-US": "Thunderstorm in {0}s" },
   "ui.run_mission.clear_threat": { "zh-CN": "清理威胁", "en-US": "Clear the Threat" },
   "ui.run_mission.defeat_enemies": { "zh-CN": "击败 {0} 名敌人", "en-US": "Defeat {0} enemies" },
   "ui.run_mission.new": { "zh-CN": "新任务", "en-US": "New Mission" },

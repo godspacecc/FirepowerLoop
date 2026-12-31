@@ -52,6 +52,8 @@ namespace Game
         private EnvironmentLoadState environmentLoad;
         private ArcadeRoundLayoutParameters activeLayout;
         private GameObject roundRoot, environmentRoot;
+        private SurvivorWeatherViewCtrl weatherView;
+        private bool requiresWeather;
         private string environmentAddress, roundLayoutError;
         private float arenaHalfWidth, arenaHalfHeight, playerRadius;
         private bool roundLayoutReady;
@@ -59,6 +61,16 @@ namespace Game
         public bool IsRoundLayoutReady => roundLayoutReady;
         public string RoundLayoutLoadError => roundLayoutError;
         internal Transform RuntimeRoot => root != null ? root.transform : null;
+
+        /// <summary>标记本局环境准备时应包含天气预制体。</summary>
+        public void SetWeatherRequired(bool required) => requiresWeather = required;
+
+        /// <summary>在场地绑定真实天气预制体后呈现本局状态。</summary>
+        public void RenderWeather(SurvivorWeatherModel state, Vector2 player, float radius, double elapsed, float seconds)
+            => weatherView?.Render(state, player, radius, elapsed, seconds);
+
+        public void SuspendWeather() => weatherView?.Suspend();
+        public void ClearWeather() => weatherView?.Clear();
 
         /// <summary>创建场地专属根和无渲染边界；地图局部尺寸沿用规则配置。</summary>
         public void Begin(int arenaNumber, float arenaHalfWidth, float arenaHalfHeight,
@@ -175,6 +187,7 @@ namespace Game
                     BuildSurvivorEntryMarkers(layout);
                 }
                 PrepareSurvivorBuildingVisibility(instance);
+                if (requiresWeather) weatherView = instance.GetComponentInChildren<SurvivorWeatherViewCtrl>(true);
                 instance.SetActive(true);
                 roundLayoutReady = true; roundLayoutError = null;
                 HideBaseArena(); HideEarlyStageBaseWalls();
@@ -201,10 +214,14 @@ namespace Game
         {
             if (prefab == null || prefab.GetComponentsInChildren<Renderer>(true).Length == 0 ||
                 prefab.GetComponentsInChildren<Collider>(true).Length > 0 ||
-                prefab.GetComponentsInChildren<MonoBehaviour>(true).Any(component => !(component is SurvivorBuildingSurface)) ||
+                prefab.GetComponentsInChildren<MonoBehaviour>(true).Any(component =>
+                    !(component is SurvivorBuildingSurface) && !(component is SurvivorWeatherViewCtrl)) ||
                 prefab.GetComponentsInChildren<Animator>(true).Length > 0 ||
                 prefab.GetComponentsInChildren<Renderer>(true).Any(renderer => renderer.sharedMaterials.Any(material => material == null || material.shader == null)))
                 throw new InvalidOperationException("已确认场地环境资源不完整：" + environmentAddress);
+            if (requiresWeather &&
+                (prefab.GetComponentInChildren<SurvivorWeatherViewCtrl>(true) is not SurvivorWeatherViewCtrl weather || !weather.HasBindings))
+                throw new InvalidOperationException("幸存者天气预制体缺少正式资源引用：" + environmentAddress);
             if (!UsesFourRoundEnvironment(layout.ArenaConfigNumber)) return;
             if (layout.RoundNumber < 1 || layout.RoundNumber > 4 || prefab.transform.childCount != 4)
                 throw new InvalidOperationException("已采用场地四轮布局不完整");
@@ -241,7 +258,13 @@ namespace Game
         }
 
         private void ReleaseSurvivorLayoutRoot()
-        { DestroyObject(roundRoot); roundRoot = null; environmentRoot = null; }
+        {
+            ClearWeather();
+            weatherView = null;
+            DestroyObject(roundRoot);
+            roundRoot = null;
+            environmentRoot = null;
+        }
 
         private static void ReleaseEnvironmentLoad(EnvironmentLoadState state)
         {
@@ -269,6 +292,7 @@ namespace Game
             root = null;
             mapRoot = baseArenaRoot = null;
             environmentAddress = null;
+            requiresWeather = false;
             activeLayout = null;
             arenaHalfWidth = arenaHalfHeight = playerRadius = 0;
         }

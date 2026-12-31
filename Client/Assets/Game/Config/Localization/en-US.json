@@ -1021,6 +1021,7 @@
   "ui.map_create.initial_durability": "Initial durability",
   "ui.map_create.place": "Start placing",
   "ui.map_create.project_path": "Project path",
+  "ui.survivor.weather.storm_in": "Thunderstorm in {0}s",
   "ui.map_create.wooden_barrel": "Wooden Barrel",
   "ui.map_create.wooden_chest": "Wooden Chest",
   "ui.map_create.rubble_pile": "Rubble Pile",

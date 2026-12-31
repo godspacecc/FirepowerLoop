@@ -37,6 +37,13 @@ namespace Game
         void SetRoundLayout(FirepowerLoop.Arcade.ArcadeRoundLayoutParameters layout) { }
         /// <summary>设置幸存者模式使用的环境效果；需在加载地图布局前调用。</summary>
         void SetSurvivorEnvironment(string address) { }
+        /// <summary>指定本局环境必须包含天气表现。</summary>
+        void SetWeatherRequired(bool required) { }
+        /// <summary>呈现当前天气与落雷事件，时间由对局提供。</summary>
+        void RenderWeather(SurvivorWeatherModel state, Vector2 player, float radius, double elapsed, float seconds) { }
+        /// <summary>暂停推进或清除当前天气表现。</summary>
+        void SuspendWeather() { }
+        void ClearWeather() { }
         /// <summary>使用已经加载的正式地图场景。</summary>
         void UseAuthoredMap(Transform mapContent, IReadOnlyList<Bounds> blockers) { }
         /// <summary>刷新固定建筑遮挡，保留对局中已登记的设施遮挡。</summary>
