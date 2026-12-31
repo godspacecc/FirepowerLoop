@@ -43,6 +43,7 @@ namespace Game
             UI.BtnTurret.onClick.AddListener(() => SelectPlacement(Turret));
             UI.BtnRebuildBase.onClick.AddListener(() => SelectPlacement(BaseTarget));
             UI.BtnEvacuate.onClick.AddListener(() => Act(this.GetSystem<SurvivorSystem>().TryEvacuateDefense));
+            UI.BtnRefillAmmo.onClick.AddListener(() => Act(this.GetSystem<SurvivorSystem>().TryRequestBaseAmmoRefill));
             UI.BtnResearch.onClick.AddListener(() => Act(ResearchNearbyFacility));
             UI.BtnUpgrade.onClick.AddListener(() => Act(() => Facilities.TryUpgrade(FindFacility()?.InstanceId)));
             UI.BtnDemolish.onClick.AddListener(RequestDemolition);
@@ -284,6 +285,7 @@ namespace Game
             bool available = CanAct && config != null;
             RefreshBuildOptions(available);
             RefreshEvacuation(available);
+            RefreshRifleAmmo(available);
             RefreshFacility(FindFacility(), IsNearBase(), available, materials);
 
             RefreshBuildOption(UI.BtnCraft, UI.CraftText, DefenseFacilitySystem.MedicalStationId, available);
@@ -297,6 +299,22 @@ namespace Game
             var player = this.GetSystem<SurvivorPlayerSystem>();
             UI.BtnUse.interactable = available && materials >= treatmentCost &&
                 player.Health > 0 && player.Health < player.MaximumHealth;
+        }
+
+        /// <summary>同步步枪弹量，靠近可用主据点时显示补给按钮。</summary>
+        private void RefreshRifleAmmo(bool available)
+        {
+            var magazine = this.GetSystem<SurvivorMagazineSystem>();
+            var ammo = magazine.Snapshot;
+            UI.RifleAmmoText.text = Loc.T("ui.defense.rifle_ammo", ammo.Rounds, ammo.ReserveRounds);
+            bool empty = ammo.Rounds == 0 && ammo.ReserveRounds == 0;
+            UI.RifleAmmoHintText.gameObject.SetActive(empty && Run.Phase == DefenseRunPhase.Playing);
+            if (empty) UI.RifleAmmoHintText.text = Loc.T("ui.defense.rifle_ammo_empty");
+
+            bool canReachBase = RunSystem.CanUseCompletedBase && placement == null && pendingDemolition == null;
+            UI.BtnRefillAmmo.gameObject.SetActive(canReachBase);
+            UI.BtnRefillAmmo.interactable = available && canReachBase && magazine.CanRefill;
+            UI.RefillAmmoText.text = Loc.T("ui.defense.refill_ammo");
         }
 
         /// <summary>靠近可撤离的主据点时显示撤离按钮。</summary>

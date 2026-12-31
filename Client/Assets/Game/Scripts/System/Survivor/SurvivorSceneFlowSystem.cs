@@ -184,7 +184,8 @@ namespace Game
                 UnityEngine.Vector2? deploymentPosition = null;
                 if (defenseConfig != null && save == null)
                     deploymentPosition = this.GetSystem<DefenseDeploymentSystem>().PickPlayerSpawn(defenseConfig);
-                if (!system.TryStart(out errorCode, out errorDetail, deploymentPosition, defenseConfig?.Gameplay))
+                if (!system.TryStart(out errorCode, out errorDetail, deploymentPosition, defenseConfig?.Gameplay,
+                        defenseConfig?.Rule.RifleReserveCapacity ?? 0))
                     throw new SurvivorErrorException(errorCode, errorDetail);
                 // 地图加载完成不代表农场资源已就绪；资源出错时仍按本次进入失败处理。
                 loading?.ReportEntryPreparationText(loadingRequest, .85f, () => Texts.ArcadeIslandLoading);

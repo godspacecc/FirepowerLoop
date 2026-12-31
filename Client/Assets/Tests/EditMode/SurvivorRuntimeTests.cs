@@ -803,6 +803,49 @@ namespace Game.Tests
             CallMagazine("AdvanceReload",1f);Set("fireClock",0f);Call("Fire");Assert.That(shots.Count,Is.EqualTo(30));
             CallMagazine("AdvanceReload",1f);Set("fireClock",0f);Call("Fire");Assert.That(shots.Count,Is.EqualTo(31));
         }
+        /// <summary>备弹不足时只装剩余弹量，打空停火，主据点可一次恢复两种弹量。</summary>
+        [Test] public void DefenseRifleUsesFiniteReserveAndRefillsAtLiveOutpost()
+        {
+            UIHelper.ResetForTests();
+            var app = new AppStateModel();
+            architecture.RegisterModel(app);
+            app.CurrentState.Value = AppState.Playing;
+            var run = new DefenseRunModel();
+            architecture.RegisterModel(run);
+            architecture.RegisterSystem(new DefenseRunSystem());
+            run.Active = true;
+            run.Phase = DefenseRunPhase.Playing;
+            run.BaseHealth = 100;
+            run.BasePosition = playerModel.Position + Vector2.right * 4;
+
+            var provider = architecture.GetUtility<IRuntimeConfigProvider>();
+            Assert.That(provider.TryGetDefense(out var defense, out var error), Is.True, error);
+            Assert.That(defense.Rule.RifleReserveCapacity, Is.EqualTo(90));
+            magazineSystem.BeginRun(defense.Rule.RifleReserveCapacity);
+            magazineModel.ReserveRounds = 2;
+            while (magazineSystem.Rounds > 0) Assert.That(magazineSystem.TryConsumeRound(), Is.True);
+            magazineSystem.AdvanceReload(magazineSystem.ReloadDuration);
+            Assert.That(magazineSystem.Rounds, Is.EqualTo(2));
+            Assert.That(magazineSystem.Snapshot.ReserveRounds, Is.Zero);
+            Assert.That(magazineSystem.TryConsumeRound(), Is.True);
+            Assert.That(magazineSystem.TryConsumeRound(), Is.True);
+            Assert.That(magazineSystem.IsReloading, Is.False);
+            Assert.That(system.TryRequestReload(), Is.False);
+            Assert.That(magazineSystem.TryConsumeRound(), Is.False);
+            Assert.That(system.TryRequestBaseAmmoRefill(), Is.False, "范围外不能补给");
+
+            run.BasePosition = playerModel.Position + Vector2.right * 3;
+            run.BaseHealth = 0;
+            run.BaseBuildRemainingSeconds = 1f;
+            Assert.That(system.TryRequestBaseAmmoRefill(), Is.False, "施工中的据点不能补给");
+            run.BaseBuildRemainingSeconds = 0f;
+            run.BaseHealth = 100;
+            Assert.That(system.TryRequestBaseAmmoRefill(), Is.True);
+            Assert.That(magazineSystem.Rounds, Is.EqualTo(magazineSystem.Capacity));
+            Assert.That(magazineSystem.Snapshot.ReserveRounds, Is.EqualTo(90));
+            Assert.That(system.TryRequestBaseAmmoRefill(), Is.False, "满弹时不重复补给");
+        }
+
         /// <summary>通过真实选择事务取得指定强化，避免直接改内部层数。</summary>
         private int SelectMagazineUpgrade(string kind)
         {

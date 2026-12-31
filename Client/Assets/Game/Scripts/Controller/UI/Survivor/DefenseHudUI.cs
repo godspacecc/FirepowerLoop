@@ -33,5 +33,9 @@ namespace Game
         public TextMeshProUGUI ConfirmDemolitionText;
         public Button BtnEvacuate;
         public TextMeshProUGUI EvacuateText;
+        public TextMeshProUGUI RifleAmmoText;
+        public TextMeshProUGUI RifleAmmoHintText;
+        public Button BtnRefillAmmo;
+        public TextMeshProUGUI RefillAmmoText;
     }
 }

@@ -6,12 +6,15 @@ namespace Game
     public sealed class SurvivorMagazineModel : AbstractModel
     {
         internal int Rounds, Capacity;
+        /// <summary>本局备用弹量和上限；上限为零时使用无限备用弹药。</summary>
+        internal int ReserveRounds, ReserveCapacity;
         internal float ReloadRemaining, ReloadDuration;
 
         /// <summary>停止或重开时清空弹药并取消换弹。</summary>
         internal void Clear()
         {
             Rounds=Capacity=0;
+            ReserveRounds=ReserveCapacity=0;
             ReloadRemaining=ReloadDuration=0;
         }
 

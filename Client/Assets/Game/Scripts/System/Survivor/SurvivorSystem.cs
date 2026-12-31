@@ -208,9 +208,9 @@ namespace Game
         public bool TryStart(out SurvivorErrorCode errorCode,out string errorDetail)
             => TryStart(out errorCode, out errorDetail, null);
 
-        /// <summary>支持由据点进场流程传入本局投放坐标。</summary>
+        /// <summary>据点进场可传入投放坐标、地图与本局备用弹药上限。</summary>
         internal bool TryStart(out SurvivorErrorCode errorCode, out string errorDetail, Vector2? deploymentPosition,
-            DefenseMapGameplayData map = null)
+            DefenseMapGameplayData map = null, int rifleReserveCapacity = 0)
         {
             errorCode=SurvivorErrorCode.None;errorDetail=null;
             if(Model.Active){errorCode=SurvivorErrorCode.RunAlreadyActive;errorDetail="幸存者局已经开始";return false;}
@@ -218,7 +218,7 @@ namespace Game
             if(!TryPrepare(out errorCode,out errorDetail,map,out var mapBlockers)||!Economy.TrySelectCharacter(Model.SelectedCharacter,out errorCode,out errorDetail))return false;
             Stop();StatusEffectOwner.BeginRun();if(!Economy.BeginRun(out errorCode,out errorDetail))return false;Pickup.BeginRun();var m=Model;m.State=new SurvivorRunState(config.InitialExperienceThreshold,config.ExperienceThresholdGrowth);
             runId=DateTime.UtcNow.Ticks;UpgradeSystem.BeginRun();WeaponUpgradeSystem.BeginRun();DraftSystem.BeginRun(config.UpgradeRefreshes,unchecked((int)runId));
-            WeaponSystem.BeginRun(config.WeaponSlots);Magazine.BeginRun();Throwable.BeginRun();Support.BeginRun();Modifier.BeginRun();
+            WeaponSystem.BeginRun(config.WeaponSlots);Magazine.BeginRun(rifleReserveCapacity);Throwable.BeginRun();Support.BeginRun();Modifier.BeginRun();
             Recovery.BeginRun();
             m.Kills=0;m.Score=0;m.Result=null;m.Active=true;m.Paused=false;m.RunCharacter=m.SelectedCharacter;
             saved=false;menuPaused=false;Model.ResetEntityIds();spawnClock=0;dayNightTimeOffset=0;LastError=null;
@@ -309,6 +309,16 @@ namespace Game
                 return !DefenseRunSystem.IsPersistenceEnabled ||
                        defense.TrySave(this.GetSystem<OnlineAccountSystem>().Snapshot.PlayerId, out _);
             return !Model.Active || TryFinish(out _, publish: false);
+        }
+
+        /// <summary>提交主据点补弹请求，成功后立即同步弹量和装填表现。</summary>
+        internal bool TryRequestBaseAmmoRefill()
+        {
+            if (!IsRunActive || Model.Paused ||
+                this.GetModel<AppStateModel>().CurrentState.Value != AppState.Playing ||
+                UIHelper.HasUIOpen || !this.GetSystem<DefenseRunSystem>().TryRefillPlayerAmmo()) return false;
+            Publish();
+            return true;
         }
 
         /// <summary>接受主据点撤离后立即结算，避免等待下一帧战斗推进。</summary>

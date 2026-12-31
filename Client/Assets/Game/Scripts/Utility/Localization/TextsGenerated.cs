@@ -2103,6 +2103,10 @@ namespace Game
         /// </summary>
         public static string DefenseRebuildBaseShort(object arg0) => Loc.T("ui.defense.rebuild_base_short", arg0);
         /// <summary>
+        /// 补满弹药
+        /// </summary>
+        public static string DefenseRefillAmmo => Loc.T("ui.defense.refill_ammo");
+        /// <summary>
         /// 研究
         /// </summary>
         public static string DefenseResearch => Loc.T("ui.defense.research");
@@ -2126,6 +2130,14 @@ namespace Game
         /// 休整 {0} 秒
         /// </summary>
         public static string DefenseRest(object arg0) => Loc.T("ui.defense.rest", arg0);
+        /// <summary>
+        /// 弹药 {0} / {1}
+        /// </summary>
+        public static string DefenseRifleAmmo(object arg0, object arg1) => Loc.T("ui.defense.rifle_ammo", arg0, arg1);
+        /// <summary>
+        /// 返回主据点补给
+        /// </summary>
+        public static string DefenseRifleAmmoEmpty => Loc.T("ui.defense.rifle_ammo_empty");
         /// <summary>
         /// 保存并退出
         /// </summary>

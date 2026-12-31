@@ -18,9 +18,14 @@ namespace Game
         public float ReloadDuration=>Model.ReloadDuration;
         public bool IsReloading=>Model.ReloadRemaining>0;
         public bool CanFire=>Model.ReloadRemaining<=0&&Model.Rounds>0;
+        /// <summary>有限备弹耗尽时不能继续装填。</summary>
+        private bool HasReloadAmmo => Model.ReserveCapacity == 0 || Model.ReserveRounds > 0;
+        /// <summary>据点补给仅用于启用有限备弹且确实缺弹的对局。</summary>
+        internal bool CanRefill => Model.ReserveCapacity > 0 && Model.Capacity > 0 &&
+            (Model.Rounds < Model.Capacity || Model.ReserveRounds < Model.ReserveCapacity);
         /// <summary>本局弹匣有空位且当前可以开始换弹。</summary>
         internal bool CanStartReload => config != null && Model.Capacity > 0 &&
-            Model.Rounds < Model.Capacity && !IsReloading;
+            Model.Rounds < Model.Capacity && !IsReloading && HasReloadAmmo;
 
         protected override void OnInit() { }
         protected override void OnDeinit()=>Stop();
@@ -29,12 +34,13 @@ namespace Game
         public void Configure(SurvivorConfiguration survivorConfiguration)
             =>config=survivorConfiguration??throw new ArgumentNullException(nameof(survivorConfiguration));
 
-        /// <summary>新局装满基础弹匣，不继承上一局的弹药或换弹进度。</summary>
-        public void BeginRun()
+        /// <summary>新局装满基础弹匣，启用有限备弹时同时装满备弹。</summary>
+        public void BeginRun(int reserveCapacity = 0)
         {
             if(config==null)throw new InvalidOperationException("弹匣配置尚未就绪");
             Model.Capacity=CurrentCapacity();
             Model.Rounds=Model.Capacity;
+            Model.ReserveRounds=Model.ReserveCapacity=reserveCapacity;
             Model.ReloadRemaining=Model.ReloadDuration=0;
         }
 
@@ -54,7 +60,7 @@ namespace Game
         {
             if(config==null||Model.ReloadRemaining>0||Model.Rounds<=0)return false;
             Model.Rounds--;
-            if(Model.Rounds==0)Model.ReloadRemaining=Model.ReloadDuration=CurrentReloadSeconds();
+            if(Model.Rounds==0 && HasReloadAmmo)Model.ReloadRemaining=Model.ReloadDuration=CurrentReloadSeconds();
             return true;
         }
 
@@ -76,13 +82,26 @@ namespace Game
             {
                 Model.ReloadRemaining=0;
                 RefreshCapacity();
-                Model.Rounds=Model.Capacity;
+                int missing = Model.Capacity - Model.Rounds;
+                int loaded = Model.ReserveCapacity > 0 ? Math.Min(missing, Model.ReserveRounds) : missing;
+                Model.Rounds += loaded;
+                if (Model.ReserveCapacity > 0) Model.ReserveRounds -= loaded;
             }
+        }
+
+        /// <summary>原地补满弹匣与备用弹药，同时结束进行中的装填。</summary>
+        internal bool TryRefill()
+        {
+            if (!CanRefill) return false;
+            Model.Rounds = Model.Capacity;
+            Model.ReserveRounds = Model.ReserveCapacity;
+            Model.ReloadRemaining = Model.ReloadDuration = 0;
+            return true;
         }
 
         /// <summary>供界面读取当前弹匣数据，不暴露可修改的内部状态。</summary>
         public SurvivorMagazineSnapshot Snapshot=>new SurvivorMagazineSnapshot(
-            Model.Rounds,Model.Capacity,Model.ReloadRemaining,Model.ReloadDuration);
+            Model.Rounds,Model.Capacity,Model.ReloadRemaining,Model.ReloadDuration,Model.ReserveRounds);
 
         /// <summary>强化卡展示实际容量和换弹时间，而不是无单位的强化百分比。</summary>
         public bool TryGetUpgradeDetails(int id,out bool magazine,out double current,out double next)
@@ -119,9 +138,11 @@ namespace Game
     public readonly struct SurvivorMagazineSnapshot
     {
         public readonly int Rounds,Capacity;
+        /// <summary>有限备弹模式可装入步枪的剩余弹量。</summary>
+        public readonly int ReserveRounds;
         public readonly float ReloadRemaining,ReloadDuration;
-        public SurvivorMagazineSnapshot(int rounds,int capacity,float reloadRemaining,float reloadDuration)
-        {Rounds=rounds;Capacity=capacity;ReloadRemaining=reloadRemaining;ReloadDuration=reloadDuration;}
+        public SurvivorMagazineSnapshot(int rounds,int capacity,float reloadRemaining,float reloadDuration,int reserveRounds = 0)
+        {Rounds=rounds;Capacity=capacity;ReloadRemaining=reloadRemaining;ReloadDuration=reloadDuration;ReserveRounds=reserveRounds;}
         public float ReloadProgress=>ReloadDuration>0?UnityEngine.Mathf.Clamp01(1-ReloadRemaining/ReloadDuration):0;
     }
 }

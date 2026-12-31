@@ -996,5 +996,8 @@
   "ui.defense.map.start": "开始防守",
   "ui.defense.map.unavailable": "没有可用的据点地图",
   "ui.defense.map.example.name": "前哨试验场",
-  "ui.defense.map.example.desc": "在据点周边建立防线，抵御敌人进攻。"
+  "ui.defense.map.example.desc": "在据点周边建立防线，抵御敌人进攻。",
+  "ui.defense.rifle_ammo": "弹药 {0} / {1}",
+  "ui.defense.rifle_ammo_empty": "返回主据点补给",
+  "ui.defense.refill_ammo": "补满弹药"
 }

@@ -135,9 +135,17 @@ namespace Game
             (this.GetSystem<SurvivorPlayerSystem>().Position - Model.BasePosition).sqrMagnitude <=
             DefenseFacilitySystem.InteractionDistanceSquared;
 
-        /// <summary>玩家存活并靠近完工主据点时可撤离，波次阶段不参与判定。</summary>
-        internal bool CanEvacuate => CanOperateBase && Model.BaseHealth > 0 &&
+        /// <summary>主据点的撤离和补弹均要求玩家存活并靠近已完工的建筑。</summary>
+        internal bool CanUseCompletedBase => CanOperateBase && Model.BaseHealth > 0 &&
+            Model.BaseBuildRemainingSeconds <= 0f &&
             this.GetSystem<SurvivorPlayerSystem>().Health > 0;
+
+        /// <summary>补给不消耗建材，接收请求时重新核对主据点和玩家距离。</summary>
+        internal bool TryRefillPlayerAmmo()
+            => CanUseCompletedBase && this.GetSystem<SurvivorMagazineSystem>().TryRefill();
+
+        /// <summary>主据点撤离与当前波次阶段无关。</summary>
+        internal bool CanEvacuate => CanUseCompletedBase;
 
         /// <summary>接受一次撤离请求，将本局置为撤离成功。</summary>
         internal bool TryEvacuate()

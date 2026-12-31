@@ -28,6 +28,7 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
         EndlessWaves = _buf.ReadBool();
         EndlessEnemyCountIncrement = _buf.ReadInt();
         EndlessEnemyCountCap = _buf.ReadInt();
+        RifleReserveCapacity = _buf.ReadInt();
     }
 
     public static DefenseRuleConfig DeserializeDefenseRuleConfig(ByteBuf _buf)
@@ -68,6 +69,10 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
     /// 无限阶段单波敌人数上限
     /// </summary>
     public readonly int EndlessEnemyCountCap;
+    /// <summary>
+    /// 步枪备用弹药上限
+    /// </summary>
+    public readonly int RifleReserveCapacity;
    
     public const int __ID__ = 842183582;
     public override int GetTypeId() => __ID__;
@@ -91,6 +96,7 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
         + "EndlessWaves:" + EndlessWaves + ","
         + "EndlessEnemyCountIncrement:" + EndlessEnemyCountIncrement + ","
         + "EndlessEnemyCountCap:" + EndlessEnemyCountCap + ","
+        + "RifleReserveCapacity:" + RifleReserveCapacity + ","
         + "}";
     }
 }

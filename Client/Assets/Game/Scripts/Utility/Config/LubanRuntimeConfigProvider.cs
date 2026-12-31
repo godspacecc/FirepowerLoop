@@ -376,11 +376,17 @@ namespace Game
                     error = "TbDefenseRule 主据点重建必须配置正数造价、工期及建材";
                     return false;
                 }
+                if (rule.RifleReserveCapacity <= 0)
+                {
+                    error = $"TbDefenseRule[{rule.Id}].RifleReserveCapacity 必须为正";
+                    return false;
+                }
                 var catalog = new DefenseConfigCatalogDefinition
                 {
                     Rule = new DefenseRuleDefinition(rule.Id, rule.MapId, rule.TotalWaves, rule.BaseMaxHealth,
                         rule.InitialSupply, rule.BaseBuildCost, rule.BaseBuildSeconds, rule.BaseDisplayKey, rule.BaseDescriptionKey,
-                        rule.EndlessWaves, rule.EndlessEnemyCountIncrement, rule.EndlessEnemyCountCap),
+                        rule.EndlessWaves, rule.EndlessEnemyCountIncrement, rule.EndlessEnemyCountCap,
+                        rule.RifleReserveCapacity),
                     DeploymentZone = Rect.MinMaxRect(deploymentZone.MinX, deploymentZone.MinY, deploymentZone.MaxX, deploymentZone.MaxY),
                     Waves = tables.TbDefenseWave.DataList.Select(row => new DefenseWaveDefinition(row.Id, row.RuleId, row.WaveIndex, row.PreparationSeconds, row.DurationSeconds, row.EnemyCount, row.SpawnIntervalSeconds, row.EnemyWeights)).ToArray(),
                     Supplies = tables.TbDefenseSupply.DataList.Select(row => new DefenseSupplyDefinition(row.Id, row.DisplayKey, row.PickupPrefabAddress, row.StackLimit)).ToArray(),

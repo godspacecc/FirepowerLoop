@@ -37,7 +37,8 @@ namespace Game
     {
         public DefenseRuleDefinition(string id, string mapId, int totalWaves, int baseMaxHealth, int initialSupply,
             int baseBuildCost, int baseBuildSeconds, string baseDisplayKey = "", string baseDescriptionKey = "",
-            bool endlessWaves = false, int endlessEnemyCountIncrement = 0, int endlessEnemyCountCap = 0)
+            bool endlessWaves = false, int endlessEnemyCountIncrement = 0, int endlessEnemyCountCap = 0,
+            int rifleReserveCapacity = 0)
         {
             Id = id;
             MapId = mapId;
@@ -51,6 +52,7 @@ namespace Game
             EndlessWaves = endlessWaves;
             EndlessEnemyCountIncrement = endlessEnemyCountIncrement;
             EndlessEnemyCountCap = endlessEnemyCountCap;
+            RifleReserveCapacity = rifleReserveCapacity;
         }
         public string Id { get; }
         public string MapId { get; }
@@ -72,6 +74,8 @@ namespace Game
         /// <summary>主据点图鉴用途的本地化键。</summary>
         public string BaseDescriptionKey { get; }
         public int InitialSupply { get; }
+        /// <summary>本局步枪备用弹药上限，开局和主据点补给时补足。</summary>
+        public int RifleReserveCapacity { get; }
     }
 
     public readonly struct DefenseWaveDefinition
