@@ -1011,5 +1011,6 @@
   "ui.run_mission.completed": "Completed",
   "ui.run_mission.reward": "Reward: {0} materials",
   "ui.run_mission.reward_received": "Received {0} materials",
-  "ui.run_mission.close": "Close"
+  "ui.run_mission.close": "Close",
+  "ui.defense.pickup_weapon": "Pick up {0}"
 }

@@ -118,6 +118,10 @@ namespace Game
             UI.ExperienceBar.value=s.RequiredExperience>0?Mathf.Clamp01((float)s.Experience/s.RequiredExperience):0;
             UI.BtnPause.interactable=!s.Paused;
             UI.BtnReload.interactable=this.GetSystem<SurvivorSystem>().CanRequestReload;
+            // 据点在自己的 HUD 中渲染手持武器槽，公共战斗信息仍由此 HUD 刷新。
+            bool showSurvivorWeapons=this.GetSystem<DefenseRunSystem>()?.IsActive!=true;
+            UI.WeaponSlots.gameObject.SetActive(showSurvivorWeapons);
+            if(!showSurvivorWeapons)return;
             var weapons=this.GetSystem<SurvivorWeaponSystem>();weaponKinds=weapons.EquippedWeapons;
             UI.WeaponSlots.totalCount=weapons.WeaponSlotCapacity;UI.WeaponSlots.RefreshCells();
         }

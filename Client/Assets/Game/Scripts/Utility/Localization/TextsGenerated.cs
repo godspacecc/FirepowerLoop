@@ -2079,6 +2079,10 @@ namespace Game
         /// </summary>
         public static string DefenseMedicalStation => Loc.T("ui.defense.medical_station");
         /// <summary>
+        /// 拾取{0}
+        /// </summary>
+        public static string DefensePickupWeapon(object arg0) => Loc.T("ui.defense.pickup_weapon", arg0);
+        /// <summary>
         /// {0} · 点击合法地面开工
         /// </summary>
         public static string DefensePlacementHint(object arg0) => Loc.T("ui.defense.placement_hint", arg0);
@@ -2146,6 +2150,10 @@ namespace Game
         /// 存档退出（重打本波）
         /// </summary>
         public static string DefenseSaveExitReplay => Loc.T("ui.defense.save_exit_replay");
+        /// <summary>
+        /// 换成{0}
+        /// </summary>
+        public static string DefenseSwapWeapon(object arg0) => Loc.T("ui.defense.swap_weapon", arg0);
         /// <summary>
         /// 治疗
         /// </summary>

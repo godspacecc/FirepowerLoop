@@ -47,5 +47,12 @@ namespace Game
         public Button BtnSwapWeapon;
         public TextMeshProUGUI SwapWeaponText;
         public CustomListView MissionList;
+        public Sprite RifleSlotSprite;
+        public Sprite ShortSwordSlotSprite;
+        public Sprite GreatswordSlotSprite;
+        public Button BtnWeaponSlot1;
+        public Image WeaponSlot1Icon;
+        public Button BtnWeaponSlot2;
+        public Image WeaponSlot2Icon;
     }
 }

@@ -1011,5 +1011,6 @@
   "ui.run_mission.completed": "已完成",
   "ui.run_mission.reward": "奖励 {0} 建材",
   "ui.run_mission.reward_received": "已获得 {0} 建材",
-  "ui.run_mission.close": "关闭"
+  "ui.run_mission.close": "关闭",
+  "ui.defense.pickup_weapon": "拾取{0}"
 }

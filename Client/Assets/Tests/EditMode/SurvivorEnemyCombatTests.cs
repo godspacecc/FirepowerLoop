@@ -50,7 +50,7 @@ namespace Game.Tests
             SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,Get<ArcadeConfigCatalogDefinition>("catalog"),Get<ISurvivorTestCombatViewPort>("view"),Get<ArcadeObstacleDefinition[]>("obstacles"),model);
         }
         [Test]
-        public void DefenseGroundWeaponSwapKeepsRifleAmmo()
+        public void DefenseWeaponSlotsFillThenSwapAndKeepRifleAmmo()
         {
             Assert.That(provider.TryGetDefenseMap("map_example", out var map, out var defense, out var error), Is.True, error);
             architecture.RegisterModel(new DefenseRunModel { Phase = DefenseRunPhase.Playing });
@@ -68,17 +68,38 @@ namespace Game.Tests
             Assert.That(magazine.TryConsumeRound(), Is.True);
             var before = magazine.Snapshot;
             var sword = defense.GroundWeapons.Single(x => x.WeaponId == "weapon.short-sword");
+            var greatsword = defense.GroundWeapons.Single(x => x.WeaponId == "weapon.greatsword");
+            Assert.That(groundWeapons.WeaponInSlot(0), Is.EqualTo(config.WeaponId));
+            Assert.That(groundWeapons.WeaponInSlot(1), Is.Null);
+            Assert.That(groundWeapons.TrySelectSlot(1), Is.False);
             playerModel.Position = sword.Position + Vector2.down * 5f;
             Assert.That(groundWeapons.TryGetNearby(out _), Is.False);
             playerModel.Position = sword.Position;
             Assert.That(groundWeapons.TryGetNearby(out var nearby), Is.True);
             Assert.That(nearby.WeaponId, Is.EqualTo(sword.WeaponId));
-            Assert.That(groundWeapons.TrySwap(nearby.Id), Is.True);
+            Assert.That(groundWeapons.TryPickup(nearby.Id), Is.True);
+            Assert.That(weaponSystem.HasRifleEquipped, Is.True);
+            Assert.That(groundWeapons.WeaponInSlot(1), Is.EqualTo(sword.WeaponId));
+            Assert.That(groundWeapons.TryGetNearby(out _), Is.False);
+            Assert.That(groundWeapons.TrySelectSlot(1), Is.True);
             Assert.That(weaponSystem.EquippedPrimary.Id, Is.EqualTo(sword.WeaponId));
+            Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(1));
+
+            playerModel.Position = greatsword.Position;
+            Assert.That(groundWeapons.TryGetNearby(out var replacement), Is.True);
+            Assert.That(groundWeapons.TryPickup(replacement.Id), Is.True);
+            Assert.That(weaponSystem.EquippedPrimary.Id, Is.EqualTo(greatsword.WeaponId));
+            Assert.That(groundWeapons.WeaponInSlot(0), Is.EqualTo(config.WeaponId));
             Assert.That(groundWeapons.TryGetNearby(out var dropped), Is.True);
-            Assert.That(dropped.Position, Is.EqualTo(sword.Position));
-            Assert.That(dropped.WeaponId, Is.EqualTo(config.WeaponId));
-            Assert.That(groundWeapons.TrySwap(dropped.Id), Is.True);
+            Assert.That(dropped.Position, Is.EqualTo(greatsword.Position));
+            Assert.That(dropped.WeaponId, Is.EqualTo(sword.WeaponId));
+            Assert.That(groundWeapons.TrySelectSlot(0), Is.True);
+            Assert.That(weaponSystem.HasRifleEquipped, Is.True);
+            Assert.That(groundWeapons.TryPickup(dropped.Id), Is.True);
+            Assert.That(groundWeapons.WeaponInSlot(0), Is.EqualTo(sword.WeaponId));
+            Assert.That(groundWeapons.TryGetNearby(out var droppedRifle), Is.True);
+            Assert.That(droppedRifle.WeaponId, Is.EqualTo(config.WeaponId));
+            Assert.That(groundWeapons.TryPickup(droppedRifle.Id), Is.True);
             Assert.That(weaponSystem.HasRifleEquipped, Is.True);
             Assert.That(magazine.Snapshot.Rounds, Is.EqualTo(before.Rounds));
             Assert.That(magazine.Snapshot.ReserveRounds, Is.EqualTo(before.ReserveRounds));

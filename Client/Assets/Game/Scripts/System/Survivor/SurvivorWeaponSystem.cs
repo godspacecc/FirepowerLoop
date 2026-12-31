@@ -143,22 +143,28 @@ namespace Game
         /// <summary>手持表现切换时保持步枪弹匣和当前攻击冷却。</summary>
         internal bool TryEquipDefenseWeapon(string id)
         {
-            if (id == weapon.Id) defenseWeapon = null;
-            else
-            {
-                bool found = false;
-                foreach (var candidate in catalog.Weapons)
-                {
-                    if (candidate.Id != id || candidate.Behavior != global::ArcadeWeaponBehavior.Melee) continue;
-                    defenseWeapon = candidate;
-                    found = true;
-                    break;
-                }
-                if (!found) return false;
-            }
+            if (!TryResolveDefenseWeapon(id, out var replacement)) return false;
+            defenseWeapon = replacement;
             rifleFacingTarget = 0;
             playerView.SetPlayerWeapon(EquippedPrimary);
             return true;
+        }
+
+        /// <summary>拾取前确认武器可以作为据点手持武器。</summary>
+        internal bool CanEquipDefenseWeapon(string id) => TryResolveDefenseWeapon(id, out _);
+
+        private bool TryResolveDefenseWeapon(string id, out ArcadeWeaponDefinition? replacement)
+        {
+            replacement = null;
+            if (string.IsNullOrEmpty(id) || catalog == null) return false;
+            if (id == weapon.Id) return true;
+            foreach (var candidate in catalog.Weapons)
+            {
+                if (candidate.Id != id || candidate.Behavior != global::ArcadeWeaponBehavior.Melee) continue;
+                replacement = candidate;
+                return true;
+            }
+            return false;
         }
 
         /// <summary>沿当前朝向挥击，伤害扇形内未被遮挡的可见目标。</summary>

@@ -399,6 +399,43 @@ namespace Game.Tests
             Assert.That(new SurvivorHudUICtrl().BlocksGame,Is.False);
             Assert.That(new SurvivorResultUICtrl().BlocksGame,Is.True);
         }
+        [Test]
+        public void DefenseWeaponHotbarBindsIconsAndKeepsEmptySlotHiddenAboveHealth()
+        {
+            var defense = Bound<DefenseHudUI>(Root + "DefenseHud.prefab");
+            var shared = Bound<SurvivorHudUI>(Root + "SurvivorHud.prefab");
+            var instance = Object.Instantiate(defense.gameObject);
+            try
+            {
+                var ui = instance.GetComponent<DefenseHudUI>();
+                var collector = ui.GetComponent<ReferenceCollector>();
+                Assert.That(collector.Get<UnityEngine.UI.Button>(nameof(DefenseHudUI.BtnWeaponSlot1)), Is.SameAs(ui.BtnWeaponSlot1));
+                Assert.That(collector.Get<UnityEngine.UI.Button>(nameof(DefenseHudUI.BtnWeaponSlot2)), Is.SameAs(ui.BtnWeaponSlot2));
+                Assert.That(ui.BtnWeaponSlot2.gameObject.activeSelf, Is.False);
+                Assert.That(ui.BtnWeaponSlot1.GetComponentInChildren<TMP_Text>(true).text, Is.EqualTo("1"));
+                Assert.That(ui.BtnWeaponSlot2.GetComponentInChildren<TMP_Text>(true).text, Is.EqualTo("2"));
+
+                var health = (RectTransform)shared.HealthBar.transform;
+                var bar = (RectTransform)ui.BtnWeaponSlot1.transform.parent;
+                Assert.That(bar.anchorMin, Is.EqualTo(health.anchorMin));
+                Assert.That(bar.anchorMax, Is.EqualTo(health.anchorMax));
+                Assert.That(bar.anchoredPosition.y - bar.rect.height / 2, Is.GreaterThan(health.anchoredPosition.y + health.rect.height / 2));
+
+                DefenseHudUICtrl.RenderWeaponSlot(ui.BtnWeaponSlot2, ui.WeaponSlot2Icon, ui.ShortSwordSlotSprite, false, true);
+                Assert.That(ui.BtnWeaponSlot2.gameObject.activeSelf, Is.True);
+                Assert.That(ui.BtnWeaponSlot2.interactable, Is.True);
+                Assert.That(ui.WeaponSlot2Icon.sprite, Is.SameAs(ui.ShortSwordSlotSprite));
+                var inactiveColor = ui.BtnWeaponSlot2.targetGraphic.color;
+                DefenseHudUICtrl.RenderWeaponSlot(ui.BtnWeaponSlot2, ui.WeaponSlot2Icon, ui.GreatswordSlotSprite, true, true);
+                Assert.That(ui.BtnWeaponSlot2.targetGraphic.color, Is.Not.EqualTo(inactiveColor));
+                Assert.That(ui.WeaponSlot2Icon.sprite, Is.SameAs(ui.GreatswordSlotSprite));
+                DefenseHudUICtrl.RenderWeaponSlot(ui.BtnWeaponSlot2, ui.WeaponSlot2Icon, null, false, true);
+                Assert.That(ui.BtnWeaponSlot2.gameObject.activeSelf, Is.False);
+                Assert.That(ui.WeaponSlot2Icon.sprite, Is.Null);
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
         [Test] public void WeaponSlotsStayAboveTextFreeBottomExperienceAcrossAspectRatios()
         {
             var source=Bound<SurvivorHudUI>(Root+"SurvivorHud.prefab");

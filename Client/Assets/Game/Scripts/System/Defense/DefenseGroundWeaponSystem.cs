@@ -5,13 +5,17 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>管理固定武器、击败掉落和原地换装。</summary>
+    /// <summary>管理固定武器、击败掉落、携带槽位和手持武器切换。</summary>
     public sealed class DefenseGroundWeaponSystem : AbstractSystem
     {
         private DefenseGroundWeaponModel Model => this.GetModel<DefenseGroundWeaponModel>();
         private SurvivorWeaponSystem Weapons => this.GetSystem<SurvivorWeaponSystem>();
         private readonly Dictionary<string, DefenseGroundWeaponDefinition> definitions = new();
         private IUnRegister defeated;
+
+        internal int ActiveSlot => Model.ActiveSlot;
+        internal bool HasEmptySlot => Array.IndexOf(Model.Slots, null) >= 0;
+        internal string WeaponInSlot(int slot) => Model.Slots[slot];
 
         protected override void OnInit() => defeated = this.RegisterEvent<SurvivorEnemyDefeatedEvent>(OnEnemyDefeated);
         protected override void OnDeinit() { defeated?.UnRegister(); Stop(); }
@@ -20,6 +24,7 @@ namespace Game
         internal void Begin(DefenseConfigCatalogDefinition config, string mapId)
         {
             Stop();
+            Model.Slots[0] = Weapons.PrimaryWeapon.Id;
             foreach (var entry in config.GroundWeapons)
             {
                 if (entry.MapId != mapId) continue;
@@ -30,7 +35,13 @@ namespace Game
             }
         }
 
-        internal void Stop() { Model.Pickups.Clear(); definitions.Clear(); }
+        internal void Stop()
+        {
+            Model.Pickups.Clear();
+            Array.Clear(Model.Slots, 0, Model.Slots.Length);
+            Model.ActiveSlot = 0;
+            definitions.Clear();
+        }
 
         /// <summary>从同一随机样本选出至多一把武器。</summary>
         private void OnEnemyDefeated(SurvivorEnemyDefeatedEvent evt)
@@ -69,18 +80,41 @@ namespace Game
             return pickup.Id != null;
         }
 
-        /// <summary>确认展示的目标仍在身边，再交换地面与手中的武器。</summary>
-        internal bool TrySwap(string pickupId)
+        /// <summary>切换到有武器的槽位。步枪弹药和攻击冷却由战斗系统保留。</summary>
+        internal bool TrySelectSlot(int slot)
         {
-            if (UIHelper.HasUIOpen || this.GetModel<AppStateModel>().CurrentState.Value != AppState.Playing ||
-                this.GetSystem<SurvivorSystem>().Snapshot.Paused ||
-                !TryGetNearby(out var pickup) || pickup.Id != pickupId ||
-                !definitions.ContainsKey(Weapons.EquippedPrimary.Id)) return false;
-            string previous = Weapons.EquippedPrimary.Id;
+            if (!CanInteract || slot < 0 || slot >= Model.Slots.Length || slot == Model.ActiveSlot ||
+                !Weapons.TryEquipDefenseWeapon(Model.Slots[slot])) return false;
+            Model.ActiveSlot = slot;
+            return true;
+        }
+
+        /// <summary>优先补空槽，满槽时将换下的手持武器留在原位置。</summary>
+        internal bool TryPickup(string pickupId)
+        {
+            if (!CanInteract || !TryGetNearby(out var pickup) || pickup.Id != pickupId ||
+                !Weapons.CanEquipDefenseWeapon(pickup.WeaponId)) return false;
+            int emptySlot = Array.IndexOf(Model.Slots, null);
+            if (emptySlot >= 0)
+            {
+                Model.Slots[emptySlot] = pickup.WeaponId;
+                Model.Pickups.Remove(pickup.Id);
+                return true;
+            }
+
+            int activeSlot = Model.ActiveSlot;
+            string previous = Model.Slots[activeSlot];
+            if (!definitions.ContainsKey(previous)) return false;
             if (!Weapons.TryEquipDefenseWeapon(pickup.WeaponId)) return false;
+            Model.Slots[activeSlot] = pickup.WeaponId;
             Model.Pickups[pickup.Id] = new DefenseGroundWeaponPickup(pickup.Id, previous, pickup.Position);
             return true;
         }
+
+        /// <summary>暂停、阻塞界面和非战斗阶段都拒绝武器操作。</summary>
+        private bool CanInteract => this.GetModel<DefenseRunModel>().Phase == DefenseRunPhase.Playing &&
+            !UIHelper.HasUIOpen && this.GetModel<AppStateModel>().CurrentState.Value == AppState.Playing &&
+            !this.GetSystem<SurvivorSystem>().Snapshot.Paused;
 
         internal string DisplayKey(string weaponId) => definitions.TryGetValue(weaponId, out var definition) ? definition.DisplayKey : string.Empty;
     }
