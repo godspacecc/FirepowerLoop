@@ -59,6 +59,7 @@ public partial class Tables
     public TbDefenseSupply TbDefenseSupply {get; }
     public TbDefenseGroundWeapon TbDefenseGroundWeapon {get; }
     public TbDefenseSupplySource TbDefenseSupplySource {get; }
+    public TbRunMission TbRunMission {get; }
     public TbDefenseBuildPoint TbDefenseBuildPoint {get; }
     public TbDefenseFacility TbDefenseFacility {get; }
     public TbDefenseFacilityLevel TbDefenseFacilityLevel {get; }
@@ -114,6 +115,7 @@ public partial class Tables
         TbDefenseSupply = new TbDefenseSupply(loader("tbdefensesupply"));
         TbDefenseGroundWeapon = new TbDefenseGroundWeapon(loader("tbdefensegroundweapon"));
         TbDefenseSupplySource = new TbDefenseSupplySource(loader("tbdefensesupplysource"));
+        TbRunMission = new TbRunMission(loader("tbrunmission"));
         TbDefenseBuildPoint = new TbDefenseBuildPoint(loader("tbdefensebuildpoint"));
         TbDefenseFacility = new TbDefenseFacility(loader("tbdefensefacility"));
         TbDefenseFacilityLevel = new TbDefenseFacilityLevel(loader("tbdefensefacilitylevel"));
@@ -171,6 +173,7 @@ public partial class Tables
         TbDefenseSupply.ResolveRef(this);
         TbDefenseGroundWeapon.ResolveRef(this);
         TbDefenseSupplySource.ResolveRef(this);
+        TbRunMission.ResolveRef(this);
         TbDefenseBuildPoint.ResolveRef(this);
         TbDefenseFacility.ResolveRef(this);
         TbDefenseFacilityLevel.ResolveRef(this);

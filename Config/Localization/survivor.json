@@ -1,4 +1,11 @@
 {
+  "ui.run_mission.clear_threat": { "zh-CN": "清理威胁", "en-US": "Clear the Threat" },
+  "ui.run_mission.defeat_enemies": { "zh-CN": "击败 {0} 名敌人", "en-US": "Defeat {0} enemies" },
+  "ui.run_mission.new": { "zh-CN": "新任务", "en-US": "New Mission" },
+  "ui.run_mission.close": { "zh-CN": "关闭", "en-US": "Close" },
+  "ui.run_mission.completed": { "zh-CN": "已完成", "en-US": "Completed" },
+  "ui.run_mission.reward": { "zh-CN": "奖励 {0} 建材", "en-US": "Reward: {0} materials" },
+  "ui.run_mission.reward_received": { "zh-CN": "已获得 {0} 建材", "en-US": "Received {0} materials" },
   "ui.defense.wave": { "zh-CN": "第 {0} 波 · {1}", "en-US": "Wave {0} · {1}" },
   "ui.defense.rest": { "zh-CN": "休整 {0} 秒", "en-US": "Rest {0}s" },
   "ui.defense.assault": { "zh-CN": "进攻", "en-US": "Assault" },

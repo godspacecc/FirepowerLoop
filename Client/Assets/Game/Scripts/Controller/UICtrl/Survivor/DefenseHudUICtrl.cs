@@ -43,6 +43,14 @@ namespace Game
         private readonly List<RaycastResult> pointerHits = new List<RaycastResult>();
         private PointerEventData pointerEvent;
 
+        /// <summary>保存任务栏动画的开始时刻和当前可见条目。</summary>
+        private readonly Dictionary<string, float> missionShownAt = new();
+        private readonly Dictionary<string, float> missionCompletedAt = new();
+        private readonly List<RunMissionSnapshot> visibleMissions = new();
+        private Coroutine missionMotion;
+        private const float MissionSlideSeconds = 0.28f;
+        private const float MissionCompletionSeconds = 1.75f;
+
         protected override string Path() => "Survivor/DefenseHud";
         public override UILayer Layer() => UILayer.HUD;
         public override bool BlocksGame => false;
@@ -64,6 +72,8 @@ namespace Game
             UI.BtnConfirmDemolition.onClick.AddListener(ConfirmDemolition);
             UI.BtnCraft.onClick.AddListener(() => SelectPlacement(DefenseFacilitySystem.MedicalStationId));
             UI.BtnUse.onClick.AddListener(() => Act(() => Facilities.TryTreatPlayer(FindFacility(medicalOnly: true)?.InstanceId)));
+            UI.MissionList?.AddItemRefreshListener(BindMissionBar);
+            this.RegisterEvent<RunMissionsChangedEvent>(_ => RefreshMissionBars()).UnRegisterWhenGameObjectDestroyed(BaseUI);
             this.RegisterEvent<SurvivorChangedEvent>(_ =>
             {
                 if (!IsShow()) return;
@@ -72,7 +82,11 @@ namespace Game
                 if (Keyboard.current?.eKey.wasPressedThisFrame == true && swapTarget != null) SwapNearbyWeapon();
                 Refresh();
             }).UnRegisterWhenGameObjectDestroyed(BaseUI);
-            this.RegisterEvent<LanguageChangedEvent>(_ => RefreshIfVisible()).UnRegisterWhenGameObjectDestroyed(BaseUI);
+            this.RegisterEvent<LanguageChangedEvent>(_ =>
+            {
+                RefreshIfVisible();
+                RefreshMissionBars();
+            }).UnRegisterWhenGameObjectDestroyed(BaseUI);
             this.RegisterEvent<AppStateChangedEvent>(_ =>
             {
                 if (IsShow() && !CanAct)
@@ -92,6 +106,7 @@ namespace Game
             SetBuildMenuOpen(false, animate: false);
             UIHelper.BlockingUIChanged += OnBlockingUIChanged;
             Refresh();
+            RefreshMissionBars();
         }
 
         protected override void OnHide()
@@ -103,6 +118,104 @@ namespace Game
             pendingDemolition = null;
             attackStartedOnGround = false;
             pointerEvent = null;
+            ClearMissionBars();
+        }
+
+        /// <summary>将任务状态投影到任务栏，根据完成提示时限过滤条目。</summary>
+        private void RefreshMissionBars()
+        {
+            if (!IsShow() || UI.MissionList == null) return;
+            if (RunSystem.Phase != DefenseRunPhase.Playing)
+            {
+                ClearMissionBars();
+                return;
+            }
+            var missions = this.GetSystem<RunMissionSystem>();
+            if (missions == null) return;
+            float now = Time.unscaledTime;
+            visibleMissions.Clear();
+            bool animating = false;
+            foreach (var mission in missions.Missions)
+            {
+                if (!mission.Published) continue;
+                string id = mission.Definition.Id;
+                if (!missionShownAt.ContainsKey(id)) missionShownAt.Add(id, now);
+                if (mission.Completed)
+                {
+                    if (!missionCompletedAt.TryGetValue(id, out float completedAt))
+                        missionCompletedAt.Add(id, completedAt = now);
+                    if (now >= completedAt + MissionCompletionSeconds + MissionSlideSeconds) continue;
+                }
+                visibleMissions.Add(mission);
+                animating |= mission.Completed || now < missionShownAt[id] + MissionSlideSeconds;
+            }
+            UI.MissionList.totalCount = visibleMissions.Count;
+            UI.MissionList.RefreshCells();
+            if (animating && missionMotion == null) missionMotion = UI.StartCoroutine(AnimateMissionBars());
+        }
+
+        private void BindMissionBar(Transform cell, int index)
+        {
+            var box = cell.GetComponent<RunMissionBarBoxUI>();
+            var mission = visibleMissions[index];
+            string id = mission.Definition.Id;
+            box.TitleText.text = Loc.T(mission.Definition.TitleKey);
+            box.StatusText.text = Loc.T(mission.Completed ? "ui.run_mission.completed" : "ui.run_mission.new");
+            box.Accent.color = mission.Completed ? new Color32(170, 207, 150, 255) : new Color32(212, 191, 131, 255);
+            box.OpenButton.onClick.RemoveAllListeners();
+            box.OpenButton.onClick.AddListener(() =>
+            {
+                if (CanAct && RunSystem.Phase == DefenseRunPhase.Playing)
+                    UIHelper.GetOrCreateUI<RunMissionPanelUICtrl>().Open(id);
+            });
+            UpdateMissionBarMotion(box, mission);
+        }
+
+        private void UpdateMissionBarMotion(RunMissionBarBoxUI box, RunMissionSnapshot mission)
+        {
+            string id = mission.Definition.Id;
+            float now = Time.unscaledTime;
+            float amount = Mathf.Clamp01((now - missionShownAt[id]) / MissionSlideSeconds);
+            if (mission.Completed)
+                amount = Mathf.Min(amount, 1f - Mathf.Clamp01((now - missionCompletedAt[id] - MissionCompletionSeconds) / MissionSlideSeconds));
+            box.Motion.alpha = amount;
+            box.Motion.blocksRaycasts = amount > 0.1f;
+            ((RectTransform)box.Motion.transform).anchoredPosition = new Vector2(-28f * (1f - amount), 0f);
+        }
+
+        private IEnumerator AnimateMissionBars()
+        {
+            while (true)
+            {
+                yield return null;
+                var list = UI.MissionList;
+                float now = Time.unscaledTime;
+                bool keepAnimating = false;
+                bool expired = false;
+                for (int index = 0; index < visibleMissions.Count; index++)
+                {
+                    var mission = visibleMissions[index];
+                    string id = mission.Definition.Id;
+                    UpdateMissionBarMotion(list.transform.GetChild(index).GetComponent<RunMissionBarBoxUI>(), mission);
+                    if (mission.Completed)
+                        expired |= now >= missionCompletedAt[id] + MissionCompletionSeconds + MissionSlideSeconds;
+                    keepAnimating |= mission.Completed || now < missionShownAt[id] + MissionSlideSeconds;
+                }
+                if (expired) RefreshMissionBars();
+                if (!keepAnimating) break;
+            }
+            missionMotion = null;
+        }
+
+        private void ClearMissionBars()
+        {
+            if (missionMotion != null) UI.StopCoroutine(missionMotion);
+            missionMotion = null;
+            visibleMissions.Clear();
+            missionShownAt.Clear();
+            missionCompletedAt.Clear();
+            UI.MissionList?.ClearCells();
+            UIHelper.HideUI<RunMissionPanelUICtrl>();
         }
 
         /// <summary>打开暂停等阻塞界面时退出选址并清除按下状态。</summary>

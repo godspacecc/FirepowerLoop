@@ -381,8 +381,18 @@ namespace Game
                     error = $"TbDefenseRule[{rule.Id}].RifleReserveCapacity 必须为正";
                     return false;
                 }
+                var missionRows = tables.TbRunMission.DataList.Where(row => row.RuleId == rule.Id).ToArray();
+                if (missionRows.Any(row => row.PublishSeconds < 0 || row.TargetCount <= 0 || row.RewardMaterials <= 0 ||
+                    row.ObjectiveType != RunMissionDefinition.EnemyDefeated || string.IsNullOrWhiteSpace(row.TitleKey) ||
+                    string.IsNullOrWhiteSpace(row.ObjectiveKey)))
+                {
+                    error = $"TbRunMission[{rule.Id}] 的任务目标、发布时间、文案或建材奖励无效";
+                    return false;
+                }
                 var catalog = new DefenseConfigCatalogDefinition
                 {
+                    Missions = missionRows.Select(row => new RunMissionDefinition(row.Id, row.TitleKey,
+                        row.ObjectiveKey, row.PublishSeconds, row.TargetCount, row.RewardMaterials)).ToArray(),
                     Rule = new DefenseRuleDefinition(rule.Id, rule.MapId, rule.TotalWaves, rule.BaseMaxHealth,
                         rule.InitialSupply, rule.BaseBuildCost, rule.BaseBuildSeconds, rule.BaseDisplayKey, rule.BaseDescriptionKey,
                         rule.EndlessWaves, rule.EndlessEnemyCountIncrement, rule.EndlessEnemyCountCap,

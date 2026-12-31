@@ -46,5 +46,6 @@ namespace Game
         public TextMeshProUGUI RefillAmmoText;
         public Button BtnSwapWeapon;
         public TextMeshProUGUI SwapWeaponText;
+        public CustomListView MissionList;
     }
 }

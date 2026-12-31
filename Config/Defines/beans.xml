@@ -762,6 +762,16 @@
         <var name="EnemyId" type="string"/>
         <var name="DropChance" type="float"/>
     </bean>
+    <bean name="RunMissionConfig" group="c">
+        <var name="Id" type="string"/>
+        <var name="RuleId" type="string#ref=TbDefenseRule"/>
+        <var name="PublishSeconds" type="int"/>
+        <var name="ObjectiveType" type="string"/>
+        <var name="TargetCount" type="int"/>
+        <var name="RewardMaterials" type="int"/>
+        <var name="TitleKey" type="string"/>
+        <var name="ObjectiveKey" type="string"/>
+    </bean>
     <bean name="DefenseSupplySourceConfig" group="e">
         <var name="Id" type="string"/>
         <var name="RuleId" type="string"/>

@@ -21,9 +21,26 @@ namespace Game
         private DefenseRunSaveData waveCheckpoint;
         private DefenseWaveModel Wave => this.GetModel<DefenseWaveModel>();
 
-        protected override void OnInit() { }
+        /// <summary>击败事件订阅随系统释放，进度只在当前据点对局累计。</summary>
+        private IUnRegister missionKillSubscription;
 
-        protected override void OnDeinit() => Stop();
+        protected override void OnInit()
+        {
+            missionKillSubscription = this.RegisterEvent<SurvivorEnemyDefeatedEvent>(OnMissionEnemyDefeated);
+        }
+
+        protected override void OnDeinit()
+        {
+            missionKillSubscription?.UnRegister();
+            Stop();
+        }
+
+        private void OnMissionEnemyDefeated(SurvivorEnemyDefeatedEvent defeated)
+        {
+            if (Model.Active && Model.Phase == DefenseRunPhase.Playing)
+                this.GetSystem<RunMissionSystem>()?.RecordEnemyDefeated(defeated.EnemyId,
+                    amount => Supplies.Add(DefenseSupplySystem.BuildingMaterialId, amount));
+        }
 
         /// <summary>玩法开发期暂停据点防手续玩，待本局规则完整后统一实现存档。</summary>
         internal static bool IsPersistenceEnabled => false;
@@ -77,6 +94,7 @@ namespace Game
             Targets.BeginRun(Vector2.zero, Vector2.zero);
             this.GetSystem<DefenseGroundWeaponSystem>()?.Begin(config, Model.MapId);
             Model.Phase = DefenseRunPhase.Playing;
+            this.GetSystem<RunMissionSystem>()?.Begin(config.Missions);
             return true;
         }
 
@@ -153,6 +171,7 @@ namespace Game
         {
             if (!CanEvacuate) return false;
             Model.Phase = DefenseRunPhase.Evacuated;
+            this.GetSystem<RunMissionSystem>()?.Stop();
             return true;
         }
 
@@ -163,6 +182,7 @@ namespace Game
             if (this.GetSystem<SurvivorPlayerSystem>().Health <= 0)
             {
                 Model.Phase = DefenseRunPhase.Failed;
+                this.GetSystem<RunMissionSystem>()?.Stop();
                 return;
             }
             if (Waves.TryConsumeSpawn(seconds, out var enemyId))
@@ -172,6 +192,7 @@ namespace Game
                     Log.Error($"[DefenseRunSystem] 刷怪失败：{error}");
                 if (Enemies.ActiveEnemyCount > before) Waves.ConfirmSpawn();
             }
+            this.GetSystem<RunMissionSystem>()?.Tick(seconds);
             Research.Tick(seconds);
             if (Model.BaseBuildRemainingSeconds > 0f && seconds > 0f)
             {
@@ -388,6 +409,7 @@ namespace Game
         public void Stop()
         {
             if (!Model.Active) return;
+            this.GetSystem<RunMissionSystem>()?.Stop();
             waveCheckpoint = null;
             Targets.Stop();
             this.GetSystem<DefenseGroundWeaponSystem>()?.Stop();

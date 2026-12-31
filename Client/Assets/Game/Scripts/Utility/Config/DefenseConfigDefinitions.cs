@@ -21,6 +21,8 @@ namespace Game
         internal DefenseMapOption Map { get; set; }
         internal DefenseMapGameplayData Gameplay { get; set; }
         public DefenseRuleDefinition Rule { get; internal set; }
+        /// <summary>匹配当前据点规则的局内任务配置。</summary>
+        internal IReadOnlyList<RunMissionDefinition> Missions { get; set; } = System.Array.Empty<RunMissionDefinition>();
         /// <summary>当前据点地图的玩家投放矩形。</summary>
         public UnityEngine.Rect DeploymentZone { get; internal set; }
         public IReadOnlyList<DefenseWaveDefinition> Waves { get; internal set; }

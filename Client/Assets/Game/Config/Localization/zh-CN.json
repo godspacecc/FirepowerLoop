@@ -1004,5 +1004,12 @@
   "ui.defense.weapon.rifle": "步枪",
   "ui.defense.build": "建造",
   "ui.defense.build_material_cost": "{0} 建材",
-  "ui.defense.android.coming_soon": "功能开发中 敬请期待"
+  "ui.defense.android.coming_soon": "功能开发中 敬请期待",
+  "ui.run_mission.clear_threat": "清理威胁",
+  "ui.run_mission.defeat_enemies": "击败 {0} 名敌人",
+  "ui.run_mission.new": "新任务",
+  "ui.run_mission.completed": "已完成",
+  "ui.run_mission.reward": "奖励 {0} 建材",
+  "ui.run_mission.reward_received": "已获得 {0} 建材",
+  "ui.run_mission.close": "关闭"
 }

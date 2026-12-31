@@ -1,0 +1,4 @@
+##var,Id,RuleId,PublishSeconds,ObjectiveType,TargetCount,RewardMaterials,TitleKey,ObjectiveKey
+##type,string,string,int,string,int,int,string,string
+##,任务标识,据点规则标识,发布对局秒数,目标种类,目标数量,奖励建材,名称键,目标描述键
+,defense.clear_threat,defense.default,20,EnemyDefeated,3,10,ui.run_mission.clear_threat,ui.run_mission.defeat_enemies

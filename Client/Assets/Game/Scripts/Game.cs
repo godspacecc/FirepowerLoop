@@ -68,6 +68,7 @@ namespace Game
             RegisterModel(new SurvivorPickupModel());
             RegisterModel(new SurvivorStatusEffectModel());
             RegisterModel(new DefenseRunModel());
+            RegisterModel(new RunMissionModel());
             RegisterModel(new DefenseWaveModel());
             RegisterModel(new DefenseSupplyModel());
             RegisterModel(new DefenseGroundWeaponModel());
@@ -188,6 +189,7 @@ namespace Game
             RegisterSystem(new DefenseResearchSystem());
             RegisterSystem(new DefenseEnemyTargetSystem());
             RegisterSystem(new DefenseRunSystem());
+            RegisterSystem(new RunMissionSystem());
         }
 
         /// <summary>注册联机基础设施、账号、房间和聊天服务。</summary>

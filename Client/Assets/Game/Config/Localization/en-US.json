@@ -1004,5 +1004,12 @@
   "ui.defense.weapon.rifle": "Rifle",
   "ui.defense.build": "Build",
   "ui.defense.build_material_cost": "{0} mats",
-  "ui.defense.android.coming_soon": "In development. Stay tuned!"
+  "ui.defense.android.coming_soon": "In development. Stay tuned!",
+  "ui.run_mission.clear_threat": "Clear the Threat",
+  "ui.run_mission.defeat_enemies": "Defeat {0} enemies",
+  "ui.run_mission.new": "New Mission",
+  "ui.run_mission.completed": "Completed",
+  "ui.run_mission.reward": "Reward: {0} materials",
+  "ui.run_mission.reward_received": "Received {0} materials",
+  "ui.run_mission.close": "Close"
 }
