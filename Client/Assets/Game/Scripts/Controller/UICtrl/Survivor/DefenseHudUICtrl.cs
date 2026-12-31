@@ -61,6 +61,21 @@ namespace Game
 
         protected override void OnInit()
         {
+            UI.BtnBuildMenu.onClick.AddListener(PlayButtonClick);
+            UI.BtnFixedBuildingMenu?.onClick.AddListener(PlayButtonClick);
+            UI.BtnBarricade.onClick.AddListener(PlayButtonClick);
+            UI.BtnTurret.onClick.AddListener(PlayButtonClick);
+            UI.BtnRebuildBase.onClick.AddListener(PlayButtonClick);
+            UI.BtnEvacuate.onClick.AddListener(PlayButtonClick);
+            UI.BtnRefillAmmo.onClick.AddListener(PlayButtonClick);
+            UI.BtnResearch.onClick.AddListener(PlayButtonClick);
+            UI.BtnUpgrade.onClick.AddListener(PlayButtonClick);
+            UI.BtnDemolish.onClick.AddListener(PlayButtonClick);
+            UI.BtnCancelDemolition.onClick.AddListener(PlayButtonClick);
+            UI.BtnConfirmDemolition.onClick.AddListener(PlayButtonClick);
+            UI.BtnCraft.onClick.AddListener(PlayButtonClick);
+            UI.BtnUse.onClick.AddListener(PlayButtonClick);
+
             buildMenuHeight = ((RectTransform)UI.BuildViewport.transform).rect.height;
             UI.BtnBuildMenu.onClick.AddListener(ToggleBuildMenu);
             UI.BtnFixedBuildingMenu?.onClick.AddListener(OpenCreatePanel);
@@ -105,6 +120,9 @@ namespace Game
                 RefreshIfVisible();
             }).UnRegisterWhenGameObjectDestroyed(BaseUI);
         }
+
+        /// <summary>普通 HUD 按钮的点击反馈，武器拾取和切换由各自的玩法音效反馈。</summary>
+        private void PlayButtonClick() => this.GetSystem<AudioSystem>().PlayUiSound(SoundNames.FoundationClick);
 
         protected override void OnShow()
         {
@@ -175,7 +193,10 @@ namespace Game
             box.OpenButton.onClick.AddListener(() =>
             {
                 if (CanAct && RunSystem.Phase == DefenseRunPhase.Playing)
+                {
+                    PlayButtonClick();
                     UIHelper.GetOrCreateUI<RunMissionPanelUICtrl>().Open(id);
+                }
             });
             UpdateMissionBarMotion(box, mission);
         }
@@ -559,7 +580,14 @@ namespace Game
                 !Application.isFocused) return;
             if (keyboard.digit1Key.wasPressedThisFrame) SelectWeaponSlot(0);
             else if (keyboard.digit2Key.wasPressedThisFrame) SelectWeaponSlot(1);
+            else if (keyboard.xKey.wasPressedThisFrame) SelectFists(GroundWeapons.TryToggleFists);
             else if (keyboard.eKey.wasPressedThisFrame && swapTarget != null) PickUpNearbyWeapon();
+        }
+
+        /// <summary>拳头点击和快捷键共用据点 HUD 的战斗输入门禁。</summary>
+        private void SelectFists(System.Func<bool> action)
+        {
+            if (placement == null && pendingDemolition == null) Act(action);
         }
 
         private void SelectWeaponSlot(int slot)
@@ -569,16 +597,9 @@ namespace Game
         }
 
         /// <summary>显示当前可交换目标和独立于触屏按钮的键盘提示。</summary>
-            else if (keyboard.xKey.wasPressedThisFrame) SelectFists(GroundWeapons.TryToggleFists);
         private void RefreshGroundWeapon()
         {
             swapTarget = null;
-        /// <summary>拳头点击和快捷键共用据点 HUD 的战斗输入门禁。</summary>
-        private void SelectFists(System.Func<bool> action)
-        {
-            if (placement == null && pendingDemolition == null) Act(action);
-        }
-
             if (CanAct && placement == null && pendingDemolition == null && GroundWeapons.TryGetNearby(out var pickup))
             {
                 swapTarget = pickup.Id;
@@ -632,6 +653,7 @@ namespace Game
             string rifle = this.GetSystem<SurvivorWeaponSystem>().PrimaryWeapon.Id;
             bool canSelect = CanAct && placement == null && pendingDemolition == null;
             int activeSlot = GroundWeapons.ActiveSlot;
+            RenderWeaponSlotSelection(UI.BtnFistSlot, activeSlot == DefenseGroundWeaponSystem.FistSlot, canSelect);
             RenderWeaponSlot(UI.BtnWeaponSlot1, UI.WeaponSlot1Icon, SlotSprite(GroundWeapons.WeaponInSlot(0)), activeSlot == 0, canSelect);
             RenderWeaponSlot(UI.BtnWeaponSlot2, UI.WeaponSlot2Icon, SlotSprite(GroundWeapons.WeaponInSlot(1)), activeSlot == 1, canSelect);
 
@@ -642,7 +664,6 @@ namespace Game
                 "weapon.greatsword" => UI.GreatswordSlotSprite,
                 _ when weaponId == rifle => UI.RifleSlotSprite,
                 _ => null
-            RenderWeaponSlotSelection(UI.BtnFistSlot, activeSlot == DefenseGroundWeaponSystem.FistSlot, canSelect);
             };
         }
 
@@ -650,6 +671,13 @@ namespace Game
         internal static void RenderWeaponSlot(Button button, Image icon, Sprite sprite, bool active, bool canSelect)
         {
             icon.sprite = sprite;
+            RenderWeaponSlotSelection(button, active, canSelect);
+            button.gameObject.SetActive(sprite != null);
+        }
+
+        /// <summary>三个槽共用同一套当前选中描边。</summary>
+        private static void RenderWeaponSlotSelection(Button button, bool active, bool canSelect)
+        {
             button.targetGraphic.color = active ? new Color32(229, 197, 126, 255) : new Color32(119, 131, 127, 255);
             button.interactable = canSelect && !active;
         }
@@ -659,13 +687,6 @@ namespace Game
         {
             var magazine = this.GetSystem<SurvivorMagazineSystem>();
             var ammo = magazine.Snapshot;
-            RenderWeaponSlotSelection(button, active, canSelect);
-            button.gameObject.SetActive(sprite != null);
-        }
-
-        /// <summary>三个槽共用同一套当前选中描边。</summary>
-        private static void RenderWeaponSlotSelection(Button button, bool active, bool canSelect)
-        {
             var weapons = this.GetSystem<SurvivorWeaponSystem>();
             bool rifle = weapons.HasRifleEquipped;
             UI.RifleAmmoText.text = rifle ? Loc.T("ui.defense.rifle_ammo", ammo.Rounds, ammo.ReserveRounds)

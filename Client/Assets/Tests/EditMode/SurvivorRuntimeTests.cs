@@ -803,6 +803,43 @@ namespace Game.Tests
             CallMagazine("AdvanceReload",1f);Set("fireClock",0f);Call("Fire");Assert.That(shots.Count,Is.EqualTo(30));
             CallMagazine("AdvanceReload",1f);Set("fireClock",0f);Call("Fire");Assert.That(shots.Count,Is.EqualTo(31));
         }
+        /// <summary>据点空仓反馈由每次按键触发，自动换弹期间保持安静。</summary>
+        [Test] public void DefenseDryFireSoundsOncePerPressAndSkipsReload()
+        {
+            int dryFireCues = 0;
+            var subscription = architecture.RegisterEvent<DefenseSoundCueEvent>(evt =>
+            {
+                if (evt.Kind == DefenseSoundCueKind.DryFire) dryFireCues++;
+            });
+            try
+            {
+                magazineSystem.BeginRun(1);
+                magazineModel.Rounds = 1;
+                Assert.That(magazineSystem.TryConsumeRound(), Is.True);
+
+                var aim = playerModel.Position + Vector2.right;
+                weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aim, true);
+                Assert.That(dryFireCues, Is.Zero);
+
+                magazineSystem.AdvanceReload(magazineSystem.ReloadDuration);
+                Assert.That(magazineSystem.TryConsumeRound(), Is.True);
+                weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aim, true);
+                Assert.That(dryFireCues, Is.Zero);
+
+                for (int press = 1; press <= 2; press++)
+                {
+                    weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aim, false);
+                    weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aim, true);
+                    weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aim, true);
+                    Assert.That(dryFireCues, Is.EqualTo(press));
+                }
+            }
+            finally
+            {
+                subscription.UnRegister();
+            }
+        }
+
         /// <summary>备弹不足时只装剩余弹量，打空停火，主据点可一次恢复两种弹量。</summary>
         [Test] public void DefenseRifleUsesFiniteReserveAndRefillsAtLiveOutpost()
         {

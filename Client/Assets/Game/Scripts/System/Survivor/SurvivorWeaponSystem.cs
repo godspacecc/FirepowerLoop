@@ -16,6 +16,8 @@ namespace Game
         private ArcadeWeaponDefinition? defenseWeapon;
         /// <summary>由本图玩家配置提供的徒手近战参数，空标识表示没有实际装备。</summary>
         private ArcadeWeaponDefinition? defenseFists;
+        /// <summary>记录本次按住攻击的状态，空仓时一次按键只响一次。</summary>
+        private bool defenseAttackHeld;
         internal ArcadeWeaponDefinition EquippedPrimary => defenseWeapon ?? weapon;
         internal bool HasRifleEquipped => defenseWeapon == null;
         internal bool IsDefenseUnarmed => defenseWeapon.HasValue && string.IsNullOrEmpty(defenseWeapon.Value.Id);
@@ -113,6 +115,7 @@ namespace Game
         public void Stop()
         {
             defenseWeapon = null;
+            defenseAttackHeld = false;
             State.Stop();
         }
 
@@ -128,6 +131,8 @@ namespace Game
         /// <summary>据点手持武器朝玩家指定的方向攻击，冷却期间仍可转动瞄准。</summary>
         internal void TickDefensePrimaryWeapon(Vector2 moveInput, Vector2? aimPoint, bool attackHeld)
         {
+            bool pressed = attackHeld && !defenseAttackHeld;
+            defenseAttackHeld = attackHeld;
             if (!aimPoint.HasValue)
             {
                 FaceMovementWhenNotFiring(moveInput);
@@ -137,6 +142,8 @@ namespace Game
             var direction = aimPoint.Value - player;
             if (direction.sqrMagnitude <= .0001f) return;
             facing = direction.normalized;
+            if (pressed && HasRifleEquipped && Magazine.Rounds == 0 && !Magazine.IsReloading)
+                this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.DryFire));
             if (!attackHeld || fireClock > 0f) return;
 
             if (defenseWeapon.HasValue)
@@ -191,7 +198,11 @@ namespace Game
         {
             float range = blade.MeleeRange;
             fireClock = blade.FireIntervalSeconds;
-            if (IsDefenseUnarmed) playerView.PlayDefenseFistPunch(fireClock);
+            if (IsDefenseUnarmed)
+            {
+                playerView.PlayDefenseFistPunch(fireClock);
+                this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.FistSwing));
+            }
             else playerView.SetPlayerFireSequence(++fireSequence, fireClock);
             float minimumDot = Mathf.Cos(blade.MeleeArcDegrees * .5f * Mathf.Deg2Rad);
             EnemyOwner.QueryTargets(player, range, targetCandidates);
@@ -202,6 +213,7 @@ namespace Game
                 if (offset.sqrMagnitude > range * range ||
                     (offset.sqrMagnitude > .0001f && Vector2.Dot(facing, offset.normalized) < minimumDot)) continue;
                 EnemyOwner.ApplyDamage(id, blade.Damage, player);
+                this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.MeleeHit, enemy.Position));
             }
             var mapBuild = this.GetSystem<MapBuildSystem>();
             if (mapBuild?.HasDestructibleObjects != true) return;
@@ -393,6 +405,7 @@ namespace Game
         {
             EnemyOwner.EnsureHordeSpatial();expiredBullets.Clear();Modifiers.ClearPendingChildren();
             var mapBuild = this.GetSystem<MapBuildSystem>();
+            bool defending = this.GetSystem<DefenseRunSystem>()?.IsActive == true;
             foreach(var bullet in bullets.Values)
             {
                 var old=bullet.Position;bool limited=bullet.SourceWeaponId!="survivor.drone";
@@ -433,6 +446,7 @@ namespace Game
                     if(!EnemyOwner.TryGetTarget(hit.Id,out var enemy))continue;
                     var point=Vector2.Lerp(old,next,hit.Fraction);if(Blocked(old,point)){remove=true;break;}
                     bullet.HitEnemyIds.Add(hit.Id);EnemyOwner.ApplyDamage(enemy.Id,bullet.Damage,enemy.Position-bullet.Velocity);
+                    if (limited && defending) this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.BulletHit, point));
                     Modifiers.OnProjectileHit(bullet,hit.Id,point);
                     bullet.RemainingHits=Math.Max(1,bullet.RemainingHits)-1;
                     if(bullet.RemainingHits==0){remove=true;break;}

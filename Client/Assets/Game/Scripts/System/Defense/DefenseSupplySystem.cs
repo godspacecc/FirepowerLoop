@@ -51,8 +51,10 @@ namespace Game
             Model.PickupRemaining.Remove(pickupId);
             Model.PickupPositions.Remove(pickupId);
             var supplyId = config?.Supplies.Count > 0 ? config.Supplies[0].Id : string.Empty;
+            if (string.IsNullOrEmpty(supplyId)) return false;
             Add(supplyId, count);
-            return !string.IsNullOrEmpty(supplyId);
+            this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.Pickup));
+            return true;
         }
 
         /// <summary>玩家进入拾取范围时收集地图物资和敌人掉落。</summary>

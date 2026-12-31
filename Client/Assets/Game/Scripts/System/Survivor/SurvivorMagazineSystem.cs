@@ -4,6 +4,15 @@ using QFramework;
 
 namespace Game
 {
+    /// <summary>步枪开始换弹或实际装入弹药后发出的通知。</summary>
+    internal readonly struct SurvivorRifleReloadEvent
+    {
+        internal SurvivorRifleReloadEvent(bool completed) => Completed = completed;
+
+        /// <summary>为真表示弹药已入匣，为假表示刚开始换弹。</summary>
+        internal bool Completed { get; }
+    }
+
     /// <summary>弹匣管理，负责维护弹药容量、消耗弹药和处理装填。</summary>
     public sealed class SurvivorMagazineSystem : AbstractSystem
     {
@@ -60,7 +69,7 @@ namespace Game
         {
             if(config==null||Model.ReloadRemaining>0||Model.Rounds<=0)return false;
             Model.Rounds--;
-            if(Model.Rounds==0 && HasReloadAmmo)Model.ReloadRemaining=Model.ReloadDuration=CurrentReloadSeconds();
+            if (Model.Rounds == 0 && HasReloadAmmo) BeginReload();
             return true;
         }
 
@@ -69,8 +78,15 @@ namespace Game
         {
             if (!CanStartReload) return false;
 
-            Model.ReloadRemaining = Model.ReloadDuration = CurrentReloadSeconds();
+            BeginReload();
             return true;
+        }
+
+        /// <summary>手动和自动换弹共用起点，每次装填只通知一次。</summary>
+        private void BeginReload()
+        {
+            Model.ReloadRemaining = Model.ReloadDuration = CurrentReloadSeconds();
+            this.SendEvent(new SurvivorRifleReloadEvent(completed: false));
         }
 
         /// <summary>只在对局进行时减少换弹时间；暂停时不会推进。</summary>
@@ -86,6 +102,7 @@ namespace Game
                 int loaded = Model.ReserveCapacity > 0 ? Math.Min(missing, Model.ReserveRounds) : missing;
                 Model.Rounds += loaded;
                 if (Model.ReserveCapacity > 0) Model.ReserveRounds -= loaded;
+                if (loaded > 0) this.SendEvent(new SurvivorRifleReloadEvent(completed: true));
             }
         }
 

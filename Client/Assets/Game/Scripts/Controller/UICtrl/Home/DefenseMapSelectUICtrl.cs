@@ -44,6 +44,8 @@ namespace Game
 
         protected override void OnInit()
         {
+            UI.BtnBack.onClick.AddListener(PlayButtonClick);
+            UI.BtnStart.onClick.AddListener(PlayButtonClick);
             UI.BtnBack.onClick.AddListener(Hide);
             UI.BtnStart.onClick.AddListener(ConfirmSelection);
             UI.Entries.AddItemRefreshListener(RenderEntry);
@@ -55,6 +57,9 @@ namespace Game
         }
 
         protected override void OnShow() => RefreshPage();
+
+        /// <summary>选图按钮使用与主菜单一致的点击音效。</summary>
+        private void PlayButtonClick() => this.GetSystem<AudioSystem>().PlayUiSound(SoundNames.FoundationClick);
 
         private void RefreshPage()
         {
@@ -109,6 +114,7 @@ namespace Game
             row.NameText.text = Loc.T(maps[index].NameKey);
             row.SelectionMark.SetActive(index == selectedIndex);
             row.BtnSelect.onClick.RemoveAllListeners();
+            row.BtnSelect.onClick.AddListener(PlayButtonClick);
             row.BtnSelect.onClick.AddListener(() => SelectMap(index));
         }
 

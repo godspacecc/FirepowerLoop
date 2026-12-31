@@ -95,6 +95,7 @@ namespace Game
             if (!CanInteract || slot < 0 || slot >= Model.Slots.Length || slot == ActiveSlot ||
                 !Weapons.TryEquipDefenseWeapon(Model.Slots[slot])) return false;
             Model.LastWeaponSlot = slot;
+            this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.WeaponSwitch));
             return true;
         }
 
@@ -104,7 +105,12 @@ namespace Game
             : TrySelectFists();
 
         /// <summary>直接选中拳头槽，不改变持有的两把武器。</summary>
-        internal bool TrySelectFists() => CanInteract && Weapons.TryEquipDefenseFists();
+        internal bool TrySelectFists()
+        {
+            if (!CanInteract || !Weapons.TryEquipDefenseFists()) return false;
+            this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.WeaponSwitch));
+            return true;
+        }
 
         /// <summary>优先补空槽，满槽时将换下的手持武器留在原位置。</summary>
         internal bool TryPickup(string pickupId)
@@ -116,6 +122,7 @@ namespace Game
             {
                 Model.Slots[emptySlot] = pickup.WeaponId;
                 Model.Pickups.Remove(pickup.Id);
+                this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.Pickup));
                 return true;
             }
 
@@ -125,6 +132,7 @@ namespace Game
             if (!Weapons.TryEquipDefenseWeapon(pickup.WeaponId)) return false;
             Model.Slots[activeSlot] = pickup.WeaponId;
             Model.Pickups[pickup.Id] = new DefenseGroundWeaponPickup(pickup.Id, previous, pickup.Position);
+            this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.Pickup));
             return true;
         }
 

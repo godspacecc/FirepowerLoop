@@ -32,6 +32,30 @@ namespace Game
         public long Sequence { get; }
     }
 
+    /// <summary>据点玩法已经发生的一次声音反馈。</summary>
+    internal enum DefenseSoundCueKind
+    {
+        DryFire,
+        FistSwing,
+        MeleeHit,
+        BulletHit,
+        Pickup,
+        WeaponSwitch
+    }
+
+    /// <summary>据点音效通知，命中位置使用地图局部坐标。</summary>
+    internal readonly struct DefenseSoundCueEvent
+    {
+        internal DefenseSoundCueEvent(DefenseSoundCueKind kind, Vector2? hitPosition = null)
+        {
+            Kind = kind;
+            HitPosition = hitPosition;
+        }
+
+        internal DefenseSoundCueKind Kind { get; }
+        internal Vector2? HitPosition { get; }
+    }
+
     /// <summary>战斗音效，负责根据战斗事件播放对应声音并清理地图音效。</summary>
     public sealed class CombatSoundSystem : AbstractSystem
     {
@@ -39,8 +63,14 @@ namespace Game
         private const float BulletHitGain = 0.18f;
         private const float BulletHitNearDistance = 2f;
         private const float BulletHitSilentDistance = 18f;
-        private readonly Queue<AudioPlaybackHandle> impacts = new Queue<AudioPlaybackHandle>();
+        /// <summary>本地图中由战斗事件触发的音效句柄。</summary>
+        private readonly Queue<AudioPlaybackHandle> sounds = new Queue<AudioPlaybackHandle>();
         private readonly HashSet<(CombatSoundCueKind, Vector3)> sequenceCues = new HashSet<(CombatSoundCueKind, Vector3)>();
+        /// <summary>步枪换弹通知的订阅，随系统释放。</summary>
+        private IUnRegister rifleReloadSubscription;
+        /// <summary>据点玩法声音的订阅和最近一次拾取声时间。</summary>
+        private IUnRegister defenseSoundSubscription;
+        private float lastPickupSoundTime = float.NegativeInfinity;
         private long sequence;
         private int lastSwing = -1, lastPunch = -1, lastBody = -1;
         private AudioSystem Audio => this.GetSystem<AudioSystem>();
@@ -48,6 +78,8 @@ namespace Game
         protected override void OnInit()
         {
             this.RegisterEvent<CombatSoundCueEvent>(OnCue);
+            rifleReloadSubscription = this.RegisterEvent<SurvivorRifleReloadEvent>(OnRifleReload);
+            defenseSoundSubscription = this.RegisterEvent<DefenseSoundCueEvent>(OnDefenseSound);
             this.RegisterEvent<AppStateChangedEvent>(evt =>
             {
                 if (evt.Current != AppState.Playing)
@@ -57,7 +89,67 @@ namespace Game
             this.RegisterEvent<MapCurrentReleasedEvent>(_ => ResetMap());
         }
 
-        protected override void OnDeinit() => ResetMap();
+        protected override void OnDeinit()
+        {
+            rifleReloadSubscription?.UnRegister();
+            defenseSoundSubscription?.UnRegister();
+            ResetMap();
+        }
+
+        /// <summary>仅在据点实战中取得可播放音效的本地玩家位置。</summary>
+        private bool TryGetDefensePlayer(out PlayerPoseSnapshot player)
+        {
+            player = default;
+            var defense = this.GetSystem<DefenseRunSystem>();
+            if (defense?.IsActive != true || defense.Phase != DefenseRunPhase.Playing ||
+                this.GetModel<AppStateModel>().CurrentState.Value != AppState.Playing)
+                return false;
+
+            var provider = this.GetUtility<IPlayerRuntimePortProvider>();
+            return provider != null && provider.TryGetCurrentPlayerPose(out player, out _) &&
+                   player.IsActive && player.MapInstanceId > 0 && player.UnitId == PlayerModel.LocalPlayerUnitId;
+        }
+
+        /// <summary>据点对局按本地玩家位置播放拔出或装入弹匣的声音。</summary>
+        private void OnRifleReload(SurvivorRifleReloadEvent evt)
+        {
+            if (!TryGetDefensePlayer(out var player)) return;
+            var name = evt.Completed ? "WeaponMagazineIn" : "WeaponMagazineOut";
+            PlayBattleSound(name, player.Position, 18f, new SoundPlaybackOptions(0.65f, 3f, 0.2f));
+        }
+
+        /// <summary>用现有素材呈现空仓、出拳、命中、拾取和换装。</summary>
+        private void OnDefenseSound(DefenseSoundCueEvent evt)
+        {
+            if (!TryGetDefensePlayer(out var player)) return;
+            switch (evt.Kind)
+            {
+                case DefenseSoundCueKind.FistSwing:
+                    OnCue(new CombatSoundCueEvent(CombatSoundCueKind.Swing, 0, player.Position));
+                    break;
+                case DefenseSoundCueKind.MeleeHit:
+                case DefenseSoundCueKind.BulletHit:
+                    var root = this.GetModel<MapSceneModel>()?.CurrentHandle?.Context?.DynamicObjectRoot;
+                    if (root == null || !evt.HitPosition.HasValue) return;
+                    var hit = evt.HitPosition.Value;
+                    var kind = evt.Kind == DefenseSoundCueKind.MeleeHit ? CombatSoundCueKind.MeleeBody : CombatSoundCueKind.BulletBody;
+                    OnCue(new CombatSoundCueEvent(kind, 0, root.TransformPoint(new Vector3(hit.x, 0.75f, hit.y))));
+                    break;
+                case DefenseSoundCueKind.Pickup:
+                    var now = Time.unscaledTime;
+                    if (now - lastPickupSoundTime < 0.12f) return;
+                    lastPickupSoundTime = now;
+                    PlayBattleSound("FoleyCollectItem", player.Position, 18f, new SoundPlaybackOptions(0.65f, 3f, 0.2f));
+                    break;
+                case DefenseSoundCueKind.DryFire:
+                    PlayBattleSound("WeaponDryFire", player.Position, 18f, new SoundPlaybackOptions(0.65f, 3f, 0.2f));
+                    break;
+                case DefenseSoundCueKind.WeaponSwitch:
+                    PlayBattleSound("WeaponHandling", player.Position, 18f, new SoundPlaybackOptions(0.65f, 3f, 0.2f));
+                    break;
+            }
+        }
+
         /// <summary>沿用现有两段声音交替，避免连续重复同一声音。</summary>
         private static string Variant(string prefix, ref int previous)
         {
@@ -109,11 +201,17 @@ namespace Game
                     return;
             }
 
-            while (impacts.Count >= 12)
-                Audio.Stop(impacts.Dequeue());
-            var handle = Audio.PlaySoundAt(name, evt.Position, 36f, 10, new SoundPlaybackOptions(gain, minDistance, 0.2f));
+            PlayBattleSound(name, evt.Position, 36f, new SoundPlaybackOptions(gain, minDistance, 0.2f));
+        }
+
+        /// <summary>使用现有战斗音效通道，并限制同一地图保留的句柄数。</summary>
+        private void PlayBattleSound(string name, Vector3 position, float maxDistance, SoundPlaybackOptions options)
+        {
+            while (sounds.Count >= 12)
+                Audio.Stop(sounds.Dequeue());
+            var handle = Audio.PlaySoundAt(name, position, maxDistance, 10, options);
             if (handle.IsValid)
-                impacts.Enqueue(handle);
+                sounds.Enqueue(handle);
         }
 
         /// <summary>根据命中时玩家与目标的距离调整音量；玩家尚未就绪时不播放。</summary>
@@ -132,13 +230,14 @@ namespace Game
         /// <summary>暂停或卸载时停止本系统播放的音效。</summary>
         private void StopSounds()
         {
-            while (impacts.Count > 0)
-                Audio.Stop(impacts.Dequeue());
+            while (sounds.Count > 0)
+                Audio.Stop(sounds.Dequeue());
         }
 
         private void ResetMap()
         {
             StopSounds();
+            lastPickupSoundTime = float.NegativeInfinity;
             sequence = 0;
             sequenceCues.Clear();
         }
