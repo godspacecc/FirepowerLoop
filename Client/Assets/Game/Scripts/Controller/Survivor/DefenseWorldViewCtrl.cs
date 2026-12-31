@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game
 {
-    /// <summary>同步据点防守对象、建筑血条及其生命周期。</summary>
+    /// <summary>同步据点防守对象、施工表现、建筑血条及其生命周期。</summary>
     internal sealed class DefenseWorldViewCtrl
     {
         // 使用索引保存对象与血条，避免在热更中引入新的值元组泛型实例。
@@ -16,6 +16,10 @@ namespace Game
             public GameObject Object;
             public DefenseBuildingHealthView Health;
             public SurvivorBuildingSurface[] Surfaces;
+            /// <summary>建筑正式 Prefab 的完整比例、离地高度及模型局部边界。</summary>
+            public Vector3 BuiltScale;
+            public float BuiltY;
+            public Bounds BuildingBounds;
             public bool IsPickup;
             public Vector2 Position;
         }
@@ -78,8 +82,8 @@ namespace Game
                     if (prefab == null)
                         LoadError ??= "据点防守 Prefab 准备失败：" + address;
                     else if (buildingAddresses.Contains(address) &&
-                        FindHealth(prefab)?.IsConfigured != true)
-                        LoadError ??= "据点防守建筑 Prefab 缺少有效的血条：" + address;
+                        (FindHealth(prefab)?.IsConfigured != true || prefab.GetComponent<MeshFilter>()?.sharedMesh == null))
+                        LoadError ??= "据点防守建筑 Prefab 缺少有效的血条或主体网格：" + address;
                     else if (buildingAddresses.Contains(address) &&
                         (prefab.GetComponentInChildren<SurvivorBuildingSurface>(true)?.TransparentMaterial == null))
                         LoadError ??= "据点防守建筑 Prefab 缺少视野透明材质：" + address;
@@ -100,21 +104,23 @@ namespace Game
             if (root == null) return;
             wanted.Clear();
             blockersChanged = false;
-            if (run.BaseHealth > 0)
-                Display("base", ResourceAddress.DefenseBasePrefab, run.BasePosition, building: true)?.Sync(
+            if (run.BaseHealth > 0 || run.BaseBuildRemainingSeconds > 0f)
+                SyncBuilding("base", ResourceAddress.DefenseBasePrefab, run.BasePosition,
+                    run.BaseBuildRemainingSeconds, config.Rule.BaseBuildSeconds,
                     run.BaseHealth, run.BaseMaxHealth, run.BaseHealth < run.BaseMaxHealth);
             if (run.BaseBuildRemainingSeconds > 0f)
-                DisplayConstruction("construction.base", run.BasePosition, DefenseFacilitySystem.BaseHalfExtents);
+                DisplayConstructionFootprint("construction.base", run.BasePosition, DefenseFacilitySystem.BaseHalfExtents);
             foreach (var facility in facilities.Facilities.Values)
             {
                 if (facility.BuildRemainingSeconds > 0f)
-                    DisplayConstruction("construction." + facility.InstanceId, facility.Position,
+                    DisplayConstructionFootprint("construction." + facility.InstanceId, facility.Position,
                         DefenseFacilitySystem.GetHalfExtents(facility.FacilityId));
-                if (facility.Health <= 0) continue;
+                else if (facility.Health <= 0) continue;
                 foreach (var definition in config.Facilities)
                 {
                     if (definition.Id != facility.FacilityId) continue;
-                    Display("facility." + facility.InstanceId, definition.PrefabAddress, facility.Position, building: true)?.Sync(
+                    SyncBuilding("facility." + facility.InstanceId, definition.PrefabAddress, facility.Position,
+                        facility.BuildRemainingSeconds, definition.BuildSeconds,
                         facility.Health, facility.MaxHealth, facility.HasTakenDamage);
                     break;
                 }
@@ -209,10 +215,51 @@ namespace Game
             if (placementPreview != null) placementPreview.gameObject.SetActive(false);
         }
 
-        private void DisplayConstruction(string id, Vector2 position, Vector2 halfExtents)
+        /// <summary>建造期间保留原有的地面占地标记。</summary>
+        private void DisplayConstructionFootprint(string id, Vector2 position, Vector2 halfExtents)
         {
-            Display(id, ResourceAddress.DefenseBuildPointPrefab, position);
-            if (objects.TryGetValue(id, out var index)) SetFootprintSize(entries[index].Object.transform, halfExtents);
+            var entry = Display(id, ResourceAddress.DefenseBuildPointPrefab, position);
+            if (entry != null) SetFootprintSize(entry.Object.transform, halfExtents);
+        }
+
+        /// <summary>使用实际工期升高同一个建筑实例，完工后才注册视野遮挡。</summary>
+        private void SyncBuilding(string id, string address, Vector2 position,
+            float remaining, int duration, int health, int maxHealth, bool hasTakenDamage)
+        {
+            var entry = Display(id, address, position, building: true);
+            if (entry == null) return;
+            var building = entry.Object.transform;
+            if (remaining > 0f)
+            {
+                if (entry.Surfaces != null)
+                {
+                    arena.SetDefenseBuildingVisibility(entry.Surfaces, false);
+                    entry.Surfaces = null;
+                    blockersChanged = true;
+                }
+                float progress = duration > 0 ? Mathf.Clamp01(1f - remaining / duration) : 0f;
+                float heightRatio = Mathf.Lerp(.06f, 1f, progress);
+                var scale = entry.BuiltScale;
+                scale.y *= heightRatio;
+                building.localScale = scale;
+                var localPosition = building.localPosition;
+                localPosition.y = entry.BuiltY + (entry.BuiltScale.y - scale.y) * entry.BuildingBounds.min.y;
+                building.localPosition = localPosition;
+                entry.Health.SyncConstruction(progress, entry.BuildingBounds.max.y, heightRatio);
+                return;
+            }
+
+            if (entry.Surfaces == null)
+            {
+                building.localScale = entry.BuiltScale;
+                var localPosition = building.localPosition;
+                localPosition.y = entry.BuiltY;
+                building.localPosition = localPosition;
+                entry.Surfaces = entry.Object.GetComponentsInChildren<SurvivorBuildingSurface>();
+                arena.SetDefenseBuildingVisibility(entry.Surfaces, true);
+                blockersChanged = true;
+            }
+            entry.Health.Sync(health, maxHealth, hasTakenDamage);
         }
 
         private static void SetFootprintSize(Transform transform, Vector2 halfExtents)
@@ -259,12 +306,12 @@ namespace Game
             arena = null;
         }
 
-        /// <summary>获取或创建场内对象，并返回其可选的建筑血条。</summary>
-        private DefenseBuildingHealthView Display(string id, string address, Vector2 position,
+        /// <summary>按稳定身份获取或创建场内表现对象。</summary>
+        private WorldEntry Display(string id, string address, Vector2 position,
             bool building = false, bool pickup = false, bool groundWeapon = false)
         {
             wanted.Add(id);
-            if (objects.TryGetValue(id, out var index)) return entries[index].Health;
+            if (objects.TryGetValue(id, out var index)) return entries[index];
             if (string.IsNullOrEmpty(address) || !prefabs.ContainsKey(address))
                 return null;
             var prefab = prefabs[address];
@@ -277,13 +324,6 @@ namespace Game
                 go.transform.localPosition = new Vector3(position.x, .18f, position.y);
                 go.transform.localRotation = Quaternion.Euler(82f, 35f, 0f);
             }
-            var health = FindHealth(go);
-            var surfaces = building ? go.GetComponentsInChildren<SurvivorBuildingSurface>() : null;
-            if (surfaces != null)
-            {
-                arena.SetDefenseBuildingVisibility(surfaces, true);
-                blockersChanged = true;
-            }
             if (entryCount == entries.Length)
             {
                 var expanded = new WorldEntry[entries.Length * 2];
@@ -291,11 +331,19 @@ namespace Game
                 entries = expanded;
             }
             objects.Add(id, entryCount);
-            entries[entryCount++] = new WorldEntry
+            var entry = new WorldEntry
             {
-                Id = id, Object = go, Health = health, Surfaces = surfaces, IsPickup = pickup, Position = position
+                Id = id, Object = go, IsPickup = pickup, Position = position
             };
-            return health;
+            if (building)
+            {
+                entry.Health = FindHealth(go);
+                entry.BuiltScale = go.transform.localScale;
+                entry.BuiltY = go.transform.localPosition.y;
+                entry.BuildingBounds = go.GetComponent<MeshFilter>().sharedMesh.bounds;
+            }
+            entries[entryCount++] = entry;
+            return entry;
         }
 
         /// <summary>查找包含未激活子节点的建筑血条，只在创建或预加载时调用。</summary>
