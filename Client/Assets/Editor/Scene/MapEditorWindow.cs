@@ -44,6 +44,23 @@ namespace FirepowerLoop.MapAuthoring
         private GameObject _prefab;
         private Rect _canvas;
         private string _error;
+        private bool _referencePanel;
+        private ReferenceImageSettings _referenceImage;
+        private Texture2D _referenceTexture;
+        private string _referenceError;
+
+        /// <summary>按地图保存在本机的底图设置，尺寸和偏移使用地图米制坐标。</summary>
+        [Serializable]
+        private sealed class ReferenceImageSettings
+        {
+            public string Path;
+            public bool Visible = true;
+            public float Opacity = .5f;
+            public float FitWidth;
+            public float ScalePercent = 100f;
+            public Vector2 Offset;
+        }
+
         private sealed class CellPreview
         {
             internal Texture2D Texture;
@@ -81,6 +98,7 @@ namespace FirepowerLoop.MapAuthoring
         {
             if (_safetyPreview.Texture != null) DestroyImmediate(_safetyPreview.Texture);
             if (_riverPreview.Texture != null) DestroyImmediate(_riverPreview.Texture);
+            ReleaseReferenceTexture();
         }
 
         private void OnProjectChange() => _guardEnemyIds = null;
@@ -123,6 +141,7 @@ namespace FirepowerLoop.MapAuthoring
                 if (GUILayout.Button($"地图设置 · {_map.Width} × {_map.Height} 米", EditorStyles.toolbarButton))
                 {
                     _settings = !_settings;
+                    _referencePanel = false;
                     SyncSize();
                 }
                 GUILayout.FlexibleSpace();
@@ -151,6 +170,11 @@ namespace FirepowerLoop.MapAuthoring
                 {
                     _panTool = true;
                     _erase = false;
+                }
+                if (GUILayout.Button("参考图 ▾", EditorStyles.toolbarButton))
+                {
+                    _referencePanel = !_referencePanel;
+                    _settings = false;
                 }
                 GUILayout.FlexibleSpace();
                 if (GUILayout.Button("−", EditorStyles.toolbarButton))
@@ -219,6 +243,7 @@ namespace FirepowerLoop.MapAuthoring
             _pan = Vector2.zero;
             _zoom = 1f;
             SyncSize();
+            RestoreReferenceImage();
             Repaint();
         }
 
@@ -276,6 +301,11 @@ namespace FirepowerLoop.MapAuthoring
         {
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox, GUILayout.Width(200), GUILayout.ExpandHeight(true)))
             {
+                if (_referencePanel)
+                {
+                    DrawReferenceProperties();
+                    return;
+                }
                 if (_settings)
                 {
                     GUILayout.Label("地图设置", EditorStyles.boldLabel);
@@ -336,6 +366,158 @@ namespace FirepowerLoop.MapAuthoring
                     if (GUILayout.Button("删除选中项"))
                         RemoveSelected();
             }
+        }
+
+        /// <summary>参考图的修改独立于地图保存和撤销，只记录在当前机器。</summary>
+        private string ReferencePreferencesKey =>
+            $"FirepowerLoop.MapEditor.ReferenceImage.{Application.dataPath}.{_map.Id}";
+
+        private void DrawReferenceProperties()
+        {
+            GUILayout.Label("参考图", EditorStyles.boldLabel);
+            if (_referenceImage != null)
+                EditorGUILayout.LabelField(new GUIContent(Path.GetFileName(_referenceImage.Path), _referenceImage.Path));
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button(_referenceImage == null ? "选择图片" : "更换图片"))
+                {
+                    string path = EditorUtility.OpenFilePanelWithFilters("选择参考图", "",
+                        new[] { "PNG 或 JPEG", "png,jpg,jpeg" });
+                    if (!string.IsNullOrEmpty(path))
+                        SetReferenceImage(path);
+                }
+                using (new EditorGUI.DisabledScope(_referenceImage == null))
+                    if (GUILayout.Button("移除"))
+                    {
+                        ReleaseReferenceTexture();
+                        _referenceImage = null;
+                        _referenceError = null;
+                        EditorPrefs.DeleteKey(ReferencePreferencesKey);
+                    }
+            }
+
+            if (!string.IsNullOrEmpty(_referenceError))
+                EditorGUILayout.HelpBox(_referenceError, MessageType.Warning);
+            if (_referenceTexture == null)
+                return;
+
+            float labelWidth = EditorGUIUtility.labelWidth;
+            EditorGUIUtility.labelWidth = 76;
+            try
+            {
+                using (var change = new EditorGUI.ChangeCheckScope())
+                {
+                    _referenceImage.Visible = EditorGUILayout.ToggleLeft("显示参考图", _referenceImage.Visible);
+                    _referenceImage.Opacity = EditorGUILayout.Slider("透明度", _referenceImage.Opacity * 100, 0, 100) / 100;
+                    _referenceImage.ScalePercent = Mathf.Clamp(
+                        EditorGUILayout.FloatField("缩放（%）", _referenceImage.ScalePercent), 1, 10000);
+                    var offset = _referenceImage.Offset;
+                    offset.x = Mathf.Clamp(EditorGUILayout.FloatField("偏移 X（米）", offset.x), -100000, 100000);
+                    offset.y = Mathf.Clamp(EditorGUILayout.FloatField("偏移 Y（米）", offset.y), -100000, 100000);
+                    _referenceImage.Offset = offset;
+                    if (change.changed)
+                        SaveReferenceImage();
+                }
+                if (GUILayout.Button("适合地图范围"))
+                {
+                    FitReferenceImage();
+                    SaveReferenceImage();
+                }
+            }
+            finally { EditorGUIUtility.labelWidth = labelWidth; }
+        }
+
+        private void RestoreReferenceImage()
+        {
+            ReleaseReferenceTexture();
+            _referenceImage = null;
+            _referenceError = null;
+            string saved = EditorPrefs.GetString(ReferencePreferencesKey);
+            if (string.IsNullOrEmpty(saved))
+                return;
+
+            _referenceImage = JsonUtility.FromJson<ReferenceImageSettings>(saved);
+            if (_referenceImage != null)
+                TryReadReferenceTexture(_referenceImage.Path);
+        }
+
+        private void SetReferenceImage(string path)
+        {
+            if (!TryReadReferenceTexture(path))
+                return;
+            if (_referenceImage == null || _referenceImage.Path != path)
+            {
+                _referenceImage = new ReferenceImageSettings { Path = path };
+                FitReferenceImage();
+            }
+            SaveReferenceImage();
+        }
+
+        /// <summary>按原比例读取本地图片，成功后才释放旧底图。</summary>
+        private bool TryReadReferenceTexture(string path)
+        {
+            Texture2D texture = null;
+            try
+            {
+                byte[] bytes = File.ReadAllBytes(path);
+                texture = new Texture2D(2, 2, TextureFormat.RGBA32, false)
+                {
+                    hideFlags = HideFlags.HideAndDontSave,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                if (!ImageConversion.LoadImage(texture, bytes, markNonReadable: true))
+                    throw new InvalidDataException("请选择有效的 PNG 或 JPEG 图片。");
+                ReleaseReferenceTexture();
+                _referenceTexture = texture;
+                _referenceError = null;
+                return true;
+            }
+            catch (Exception error)
+            {
+                if (texture != null) DestroyImmediate(texture);
+                _referenceError = $"无法打开参考图。{error.Message}";
+                return false;
+            }
+        }
+
+        private void ReleaseReferenceTexture()
+        {
+            if (_referenceTexture != null) DestroyImmediate(_referenceTexture);
+            _referenceTexture = null;
+        }
+
+        private void SaveReferenceImage() =>
+            EditorPrefs.SetString(ReferencePreferencesKey, JsonUtility.ToJson(_referenceImage));
+
+        private void FitReferenceImage()
+        {
+            float aspect = (float)_referenceTexture.width / _referenceTexture.height;
+            _referenceImage.FitWidth = Mathf.Min(_map.Width, _map.Height * aspect);
+            _referenceImage.ScalePercent = 100f;
+            _referenceImage.Offset = Vector2.zero;
+        }
+
+        private Rect ReferenceWorldRect()
+        {
+            float width = _referenceImage.FitWidth * _referenceImage.ScalePercent / 100;
+            Vector2 size = new Vector2(width, width * _referenceTexture.height / _referenceTexture.width);
+            return new Rect(_referenceImage.Offset - size / 2, size);
+        }
+
+        /// <summary>以地图坐标绘制底图并裁在地图边界内，网格和标记随后叠加。</summary>
+        private void DrawReferenceImage(Rect mapRect)
+        {
+            if (_referenceTexture == null || !_referenceImage.Visible || _referenceImage.Opacity <= 0)
+                return;
+            Rect imageRect = ToGuiRect(ReferenceWorldRect());
+            imageRect.position -= mapRect.position;
+            GUI.BeginClip(mapRect);
+            Color color = GUI.color;
+            GUI.color = new Color(color.r, color.g, color.b, color.a * _referenceImage.Opacity);
+            GUI.DrawTexture(imageRect, _referenceTexture);
+            GUI.color = color;
+            GUI.EndClip();
         }
 
         /// <summary>选择放置时使用的敌人，或修改已选驻守点的敌人类型。</summary>
@@ -404,6 +586,7 @@ namespace FirepowerLoop.MapAuthoring
             EditorGUI.DrawRect(area, new Color(.11f, .13f, .14f));
             Rect mapRect = ToGuiRect(_map.Bounds);
             EditorGUI.DrawRect(mapRect, new Color(.19f, .23f, .20f));
+            DrawReferenceImage(mapRect);
             float scale = Scale;
             int stride = scale < 7 ? 10 : 1;
             Rect bounds = _map.Bounds;
