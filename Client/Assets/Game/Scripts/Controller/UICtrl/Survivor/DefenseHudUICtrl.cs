@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using QFramework;
 using TMPro;
@@ -22,6 +23,10 @@ namespace Game
         private DefenseRunSystem RunSystem => this.GetSystem<DefenseRunSystem>();
         private SurvivorSceneFlowSystem SceneFlow => this.GetSystem<SurvivorSceneFlowSystem>();
         private DefenseConfigCatalogDefinition config;
+        /// <summary>当前建造列表的目标状态、展开高度和过渡协程。</summary>
+        private bool buildMenuOpen;
+        private float buildMenuHeight;
+        private Coroutine buildMenuTransition;
         /// <summary>由玩家选中的建筑种类，存在时点击地面提交施工。</summary>
         private string placement;
         /// <summary>等待确认的拆除目标，确保不会误拆后来靠近的设施。</summary>
@@ -39,6 +44,8 @@ namespace Game
 
         protected override void OnInit()
         {
+            buildMenuHeight = ((RectTransform)UI.BuildViewport.transform).rect.height;
+            UI.BtnBuildMenu.onClick.AddListener(ToggleBuildMenu);
             UI.BtnBarricade.onClick.AddListener(() => SelectPlacement(Barricade));
             UI.BtnTurret.onClick.AddListener(() => SelectPlacement(Turret));
             UI.BtnRebuildBase.onClick.AddListener(() => SelectPlacement(BaseTarget));
@@ -70,6 +77,7 @@ namespace Game
             var provider = this.GetUtility<IRuntimeConfigProvider>();
             if (!provider.TryGetDefenseMap(Run.MapId, out _, out config, out _))
                 provider.TryGetDefense(out config, out _);
+            SetBuildMenuOpen(false, animate: false);
             UIHelper.BlockingUIChanged += OnBlockingUIChanged;
             Refresh();
         }
@@ -77,6 +85,7 @@ namespace Game
         protected override void OnHide()
         {
             UIHelper.BlockingUIChanged -= OnBlockingUIChanged;
+            SetBuildMenuOpen(false, animate: false);
             ClearPlacement();
             config = null;
             pendingDemolition = null;
@@ -104,12 +113,71 @@ namespace Game
         private void SelectPlacement(string facilityId)
         {
             if (!CanAct || !CanSelectPlacement(facilityId)) return;
+            SetBuildMenuOpen(false, animate: true);
             pendingDemolition = null;
             placement = facilityId;
             pressedOnGround = false;
             touchPlacement = false;
             RefreshIfVisible();
         }
+
+        /// <summary>切换右侧建造列表，选址继续由原有入口处理。</summary>
+        private void ToggleBuildMenu()
+        {
+            if (CanAct && config != null) SetBuildMenuOpen(!buildMenuOpen, animate: true);
+        }
+
+        /// <summary>展开时向下显示各行，收起时立即停止接收列表输入。</summary>
+        private void SetBuildMenuOpen(bool open, bool animate)
+        {
+            buildMenuOpen = open;
+            if (buildMenuTransition != null)
+            {
+                UI.StopCoroutine(buildMenuTransition);
+                buildMenuTransition = null;
+            }
+
+            var viewport = UI.BuildViewport;
+            var rect = (RectTransform)viewport.transform;
+            viewport.interactable = viewport.blocksRaycasts = open;
+            var events = EventSystem.current;
+            var selected = events != null ? events.currentSelectedGameObject : null;
+            if (!open && selected != null && selected.transform.IsChildOf(rect))
+                events.SetSelectedGameObject(null);
+
+            RefreshBuildMenuLabel();
+            float target = open ? buildMenuHeight : 0f;
+            if (!animate || Mathf.Approximately(rect.rect.height, target))
+            {
+                rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, target);
+                viewport.gameObject.SetActive(open);
+                return;
+            }
+
+            viewport.gameObject.SetActive(true);
+            buildMenuTransition = UI.StartCoroutine(AnimateBuildMenu(rect, target));
+        }
+
+        /// <summary>从按钮下方裁切列表，保持行高和文字位置稳定。</summary>
+        private IEnumerator AnimateBuildMenu(RectTransform rect, float target)
+        {
+            const float duration = .18f;
+            float start = rect.rect.height;
+            float remaining = duration * Mathf.Abs(target - start) / buildMenuHeight;
+            for (float elapsed = 0f; elapsed < remaining; elapsed += Time.unscaledDeltaTime)
+            {
+                rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Lerp(start, target, elapsed / remaining));
+                yield return null;
+            }
+
+            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, target);
+            rect.gameObject.SetActive(buildMenuOpen);
+            buildMenuTransition = null;
+        }
+
+        /// <summary>按当前语言和列表状态更新建造按钮。</summary>
+        private void RefreshBuildMenuLabel()
+            => UI.BuildMenuText.text = Loc.T("ui.defense.build") + (buildMenuOpen ? " ▴" : " ▾");
 
         private bool CanSelectPlacement(string facilityId)
         {
@@ -278,7 +346,6 @@ namespace Game
                 _ => Loc.T("ui.defense.assault")
             };
             UI.WaveText.text = Loc.T("ui.defense.wave", wave.WaveIndex, state);
-            UI.BaseText.text = BaseStatus(Run);
             int materials = this.GetSystem<DefenseSupplySystem>().Count(DefenseSupplySystem.BuildingMaterialId);
             UI.SupplyText.text = Loc.T("ui.defense.materials", materials);
 
@@ -288,11 +355,11 @@ namespace Game
             RefreshRifleAmmo(available);
             RefreshFacility(FindFacility(), IsNearBase(), available, materials);
 
-            RefreshBuildOption(UI.BtnCraft, UI.CraftText, DefenseFacilitySystem.MedicalStationId, available);
             var station = FindFacility(medicalOnly: true);
             int treatmentCost = Facilities.TreatmentCost;
             bool showTreatment = station != null && placement == null && treatmentCost > 0;
             UI.BtnUse.gameObject.SetActive(showTreatment);
+            UI.BtnUse.transform.parent.gameObject.SetActive(showTreatment);
             if (!showTreatment) return;
 
             LabelCost(UI.UseText, "ui.defense.treat", treatmentCost);
@@ -329,25 +396,37 @@ namespace Game
         /// <summary>建造入口随战斗阶段与库存更新，主据点拆除后在任何合法位置均可选址。</summary>
         private void RefreshBuildOptions(bool available)
         {
-            UI.FacilityPanel.SetActive(true);
-            RefreshBuildOption(UI.BtnBarricade, UI.BarricadeText, Barricade, available);
-            RefreshBuildOption(UI.BtnTurret, UI.TurretText, Turret, available);
+            UI.BtnBuildMenu.interactable = available;
+            if (!available && buildMenuOpen) SetBuildMenuOpen(false, animate: false);
+            RefreshBuildMenuLabel();
+            RefreshBuildOption(UI.BtnBarricade, UI.BarricadeText, UI.BarricadeCostText, Barricade, available);
+            RefreshBuildOption(UI.BtnTurret, UI.TurretText, UI.TurretCostText, Turret, available);
+            RefreshBuildOption(UI.BtnCraft, UI.CraftText, UI.CraftCostText, DefenseFacilitySystem.MedicalStationId, available);
             bool showRebuild = Run.BaseHealth == 0 && Run.BaseBuildRemainingSeconds <= 0f && config != null;
             UI.BtnRebuildBase.gameObject.SetActive(showRebuild);
             UI.BtnRebuildBase.interactable = available && showRebuild && RunSystem.CanRebuildBase;
-            if (showRebuild) UI.RebuildBaseText.text = Loc.T("ui.defense.rebuild_base_short", config.Rule.BaseBuildCost);
+            if (showRebuild)
+            {
+                UI.RebuildBaseText.text = Loc.T("ui.defense.base_name");
+                UI.RebuildBaseCostText.text = Loc.T("ui.defense.build_material_cost", config.Rule.BaseBuildCost);
+            }
         }
 
-        private void RefreshBuildOption(Button button, TextMeshProUGUI label, string facilityId, bool available)
+        /// <summary>显示建筑名称及材料费用，库存不足时保留费用供玩家查看。</summary>
+        private void RefreshBuildOption(Button button, TextMeshProUGUI label, TextMeshProUGUI costLabel,
+            string facilityId, bool available)
         {
             bool allowed = Facilities.TryGetBuildOption(facilityId, out var definition);
             button.interactable = available && allowed && CanSelectPlacement(facilityId);
-            LabelCost(label, "ui.defense." + facilityId, Cost(definition.BuildCost));
+            label.text = Loc.T("ui.defense." + facilityId);
+            int cost = Cost(definition.BuildCost);
+            costLabel.text = cost > 0 ? Loc.T("ui.defense.build_material_cost", cost) : string.Empty;
         }
 
         /// <summary>渲染选址提示、当前建筑工作或原有拆除确认。</summary>
         private void RefreshFacility(DefenseFacilityState facility, bool nearBase, bool available, int materials)
         {
+            UI.FacilityPanel.SetActive(placement != null || facility != null || nearBase);
             UI.BtnResearch.gameObject.SetActive(false);
             UI.BtnUpgrade.gameObject.SetActive(false);
             UI.BtnDemolish.gameObject.SetActive(false);
@@ -363,7 +442,7 @@ namespace Game
             }
 
             if (facility == null)
-                UI.PointText.text = nearBase ? BaseStatus(Run) : Loc.T("ui.defense.build_menu");
+                UI.PointText.text = nearBase ? BaseStatus(Run) : string.Empty;
             else
                 UI.PointText.text = FacilityLabel(facility.FacilityId, facility.BuildRemainingSeconds > 0f
                     ? Loc.T("ui.defense.building", Mathf.CeilToInt(facility.BuildRemainingSeconds))

@@ -52,8 +52,25 @@ namespace Game.Tests
                 Assert.That(ui.FacilityPanel, Is.Not.Null);
                 Assert.That(collector.Get<GameObject>(nameof(DefenseHudUI.FacilityPanel)), Is.SameAs(ui.FacilityPanel));
                 Assert.That(ui.FacilityPanel.activeSelf, Is.False);
-                Assert.That(ui.BtnCraft.transform.parent, Is.SameAs(ui.BtnUse.transform.parent));
+                Assert.That(ui.BtnCraft.transform.parent, Is.SameAs(ui.BtnBarricade.transform.parent));
+                Assert.That(ui.BtnCraft.transform.IsChildOf(ui.BuildViewport.transform), Is.True);
+                Assert.That(ui.BtnUse.transform.IsChildOf(ui.BuildViewport.transform), Is.False);
                 Assert.That(ui.BtnUse.transform.parent.parent, Is.SameAs(ui.FacilityPanel.transform.parent));
+                Assert.That(ui.BuildViewport.gameObject.activeSelf, Is.False);
+                Assert.That(ui.BtnBuildMenu.gameObject.activeSelf, Is.True);
+                Assert.That(ui.BaseText.gameObject.activeSelf, Is.False);
+                var viewport = (RectTransform)ui.BuildViewport.transform;
+                var buildButton = (RectTransform)ui.BtnBuildMenu.transform;
+                Assert.That(viewport.anchorMax, Is.EqualTo(Vector2.one));
+                Assert.That(viewport.anchoredPosition.x, Is.EqualTo(buildButton.anchoredPosition.x));
+                Assert.That(viewport.anchoredPosition.y, Is.LessThan(buildButton.anchoredPosition.y - buildButton.rect.height));
+                var survivorHud = Bound<SurvivorHudUI>(Root + "SurvivorHud.prefab");
+                var gold = survivorHud.ScoreText.rectTransform;
+                Assert.That(ui.SupplyText.rectTransform.anchorMax, Is.EqualTo(gold.anchorMax));
+                Assert.That(ui.SupplyText.rectTransform.anchoredPosition.x, Is.EqualTo(gold.anchoredPosition.x));
+                Assert.That(ui.SupplyText.rectTransform.anchoredPosition.y, Is.EqualTo(gold.anchoredPosition.y - gold.rect.height));
+                Assert.That(ui.WaveText.rectTransform.anchoredPosition.x, Is.Zero);
+                Assert.That(((RectTransform)ui.WaveText.transform.parent).anchorMax.x, Is.EqualTo(.5f));
                 Assert.That(collector.Get<TextMeshProUGUI>(nameof(DefenseHudUI.EvacuateText)), Is.SameAs(ui.EvacuateText));
                 Assert.That(ui.EvacuateText, Is.Not.Null);
                 foreach (var button in new[] { ui.BtnDemolish, ui.BtnRebuildBase, ui.BtnConfirmDemolition,
@@ -67,7 +84,14 @@ namespace Game.Tests
                 typeof(BaseUICtrl).GetField("BaseUI", instanceFlags).SetValue(controller, ui);
                 typeof(DefenseHudUICtrl).GetField("config", instanceFlags).SetValue(controller, catalog);
                 var refresh = typeof(DefenseHudUICtrl).GetMethod("RefreshFacility", instanceFlags);
-                ui.FacilityPanel.SetActive(true);
+                typeof(DefenseHudUICtrl).GetField("buildMenuHeight", instanceFlags).SetValue(controller, viewport.rect.height);
+                var setMenuOpen = typeof(DefenseHudUICtrl).GetMethod("SetBuildMenuOpen", instanceFlags);
+                setMenuOpen.Invoke(controller, new object[] { true, false });
+                Assert.That(ui.BtnCraft.gameObject.activeInHierarchy, Is.True);
+                Assert.That(ui.BuildViewport.blocksRaycasts, Is.True);
+                setMenuOpen.Invoke(controller, new object[] { false, false });
+                Assert.That(ui.BtnCraft.gameObject.activeInHierarchy, Is.False);
+                Assert.That(ui.BuildViewport.blocksRaycasts, Is.False);
 
                 void CheckActions(DefenseFacilityState selectedFacility, int materials,
                     params UnityEngine.UI.Button[] visible)
@@ -78,7 +102,7 @@ namespace Game.Tests
                         Assert.That(button.gameObject.activeInHierarchy, Is.EqualTo(System.Array.IndexOf(visible, button) >= 0),
                             button.name);
                     Assert.That(ui.BtnUse.gameObject.activeInHierarchy, Is.False);
-                    Assert.That(ui.BtnCraft.gameObject.activeInHierarchy, Is.True);
+                    Assert.That(ui.BtnCraft.gameObject.activeInHierarchy, Is.False);
                 }
 
                 CheckActions(null, 100);

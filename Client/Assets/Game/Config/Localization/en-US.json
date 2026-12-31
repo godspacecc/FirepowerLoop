@@ -999,5 +999,7 @@
   "ui.defense.map.example.desc": "Build a defensive line around the outpost and repel enemy attacks.",
   "ui.defense.rifle_ammo": "Ammo {0} / {1}",
   "ui.defense.rifle_ammo_empty": "Return to the outpost",
-  "ui.defense.refill_ammo": "Refill ammo"
+  "ui.defense.refill_ammo": "Refill ammo",
+  "ui.defense.build": "Build",
+  "ui.defense.build_material_cost": "{0} mats"
 }

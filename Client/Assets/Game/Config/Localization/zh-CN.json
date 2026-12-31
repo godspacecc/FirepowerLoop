@@ -999,5 +999,7 @@
   "ui.defense.map.example.desc": "在据点周边建立防线，抵御敌人进攻。",
   "ui.defense.rifle_ammo": "弹药 {0} / {1}",
   "ui.defense.rifle_ammo_empty": "返回主据点补给",
-  "ui.defense.refill_ammo": "补满弹药"
+  "ui.defense.refill_ammo": "补满弹药",
+  "ui.defense.build": "建造",
+  "ui.defense.build_material_cost": "{0} 建材"
 }
