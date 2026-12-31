@@ -1001,5 +1001,6 @@
   "ui.defense.rifle_ammo_empty": "返回主据点补给",
   "ui.defense.refill_ammo": "补满弹药",
   "ui.defense.build": "建造",
-  "ui.defense.build_material_cost": "{0} 建材"
+  "ui.defense.build_material_cost": "{0} 建材",
+  "ui.defense.android.coming_soon": "功能开发中 敬请期待"
 }

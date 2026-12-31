@@ -5,6 +5,7 @@ using Boot;
 using Cysharp.Threading.Tasks;
 using QFramework;
 using SharedBoot;
+using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
@@ -162,12 +163,18 @@ namespace Game
             if (menu.IsShow()) menu.Configure(ChooseGameMode);
         }
 
-        /// <summary>存在可续玩对局时，在选角前确认是否替换旧档。</summary>
+        /// <summary>处理新局模式选择，并在打开据点选图前检查安卓入口限制。</summary>
         private void ChooseGameMode(bool defense)
         {
             if (!defense)
             {
                 OpenCharacterSelection(null);
+                return;
+            }
+
+            if (Application.platform == RuntimePlatform.Android)
+            {
+                Notify.ShowFloatTips(Loc.T("ui.defense.android.coming_soon"));
                 return;
             }
 

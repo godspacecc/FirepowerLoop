@@ -19,6 +19,10 @@
     "zh-CN": "没有可用的据点地图",
     "en-US": "No outpost maps available"
   },
+  "ui.defense.android.coming_soon": {
+    "zh-CN": "功能开发中 敬请期待",
+    "en-US": "In development. Stay tuned!"
+  },
   "ui.defense.map.example.name": {
     "zh-CN": "前哨试验场",
     "en-US": "Outpost Proving Ground"
