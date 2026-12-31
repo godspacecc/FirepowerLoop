@@ -185,7 +185,7 @@ Client/UserSettings/
 /.superpowers/brainstorm/
 
 # 可跨会话续用的本地临时工作文档
-/Docs/04-AI协作/会话记录/
+/Docs/历史/AI协作/会话记录/
 
 # 仓库根目录下的本地临时输出
 /本地临时输出/
