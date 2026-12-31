@@ -45,22 +45,28 @@ namespace Game
             definitions.Clear();
         }
 
-        /// <summary>从同一随机样本选出至多一把武器。</summary>
-        private void OnEnemyDefeated(SurvivorEnemyDefeatedEvent evt)
+        /// <summary>按本图的武器概率为新敌人选至多一把武器。</summary>
+        internal string SelectCarriedWeapon(string enemyConfigId, float sample)
         {
-            if (this.GetModel<DefenseRunModel>().Phase != DefenseRunPhase.Playing || string.IsNullOrEmpty(evt.ConfigId)) return;
-            string id = "enemy." + evt.EnemyId;
-            if (Model.Pickups.ContainsKey(id)) return;
-            float sample = UnityEngine.Random.value;
+            if (string.IsNullOrEmpty(enemyConfigId)) return null;
             foreach (var entry in definitions.Values)
             {
-                if (entry.DropChance <= 0f || (evt.ConfigId != entry.EnemyId &&
-                    !evt.ConfigId.EndsWith("." + entry.EnemyId, StringComparison.Ordinal))) continue;
+                if (entry.DropChance <= 0f || (enemyConfigId != entry.EnemyId &&
+                    !enemyConfigId.EndsWith("." + entry.EnemyId, StringComparison.Ordinal))) continue;
                 sample -= entry.DropChance;
-                if (sample >= 0f) continue;
-                Model.Pickups.Add(id, new DefenseGroundWeaponPickup(id, entry.WeaponId, evt.Position));
-                return;
+                if (sample < 0f) return entry.WeaponId;
             }
+            return null;
+        }
+
+        /// <summary>将敌人实际携带的武器放在死亡位置。</summary>
+        private void OnEnemyDefeated(SurvivorEnemyDefeatedEvent evt)
+        {
+            if (this.GetModel<DefenseRunModel>().Phase != DefenseRunPhase.Playing ||
+                string.IsNullOrEmpty(evt.CarriedWeaponId) || !definitions.ContainsKey(evt.CarriedWeaponId)) return;
+            string id = "enemy." + evt.EnemyId;
+            if (Model.Pickups.ContainsKey(id)) return;
+            Model.Pickups.Add(id, new DefenseGroundWeaponPickup(id, evt.CarriedWeaponId, evt.Position));
         }
 
         /// <summary>在可见且可达的不同武器里选择最近目标。</summary>
@@ -69,13 +75,13 @@ namespace Game
             pickup = default;
             if (this.GetModel<DefenseRunModel>().Phase != DefenseRunPhase.Playing) return false;
             var position = this.GetSystem<SurvivorPlayerSystem>().Position;
+            string replacedWeapon = HasEmptySlot ? Weapons.EquippedPrimary.Id : Model.Slots[Model.LastWeaponSlot];
             float nearest = DefenseFacilitySystem.InteractionDistanceSquared;
             foreach (var candidate in Model.Pickups.Values)
             {
                 float distance = (candidate.Position - position).sqrMagnitude;
                 if (distance > nearest || candidate.WeaponId == replacedWeapon ||
                     !Weapons.CanReachGroundWeapon(candidate.Position)) continue;
-            string replacedWeapon = HasEmptySlot ? Weapons.EquippedPrimary.Id : Model.Slots[Model.LastWeaponSlot];
                 if (distance == nearest && pickup.Id != null && string.CompareOrdinal(candidate.Id, pickup.Id) >= 0) continue;
                 nearest = distance;
                 pickup = candidate;
@@ -92,12 +98,6 @@ namespace Game
             return true;
         }
 
-        /// <summary>优先补空槽，满槽时将换下的手持武器留在原位置。</summary>
-        internal bool TryPickup(string pickupId)
-        {
-            if (!CanInteract || !TryGetNearby(out var pickup) || pickup.Id != pickupId ||
-                !Weapons.CanEquipDefenseWeapon(pickup.WeaponId)) return false;
-            int emptySlot = Array.IndexOf(Model.Slots, null);
         /// <summary>快捷键在空手和上一次手持武器间切换。</summary>
         internal bool TryToggleFists() => Weapons.IsDefenseUnarmed
             ? TrySelectSlot(Model.LastWeaponSlot)
@@ -106,6 +106,12 @@ namespace Game
         /// <summary>直接选中拳头槽，不改变持有的两把武器。</summary>
         internal bool TrySelectFists() => CanInteract && Weapons.TryEquipDefenseFists();
 
+        /// <summary>优先补空槽，满槽时将换下的手持武器留在原位置。</summary>
+        internal bool TryPickup(string pickupId)
+        {
+            if (!CanInteract || !TryGetNearby(out var pickup) || pickup.Id != pickupId ||
+                !Weapons.CanEquipDefenseWeapon(pickup.WeaponId)) return false;
+            int emptySlot = Array.IndexOf(Model.Slots, null);
             if (emptySlot >= 0)
             {
                 Model.Slots[emptySlot] = pickup.WeaponId;

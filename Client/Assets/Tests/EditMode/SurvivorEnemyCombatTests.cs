@@ -38,7 +38,7 @@ namespace Game.Tests
             weaponSystem=architecture.GetSystem<SurvivorWeaponSystem>();
             system=new SurvivorSystem();((ICanSetArchitecture)system).SetArchitecture(architecture);input=new PlayerInputCtrl();
             Set("input",input);Set("view",new View());Set("config",config);Set("catalog",catalog);
-            Set("layout",config.Layout);Set("obstacles",Array.Empty<ArcadeObstacleDefinition>());
+            Set("layout",config.Layout);
             model.State=new SurvivorRunState(10,5);model.Active=true;playerModel.Health=playerModel.MaximumHealth=100;
             SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,catalog,Get<ISurvivorTestCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>());
             SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,catalog,Get<ISurvivorTestCombatViewPort>("view"),Array.Empty<ArcadeObstacleDefinition>(),model);
@@ -46,8 +46,9 @@ namespace Game.Tests
         [TearDown] public void Cleanup(){system.Stop();input.Dispose();}
         private void Prepare()
         {
-            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,Get<ArcadeConfigCatalogDefinition>("catalog"),Get<ISurvivorTestCombatViewPort>("view"),Get<ArcadeObstacleDefinition[]>("obstacles"));
-            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,Get<ArcadeConfigCatalogDefinition>("catalog"),Get<ISurvivorTestCombatViewPort>("view"),Get<ArcadeObstacleDefinition[]>("obstacles"),model);
+            var obstacles = Get<List<ArcadeObstacleDefinition>>("obstacles").ToArray();
+            SurvivorTestRuntimeAccess.ConfigureWeaponFeatures(architecture,config,Get<ArcadeConfigCatalogDefinition>("catalog"),Get<ISurvivorTestCombatViewPort>("view"),obstacles);
+            SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,Get<ArcadeConfigCatalogDefinition>("catalog"),Get<ISurvivorTestCombatViewPort>("view"),obstacles,model);
         }
         [Test]
         public void DefenseWeaponSlotsFillThenSwapAndKeepRifleAmmo()
@@ -417,6 +418,153 @@ namespace Game.Tests
             Assert.That(enemy.GuardPhase, Is.EqualTo(DefenseGuardPhase.Chasing));
             enemies.ApplyDamage(enemy.Id, enemy.Health);
             Assert.That(enemies.ActiveEnemyCount, Is.Zero);
+        }
+
+        /// <summary>武器在出生时确定，死亡时只掉落敌人实际携带的武器。</summary>
+        [Test]
+        public void DefenseEnemyDropsOnlyItsCarriedWeapon()
+        {
+            Assert.That(provider.TryGetDefenseMap("map_example", out var map, out var defense, out var error), Is.True, error);
+            architecture.RegisterModel(new DefenseRunModel { Phase = DefenseRunPhase.Playing });
+            var inventory = new DefenseGroundWeaponModel();
+            architecture.RegisterModel(inventory);
+            var groundWeapons = new DefenseGroundWeaponSystem();
+            architecture.RegisterSystem(groundWeapons);
+            groundWeapons.Begin(defense, map.MapId);
+
+            const string enemyConfigId = "enemy.arcade.zombie.shambler";
+            var sword = groundWeapons.SelectCarriedWeapon(enemyConfigId, .04f);
+            var greatsword = groundWeapons.SelectCarriedWeapon(enemyConfigId, .09f);
+            Assert.That(sword, Is.EqualTo("weapon.short-sword"));
+            Assert.That(greatsword, Is.EqualTo("weapon.greatsword"));
+            Assert.That(groundWeapons.SelectCarriedWeapon(enemyConfigId, .12f), Is.Null);
+            Assert.That(groundWeapons.SelectCarriedWeapon("enemy.arcade.zombie.gaunt", .01f), Is.Null);
+
+            var enemySystem = architecture.GetSystem<SurvivorEnemySystem>();
+            var enemies = Get<Dictionary<int, ArcadeEnemyRuntime>>("enemies");
+            var position = new Vector2(4f, 3f);
+            enemies.Add(100, new ArcadeEnemyRuntime
+            {
+                Id = 100, ConfigId = enemyConfigId, Position = position, Health = 10, MaxHealth = 10,
+                DefenseCarriedWeaponId = greatsword
+            });
+            enemies.Add(101, new ArcadeEnemyRuntime
+            {
+                Id = 101, ConfigId = enemyConfigId, Position = position, Health = 10, MaxHealth = 10
+            });
+            ((ICanInit)groundWeapons).Init();
+            try
+            {
+                enemySystem.ApplyDamage(100, 10);
+                enemySystem.ApplyDamage(100, 10);
+                enemySystem.ApplyDamage(101, 10);
+
+                var drops = inventory.Pickups.Values.Where(pickup => pickup.Id.StartsWith("enemy.", StringComparison.Ordinal)).ToArray();
+                Assert.That(drops, Has.Length.EqualTo(1));
+                Assert.That(drops[0].Id, Is.EqualTo("enemy.100"));
+                Assert.That(drops[0].WeaponId, Is.EqualTo(greatsword));
+                Assert.That(drops[0].Position, Is.EqualTo(position));
+            }
+            finally
+            {
+                groundWeapons.Deinit();
+            }
+        }
+
+        /// <summary>据点持械敌人使用武器表的伤害和距离，近战时序仍取敌种。</summary>
+        [Test]
+        public void DefenseArmedEnemiesUseSharedWeaponDamageAndReach()
+        {
+            Assert.That(provider.TryGetDefenseMap("map_example", out var map, out var defense, out var error), Is.True, error);
+            var run = new DefenseRunModel { Active = true, Phase = DefenseRunPhase.Playing };
+            var facilities = new DefenseFacilityModel();
+            var targets = new DefenseEnemyTargetSystem();
+            var groundWeapons = new DefenseGroundWeaponSystem();
+            architecture.RegisterModel(run);
+            architecture.RegisterModel(facilities);
+            architecture.RegisterModel(new DefenseGroundWeaponModel());
+            architecture.RegisterSystem(new DefenseFacilitySystem());
+            architecture.RegisterSystem(new DefenseRunSystem());
+            architecture.RegisterSystem(targets);
+            architecture.RegisterSystem(groundWeapons);
+
+            var catalog = Get<ArcadeConfigCatalogDefinition>("catalog");
+            var view = Get<ISurvivorTestCombatViewPort>("view");
+            var enemySystem = architecture.GetSystem<SurvivorEnemySystem>();
+            var enemies = architecture.GetModel<SurvivorEnemyModel>().enemies;
+            var spawn = new Vector2(config.MinimumSpawnDistance + 3f, 0f);
+            var halfSize = Vector2.one * (spawn.x + 10f);
+            Assert.That(enemySystem.Configure(config, catalog, config.Layout, Array.Empty<ArcadeObstacleDefinition>(),
+                view, view, (_, _) => 0f, _ => { }, out error, halfSize, new[] { spawn }), Is.True, error);
+            enemySystem.BeginRun();
+            const string shambler = "enemy.arcade.zombie.shambler";
+            Assert.That(provider.TryGetEnemy(shambler, out var claws, out error), Is.True, error);
+            var randomState = UnityEngine.Random.state;
+            UnityEngine.Random.InitState(29);
+            try
+            {
+                var sword = SetSpawnWeapon("weapon.short-sword");
+                var wave = SpawnWaveEnemy();
+                playerModel.Position = spawn - Vector2.right * (sword.MeleeRange - .1f);
+                targets.BeginRun(Vector2.zero, playerModel.Position);
+                enemySystem.TickEnemies(.05f);
+                Assert.That(wave.Position, Is.EqualTo(spawn));
+                Assert.That(wave.MeleeWindupRemaining, Is.EqualTo(claws.TelegraphSeconds));
+                enemySystem.TickEnemies(claws.TelegraphSeconds + .01f);
+                Assert.That(playerModel.Health, Is.EqualTo(config.PlayerMaxHealth - sword.Damage));
+                Assert.That(wave.AttackCooldown, Is.EqualTo(claws.AttackCooldownSeconds));
+                enemySystem.ClearWaveEnemies();
+
+                var greatsword = SetSpawnWeapon("weapon.greatsword");
+                var guardPoint = Vector2.zero;
+                enemySystem.SpawnGuards(new[] { new MapGuardSpawnPoint(guardPoint, shambler) });
+                enemySystem.EquipDefenseGuards(groundWeapons);
+                var guard = enemies.Values.Single();
+                Assert.That(guard.Damage, Is.EqualTo(greatsword.Damage));
+                Assert.That(guard.AttackRange, Is.EqualTo(greatsword.MeleeRange));
+
+                wave = SpawnWaveEnemy();
+                playerModel.Position = spawn + Vector2.right * 7f;
+                var barricade = new DefenseFacilityState
+                {
+                    InstanceId = "sword-test-barricade", FacilityId = "barricade",
+                    Position = spawn + Vector2.right * (greatsword.MeleeRange - .15f), Health = 100, MaxHealth = 100
+                };
+                facilities.Facilities.Add(barricade.InstanceId, barricade);
+                run.BaseHealth = 100;
+                targets.BeginRun(spawn + Vector2.right * 9f, playerModel.Position);
+                enemySystem.TickEnemies(.05f);
+                enemySystem.TickEnemies(claws.TelegraphSeconds + .01f);
+                Assert.That(barricade.Health, Is.EqualTo(100 - greatsword.Damage));
+                Assert.That(run.BaseHealth, Is.EqualTo(100));
+                facilities.Facilities.Clear();
+                targets.BeginRun(spawn + Vector2.right * (greatsword.MeleeRange + .25f), playerModel.Position);
+                for (int frame = 0; frame < 40 && run.BaseHealth == 100; frame++) enemySystem.TickEnemies(.05f);
+                Assert.That(run.BaseHealth, Is.EqualTo(100 - greatsword.Damage));
+                Assert.That(wave.AttackRange, Is.EqualTo(greatsword.MeleeRange));
+            }
+            finally
+            {
+                UnityEngine.Random.state = randomState;
+                groundWeapons.Stop();
+            }
+
+            ArcadeWeaponDefinition SetSpawnWeapon(string weaponId)
+            {
+                defense.GroundWeapons = new[] { new DefenseGroundWeaponDefinition
+                {
+                    MapId = map.MapId, WeaponId = weaponId, EnemyId = "shambler", DropChance = 1f
+                } };
+                groundWeapons.Begin(defense, map.MapId);
+                return catalog.Weapons.Single(weapon => weapon.Id == weaponId);
+            }
+
+            ArcadeEnemyRuntime SpawnWaveEnemy()
+            {
+                playerModel.Position = Vector2.zero;
+                Assert.That(enemySystem.TrySpawnEnemyForMode("shambler", out var spawnError), Is.True, spawnError);
+                return enemies.Values.Single(enemy => enemy.GuardPhase == DefenseGuardPhase.None);
+            }
         }
 
         /// <summary>据点步枪需要按住攻击，且可向没有目标的方向射击。</summary>

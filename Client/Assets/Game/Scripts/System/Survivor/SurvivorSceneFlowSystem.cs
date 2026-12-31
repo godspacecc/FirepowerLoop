@@ -243,6 +243,7 @@ namespace Game
                     cancellationToken.ThrowIfCancellationRequested();
                     if (mapRoot == null || this.GetModel<MapSceneModel>().CurrentHandle?.Context?.DynamicObjectRoot != mapRoot)
                         throw new SurvivorErrorException(SurvivorErrorCode.SceneLoadFailed, "据点防守资源准备期间地图已切换");
+                    this.GetUtility<ISurvivorEnemyPresentationPort>().BindDefenseWeaponPrefabs(defenseWorld.GetCarriedWeaponPrefab);
                 }
                 system.ConfirmBattlePrepared();
                 if (defenseConfig != null) RefreshDefenseWorld();

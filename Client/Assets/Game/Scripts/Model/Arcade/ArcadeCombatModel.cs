@@ -43,6 +43,8 @@ namespace Game
         public int Id;
         /// <summary>敌人的配置编号，用于读取基础属性和表现资源。</summary>
         public string ConfigId;
+        /// <summary>据点敌人出生时分配的可掉落武器，空手时为空。</summary>
+        public string DefenseCarriedWeaponId;
         /// <summary>敌人出生时确定是否会掉落紫色骷髅；强化生命不会改变掉落类型。</summary>
         public bool BlocksPurpleSkullDrop;
         /// <summary>敌人的攻击方式。</summary>
@@ -69,7 +71,7 @@ namespace Game
         public int Damage;
         /// <summary>敌人的移动速度。</summary>
         public float Speed;
-        /// <summary>敌人的攻击距离。</summary>
+        /// <summary>敌人的攻击距离；持械据点敌人保存在出生时读取的武器距离。</summary>
         public float AttackRange;
         /// <summary>敌人两次攻击之间的间隔。</summary>
         public float AttackInterval;
@@ -119,6 +121,7 @@ namespace Game
             FlameHitRemainingSeconds=0;LastDamageWasFlame=false;
             Id = 0;
             ConfigId = null;
+            DefenseCarriedWeaponId = null;
             BlocksPurpleSkullDrop = false;
             AttackKind = default;
             Position = default;

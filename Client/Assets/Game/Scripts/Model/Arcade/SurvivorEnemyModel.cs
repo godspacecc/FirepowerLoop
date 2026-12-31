@@ -13,9 +13,19 @@ namespace Game
 
         /// <summary>敌种配置编号，供据点防守查询掉落规则。</summary>
         public readonly string ConfigId;
+        /// <summary>敌人死亡时携带的可掉落武器，空手时为空。</summary>
+        public readonly string CarriedWeaponId;
 
-        public SurvivorEnemyDefeatedEvent(int enemyId,Vector2 position,int birthHealth,int damage,string configId = null)
-        {EnemyId=enemyId;Position=position;BirthHealth=birthHealth;Damage=damage;ConfigId=configId;}
+        public SurvivorEnemyDefeatedEvent(int enemyId, Vector2 position, int birthHealth, int damage,
+            string configId = null, string carriedWeaponId = null)
+        {
+            EnemyId = enemyId;
+            Position = position;
+            BirthHealth = birthHealth;
+            Damage = damage;
+            ConfigId = configId;
+            CarriedWeaponId = carriedWeaponId;
+        }
     }
 
     /// <summary>供武器系统查询的敌人战斗状态副本。</summary>

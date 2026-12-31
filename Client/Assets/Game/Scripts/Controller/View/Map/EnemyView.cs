@@ -114,6 +114,8 @@ namespace Game
         private Transform originalWeapon;
         private Transform rightHandWeaponMount;
         private GameObject temporaryWeaponVisual;
+        /// <summary>据点敌人手中的纯渲染对象，死亡或回池时释放。</summary>
+        private GameObject defenseCarriedWeaponVisual;
 
         public NavMeshAgent NavMeshAgent => navMeshAgent;
         public Transform HealthBarRoot => healthBarRoot;
@@ -192,6 +194,7 @@ namespace Game
         /// <summary>仅在回池或开始另一实例用途时清除选择；地图临时隐藏不调用。</summary>
         public void ResetWeaponSelection()
         {
+            ClearDefenseCarriedWeapon();
             hasWeaponSelection = false;
             selectedWeaponId = null;
             GetComponent<CharacterWeaponPresenter>()?.SetWeapon(null);
@@ -393,6 +396,63 @@ namespace Game
             temporaryWeaponVisual = null;
         }
 
+        /// <summary>从正式拾取 Prefab 取出手持表现所需的网格和材质。</summary>
+        internal static bool TryGetDefenseWeaponMesh(Transform prefab, out Mesh mesh, out Material[] materials)
+        {
+            var filter = prefab != null ? prefab.GetComponentInChildren<MeshFilter>(true) : null;
+            mesh = filter != null ? filter.sharedMesh : null;
+            materials = filter != null ? filter.GetComponent<MeshRenderer>()?.sharedMaterials : null;
+            if (mesh == null || materials == null || materials.Length < mesh.subMeshCount) return false;
+            foreach (var material in materials)
+                if (material == null || material.shader == null || !material.shader.isSupported) return false;
+            return true;
+        }
+
+        /// <summary>将剑的网格挂到丧尸右手掌骨，沿用其走路和近战动作。</summary>
+        internal bool TryShowDefenseCarriedWeapon(string weaponId, Transform prefab)
+        {
+            if (!TryGetDefenseWeaponMesh(prefab, out var mesh, out var materials) || animator == null) return false;
+            Transform hand = null;
+            foreach (var bone in animator.GetComponentsInChildren<Transform>(true))
+                if (bone.name == "Middle1.R")
+                {
+                    hand = bone;
+                    break;
+                }
+            if (hand == null) return false;
+
+            ClearDefenseCarriedWeapon();
+            var visual = new GameObject("DefenseCarriedWeapon", typeof(MeshFilter), typeof(MeshRenderer));
+            visual.layer = hand.gameObject.layer;
+            visual.GetComponent<MeshFilter>().sharedMesh = mesh;
+            visual.GetComponent<MeshRenderer>().sharedMaterials = materials;
+            var pose = visual.transform;
+            pose.SetParent(hand, false);
+            var grip = Quaternion.Euler(10f, 0f, -7f);
+            pose.localPosition = new Vector3(.083f, -.025f, -.01f);
+            pose.localRotation = grip;
+            pose.localScale = Vector3.one * .84f;
+            if (weaponId == "weapon.short-sword")
+            {
+                // 短剑网格原点在刀身中心，局部偏移将握点移到刀身末端。
+                pose.localPosition += grip * new Vector3(0f, .25f, 0f);
+                pose.localRotation *= Quaternion.Euler(18f, 0f, 0f);
+                pose.localScale = new Vector3(.085f, .58f, .07f);
+            }
+            defenseCarriedWeaponVisual = visual;
+            return true;
+        }
+
+        /// <summary>立即隐藏武器并释放实例，避免尸体或回池对象保留上一把剑。</summary>
+        internal void ClearDefenseCarriedWeapon()
+        {
+            if (defenseCarriedWeaponVisual == null) return;
+            defenseCarriedWeaponVisual.SetActive(false);
+            if (Application.isPlaying) Destroy(defenseCarriedWeaponVisual);
+            else DestroyImmediate(defenseCarriedWeaponVisual);
+            defenseCarriedWeaponVisual = null;
+        }
+
         private void ApplyPresentationVariant()
         {
             if (selectedPresentationVariant < 0 || presentationVariants == null) return;
@@ -445,6 +505,7 @@ namespace Game
             if (feedbackRemainingSeconds > 0f) RestoreFeedbackColors();
             feedbackRemainingSeconds = 0f;
             ReleaseTemporaryWeaponVisual();
+            ClearDefenseCarriedWeapon();
             GetComponent<CharacterWeaponPresenter>()?.SetWeapon(null);
             ResetMovementSampling();
         }

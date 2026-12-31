@@ -10,6 +10,7 @@ namespace Game
         private ICharacterMotorPort playerMotor;
         private IEnemyPresentationPort enemyPresentation;
         private IProjectilePresentationPort projectilePresentation;
+        private System.Func<string, Transform> resolveDefenseWeaponPrefab;
         private bool isActive;
 
         /// <summary>接入当前地图、玩家位置和敌人、投射物的显示接口。</summary>
@@ -32,6 +33,7 @@ namespace Game
             playerMotor = null;
             enemyPresentation = null;
             projectilePresentation = null;
+            resolveDefenseWeaponPrefab = null;
             isActive = false;
         }
 
@@ -166,9 +168,25 @@ namespace Game
         public void RemoveSurvivorEnemyBlast(int id)
             => projectilePresentation?.RemoveSurvivorEnemyBlast(id);
 
-        /// <summary>敌人死亡与实例回收由 EnemyCtrl 唯一管理。</summary>
+        /// <summary>只在据点场景准备完成后绑定已有预加载缓存。</summary>
+        public void BindDefenseWeaponPrefabs(System.Func<string, Transform> resolvePrefab)
+            => resolveDefenseWeaponPrefab = resolvePrefab;
+
+        /// <summary>将敌人本局携带的武器挂到画面对象上。</summary>
+        public bool TryShowDefenseCarriedWeapon(int id, string weaponId)
+        {
+            if (!isActive || !enemyPresentation.TryGetEnemyPresentationRoot(id, out var owner)) return false;
+            return owner.GetComponent<EnemyView>()?.TryShowDefenseCarriedWeapon(
+                weaponId, resolveDefenseWeaponPrefab?.Invoke(weaponId)) == true;
+        }
+
+        /// <summary>死亡时撤去手持模型，由地面拾取物接管掉落表现。</summary>
         public void RemoveEnemy(int id, bool playDeath = false)
-            => enemyPresentation?.RemoveEnemy(id, playDeath);
+        {
+            if (playDeath && enemyPresentation != null && enemyPresentation.TryGetEnemyPresentationRoot(id, out var owner))
+                owner.GetComponent<EnemyView>()?.ClearDefenseCarriedWeapon();
+            enemyPresentation?.RemoveEnemy(id, playDeath);
+        }
 
         /// <summary>启用 Survivor 专属受击动作而不修改公共敌人 Prefab。</summary>
         private void EnableSurvivorHitFeedback(int id)

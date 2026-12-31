@@ -103,7 +103,12 @@ namespace Game
             Research.BeginRun();
             Waves.BeginRun();
             Targets.BeginRun(Vector2.zero, Vector2.zero);
-            this.GetSystem<DefenseGroundWeaponSystem>()?.Begin(config, Model.MapId);
+            var groundWeapons = this.GetSystem<DefenseGroundWeaponSystem>();
+            if (groundWeapons != null)
+            {
+                groundWeapons.Begin(config, Model.MapId);
+                Enemies.EquipDefenseGuards(groundWeapons);
+            }
             Model.Phase = DefenseRunPhase.Playing;
             this.GetSystem<RunMissionSystem>()?.Begin(config.Missions);
             return true;

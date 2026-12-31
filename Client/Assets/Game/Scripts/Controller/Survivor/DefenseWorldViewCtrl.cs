@@ -54,6 +54,7 @@ namespace Game
             loader = ResourceLoader.Current;
             var addresses = new List<string> { ResourceAddress.DefenseBasePrefab, ResourceAddress.DefenseBuildPointPrefab };
             var buildingAddresses = new HashSet<string> { ResourceAddress.DefenseBasePrefab };
+            var carriedWeaponAddresses = new HashSet<string>();
             foreach (var facility in catalog.Facilities)
             {
                 addresses.Add(facility.PrefabAddress);
@@ -66,7 +67,11 @@ namespace Game
                 addresses.Add(pickupAddress);
             }
             foreach (var weapon in catalog.GroundWeapons)
-                if (weapon.MapId == (catalog.Map?.MapId ?? catalog.Rule.MapId)) addresses.Add(weapon.PickupPrefabAddress);
+            {
+                if (weapon.MapId != (catalog.Map?.MapId ?? catalog.Rule.MapId)) continue;
+                addresses.Add(weapon.PickupPrefabAddress);
+                if (weapon.DropChance > 0f) carriedWeaponAddresses.Add(weapon.PickupPrefabAddress);
+            }
             int generation = loadGeneration;
             foreach (var address in addresses)
             {
@@ -87,6 +92,9 @@ namespace Game
                     else if (buildingAddresses.Contains(address) &&
                         (prefab.GetComponentInChildren<SurvivorBuildingSurface>(true)?.TransparentMaterial == null))
                         LoadError ??= "据点防守建筑 Prefab 缺少视野透明材质：" + address;
+                    else if (carriedWeaponAddresses.Contains(address) &&
+                        !EnemyView.TryGetDefenseWeaponMesh(prefab.transform, out _, out _))
+                        LoadError ??= "据点敌人武器 Prefab 缺少有效网格或材质：" + address;
                     else
                     {
                         prefabs.Remove(address);
@@ -96,6 +104,18 @@ namespace Game
             }
             root = new GameObject("DefenseWorld").transform;
             root.SetParent(mapRoot, false);
+        }
+
+        /// <summary>向敌人表现提供同一份已预加载的武器 Prefab。</summary>
+        internal Transform GetCarriedWeaponPrefab(string weaponId)
+        {
+            if (config == null) return null;
+            string mapId = config.Map?.MapId ?? config.Rule.MapId;
+            foreach (var weapon in config.GroundWeapons)
+                if (weapon.MapId == mapId && weapon.WeaponId == weaponId &&
+                    prefabs.TryGetValue(weapon.PickupPrefabAddress, out var prefab))
+                    return prefab;
+            return null;
         }
 
         /// <summary>按稳定身份同步据点、施工占地、完工设施和剩余物资。</summary>

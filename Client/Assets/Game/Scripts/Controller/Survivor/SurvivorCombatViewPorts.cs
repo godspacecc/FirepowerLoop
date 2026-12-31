@@ -116,6 +116,10 @@ namespace Game
         /// <summary>更新敌人从地面出现的动作，不在画面端自行计时。</summary>
         void SetEnemyGroundEntry(int id,SurvivorGroundEntryState state) { }
         void PlaySurvivorEnemyHit(int id,Vector2 push) { }
+        /// <summary>绑定本局已预加载的据点武器资源。</summary>
+        void BindDefenseWeaponPrefabs(System.Func<string, Transform> resolvePrefab) { }
+        /// <summary>在持械敌人进入视野时挂接其本局武器。</summary>
+        bool TryShowDefenseCarriedWeapon(int id, string weaponId) => true;
         /// <summary>更新敌人表现，玩法可提供与进攻目标一致的地图方向。</summary>
         void SetEnemy(int id, string configId, Vector2 position, int currentHealth, int maximumHealth,
             bool telegraph = false, int attackSequence = 0, bool persistentHealthBar = false, Vector2? facing = null);

@@ -201,6 +201,9 @@ namespace Game
                 position=SurvivorGroundEntryRules.Position(groundEntry);
             }
             var enemy = CreateModeEnemy(choice, position);
+            if (!string.IsNullOrEmpty(enemyId))
+                EquipDefenseWeapon(enemy, this.GetSystem<DefenseGroundWeaponSystem>()
+                    ?.SelectCarriedWeapon(enemy.ConfigId, UnityEngine.Random.value));
             Entry.Track(enemy.Id,groundEntry);
             return true;
         }
@@ -229,6 +232,30 @@ namespace Game
                 var enemy = CreateModeEnemy(Shape(point.EnemyId), point.Position);
                 enemy.GuardHome = point.Position;
                 enemy.GuardPhase = DefenseGuardPhase.Waiting;
+            }
+        }
+
+        /// <summary>据点武器配置就绪后，为开局先生成的驻守敌人分配武器。</summary>
+        internal void EquipDefenseGuards(DefenseGroundWeaponSystem groundWeapons)
+        {
+            foreach (var enemy in enemies.Values)
+            {
+                if (enemy.GuardPhase == DefenseGuardPhase.None) continue;
+                EquipDefenseWeapon(enemy, groundWeapons.SelectCarriedWeapon(enemy.ConfigId, UnityEngine.Random.value));
+            }
+        }
+
+        /// <summary>持械敌人与玩家共用武器的基础伤害和距离，出招节奏仍由敌种决定。</summary>
+        private void EquipDefenseWeapon(ArcadeEnemyRuntime enemy, string weaponId)
+        {
+            if (string.IsNullOrEmpty(weaponId)) return;
+            enemy.DefenseCarriedWeaponId = weaponId;
+            foreach (var weapon in catalog.Weapons)
+            {
+                if (weapon.Id != weaponId || weapon.Behavior != global::ArcadeWeaponBehavior.Melee) continue;
+                enemy.Damage = weapon.Damage;
+                enemy.AttackRange = weapon.MeleeRange;
+                break;
             }
         }
 
@@ -295,7 +322,8 @@ namespace Game
             enemyView.RemoveEnemy(enemy.Id,true);
             Model.Kills++;
             StatusEffectOwner.RemoveTarget(enemy.Id);
-            this.SendEvent(new SurvivorEnemyDefeatedEvent(enemy.Id,enemy.Position,birthHealth,enemy.Damage,enemy.ConfigId));
+            this.SendEvent(new SurvivorEnemyDefeatedEvent(enemy.Id, enemy.Position, birthHealth, enemy.Damage,
+                enemy.ConfigId, enemy.DefenseCarriedWeaponId));
             return false;
         }
 
@@ -436,7 +464,13 @@ namespace Game
 
         /// <summary>抓挠范围随水平身体比例同步，保持手臂表现与规则相配。</summary>
         private float MeleeReach(ArcadeEnemyRuntime enemy,EnemyConfigDefinition definition)
-            =>definition.AttackRange*(Shape(enemy.ConfigId)?.BodyRadiusMultiplier??1);
+            => HasDefenseWeaponReach(enemy)
+                ? enemy.AttackRange
+                : definition.AttackRange * (Shape(enemy.ConfigId)?.BodyRadiusMultiplier ?? 1);
+
+        /// <summary>仅使用成功解析的据点近战武器距离，普通敌人继续读取敌种配置。</summary>
+        private static bool HasDefenseWeaponReach(ArcadeEnemyRuntime enemy)
+            => !string.IsNullOrEmpty(enemy.DefenseCarriedWeaponId) && enemy.AttackRange > 0f;
 
         /// <summary>入场时预建不同占地的静态通路，避免后期首次混入大体型时卡一帧。</summary>
         internal void PrepareSizedNavigation()
@@ -533,7 +567,12 @@ namespace Game
                 if(!configured)enemy.Position=navigation.Move(enemy.Position,movementTarget,enemy.Speed*moveSeconds);
                 else if(!enemy.MeleeWindupActive&&enemy.MeleeRecoveryRemaining<=0)
                 {
-                    float approach=FirepowerLoop.Arcade.ArcadeMeleeRules.ApproachSeconds(distance,MeleeReach(enemy,definition),enemy.Speed*(dt>0?moveSeconds/dt:1),dt,enemy.MeleeRecoveryRemaining);
+                    float reach = MeleeReach(enemy, definition);
+                    // 持剑敌人遇到地形遮挡时继续绕行，不会停在隔墙的攻击距离上。
+                    if (HasDefenseWeaponReach(enemy) && distance <= reach &&
+                        SurvivorCombatGeometryUtility.IsSegmentBlocked(origin, movementTarget, obstacles))
+                        reach = 0f;
+                    float approach=FirepowerLoop.Arcade.ArcadeMeleeRules.ApproachSeconds(distance,reach,enemy.Speed*(dt>0?moveSeconds/dt:1),dt,enemy.MeleeRecoveryRemaining);
                     var field = NavigationFor(enemy);
                     if (usesDefenseTarget) field.SetTarget(movementTarget);
                     enemy.Position=field.Move(enemy.Position,movementTarget,enemy.Speed*(dt>0?moveSeconds/dt:1)*approach);
@@ -552,6 +591,13 @@ namespace Game
                 }
                 if (touchingBuilding)
                 {
+                    usesDefenseTarget = true;
+                    defenseTarget = building;
+                }
+                else if (defending && HasDefenseWeaponReach(enemy) &&
+                    DefenseFacilities.TryBlockMovement(enemy.Position, movementTarget, 0f, out _, out building))
+                {
+                    // 剑够得到的第一道建筑承受攻击，后面的目标不会穿过建筑扣血。
                     usesDefenseTarget = true;
                     defenseTarget = building;
                 }
@@ -654,7 +700,9 @@ namespace Game
             var definition=enemyConfigs[enemy.ConfigId];
             enemy.AttackCooldown=Math.Max(0,enemy.AttackCooldown-dt);
             enemy.MeleeRecoveryRemaining=Math.Max(0,enemy.MeleeRecoveryRemaining-dt);
-            if(enemy.OutsideEntry.Active||(!touchingBuilding&&Vector2.Distance(enemy.Position,contact)>MeleeReach(enemy,definition)+.0001f))
+            if (enemy.OutsideEntry.Active ||
+                (!touchingBuilding && Vector2.Distance(enemy.Position, contact) > MeleeReach(enemy, definition) + .0001f) ||
+                (HasDefenseWeaponReach(enemy) && SurvivorCombatGeometryUtility.IsSegmentBlocked(enemy.Position, contact, obstacles)))
             {enemy.MeleeWindupActive=false;enemy.MeleeWindupRemaining=0;return;}
             if(enemy.MeleeRecoveryRemaining>0||enemy.AttackCooldown>0)return;
             if(!enemy.MeleeWindupActive)
@@ -748,16 +796,27 @@ namespace Game
                     if(presentedEnemies.Remove(enemy.Id))enemyView.SuspendSurvivorEnemy(enemy.Id);
                     continue;
                 }
-                if(!presentedEnemies.Contains(enemy.Id))
+                bool enteringView = !presentedEnemies.Contains(enemy.Id);
+                if(enteringView)
                 {
                     if(hasBounds&&!enemyView.TryWakeSurvivorEnemy(enemy.Id,enemy.ConfigId,enemy.Position,enemy.Health,enemy.MaxHealth,enemy.AttackSequence,out var error))
                     {ReportBattleFailure(error??"敌人显示恢复失败");return false;}
-                    presentedEnemies.Add(enemy.Id);
                 }
                 ProjectStatusEffects(enemy);
                 Vector2? defenseFacing = enemy.DefenseAttackPoint - enemy.Position;
                 enemyView.SetEnemy(enemy.Id,enemy.ConfigId,enemy.Position,enemy.Health,enemy.MaxHealth,false,enemy.AttackSequence,
                     facing: defenseFacing);
+                if (enteringView)
+                {
+                    if (!string.IsNullOrEmpty(enemy.DefenseCarriedWeaponId) &&
+                        !enemyView.TryShowDefenseCarriedWeapon(enemy.Id, enemy.DefenseCarriedWeaponId))
+                    {
+                        enemyView.SuspendSurvivorEnemy(enemy.Id);
+                        ReportBattleFailure($"据点敌人武器表现不可用：{enemy.ConfigId}/{enemy.DefenseCarriedWeaponId}");
+                        return false;
+                    }
+                    presentedEnemies.Add(enemy.Id);
+                }
                 enemyView.SetEnemyScale(enemy.Id,Shape(enemy.ConfigId)?.VisualScale??Vector3.one);
                 Entry.TryGetState(enemy.Id,out var entryState);
                 enemyView.SetEnemyGroundEntry(enemy.Id,entryState);
