@@ -36,10 +36,10 @@ that understanding instead of asking the same questions again. Keep the
 note concise; its accuracy and the opportunity to correct it matter.
 
 <HARD-GATE>
-Use the selected path's design steps when the requested behavior, scope, or material architectural choice is unresolved. A clear user request to implement a bounded change is authorization to work within that scope: summarize the intended effect and acceptance condition, then proceed without asking for a second approval of the technical approach. Ask one focused question when a product decision, scope boundary, or visual choice remains unclear.
+Use the selected path's design steps when the requested behavior, scope, or material architectural choice is unresolved. For FirepowerLoop, every new requirement or behavior change must first receive a concise understanding note, an impact assessment, and a proposed approach, then wait for the user's explicit confirmation before any write or implementation, even when the task appears bounded. A user stating a goal or supplying current progress does not by itself confirm the proposed design. Ask one focused question when a product decision, scope boundary, or visual choice remains unclear.
 
 - Spike: an explicitly requested feasibility probe may proceed; ask before adding a probe the user did not request.
-- Bounded: use a concise design note when it helps clarify behavior. User approval is needed only if that note changes or extends the requested scope.
+- Bounded: use a concise design note to clarify behavior, assumptions, impact, and acceptance conditions. In FirepowerLoop, user approval is required before implementation for every bounded change.
 - Architectural: present material options and get direction on unresolved product or architecture decisions before writing new specs or implementing them.
 
 Read-only project exploration is allowed while a decision is unresolved.
@@ -47,18 +47,17 @@ Read-only project exploration is allowed while a decision is unresolved.
 
 ## Three Paths
 
-For design tasks with meaningful alternatives, classify the path and state it briefly so your partner can correct it. For a straightforward, already-authorized bounded task, keep this internal and move on:
+For design tasks with meaningful alternatives, classify the path and state it briefly so your partner can correct it. In FirepowerLoop, state the path and design note before implementation, then wait for confirmation:
 
 - **Spike** — a feasibility question whose output is an answer, not code
   you keep. If the user requested the probe, investigate as cheaply as
   correctness allows; otherwise present the question and probe plan first.
   No design doc or spec file. Label any throwaway code clearly.
 - **Bounded** — a clearly scoped change to an existing flow. Confirm the
-  intended behavior and relevant project constraints. If the user has
-  already asked for the change and the scope is clear, proceed after a
-  concise effect summary; ask only when a product decision or scope
-  boundary remains unresolved. No spec file or implementation plan is
-  needed for an ordinary bounded change.
+  intended behavior and relevant project constraints, present the concise
+  design note and impact assessment, then wait for explicit user confirmation
+  before writing code. No spec file or implementation plan is needed for an
+  ordinary bounded change.
 - **Architectural** — new projects, new subsystems, changes that
   restructure how components fit together or alter interfaces others
   depend on. Follow the full process: questions, approaches, sectioned
@@ -115,6 +114,8 @@ your path and complete them in order.
 7. **Spec self-review** — quick inline check for placeholders, contradictions, ambiguity, scope (see below)
 8. **User reviews written spec** — ask user to review the spec file before proceeding
 9. **Transition to implementation** — invoke writing-plans skill to create implementation plan
+
+Before this transition, FirepowerLoop new gameplay and architecture work must produce the project's 功能设计确认清单. Show only sections with new or changed entries. Describe each entry with a one-line responsibility and omit empty sections. Save the confirmed version under `Docs/历史/AI协作/Design/`, and wait for confirmation before planning implementation.
 
 ## Process Flow
 

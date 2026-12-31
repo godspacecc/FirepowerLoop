@@ -14,7 +14,7 @@ For every code, design, review, troubleshooting, or documentation task, start fr
 3. Unity 任务通过 [cgs-unity](../../../plugins/codex-game-studios/skills/cgs-unity/SKILL.md) 自动选择一张匹配主要技术问题的角色卡。插件入口不可用时读取仓库中的 Skill。
 4. 命中表中的生产管理条件时自动使用 `studio-mode`。独立评估 [AGENTS.md](../../../AGENTS.md) 的组队条件，符合时使用 `agent-team-orchestration`。只读探索明确范围后，可更新选择。
 5. 在进度说明中简要交代已选 Skill、理由，以及适用的 Unity 角色、Studio Mode 和 Team 模式。写入前读取所选 Skill 的入口。没有专用 Skill 时按项目规则继续。
-6. 新玩法或架构设计完成后，先按 `Docs/04-AI协作/Design/功能设计确认清单模板.md` 生成极简清单并等待用户确认，再进入 `writing-plans` 或实现。
+6. 新玩法或架构设计完成后，先按 `Docs/历史/AI协作/Design/功能设计确认清单模板.md` 生成极简清单并等待用户确认，再进入 `writing-plans` 或实现。
 7. 清单只保留存在新增或调整项的分组。空分组直接省略。
 
 ## 任务路由表
