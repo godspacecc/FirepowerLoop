@@ -1020,5 +1020,10 @@
   "ui.map_create.destructible": "Destructible",
   "ui.map_create.initial_durability": "Initial durability",
   "ui.map_create.place": "Start placing",
-  "ui.map_create.project_path": "Project path"
+  "ui.map_create.project_path": "Project path",
+  "ui.map_create.wooden_barrel": "Wooden Barrel",
+  "ui.map_create.wooden_chest": "Wooden Chest",
+  "ui.map_create.rubble_pile": "Rubble Pile",
+  "ui.map_create.sandstone_pillar": "Sandstone Pillar",
+  "ui.map_create.clay_jar": "Clay Jar"
 }

@@ -2,3 +2,8 @@
 ##type,string,string,string,string,string,bool,bool,int
 ##,目录标识,模型资源 GUID,模型预制体地址,缩略图地址,名称本地化键,默认阻挡通行,默认可摧毁,默认初始耐久
 ,barrel,5202158f029c08547b00b39fcbc33906,Prefabs/SceneObjects/ArcadeDropBarrel,Art/UI/Survivor/MapCreate/Barrel,ui.defense.fixed_barrel,true,true,40
+,wooden_barrel,b0643368030b66748b4d64f138d1543e,Prefabs/SceneObjects/MapCreate/WoodenBarrel,Art/UI/Survivor/MapCreate/WoodenBarrel,ui.map_create.wooden_barrel,true,true,30
+,wooden_chest,0dfc9775c73e5bd40a99d554502b2d2a,Prefabs/SceneObjects/MapCreate/WoodenChest,Art/UI/Survivor/MapCreate/WoodenChest,ui.map_create.wooden_chest,true,true,25
+,rubble_pile,8f1682bcb1176a54bbcfee498f867c17,Prefabs/SceneObjects/MapCreate/RubblePile,Art/UI/Survivor/MapCreate/RubblePile,ui.map_create.rubble_pile,false,false,0
+,sandstone_pillar,b38bcc77593a0064486e236439880808,Prefabs/SceneObjects/MapCreate/SandstonePillar,Art/UI/Survivor/MapCreate/SandstonePillar,ui.map_create.sandstone_pillar,true,true,80
+,clay_jar,bab15e92b137e834986a607908480b05,Prefabs/SceneObjects/MapCreate/ClayJar,Art/UI/Survivor/MapCreate/ClayJar,ui.map_create.clay_jar,false,true,10

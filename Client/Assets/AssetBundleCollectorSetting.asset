@@ -131,6 +131,46 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData:
+      - CollectPath: Assets/Game/Art/UI/Survivor/MapCreate/WoodenBarrel.png
+        CollectorGUID: c5993f448b1db804ab1a2aa3c3e8463e
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: arcade
+        UserData:
+      - CollectPath: Assets/Game/Art/UI/Survivor/MapCreate/WoodenChest.png
+        CollectorGUID: c51d3d98c93f15d4db39424caf49cb56
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: arcade
+        UserData:
+      - CollectPath: Assets/Game/Art/UI/Survivor/MapCreate/RubblePile.png
+        CollectorGUID: 102f3d576deff50449511ff698f4dd0d
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: arcade
+        UserData:
+      - CollectPath: Assets/Game/Art/UI/Survivor/MapCreate/SandstonePillar.png
+        CollectorGUID: d6605a5369b97ca489477b5d2f8e7946
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: arcade
+        UserData:
+      - CollectPath: Assets/Game/Art/UI/Survivor/MapCreate/ClayJar.png
+        CollectorGUID: 0122f410837f09b469f9ea640919a8c5
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: arcade
+        UserData:
     - GroupName: SharedFonts
       GroupDesc: "\u5171\u4EAB\u5B57\u4F53\u8D44\u6E90"
       AssetTags: 
@@ -539,6 +579,46 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: arcade
         UserData: 
+      - CollectPath: Assets/Game/Prefabs/SceneObjects/MapCreate/WoodenBarrel.prefab
+        CollectorGUID: b0643368030b66748b4d64f138d1543e
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: arcade
+        UserData:
+      - CollectPath: Assets/Game/Prefabs/SceneObjects/MapCreate/WoodenChest.prefab
+        CollectorGUID: 0dfc9775c73e5bd40a99d554502b2d2a
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: arcade
+        UserData:
+      - CollectPath: Assets/Game/Prefabs/SceneObjects/MapCreate/RubblePile.prefab
+        CollectorGUID: 8f1682bcb1176a54bbcfee498f867c17
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: arcade
+        UserData:
+      - CollectPath: Assets/Game/Prefabs/SceneObjects/MapCreate/SandstonePillar.prefab
+        CollectorGUID: b38bcc77593a0064486e236439880808
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: arcade
+        UserData:
+      - CollectPath: Assets/Game/Prefabs/SceneObjects/MapCreate/ClayJar.prefab
+        CollectorGUID: bab15e92b137e834986a607908480b05
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: arcade
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeDropBomb.prefab
         CollectorGUID: 6ae6738a29c229146907a26e07538e3d
         CollectorType: 0
