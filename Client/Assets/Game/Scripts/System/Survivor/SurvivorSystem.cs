@@ -148,14 +148,19 @@ namespace Game
                 if (map != null)
                 {
                     var context = this.GetModel<MapSceneModel>().CurrentHandle.Context;
-                    mapBlockers = context.MapContentRoot.GetComponentsInChildren<Collider>()
+                    var movementOnly = context.MapContentRoot.transform.Find(MapContext.MovementOnlyRootName);
+                    var authoredBlockers = context.MapContentRoot.GetComponentsInChildren<Collider>()
                         .Where(collider => collider.enabled && !collider.isTrigger &&
                             collider.name != "地面" && collider.name != "地图边界" &&
                             !collider.transform.IsChildOf(context.DynamicObjectRoot))
-                        .Select(collider => collider.bounds)
-                        .Where(bounds => bounds.extents.x > 0 && bounds.extents.z > 0).ToArray();
-                    obstacles = mapBlockers.Select(bounds => new ArcadeObstacleDefinition(bounds.center.x, bounds.center.z,
-                            bounds.extents.x, bounds.extents.z)).ToArray();
+                        .Select(collider => (Bounds: collider.bounds,
+                            BlocksProjectiles: movementOnly == null || !collider.transform.IsChildOf(movementOnly)))
+                        .Where(blocker => blocker.Bounds.extents.x > 0 && blocker.Bounds.extents.z > 0).ToArray();
+                    mapBlockers = authoredBlockers.Where(blocker => blocker.BlocksProjectiles)
+                        .Select(blocker => blocker.Bounds).ToArray();
+                    obstacles = authoredBlockers.Select(blocker => new ArcadeObstacleDefinition(
+                        blocker.Bounds.center.x, blocker.Bounds.center.z, blocker.Bounds.extents.x,
+                        blocker.Bounds.extents.z, blocker.BlocksProjectiles)).ToArray();
                 }
                 StatusEffectOwner.Configure(config);
                 UpgradeSystem.Configure(config);

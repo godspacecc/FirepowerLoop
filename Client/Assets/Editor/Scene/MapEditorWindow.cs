@@ -11,12 +11,13 @@ namespace FirepowerLoop.MapAuthoring
     /// <summary>在二维画布中绘制、放置和保存新地图。</summary>
     internal sealed class MapEditorWindow : EditorWindow
     {
-        private enum Layer { Safety, Buildings, Enemies, Guards }
+        private enum Layer { Safety, Buildings, Enemies, Guards, Terrain }
         private static readonly Color SafeColor = new Color(.29f, .75f, .44f, .43f);
         private static readonly Color BuildingColor = new Color(.76f, .75f, .61f);
         private static readonly Color EnemyColor = new Color(.89f, .59f, .40f);
         private static readonly Color GuardColor = new Color(.29f, .76f, .91f);
-        private readonly bool[] _visible = { true, true, true, true };
+        private static readonly Color RiverColor = new Color(.28f, .56f, .72f);
+        private readonly bool[] _visible = { true, true, true, true, true };
         private readonly List<MapEditorData> _undo = new List<MapEditorData>();
         private readonly List<MapEditorData> _redo = new List<MapEditorData>();
         private MapEditorData _map;
@@ -43,10 +44,18 @@ namespace FirepowerLoop.MapAuthoring
         private GameObject _prefab;
         private Rect _canvas;
         private string _error;
-        private Texture2D _safetyTexture;
-        private Color32[] _safetyPixels;
-        private bool _safetyTextureDirty = true;
-        private RectInt? _highlightGrid;
+        private sealed class CellPreview
+        {
+            internal Texture2D Texture;
+            internal Color32[] Pixels;
+            internal bool Dirty = true;
+            internal RectInt? HighlightGrid;
+        }
+
+        private readonly CellPreview _safetyPreview = new CellPreview();
+        private readonly CellPreview _riverPreview = new CellPreview();
+        private bool UsesGridBrush => _layer == Layer.Safety || _layer == Layer.Terrain;
+
         /// <summary>供驻守点属性选择的敌池标识及显示名。</summary>
         private string[] _guardEnemyIds;
         private string[] _guardEnemyLabels;
@@ -70,9 +79,8 @@ namespace FirepowerLoop.MapAuthoring
 
         private void OnDisable()
         {
-            if (_safetyTexture != null)
-                DestroyImmediate(_safetyTexture);
-            _safetyPixels = null;
+            if (_safetyPreview.Texture != null) DestroyImmediate(_safetyPreview.Texture);
+            if (_riverPreview.Texture != null) DestroyImmediate(_riverPreview.Texture);
         }
 
         private void OnProjectChange() => _guardEnemyIds = null;
@@ -131,7 +139,7 @@ namespace FirepowerLoop.MapAuthoring
                 return;
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
-                string primaryTool = _layer == Layer.Safety ? "画笔" : "放置 / 移动";
+                string primaryTool = UsesGridBrush ? "画笔" : "放置 / 移动";
                 if (GUILayout.Toggle(!_panTool && !_erase, primaryTool, EditorStyles.toolbarButton))
                     _panTool = _erase = false;
                 if (GUILayout.Toggle(_erase, "橡皮擦", EditorStyles.toolbarButton))
@@ -201,7 +209,7 @@ namespace FirepowerLoop.MapAuthoring
         private void OpenMap(MapEditorData map, bool dirty)
         {
             _map = map;
-            _safetyTextureDirty = true;
+            _safetyPreview.Dirty = _riverPreview.Dirty = true;
             _creating = _settings = false;
             _error = null;
             hasUnsavedChanges = dirty;
@@ -244,6 +252,7 @@ namespace FirepowerLoop.MapAuthoring
                 LayerRow(Layer.Guards, "驻守刷怪点", GuardColor);
                 LayerRow(Layer.Buildings, "建筑", BuildingColor);
                 LayerRow(Layer.Safety, "安全区", SafeColor);
+                LayerRow(Layer.Terrain, "地形", RiverColor);
             }
         }
 
@@ -275,6 +284,7 @@ namespace FirepowerLoop.MapAuthoring
                     Rect bounds = MapEditorData.GetBounds(_width, _height);
                     RectInt grid = MapEditorData.GetGridBounds(bounds);
                     int outside = _map.SafeCells.Count(cell => !grid.Contains(cell)) +
+                        _map.RiverCells.Count(cell => !grid.Contains(cell)) +
                         _map.EnemyPoints.Count(point => !bounds.Contains(point)) +
                         _map.GuardPoints.Count(point => !bounds.Contains(point.Position)) +
                         _map.Buildings.Count(building => !bounds.Contains(building.Position));
@@ -292,9 +302,10 @@ namespace FirepowerLoop.MapAuthoring
                     }
                     return;
                 }
-                if (_erase || _layer == Layer.Safety)
+                if (_erase || UsesGridBrush)
                 {
                     GUILayout.Label(_erase ? "橡皮擦设置" : "画笔设置", EditorStyles.boldLabel);
+                    if (_layer == Layer.Terrain) EditorGUILayout.LabelField("地形类型", "河流");
                     _radius = EditorGUILayout.IntSlider("半径（格）", _radius, 1, 32);
                     return;
                 }
@@ -406,8 +417,11 @@ namespace FirepowerLoop.MapAuthoring
             bool previewSize = _settings && ValidSize(_width, _height) &&
                 (_width != _map.Width || _height != _map.Height);
             var outside = new Color(.90f, .28f, .23f, .80f);
+            RectInt? highlightedGrid = previewSize ? MapEditorData.GetGridBounds(pending) : (RectInt?)null;
+            if (_visible[(int)Layer.Terrain] && _map.RiverCells.Count > 0)
+                DrawCells(_riverPreview, _map.RiverCells, RiverColor, mapRect, highlightedGrid, outside);
             if (_visible[(int)Layer.Safety])
-                DrawSafety(mapRect, previewSize ? MapEditorData.GetGridBounds(pending) : (RectInt?)null, outside);
+                DrawCells(_safetyPreview, _map.SafeCells, SafeColor, mapRect, highlightedGrid, outside);
             if (_visible[(int)Layer.Buildings])
                 for (int i = 0; i < _map.Buildings.Count; i++)
                 {
@@ -450,7 +464,7 @@ namespace FirepowerLoop.MapAuthoring
                     new Vector3(limit.xMin, limit.yMin));
             }
             Vector2 mouse = Event.current.mousePosition;
-            if (area.Contains(mouse) && mapRect.Contains(mouse) && (_erase || _layer == Layer.Safety) &&
+            if (area.Contains(mouse) && mapRect.Contains(mouse) && (_erase || UsesGridBrush) &&
                 _visible[(int)_layer] && !_panTool && !_space)
             {
                 Handles.color = Color.white;
@@ -460,38 +474,39 @@ namespace FirepowerLoop.MapAuthoring
             GUI.EndClip();
         }
 
-        /// <summary>用一张点采样纹理绘制安全区，避免每次重绘逐格提交绘制命令。</summary>
-        private void DrawSafety(Rect mapRect, RectInt? highlightGrid, Color outside)
+        /// <summary>用一张点采样纹理绘制网格图层，避免每次重绘逐格提交绘制命令。</summary>
+        private void DrawCells(CellPreview preview, HashSet<Vector2Int> cells, Color color,
+            Rect mapRect, RectInt? highlightGrid, Color outside)
         {
             RectInt grid = _map.Grid;
-            if (_safetyTexture == null || _safetyTexture.width != grid.width || _safetyTexture.height != grid.height)
+            if (preview.Texture == null || preview.Texture.width != grid.width || preview.Texture.height != grid.height)
             {
-                if (_safetyTexture != null)
-                    DestroyImmediate(_safetyTexture);
-                _safetyTexture = new Texture2D(grid.width, grid.height, TextureFormat.RGBA32, false)
+                if (preview.Texture != null)
+                    DestroyImmediate(preview.Texture);
+                preview.Texture = new Texture2D(grid.width, grid.height, TextureFormat.RGBA32, false)
                 {
                     filterMode = FilterMode.Point,
                     wrapMode = TextureWrapMode.Clamp,
                     hideFlags = HideFlags.HideAndDontSave
                 };
-                _safetyPixels = new Color32[grid.width * grid.height];
-                _safetyTextureDirty = true;
+                preview.Pixels = new Color32[grid.width * grid.height];
+                preview.Dirty = true;
             }
-            if (_safetyTextureDirty || !_highlightGrid.Equals(highlightGrid))
+            if (preview.Dirty || !preview.HighlightGrid.Equals(highlightGrid))
             {
-                Array.Clear(_safetyPixels, 0, _safetyPixels.Length);
-                foreach (Vector2Int cell in _map.SafeCells)
+                Array.Clear(preview.Pixels, 0, preview.Pixels.Length);
+                foreach (Vector2Int cell in cells)
                 {
                     int index = (cell.y - grid.yMin) * grid.width + cell.x - grid.xMin;
-                    _safetyPixels[index] = highlightGrid.HasValue && !highlightGrid.Value.Contains(cell) ? outside : SafeColor;
+                    preview.Pixels[index] = highlightGrid.HasValue && !highlightGrid.Value.Contains(cell) ? outside : color;
                 }
-                _safetyTexture.SetPixels32(_safetyPixels);
-                _safetyTexture.Apply(false);
-                _safetyTextureDirty = false;
-                _highlightGrid = highlightGrid;
+                preview.Texture.SetPixels32(preview.Pixels);
+                preview.Texture.Apply(false);
+                preview.Dirty = false;
+                preview.HighlightGrid = highlightGrid;
             }
             Rect bounds = _map.Bounds;
-            GUI.DrawTextureWithTexCoords(mapRect, _safetyTexture,
+            GUI.DrawTextureWithTexCoords(mapRect, preview.Texture,
                 new Rect((bounds.xMin - grid.xMin) / grid.width, (bounds.yMin - grid.yMin) / grid.height,
                     bounds.width / grid.width, bounds.height / grid.height));
         }
@@ -544,7 +559,7 @@ namespace FirepowerLoop.MapAuthoring
             else if (inside && current.type == EventType.MouseDown && current.button == 0 &&
                 _visible[(int)_layer] && _map.Bounds.Contains(world))
             {
-                if (_erase || _layer == Layer.Safety)
+                if (_erase || UsesGridBrush)
                 {
                     _stroke = true;
                     _dragRecorded = false;
@@ -570,7 +585,7 @@ namespace FirepowerLoop.MapAuthoring
         /// <summary>沿拖动轨迹连续擦除，整个笔划共用一次撤销记录。</summary>
         private void ApplyBrush(Vector2 world)
         {
-            if (_layer == Layer.Safety)
+            if (UsesGridBrush)
             {
                 RecordStroke();
                 int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(_previous, world) / Mathf.Max(1, _radius / 2f)));
@@ -626,6 +641,7 @@ namespace FirepowerLoop.MapAuthoring
 
         private void Paint(Vector2 center)
         {
+            var cells = _layer == Layer.Terrain ? _map.RiverCells : _map.SafeCells;
             RectInt grid = _map.Grid;
             int minX = Mathf.Max(grid.xMin, Mathf.FloorToInt(center.x - _radius));
             int minY = Mathf.Max(grid.yMin, Mathf.FloorToInt(center.y - _radius));
@@ -638,11 +654,11 @@ namespace FirepowerLoop.MapAuthoring
                         continue;
                     var cell = new Vector2Int(x, y);
                     if (_erase)
-                        _map.SafeCells.Remove(cell);
+                        cells.Remove(cell);
                     else
-                        _map.SafeCells.Add(cell);
+                        cells.Add(cell);
                 }
-            _safetyTextureDirty = true;
+            _safetyPreview.Dirty = _riverPreview.Dirty = true;
         }
 
         private void StartPlacement(Vector2 world)
@@ -743,7 +759,7 @@ namespace FirepowerLoop.MapAuthoring
                 _undo.RemoveAt(0);
             _redo.Clear();
             hasUnsavedChanges = true;
-            _safetyTextureDirty = true;
+            _safetyPreview.Dirty = _riverPreview.Dirty = true;
         }
 
         private void Restore(List<MapEditorData> from, List<MapEditorData> to)
@@ -753,7 +769,7 @@ namespace FirepowerLoop.MapAuthoring
             from.RemoveAt(from.Count - 1);
             _selected = -1;
             hasUnsavedChanges = true;
-            _safetyTextureDirty = true;
+            _safetyPreview.Dirty = _riverPreview.Dirty = true;
             SyncSize();
         }
 
@@ -761,6 +777,7 @@ namespace FirepowerLoop.MapAuthoring
         {
             var copy = new MapEditorData { Id = map.Id, Width = map.Width, Height = map.Height };
             copy.SafeCells.UnionWith(map.SafeCells);
+            copy.RiverCells.UnionWith(map.RiverCells);
             copy.Buildings.AddRange(map.Buildings);
             copy.EnemyPoints.AddRange(map.EnemyPoints);
             copy.GuardPoints.AddRange(map.GuardPoints);

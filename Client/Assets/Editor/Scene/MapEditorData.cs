@@ -20,6 +20,7 @@ namespace FirepowerLoop.MapAuthoring
         internal const int MaxSize = 1024;
         private const int LegacyVersion = 1;
         private const int GuardVersion = 3;
+        private const int TerrainSourceVersion = 4;
         private const int SourceMagic = 0x4352534D;
         private const int PlayMagic = 0x594C504D;
 
@@ -27,6 +28,8 @@ namespace FirepowerLoop.MapAuthoring
         internal int Width;
         internal int Height;
         internal readonly HashSet<Vector2Int> SafeCells = new HashSet<Vector2Int>();
+        /// <summary>涂画的河流格子，保存时导出为静态水面和碰撞。</summary>
+        internal readonly HashSet<Vector2Int> RiverCells = new HashSet<Vector2Int>();
         internal readonly List<Building> Buildings = new List<Building>();
         internal readonly List<Vector2> EnemyPoints = new List<Vector2>();
         /// <summary>开局生成的驻守敌人及其位置。</summary>
@@ -65,7 +68,7 @@ namespace FirepowerLoop.MapAuthoring
             using var reader = new BinaryReader(File.OpenRead(path));
             int magic = reader.ReadInt32();
             int version = reader.ReadInt32();
-            if (magic != SourceMagic || (version != LegacyVersion && version != GuardVersion))
+            if (magic != SourceMagic || (version != LegacyVersion && version != GuardVersion && version != TerrainSourceVersion))
                 throw new InvalidDataException("地图源文件格式或版本不受支持。");
 
             var map = new MapEditorData
@@ -114,9 +117,21 @@ namespace FirepowerLoop.MapAuthoring
                     ValidateGuardPoint(map.Bounds, point);
                     map.GuardPoints.Add(point);
                 }
-                if (reader.BaseStream.Position != reader.BaseStream.Length)
-                    throw new InvalidDataException("地图源文件含有多余数据。");
             }
+            if (version >= TerrainSourceVersion)
+            {
+                int riverCount = ReadCount(reader);
+                if (riverCount > cellCount)
+                    throw new InvalidDataException("河流网格数量无效。");
+                for (int i = 0; i < riverCount; i++)
+                {
+                    var cell = new Vector2Int(reader.ReadInt32(), reader.ReadInt32());
+                    if (!grid.Contains(cell) || !map.RiverCells.Add(cell))
+                        throw new InvalidDataException("河流网格越界或重复。");
+                }
+            }
+            if (version >= GuardVersion && reader.BaseStream.Position != reader.BaseStream.Length)
+                throw new InvalidDataException("地图源文件含有多余数据。");
             return map;
         }
 
@@ -127,6 +142,8 @@ namespace FirepowerLoop.MapAuthoring
             using var writer = new BinaryWriter(stream);
             writer.Write(source ? SourceMagic : PlayMagic);
             int version = GuardPoints.Count > 0 ? GuardVersion : LegacyVersion;
+            if (source && RiverCells.Count > 0)
+                version = TerrainSourceVersion;
             writer.Write(version);
             writer.Write(Width);
             writer.Write(Height);
@@ -165,6 +182,17 @@ namespace FirepowerLoop.MapAuthoring
                     writer.Write(guard.EnemyId);
                 }
             }
+            if (version >= TerrainSourceVersion)
+            {
+                writer.Write(RiverCells.Count);
+                foreach (Vector2Int cell in RiverCells.OrderBy(cell => cell.y).ThenBy(cell => cell.x))
+                {
+                    if (!grid.Contains(cell))
+                        throw new InvalidDataException("河流超出地图边界。");
+                    writer.Write(cell.x);
+                    writer.Write(cell.y);
+                }
+            }
             writer.Flush();
             return stream.ToArray();
         }
@@ -180,7 +208,8 @@ namespace FirepowerLoop.MapAuthoring
         }
 
         internal bool SameScene(MapEditorData saved) => saved != null &&
-            Width == saved.Width && Height == saved.Height && Buildings.SequenceEqual(saved.Buildings);
+            Width == saved.Width && Height == saved.Height && Buildings.SequenceEqual(saved.Buildings) &&
+            RiverCells.SetEquals(saved.RiverCells);
 
         private static int ReadCount(BinaryReader reader)
         {
@@ -276,6 +305,7 @@ namespace FirepowerLoop.MapAuthoring
                     EnsureBuildingCollision(instance);
                 }
 
+                RiverSceneExport.Generate(map, root.transform);
                 if (!EditorSceneManager.SaveScene(scene, map.ScenePath))
                     throw new IOException("无法保存生成的地图场景。");
             }

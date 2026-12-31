@@ -5,6 +5,9 @@ namespace Game
     /// <summary>地图场景上下文，负责保存地图内容和动态对象的根节点。</summary>
     public sealed class MapContext : MonoBehaviour
     {
+        /// <summary>地图编辑器生成的移动障碍根，弹丸可以越过其下的碰撞。</summary>
+        public const string MovementOnlyRootName = "MapMovementOnly";
+
         [SerializeField]
         private GameObject mapContentRoot;
 
