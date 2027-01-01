@@ -8,6 +8,7 @@ namespace Game
         internal readonly int ArenaNumber, StrikeCount, StrikeDamage;
         internal readonly float RainAt, ForecastAt, StormAt, StormEnd;
         internal readonly float FirstStrikeAt, StrikeInterval, StrikeWarning, StrikeRadius;
+        internal readonly float FogAt, FogEnd;
 
         private SurvivorWeatherConfig(SurvivorRuleConfig row)
         {
@@ -22,6 +23,8 @@ namespace Game
             StrikeWarning = row.WeatherStrikeWarning;
             StrikeRadius = row.WeatherStrikeRadius;
             StrikeDamage = row.WeatherStrikeDamage;
+            FogAt = row.WeatherFogAt;
+            FogEnd = row.WeatherFogEnd;
         }
 
         /// <summary>检查场地和时间窗口，确保每次预警及命中都能在雷暴期间结束。</summary>
@@ -41,6 +44,10 @@ namespace Game
             {
                 throw new ArgumentException("幸存者天气场地、时序或落雷参数无效");
             }
+            if ((weather.FogAt != 0 || weather.FogEnd != 0) &&
+                !(weather.FogAt >= weather.StormEnd && weather.FogAt < weather.FogEnd &&
+                  !float.IsInfinity(weather.FogEnd)))
+                throw new ArgumentException("幸存者大雾须在雷暴结束后开始，且结束时间晚于开始时间");
             return weather;
         }
     }

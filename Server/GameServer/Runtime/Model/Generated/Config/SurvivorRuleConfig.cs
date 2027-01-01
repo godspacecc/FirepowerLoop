@@ -69,6 +69,8 @@ public sealed partial class SurvivorRuleConfig : Luban.BeanBase
         WeatherStrikeWarning = _buf.ReadFloat();
         WeatherStrikeRadius = _buf.ReadFloat();
         WeatherStrikeDamage = _buf.ReadInt();
+        WeatherFogAt = _buf.ReadFloat();
+        WeatherFogEnd = _buf.ReadFloat();
     }
 
     public static SurvivorRuleConfig DeserializeSurvivorRuleConfig(ByteBuf _buf)
@@ -129,6 +131,8 @@ public sealed partial class SurvivorRuleConfig : Luban.BeanBase
     public readonly float WeatherStrikeWarning;
     public readonly float WeatherStrikeRadius;
     public readonly int WeatherStrikeDamage;
+    public readonly float WeatherFogAt;
+    public readonly float WeatherFogEnd;
    
     public const int __ID__ = -595115244;
     public override int GetTypeId() => __ID__;
@@ -193,6 +197,8 @@ public sealed partial class SurvivorRuleConfig : Luban.BeanBase
         + "WeatherStrikeWarning:" + WeatherStrikeWarning + ","
         + "WeatherStrikeRadius:" + WeatherStrikeRadius + ","
         + "WeatherStrikeDamage:" + WeatherStrikeDamage + ","
+        + "WeatherFogAt:" + WeatherFogAt + ","
+        + "WeatherFogEnd:" + WeatherFogEnd + ","
         + "}";
     }
 }

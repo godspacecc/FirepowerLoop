@@ -40,6 +40,7 @@ namespace Game
             if (weather == null) return;
             var state = Model;
             if (elapsed < weather.RainAt) state.Phase = SurvivorWeatherPhase.Clear;
+            else if (elapsed >= weather.FogAt && elapsed < weather.FogEnd) state.Phase = SurvivorWeatherPhase.Fog;
             else if (elapsed < weather.ForecastAt || elapsed >= weather.StormEnd) state.Phase = SurvivorWeatherPhase.Rain;
             else if (elapsed < weather.StormAt) state.Phase = SurvivorWeatherPhase.Forecast;
             else state.Phase = SurvivorWeatherPhase.Storm;

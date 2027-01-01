@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Game
 {
     /// <summary>一局中环境天气与战斗预报共用的阶段。</summary>
-    internal enum SurvivorWeatherPhase { Clear, Rain, Forecast, Storm }
+    internal enum SurvivorWeatherPhase { Clear, Rain, Forecast, Storm, Fog }
 
     /// <summary>记录天气阶段，以及本次已锁定的落雷位置和时刻。</summary>
     public sealed class SurvivorWeatherModel : AbstractModel

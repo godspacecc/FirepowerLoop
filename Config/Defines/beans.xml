@@ -569,6 +569,9 @@
         <var name="WeatherStrikeWarning" type="float"/>
         <var name="WeatherStrikeRadius" type="float"/>
         <var name="WeatherStrikeDamage" type="int"/>
+        <!-- 大雾阶段的实战秒数，均为 0 时禁用。 -->
+        <var name="WeatherFogAt" type="float"/>
+        <var name="WeatherFogEnd" type="float"/>
     </bean>
     <!-- 玩家本局强化效果；候选顺序、权重与互斥由独立抽卡表管理。 -->
     <bean name="SurvivorPlayerUpgradeConfig" group="e">
