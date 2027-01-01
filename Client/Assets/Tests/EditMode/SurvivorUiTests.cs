@@ -405,30 +405,55 @@ namespace Game.Tests
             var defense = Bound<DefenseHudUI>(Root + "DefenseHud.prefab");
             var shared = Bound<SurvivorHudUI>(Root + "SurvivorHud.prefab");
             var instance = Object.Instantiate(defense.gameObject);
+            var sharedInstance = Object.Instantiate(shared.gameObject);
             try
             {
                 var ui = instance.GetComponent<DefenseHudUI>();
                 var collector = ui.GetComponent<ReferenceCollector>();
+                Assert.That(ui.BtnFistSlot, Is.Not.Null);
+                Assert.That(collector.Get<UnityEngine.UI.Button>(nameof(DefenseHudUI.BtnFistSlot)), Is.SameAs(ui.BtnFistSlot));
                 Assert.That(collector.Get<UnityEngine.UI.Button>(nameof(DefenseHudUI.BtnWeaponSlot1)), Is.SameAs(ui.BtnWeaponSlot1));
                 Assert.That(collector.Get<UnityEngine.UI.Button>(nameof(DefenseHudUI.BtnWeaponSlot2)), Is.SameAs(ui.BtnWeaponSlot2));
                 Assert.That(ui.BtnWeaponSlot2.gameObject.activeSelf, Is.False);
-                Assert.That(ui.BtnWeaponSlot1.GetComponentInChildren<TMP_Text>(true).text, Is.EqualTo("1"));
-                Assert.That(ui.BtnWeaponSlot2.GetComponentInChildren<TMP_Text>(true).text, Is.EqualTo("2"));
-
-                var health = (RectTransform)shared.HealthBar.transform;
-                var bar = (RectTransform)ui.BtnWeaponSlot1.transform.parent;
-                Assert.That(bar.anchorMin, Is.EqualTo(health.anchorMin));
-                Assert.That(bar.anchorMax, Is.EqualTo(health.anchorMax));
-                Assert.That(bar.anchoredPosition.y - bar.rect.height / 2, Is.GreaterThan(health.anchoredPosition.y + health.rect.height / 2));
-
-                Assert.That(ui.BtnFistSlot, Is.Not.Null);
-                Assert.That(collector.Get<UnityEngine.UI.Button>(nameof(DefenseHudUI.BtnFistSlot)), Is.SameAs(ui.BtnFistSlot));
-                DefenseHudUICtrl.RenderWeaponSlot(ui.BtnWeaponSlot2, ui.WeaponSlot2Icon, ui.ShortSwordSlotSprite, false, true);
-                Assert.That(ui.BtnWeaponSlot2.gameObject.activeSelf, Is.True);
-                Assert.That(ui.BtnWeaponSlot2.interactable, Is.True);
                 Assert.That(ui.BtnFistSlot.gameObject.activeSelf, Is.True);
                 Assert.That(ui.BtnFistSlot.GetComponentInChildren<TMP_Text>(true).text, Is.EqualTo("X"));
                 Assert.That(ui.BtnFistSlot.transform.GetSiblingIndex(), Is.LessThan(ui.BtnWeaponSlot1.transform.GetSiblingIndex()));
+                Assert.That(ui.BtnWeaponSlot1.GetComponentInChildren<TMP_Text>(true).text, Is.EqualTo("1"));
+                Assert.That(ui.BtnWeaponSlot2.GetComponentInChildren<TMP_Text>(true).text, Is.EqualTo("2"));
+
+                var sharedUi = sharedInstance.GetComponent<SurvivorHudUI>();
+                var sharedCollector = sharedUi.GetComponent<ReferenceCollector>();
+                Assert.That(sharedCollector.Get<UnityEngine.UI.Slider>(nameof(SurvivorHudUI.DefenseHealthBar)), Is.SameAs(sharedUi.DefenseHealthBar));
+                Assert.That(sharedCollector.Get<TMP_Text>(nameof(SurvivorHudUI.DefenseHealthText)), Is.SameAs(sharedUi.DefenseHealthText));
+                SurvivorHudUICtrl.RenderHealth(sharedUi, true, 80, 100);
+                Assert.That(sharedUi.HealthBar.gameObject.activeSelf, Is.False);
+                Assert.That(sharedUi.HealthText.gameObject.activeSelf, Is.False);
+                Assert.That(sharedUi.DefenseHealthBar.value, Is.EqualTo(.8f).Within(.001f));
+                Assert.That(sharedUi.DefenseHealthText.text, Is.EqualTo(Texts.SurvivorHudHealth(80, 100)));
+                var defenseBar = (RectTransform)sharedUi.DefenseHealthBar.transform;
+                var defenseText = sharedUi.DefenseHealthText.rectTransform;
+                var experience = (RectTransform)sharedUi.ExperienceBar.transform;
+                var weaponBar = (RectTransform)ui.BtnFistSlot.transform.parent;
+                foreach (int width in new[] { 1440, 1920, 2340 })
+                {
+                    ((RectTransform)instance.transform).sizeDelta = new Vector2(width, 1080);
+                    ((RectTransform)sharedInstance.transform).sizeDelta = new Vector2(width, 1080);
+                    Canvas.ForceUpdateCanvases();
+                    Assert.That(EdgeY(experience, true), Is.LessThan(EdgeY(defenseText, false)), $"Experience/health text at {width}");
+                    Assert.That(EdgeY(defenseText, true), Is.LessThan(EdgeY(defenseBar, false)), $"Health text/bar at {width}");
+                    Assert.That(EdgeY(defenseBar, true), Is.LessThan(EdgeY(weaponBar, false)), $"Health/weapon bar at {width}");
+                }
+                SurvivorHudUICtrl.RenderHealth(sharedUi, false, 25, 100);
+                Assert.That(sharedUi.DefenseHealthBar.gameObject.activeSelf, Is.False);
+                Assert.That(sharedUi.DefenseHealthText.gameObject.activeSelf, Is.False);
+                Assert.That(sharedUi.HealthBar.gameObject.activeSelf, Is.True);
+                Assert.That(sharedUi.HealthText.gameObject.activeSelf, Is.True);
+                Assert.That(sharedUi.HealthBar.value, Is.EqualTo(.25f).Within(.001f));
+                Assert.That(sharedUi.HealthText.text, Is.EqualTo(Texts.SurvivorHudHealth(25, 100)));
+
+                DefenseHudUICtrl.RenderWeaponSlot(ui.BtnWeaponSlot2, ui.WeaponSlot2Icon, ui.ShortSwordSlotSprite, false, true);
+                Assert.That(ui.BtnWeaponSlot2.gameObject.activeSelf, Is.True);
+                Assert.That(ui.BtnWeaponSlot2.interactable, Is.True);
                 Assert.That(ui.WeaponSlot2Icon.sprite, Is.SameAs(ui.ShortSwordSlotSprite));
                 var inactiveColor = ui.BtnWeaponSlot2.targetGraphic.color;
                 DefenseHudUICtrl.RenderWeaponSlot(ui.BtnWeaponSlot2, ui.WeaponSlot2Icon, ui.GreatswordSlotSprite, true, true);
@@ -438,7 +463,14 @@ namespace Game.Tests
                 Assert.That(ui.BtnWeaponSlot2.gameObject.activeSelf, Is.False);
                 Assert.That(ui.WeaponSlot2Icon.sprite, Is.Null);
             }
-            finally { Object.DestroyImmediate(instance); }
+            finally
+            {
+                Object.DestroyImmediate(sharedInstance);
+                Object.DestroyImmediate(instance);
+            }
+
+            static float EdgeY(RectTransform rect, bool top) =>
+                rect.TransformPoint(new Vector3(0f, top ? rect.rect.yMax : rect.rect.yMin)).y;
         }
 
         [Test] public void WeaponSlotsStayAboveTextFreeBottomExperienceAcrossAspectRatios()

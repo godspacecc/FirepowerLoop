@@ -23,5 +23,7 @@ namespace Game
         public CustomListView GoldFlightList;
         public SurvivorHurtEdgeView HurtEdges;
         public TextMeshProUGUI WeatherForecastText;
+        public Slider DefenseHealthBar;
+        public TextMeshProUGUI DefenseHealthText;
     }
 }

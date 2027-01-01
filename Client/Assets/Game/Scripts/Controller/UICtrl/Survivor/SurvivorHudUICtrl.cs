@@ -127,21 +127,33 @@ namespace Game
         {
             var s=this.GetSystem<SurvivorSystem>().Snapshot;
             if(!s.Active || s.Finished){Hide();return;}
-            UI.HealthText.text=Texts.SurvivorHudHealth(s.Health,s.MaximumHealth);
+            bool isDefense = this.GetSystem<DefenseRunSystem>()?.IsActive == true;
+            RenderHealth(UI, isDefense, s.Health, s.MaximumHealth);
             UI.TimeText.text=Texts.SurvivorTime(FormatTime(s.SurvivalSeconds));
             RenderSurvivorClock(this.GetSystem<SurvivorSystem>().DayNightPresentationSeconds,false);
             RenderWeatherForecast(this.GetSystem<SurvivorWeatherSystem>()?.ForecastSeconds ?? 0);
             goldFlightPresenter.RefreshGoldNumber();
-            UI.HealthBar.value=s.MaximumHealth>0?Mathf.Clamp01((float)s.Health/s.MaximumHealth):0;
             UI.ExperienceBar.value=s.RequiredExperience>0?Mathf.Clamp01((float)s.Experience/s.RequiredExperience):0;
             UI.BtnPause.interactable=!s.Paused;
             UI.BtnReload.interactable=this.GetSystem<SurvivorSystem>().CanRequestReload;
             // 据点在自己的 HUD 中渲染手持武器槽，公共战斗信息仍由此 HUD 刷新。
-            bool showSurvivorWeapons=this.GetSystem<DefenseRunSystem>()?.IsActive!=true;
-            UI.WeaponSlots.gameObject.SetActive(showSurvivorWeapons);
-            if(!showSurvivorWeapons)return;
+            UI.WeaponSlots.gameObject.SetActive(!isDefense);
+            if(isDefense)return;
             var weapons=this.GetSystem<SurvivorWeaponSystem>();weaponKinds=weapons.EquippedWeapons;
             UI.WeaponSlots.totalCount=weapons.WeaponSlotCapacity;UI.WeaponSlots.RefreshCells();
+        }
+
+        /// <summary>两种玩法读取同一份生命值，按模式选用 Prefab 中的血量布局。</summary>
+        internal static void RenderHealth(SurvivorHudUI ui, bool isDefense, int health, int maximumHealth)
+        {
+            ui.HealthBar.gameObject.SetActive(!isDefense);
+            ui.HealthText.gameObject.SetActive(!isDefense);
+            ui.DefenseHealthBar.gameObject.SetActive(isDefense);
+            ui.DefenseHealthText.gameObject.SetActive(isDefense);
+            var bar = isDefense ? ui.DefenseHealthBar : ui.HealthBar;
+            var label = isDefense ? ui.DefenseHealthText : ui.HealthText;
+            bar.value = maximumHealth > 0 ? Mathf.Clamp01((float)health / maximumHealth) : 0f;
+            label.text = Texts.SurvivorHudHealth(health, maximumHealth);
         }
         /// <summary>根据当前武器状态刷新槽位；无人机不显示弹匣，空槽会清除旧图标和进度。</summary>
         internal static void RenderWeaponSlot(SurvivorWeaponSlotBoxUI box,SurvivorModel model,string kind)
