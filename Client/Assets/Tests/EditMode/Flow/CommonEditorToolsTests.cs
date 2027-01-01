@@ -143,23 +143,21 @@ namespace Game.Tests
             string toolbarBody = ExtractMethodBody(source, "DrawToolbar");
 
             StringAssert.Contains("window.minSize = new Vector2(420f, 260f)", source);
-            StringAssert.Contains("EditorGUILayout.BeginVertical(EditorStyles.toolbar)", toolbarBody);
+            StringAssert.DoesNotContain("EditorGUILayout.BeginVertical(EditorStyles.toolbar)", toolbarBody);
 
-            int verticalStart = toolbarBody.IndexOf("EditorGUILayout.BeginVertical(EditorStyles.toolbar)", StringComparison.Ordinal);
-            int firstRowStart = toolbarBody.IndexOf("EditorGUILayout.BeginHorizontal()", verticalStart, StringComparison.Ordinal);
+            int firstRowStart = toolbarBody.IndexOf("EditorGUILayout.BeginHorizontal(EditorStyles.toolbar)", StringComparison.Ordinal);
             int labelIndex = toolbarBody.IndexOf("GUILayout.Label(", firstRowStart, StringComparison.Ordinal);
             int labelWidthIndex = toolbarBody.IndexOf("GUILayout.Width(48f)", labelIndex, StringComparison.Ordinal);
             int textFieldIndex = toolbarBody.IndexOf("EditorStyles.toolbarTextField", labelWidthIndex, StringComparison.Ordinal);
             int expandWidthIndex = toolbarBody.IndexOf("GUILayout.ExpandWidth(true)", textFieldIndex, StringComparison.Ordinal);
             int firstRowEnd = toolbarBody.IndexOf("EditorGUILayout.EndHorizontal()", expandWidthIndex, StringComparison.Ordinal);
-            int secondRowStart = toolbarBody.IndexOf("EditorGUILayout.BeginHorizontal()", firstRowEnd, StringComparison.Ordinal);
+            int secondRowStart = toolbarBody.IndexOf("EditorGUILayout.BeginHorizontal(EditorStyles.toolbar)", firstRowEnd, StringComparison.Ordinal);
             int refreshButtonIndex = toolbarBody.IndexOf("GUILayout.Button(", secondRowStart, StringComparison.Ordinal);
             int refreshWidthIndex = toolbarBody.IndexOf("GUILayout.Width(64f)", refreshButtonIndex, StringComparison.Ordinal);
             int refreshCallIndex = toolbarBody.IndexOf("RefreshSceneList()", refreshWidthIndex, StringComparison.Ordinal);
             int secondRowEnd = toolbarBody.IndexOf("EditorGUILayout.EndHorizontal()", refreshCallIndex, StringComparison.Ordinal);
-            int verticalEnd = toolbarBody.IndexOf("EditorGUILayout.EndVertical()", secondRowEnd, StringComparison.Ordinal);
 
-            Assert.That(firstRowStart, Is.GreaterThan(verticalStart), "Search row must be inside the toolbar vertical group.");
+            Assert.That(firstRowStart, Is.GreaterThanOrEqualTo(0), "Search must have its own toolbar row.");
             Assert.That(labelIndex, Is.GreaterThan(firstRowStart), "Search row must contain the search label.");
             Assert.That(labelWidthIndex, Is.GreaterThan(labelIndex), "Search label must keep the 48px width.");
             Assert.That(textFieldIndex, Is.GreaterThan(labelWidthIndex), "Search field must share the first row with the label.");
@@ -170,7 +168,6 @@ namespace Game.Tests
             Assert.That(refreshWidthIndex, Is.GreaterThan(refreshButtonIndex), "Refresh button must keep the 64px width.");
             Assert.That(refreshCallIndex, Is.GreaterThan(refreshWidthIndex), "Refresh button must still refresh the scene list.");
             Assert.That(secondRowEnd, Is.GreaterThan(refreshCallIndex), "Refresh row must close after the refresh callback.");
-            Assert.That(verticalEnd, Is.GreaterThan(secondRowEnd), "Toolbar vertical group must close after both rows.");
             Assert.That(
                 Regex.IsMatch(toolbarBody, @"TextField\s*\([^;]*GUILayout\.Width\s*\("),
                 Is.False,

@@ -96,8 +96,8 @@ namespace Game
 
         private void DrawToolbar()
         {
-            EditorGUILayout.BeginVertical(EditorStyles.toolbar);
-            EditorGUILayout.BeginHorizontal();
+            // 工具栏样式固定为单行高度，两行需要分别分配布局空间。
+            EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
             GUILayout.Label("搜索", GUILayout.Width(48f));
 
             string newSearchText = GUILayout.TextField(
@@ -110,7 +110,7 @@ namespace Game
                 SceneSearch.Save(SearchPrefsKey, _searchText);
             }
             EditorGUILayout.EndHorizontal();
-            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
 
             if (GUILayout.Button("刷新", EditorStyles.toolbarButton, GUILayout.Width(64f)))
             {
@@ -118,7 +118,6 @@ namespace Game
             }
 
             EditorGUILayout.EndHorizontal();
-            EditorGUILayout.EndVertical();
         }
 
         private void DrawBuildSceneQuickBar()
