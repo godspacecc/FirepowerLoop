@@ -284,16 +284,17 @@ namespace Game
         }
 
         /// <summary>玩家弹丸命中后扣除耐久，摧毁时释放当局阻挡并保留地图布局。</summary>
-        internal void ApplyObjectDamage(int instanceId, int damage)
+        internal bool ApplyObjectDamage(int instanceId, int damage)
         {
-            if (damage <= 0 || !liveObstacles.TryGetValue(instanceId, out var item)) return;
+            if (damage <= 0 || !liveObstacles.TryGetValue(instanceId, out var item)) return false;
             item.Health -= damage;
-            if (item.Health > 0) return;
+            if (item.Health > 0) return true;
 
             liveObstacles.Remove(instanceId);
             item.Instance.gameObject.SetActive(false);
             UnityEngine.Object.Destroy(item.Instance.gameObject);
             this.GetSystem<SurvivorSystem>().RefreshAuthoredObstacles(context);
+            return true;
         }
 
         /// <summary>收集只供玩家武器命中使用的触发形状，不加入地形和寻路障碍。</summary>

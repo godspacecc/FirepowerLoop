@@ -443,7 +443,7 @@ namespace Game.Tests
             Assert.That(groundWeapons.TrySelectSlot(1), Is.True);
 
             const string dropId = "enemy.101";
-            inventory.Pickups.Add(dropId, new DefenseGroundWeaponPickup(dropId, sword.WeaponId, greatsword.Position));
+            inventory.Pickups.Add(dropId, new DefenseGroundWeaponPickup(dropId, new DefenseWeaponInstance(sword.WeaponId, 100), greatsword.Position));
             Assert.That(groundWeapons.TrySelectFists(), Is.True);
             Assert.That(groundWeapons.TryPickup(dropId), Is.True);
             Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(DefenseGroundWeaponSystem.FistSlot));
@@ -459,8 +459,8 @@ namespace Game.Tests
             Assert.That(backpack.WeaponInSlot(0), Is.EqualTo(greatsword.WeaponId));
 
             for (int slot = 1; slot < backpack.Capacity; slot++)
-                Assert.That(backpack.TryAdd(sword.WeaponId), Is.True);
-            inventory.Pickups.Add(dropId, new DefenseGroundWeaponPickup(dropId, greatsword.WeaponId, greatsword.Position));
+                Assert.That(backpack.TryAdd(new DefenseWeaponInstance(sword.WeaponId, 100)), Is.True);
+            inventory.Pickups.Add(dropId, new DefenseGroundWeaponPickup(dropId, new DefenseWeaponInstance(greatsword.WeaponId, 100), greatsword.Position));
             Assert.That(groundWeapons.TryPickup(dropId), Is.False);
             Assert.That(groundWeapons.TryGetNearby(out var dropped), Is.True);
             Assert.That(dropped.Id, Is.EqualTo(dropId));
@@ -652,6 +652,7 @@ namespace Game.Tests
         public void DefenseBowFiresConfiguredArrowWithoutConsumingRifleAmmo()
         {
             playerModel.Position = Vector2.zero;
+            var equipped = TrackDefenseWeapon("weapon.bow");
             Assert.That(weaponSystem.TryEquipDefenseWeapon("weapon.bow"), Is.True);
             var bow = weaponSystem.EquippedPrimary;
             var magazine = architecture.GetSystem<SurvivorMagazineSystem>();
@@ -668,6 +669,7 @@ namespace Game.Tests
             Assert.That(arrow.Damage, Is.EqualTo(bow.Damage));
             Assert.That(arrow.RemainingSeconds, Is.EqualTo(bow.ProjectileLifetimeSeconds));
             Assert.That(weaponSystem.TryEquipDefenseWeapon("weapon.short-sword"), Is.True);
+            Assert.That(equipped.Durability, Is.EqualTo(99));
             Assert.That(arrow.SourceWeaponId, Is.EqualTo(bow.Id));
             Assert.That(arrow.ProjectileVisualResourceName, Is.EqualTo(bow.ProjectileVisualResourceName));
             Assert.That(magazine.Snapshot.Rounds, Is.EqualTo(rounds));
@@ -706,6 +708,7 @@ namespace Game.Tests
         public void DefenseMeleeHitsOnlyInManualAimArc()
         {
             playerModel.Position = Vector2.zero;
+            var equipped = TrackDefenseWeapon("weapon.short-sword");
             Assert.That(weaponSystem.TryEquipDefenseWeapon("weapon.short-sword"), Is.True);
             var blade = weaponSystem.EquippedPrimary;
             var aimed = new ArcadeEnemyRuntime { Id = 100, Health = 1000, Position = Vector2.right * blade.MeleeRange * .75f };
@@ -719,6 +722,19 @@ namespace Game.Tests
             weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
             Assert.That(aimed.Health, Is.EqualTo(1000 - blade.Damage));
             Assert.That(behind.Health, Is.EqualTo(1000));
+            Assert.That(equipped.Durability, Is.EqualTo(99));
+
+            weaponSystem.AdvanceFrameClock(blade.FireIntervalSeconds);
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.up, true);
+            Assert.That(equipped.Durability, Is.EqualTo(99));
+        }
+
+        private DefenseWeaponInstance TrackDefenseWeapon(string id)
+        {
+            var inventory = new DefenseGroundWeaponModel();
+            architecture.RegisterModel(inventory);
+            architecture.RegisterSystem(new DefenseGroundWeaponSystem());
+            return inventory.Slots[0] = new DefenseWeaponInstance(id, 100);
         }
 
         [Test]

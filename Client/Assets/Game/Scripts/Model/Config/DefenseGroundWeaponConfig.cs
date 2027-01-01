@@ -28,6 +28,7 @@ public sealed partial class DefenseGroundWeaponConfig : Luban.BeanBase
         DropChance = _buf.ReadFloat();
         WorkshopResearchSeconds = _buf.ReadInt();
         WorkshopCraftMaterials = _buf.ReadInt();
+        MaxDurability = _buf.ReadInt();
     }
 
     public static DefenseGroundWeaponConfig DeserializeDefenseGroundWeaponConfig(ByteBuf _buf)
@@ -48,6 +49,7 @@ public sealed partial class DefenseGroundWeaponConfig : Luban.BeanBase
     public readonly float DropChance;
     public readonly int WorkshopResearchSeconds;
     public readonly int WorkshopCraftMaterials;
+    public readonly int MaxDurability;
    
     public const int __ID__ = 1464590821;
     public override int GetTypeId() => __ID__;
@@ -72,6 +74,7 @@ public sealed partial class DefenseGroundWeaponConfig : Luban.BeanBase
         + "DropChance:" + DropChance + ","
         + "WorkshopResearchSeconds:" + WorkshopResearchSeconds + ","
         + "WorkshopCraftMaterials:" + WorkshopCraftMaterials + ","
+        + "MaxDurability:" + MaxDurability + ","
         + "}";
     }
 }

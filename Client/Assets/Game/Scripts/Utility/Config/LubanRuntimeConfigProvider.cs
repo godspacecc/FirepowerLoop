@@ -461,7 +461,8 @@ namespace Game
                             MapId = row.MapId, WeaponId = row.WeaponId, PickupPrefabAddress = row.PickupPrefabAddress,
                             DisplayKey = row.DisplayKey, SpawnOnMap = row.SpawnOnMap,
                             Position = new Vector2(row.PositionX, row.PositionY), EnemyId = row.EnemyId, DropChance = row.DropChance,
-                            WorkshopResearchSeconds = row.WorkshopResearchSeconds, WorkshopCraftMaterials = row.WorkshopCraftMaterials
+                            WorkshopResearchSeconds = row.WorkshopResearchSeconds, WorkshopCraftMaterials = row.WorkshopCraftMaterials,
+                            MaxDurability = row.MaxDurability
                         }).ToArray(),
                     BuildPoints = tables.TbDefenseBuildPoint.DataList.Select(row => new DefenseBuildPointDefinition(row.Id, row.MapId, row.Position, row.AllowedFacilityIds)).ToArray(),
                     Facilities = tables.TbDefenseFacility.DataList.Select(row => new DefenseFacilityDefinition(
@@ -478,7 +479,7 @@ namespace Game
                         group.Any(row => string.IsNullOrWhiteSpace(row.DisplayKey) ||
                             !row.PickupPrefabAddress.StartsWith("Prefabs/", StringComparison.Ordinal) ||
                             !(row.DropChance >= 0f && row.DropChance <= 1f) ||
-                            row.WorkshopResearchSeconds < 0 || row.WorkshopCraftMaterials < 0 ||
+                            row.MaxDurability <= 0 || row.WorkshopResearchSeconds < 0 || row.WorkshopCraftMaterials < 0 ||
                             (row.WorkshopResearchSeconds == 0) != (row.WorkshopCraftMaterials == 0) ||
                             (row.DropChance > 0f && string.IsNullOrWhiteSpace(row.EnemyId)) ||
                             float.IsNaN(row.Position.x) || float.IsInfinity(row.Position.x) ||

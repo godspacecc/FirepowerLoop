@@ -1065,5 +1065,6 @@
   "ui.defense.backpack.empty": "空",
   "ui.defense.backpack.full": "背包已满",
   "ui.defense.backpack.store": "收入背包 {0}",
-  "ui.defense.backpack.unavailable": "当前无法管理武器"
+  "ui.defense.backpack.unavailable": "当前无法管理武器",
+  "ui.defense.weapon.broken": "已损坏"
 }

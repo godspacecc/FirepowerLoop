@@ -167,8 +167,9 @@ namespace Game
                 else
                     ShootDefenseArrow(equipped);
             }
-            else if (Magazine.CanFire && TryFirePrimary())
-                FireRifle(config.WeaponLevel("Rifle", State.Loadout.LevelOf("Rifle")));
+            else if (Magazine.CanFire && TryFirePrimary() &&
+                     FireRifle(config.WeaponLevel("Rifle", State.Loadout.LevelOf("Rifle"))))
+                this.GetSystem<DefenseGroundWeaponSystem>()?.WearHeldWeapon();
         }
 
         /// <summary>武器在同一视野内，且与角色之间没有墙体。</summary>
@@ -236,6 +237,7 @@ namespace Game
             fireClock = equipped.FireIntervalSeconds / (float)(1 + Bonus("FireRate"));
             if (equipped.Id == CrossbowId) crossbowCycleSeconds = fireClock;
             playerView.SetPlayerFireSequence(++fireSequence, fireClock);
+            this.GetSystem<DefenseGroundWeaponSystem>()?.WearHeldWeapon();
         }
 
         /// <summary>先播短促发射反馈，再用剩余攻击冷却推进弩的装填动作。</summary>
@@ -261,6 +263,7 @@ namespace Game
             }
             else playerView.SetPlayerFireSequence(++fireSequence, fireClock);
             float minimumDot = Mathf.Cos(blade.MeleeArcDegrees * .5f * Mathf.Deg2Rad);
+            bool effectiveHit = false;
             EnemyOwner.QueryTargets(player, range, targetCandidates);
             foreach (var id in targetCandidates)
             {
@@ -268,17 +271,23 @@ namespace Game
                 var offset = enemy.Position - player;
                 if (offset.sqrMagnitude > range * range ||
                     (offset.sqrMagnitude > .0001f && Vector2.Dot(facing, offset.normalized) < minimumDot)) continue;
+                effectiveHit |= blade.Damage > 0;
                 EnemyOwner.ApplyDamage(id, blade.Damage, player);
                 this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.MeleeHit, enemy.Position));
             }
             var mapBuild = this.GetSystem<MapBuildSystem>();
-            if (mapBuild?.HasDestructibleObjects != true) return;
-
             int closestObject = 0;
             float closestDistance = range;
-            FindMeleeObject(obstacles);
-            FindMeleeObject(mapBuild.HitOnlyShapes);
-            if (closestObject != 0) mapBuild.ApplyObjectDamage(closestObject, blade.Damage);
+            if (mapBuild?.HasDestructibleObjects == true)
+            {
+                FindMeleeObject(obstacles);
+                FindMeleeObject(mapBuild.HitOnlyShapes);
+                if (closestObject != 0)
+                    effectiveHit |= mapBuild.ApplyObjectDamage(closestObject, blade.Damage);
+            }
+
+            if (effectiveHit && !IsDefenseUnarmed)
+                this.GetSystem<DefenseGroundWeaponSystem>()?.WearHeldWeapon();
 
             void FindMeleeObject(IReadOnlyList<ArcadeObstacleDefinition> candidates)
             {
@@ -363,10 +372,12 @@ namespace Game
         }
 
         /// <summary>手动与自动步枪共用齐射、冷却和开火表现。</summary>
-        private void FireRifle(SurvivorWeaponLevelDefinition level)
+        private bool FireRifle(SurvivorWeaponLevelDefinition level)
         {
             fireClock=level.FireIntervalSeconds/(float)(1+Bonus("FireRate"));
-            ShootRifleVolley(level);playerView.SetPlayerFireSequence(++fireSequence,fireClock);
+            int fired = ShootRifleVolley(level);
+            playerView.SetPlayerFireSequence(++fireSequence, fireClock);
+            return fired > 0;
         }
 
         /// <summary>冷却中只检查上次目标；失效后立即恢复移动朝向。</summary>
@@ -395,9 +406,9 @@ namespace Game
         }
 
         /// <summary>步枪齐射逐颗扣弹，余弹和共用弹丸预算共同限制条数。</summary>
-        private void ShootRifleVolley(SurvivorWeaponLevelDefinition level)
+        private int ShootRifleVolley(SurvivorWeaponLevelDefinition level)
         {
-            ShootWeaponVolley(player,facing,level,"Rifle",Math.Min(Magazine.Rounds,config.MaxProjectiles-bullets.Count));
+            return ShootWeaponVolley(player,facing,level,"Rifle",Math.Min(Magazine.Rounds,config.MaxProjectiles-bullets.Count));
         }
 
         /// <summary>齐射强化只作用于选中的武器；后续弹丸效果沿用发射时的武器设置。</summary>

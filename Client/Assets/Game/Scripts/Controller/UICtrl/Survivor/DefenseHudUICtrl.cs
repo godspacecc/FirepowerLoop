@@ -718,8 +718,12 @@ namespace Game
             bool canSelect = CanAct && placement == null && pendingDemolition == null;
             int activeSlot = GroundWeapons.ActiveSlot;
             RenderWeaponSlotSelection(UI.BtnFistSlot, activeSlot == DefenseGroundWeaponSystem.FistSlot, canSelect);
-            RenderWeaponSlot(UI.BtnWeaponSlot1, UI.WeaponSlot1Icon, SlotSprite(GroundWeapons.WeaponInSlot(0)), activeSlot == 0, canSelect);
-            RenderWeaponSlot(UI.BtnWeaponSlot2, UI.WeaponSlot2Icon, SlotSprite(GroundWeapons.WeaponInSlot(1)), activeSlot == 1, canSelect);
+            var first = GroundWeapons.InstanceInSlot(0);
+            var second = GroundWeapons.InstanceInSlot(1);
+            RenderWeaponSlot(UI.BtnWeaponSlot1, UI.WeaponSlot1Icon, SlotSprite(first?.Id), activeSlot == 0, canSelect && first?.IsBroken == false);
+            RenderWeaponSlot(UI.BtnWeaponSlot2, UI.WeaponSlot2Icon, SlotSprite(second?.Id), activeSlot == 1, canSelect && second?.IsBroken == false);
+            RenderWeaponDurability(first, UI.WeaponSlot1DurabilityText, UI.WeaponSlot1DurabilityFill);
+            RenderWeaponDurability(second, UI.WeaponSlot2DurabilityText, UI.WeaponSlot2DurabilityFill);
 
             Sprite SlotSprite(string weaponId) => weaponId switch
             {
@@ -732,6 +736,20 @@ namespace Game
                 _ => null
             };
         }
+
+        /// <summary>用同一套数字、损坏文字和进度渲染快捷槽与背包。</summary>
+        internal static void RenderWeaponDurability(DefenseWeaponInstance weapon, TMP_Text label, Image fill)
+        {
+            if (label == null || fill == null) return;
+            label.text = WeaponDurabilityText(weapon);
+            label.color = weapon?.IsBroken == true ? new Color32(255, 157, 145, 255) : Color.white;
+            float fraction = weapon == null ? 0f : (float)weapon.Durability / weapon.MaxDurability;
+            fill.rectTransform.anchorMax = new Vector2(fraction, 1f);
+            fill.transform.parent.gameObject.SetActive(weapon != null);
+        }
+
+        internal static string WeaponDurabilityText(DefenseWeaponInstance weapon) => weapon == null ? string.Empty :
+            weapon.IsBroken ? Loc.T("ui.defense.weapon.broken") : $"{weapon.Durability} / {weapon.MaxDurability}";
 
         /// <summary>空槽隐藏整个圆格和快捷键，手持槽用金色描边。</summary>
         internal static void RenderWeaponSlot(Button button, Image icon, Sprite sprite, bool active, bool canSelect)

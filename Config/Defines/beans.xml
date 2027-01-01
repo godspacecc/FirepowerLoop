@@ -789,6 +789,7 @@
         <var name="DropChance" type="float"/>
         <var name="WorkshopResearchSeconds" type="int"/>
         <var name="WorkshopCraftMaterials" type="int"/>
+        <var name="MaxDurability" type="int"/>
     </bean>
     <bean name="RunMissionConfig" group="c">
         <var name="Id" type="string"/>

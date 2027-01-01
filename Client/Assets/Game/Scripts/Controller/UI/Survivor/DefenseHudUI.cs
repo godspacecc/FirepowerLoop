@@ -60,6 +60,11 @@ namespace Game
         public Image WeaponSlot1Icon;
         public Button BtnWeaponSlot2;
         public Image WeaponSlot2Icon;
+        /// <summary>两把随身武器的耐久数字和进度填充。</summary>
+        public TextMeshProUGUI WeaponSlot1DurabilityText;
+        public TextMeshProUGUI WeaponSlot2DurabilityText;
+        public Image WeaponSlot1DurabilityFill;
+        public Image WeaponSlot2DurabilityFill;
         public Button BtnFistSlot;
         public Button BtnBuildWorkshop;
         public TextMeshProUGUI WorkshopBuildText;
