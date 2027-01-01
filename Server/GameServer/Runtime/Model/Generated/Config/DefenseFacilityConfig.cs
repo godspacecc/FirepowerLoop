@@ -27,6 +27,7 @@ public sealed partial class DefenseFacilityConfig : Luban.BeanBase
         TreatmentCost = _buf.ReadInt();
         TreatmentHealPercent = _buf.ReadInt();
         DescriptionKey = _buf.ReadString();
+        Enabled = _buf.ReadBool();
     }
 
     public static DefenseFacilityConfig DeserializeDefenseFacilityConfig(ByteBuf _buf)
@@ -48,6 +49,10 @@ public sealed partial class DefenseFacilityConfig : Luban.BeanBase
     /// 设施图鉴用途本地化键
     /// </summary>
     public readonly string DescriptionKey;
+    /// <summary>
+    /// 是否在据点防守中开放此设施及其等级和专属研究
+    /// </summary>
+    public readonly bool Enabled;
    
     public const int __ID__ = 1146606085;
     public override int GetTypeId() => __ID__;
@@ -70,6 +75,7 @@ public sealed partial class DefenseFacilityConfig : Luban.BeanBase
         + "TreatmentCost:" + TreatmentCost + ","
         + "TreatmentHealPercent:" + TreatmentHealPercent + ","
         + "DescriptionKey:" + DescriptionKey + ","
+        + "Enabled:" + Enabled + ","
         + "}";
     }
 }

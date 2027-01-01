@@ -33,6 +33,8 @@ namespace Game
         private bool buildMenuOpen;
         private MapCreateSelection createSelection;
         private float buildMenuHeight;
+        /// <summary>从 HUD 预制体取建造项的行间距，过滤条目时沿用原排布。</summary>
+        private float buildMenuRowStep;
         private Coroutine buildMenuTransition;
         /// <summary>由玩家选中的建筑种类，存在时点击地面提交施工。</summary>
         private string placement;
@@ -77,6 +79,8 @@ namespace Game
             UI.BtnUse.onClick.AddListener(PlayButtonClick);
 
             buildMenuHeight = ((RectTransform)UI.BuildViewport.transform).rect.height;
+            buildMenuRowStep = ((RectTransform)UI.BtnBarricade.transform).anchoredPosition.y -
+                ((RectTransform)UI.BtnTurret.transform).anchoredPosition.y;
             UI.BtnBuildMenu.onClick.AddListener(ToggleBuildMenu);
             UI.BtnFixedBuildingMenu?.onClick.AddListener(OpenCreatePanel);
             UI.BtnBarricade.onClick.AddListener(() => SelectPlacement(Barricade));
@@ -374,7 +378,7 @@ namespace Game
         {
             const float duration = .18f;
             float start = rect.rect.height;
-            float remaining = duration * Mathf.Abs(target - start) / buildMenuHeight;
+            float remaining = duration * Mathf.Abs(target - start) / Mathf.Max(start, buildMenuHeight);
             for (float elapsed = 0f; elapsed < remaining; elapsed += Time.unscaledDeltaTime)
             {
                 rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Lerp(start, target, elapsed / remaining));
@@ -727,6 +731,30 @@ namespace Game
                 UI.RebuildBaseText.text = Loc.T("ui.defense.base_name");
                 UI.RebuildBaseCostText.text = Loc.T("ui.defense.build_material_cost", config.Rule.BaseBuildCost);
             }
+            RefreshBuildMenuRows();
+        }
+
+        /// <summary>连续排列开放项，并让裁切区域随可见行数变化。</summary>
+        private void RefreshBuildMenuRows()
+        {
+            int row = 0;
+            PositionBuildRow(UI.BtnBarricade, ref row);
+            PositionBuildRow(UI.BtnTurret, ref row);
+            PositionBuildRow(UI.BtnCraft, ref row);
+            PositionBuildRow(UI.BtnRebuildBase, ref row);
+            float height = row == 0 ? 0f : (row - 1) * buildMenuRowStep +
+                ((RectTransform)UI.BtnBarricade.transform).rect.height;
+            if (Mathf.Approximately(buildMenuHeight, height)) return;
+            buildMenuHeight = height;
+            if (buildMenuOpen) SetBuildMenuOpen(true, animate: false);
+        }
+
+        private void PositionBuildRow(Button button, ref int row)
+        {
+            if (!button.gameObject.activeSelf) return;
+            var rect = (RectTransform)button.transform;
+            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, -row * buildMenuRowStep);
+            row++;
         }
 
         /// <summary>显示建筑名称及材料费用，库存不足时保留费用供玩家查看。</summary>
@@ -734,6 +762,7 @@ namespace Game
             string facilityId, bool available)
         {
             bool allowed = Facilities.TryGetBuildOption(facilityId, out var definition);
+            button.gameObject.SetActive(!string.IsNullOrEmpty(definition.Id));
             button.interactable = available && allowed && CanSelectPlacement(facilityId);
             label.text = Loc.T("ui.defense." + facilityId);
             int cost = Cost(definition.BuildCost);

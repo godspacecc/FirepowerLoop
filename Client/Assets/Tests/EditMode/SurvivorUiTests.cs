@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using TMPro;
@@ -36,9 +37,11 @@ namespace Game.Tests
                 var run = new DefenseRunModel { MapId = catalog.Rule.MapId };
                 var facilities = new DefenseFacilityModel();
                 var research = new DefenseResearchModel();
+                var wave = new DefenseWaveModel();
                 architecture.RegisterModel(run);
                 architecture.RegisterModel(facilities);
                 architecture.RegisterModel(research);
+                architecture.RegisterModel(wave);
                 var facilitySystem = new DefenseFacilitySystem();
                 var researchSystem = new DefenseResearchSystem();
                 architecture.RegisterSystem(facilitySystem);
@@ -84,14 +87,44 @@ namespace Game.Tests
                 typeof(BaseUICtrl).GetField("BaseUI", instanceFlags).SetValue(controller, ui);
                 typeof(DefenseHudUICtrl).GetField("config", instanceFlags).SetValue(controller, catalog);
                 var refresh = typeof(DefenseHudUICtrl).GetMethod("RefreshFacility", instanceFlags);
-                typeof(DefenseHudUICtrl).GetField("buildMenuHeight", instanceFlags).SetValue(controller, viewport.rect.height);
+                var barricadeRect = (RectTransform)ui.BtnBarricade.transform;
+                var turretRect = (RectTransform)ui.BtnTurret.transform;
+                float rowStep = barricadeRect.anchoredPosition.y - turretRect.anchoredPosition.y;
+                typeof(DefenseHudUICtrl).GetField("buildMenuRowStep", instanceFlags).SetValue(controller, rowStep);
+                run.BaseHealth = 1;
+                typeof(DefenseHudUICtrl).GetMethod("RefreshBuildOptions", instanceFlags)
+                    .Invoke(controller, new object[] { false });
                 var setMenuOpen = typeof(DefenseHudUICtrl).GetMethod("SetBuildMenuOpen", instanceFlags);
                 setMenuOpen.Invoke(controller, new object[] { true, false });
+                Assert.That(ui.BtnTurret.gameObject.activeInHierarchy, Is.False);
+                Assert.That(ui.BtnBarricade.gameObject.activeInHierarchy, Is.True);
                 Assert.That(ui.BtnCraft.gameObject.activeInHierarchy, Is.True);
+                Assert.That(((RectTransform)ui.BtnCraft.transform).anchoredPosition.y, Is.EqualTo(-rowStep));
+                Assert.That(viewport.rect.height, Is.EqualTo(rowStep + barricadeRect.rect.height).Within(.001f));
+                Assert.That(catalog.Facilities.Any(item => item.Id == "turret"), Is.False);
+                Assert.That(catalog.FacilityLevels.Any(item => item.FacilityId == "turret"), Is.False);
+                Assert.That(catalog.Researches.Any(item => item.Id.StartsWith("research.turret.")), Is.False);
+                Assert.That(researchSystem.TryResearchNext("turret"), Is.False);
                 Assert.That(ui.BuildViewport.blocksRaycasts, Is.True);
                 setMenuOpen.Invoke(controller, new object[] { false, false });
                 Assert.That(ui.BtnCraft.gameObject.activeInHierarchy, Is.False);
                 Assert.That(ui.BuildViewport.blocksRaycasts, Is.False);
+                run.BaseHealth = 0;
+
+                // 单独提供一个可研究的炮塔测试目录，保留研究和升级面板覆盖。
+                catalog.Facilities = catalog.Facilities.Append(new DefenseFacilityDefinition(
+                    "turret", "ui.defense.turret", "", "Attack", 3, "building_material:20", true, 5, 0, 0)).ToArray();
+                catalog.FacilityLevels = catalog.FacilityLevels.Concat(new[]
+                {
+                    new DefenseFacilityLevelDefinition("turret.1", "turret", 1, "", "", 150, 0, 0, 0, 0),
+                    new DefenseFacilityLevelDefinition("turret.2", "turret", 2, "test.turret.2", "building_material:25", 180, 0, 0, 0, 5),
+                    new DefenseFacilityLevelDefinition("turret.3", "turret", 3, "test.turret.3", "building_material:40", 220, 0, 0, 0, 5)
+                }).ToArray();
+                catalog.Researches = catalog.Researches.Concat(new[]
+                {
+                    new DefenseResearchDefinition("test.turret.2", "ui.defense.research_turret_level2", "building_material:30", 8),
+                    new DefenseResearchDefinition("test.turret.3", "ui.defense.research_turret_level3", "building_material:30", 8)
+                }).ToArray();
 
                 void CheckActions(DefenseFacilityState selectedFacility, int materials,
                     params UnityEngine.UI.Button[] visible)
@@ -143,8 +176,6 @@ namespace Game.Tests
                 CheckActions(null, 100);
                 CheckActions(tower, 100);
 
-                var wave = new DefenseWaveModel();
-                architecture.RegisterModel(wave);
                 architecture.RegisterModel(new SurvivorPlayerModel());
                 architecture.RegisterSystem(new SurvivorPlayerSystem());
                 run.Phase = DefenseRunPhase.Playing;

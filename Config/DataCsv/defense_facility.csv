@@ -1,6 +1,6 @@
-##var,Id,DisplayKey,PrefabAddress,Category,MaxLevel,BuildCost,CanBuildDuringWave,BuildSeconds,TreatmentCost,TreatmentHealPercent,DescriptionKey
-##type,string,string,string,string,int,string,bool,int,int,int,string
-##,标识,名称本地化键,预制体地址,类别,最大等级,建造消耗,战斗中可建造,建造秒数,单次治疗建材消耗,单次治疗最大生命百分比,图鉴用途本地化键
-,barricade,ui.defense.barricade,Prefabs/SceneObjects/Defense/DefenseBarricade,Blocker,2,building_material:10,true,3,0,0,ui.defense.codex.barricade_description
-,turret,ui.defense.turret,Prefabs/SceneObjects/Defense/DefenseTurret,Attack,3,building_material:20,true,5,0,0,ui.defense.codex.turret_description
-,medical_station,ui.defense.medical_station,Prefabs/SceneObjects/Defense/DefenseMedicalStation,Support,1,building_material:20,true,4,10,25,ui.defense.codex.medical_station_description
+##var,Id,DisplayKey,PrefabAddress,Category,MaxLevel,BuildCost,CanBuildDuringWave,BuildSeconds,TreatmentCost,TreatmentHealPercent,DescriptionKey,Enabled
+##type,string,string,string,string,int,string,bool,int,int,int,string,bool
+##,标识,名称本地化键,预制体地址,类别,最大等级,建造消耗,战斗中可建造,建造秒数,单次治疗建材消耗,单次治疗最大生命百分比,图鉴用途本地化键,是否开放
+,barricade,ui.defense.barricade,Prefabs/SceneObjects/Defense/DefenseBarricade,Blocker,2,building_material:10,true,3,0,0,ui.defense.codex.barricade_description,true
+,turret,ui.defense.turret,Prefabs/SceneObjects/Defense/DefenseTurret,Attack,3,building_material:20,true,5,0,0,ui.defense.codex.turret_description,false
+,medical_station,ui.defense.medical_station,Prefabs/SceneObjects/Defense/DefenseMedicalStation,Support,1,building_material:20,true,4,10,25,ui.defense.codex.medical_station_description,true

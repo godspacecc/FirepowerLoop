@@ -504,6 +504,13 @@ namespace Game
                 }
                 foreach (var research in catalog.Researches)
                     if (research.ResearchSeconds <= 0) { error = $"TbDefenseResearch[{research.Id}].ResearchSeconds 必须大于 0"; return false; }
+                // 先校验完整配置，再只向玩法、图鉴和预加载提供开放的设施及关联条目。
+                var enabledFacilityIds = new HashSet<string>(tables.TbDefenseFacility.DataList
+                    .Where(row => row.Enabled).Select(row => row.Id), StringComparer.Ordinal);
+                catalog.Facilities = catalog.Facilities.Where(item => enabledFacilityIds.Contains(item.Id)).ToArray();
+                catalog.FacilityLevels = catalog.FacilityLevels.Where(item => enabledFacilityIds.Contains(item.FacilityId)).ToArray();
+                var enabledResearchIds = new HashSet<string>(catalog.FacilityLevels.Select(item => item.ResearchId), StringComparer.Ordinal);
+                catalog.Researches = catalog.Researches.Where(item => enabledResearchIds.Contains(item.Id)).ToArray();
                 value = catalog;
                 error = null;
                 return true;

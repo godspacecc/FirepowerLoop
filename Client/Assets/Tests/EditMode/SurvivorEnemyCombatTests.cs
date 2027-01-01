@@ -657,19 +657,20 @@ namespace Game.Tests
             Assert.That(run.BaseHealth, Is.EqualTo(run.BaseMaxHealth));
             Assert.That(runSystem.CanEvacuate, Is.True);
 
-            facilities.Facilities.Add("turret-test", new DefenseFacilityState
+            facilities.Facilities.Add("barricade-test", new DefenseFacilityState
             {
-                InstanceId = "turret-test", FacilityId = "turret",
-                Level = 2, Health = 107, MaxHealth = 180, UpgradeRemainingSeconds = 1f
+                InstanceId = "barricade-test", FacilityId = "barricade",
+                Level = 2, Health = 320, MaxHealth = 400, UpgradeRemainingSeconds = 1f
             });
             var initialMaterials = supplies.Count(material);
-            Assert.That(facilitySystem.TryDemolish("turret-test"), Is.True);
-            Assert.That(facilitySystem.TryDemolish("turret-test"), Is.False);
-            Assert.That(facilities.Facilities.ContainsKey("turret-test"), Is.False);
-            Assert.That(supplies.Count(material) - initialMaterials, Is.EqualTo(26));
+            Assert.That(facilitySystem.TryDemolish("barricade-test"), Is.True);
+            Assert.That(facilitySystem.TryDemolish("barricade-test"), Is.False);
+            Assert.That(facilities.Facilities.ContainsKey("barricade-test"), Is.False);
+            Assert.That(supplies.Count(material) - initialMaterials, Is.EqualTo(20));
 
             var wallPosition = new Vector2(1.6f, 2f);
             var refundBalance = supplies.Count(material);
+            Assert.That(facilitySystem.TryBuildAt("turret", wallPosition), Is.False);
             Assert.That(facilitySystem.TryBuildAt("barricade", playerModel.Position), Is.False);
             Assert.That(facilitySystem.TryBuildAt("barricade", playerModel.Position + Vector2.right * 4f), Is.False);
             Assert.That(supplies.Count(material), Is.EqualTo(refundBalance));
@@ -677,7 +678,6 @@ namespace Game.Tests
             var wall = facilities.Facilities.Values.Single();
             Assert.That(wall.Position, Is.EqualTo(wallPosition));
             Assert.That(wall.Health, Is.Zero);
-            Assert.That(facilitySystem.TryBuildAt("turret", wallPosition), Is.False);
             facilitySystem.TickWork(wall.BuildRemainingSeconds);
             Assert.That(wall.Health, Is.GreaterThan(0));
             Assert.That(facilitySystem.TryDemolish(wall.InstanceId), Is.True);
@@ -686,7 +686,7 @@ namespace Game.Tests
             Assert.That(runSystem.TryApplyBaseDamage(run.BaseMaxHealth / 2), Is.True);
             Assert.That(runSystem.TryDemolishBase(), Is.True);
             Assert.That(runSystem.TryDemolishBase(), Is.False);
-            Assert.That(supplies.Count(material) - initialMaterials, Is.EqualTo(26 + catalog.Rule.BaseBuildCost / 2));
+            Assert.That(supplies.Count(material) - initialMaterials, Is.EqualTo(20 + catalog.Rule.BaseBuildCost / 2));
             Assert.That(run.Phase, Is.EqualTo(DefenseRunPhase.Playing));
             Assert.That(targets.TryGetNearestTarget(Vector2.zero, out var nearest), Is.True);
             Assert.That(nearest.Kind, Is.EqualTo(DefenseTargetKind.Player));
