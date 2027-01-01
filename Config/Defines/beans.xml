@@ -729,6 +729,7 @@
         <var name="EndlessEnemyCountIncrement" type="int" comment="超过末个配置波次后每波增加的敌人数"/>
         <var name="EndlessEnemyCountCap" type="int" comment="无限阶段单波敌人数上限"/>
         <var name="RifleReserveCapacity" type="int" comment="步枪备用弹药上限"/>
+        <var name="BackpackCapacity" type="int" comment="背包武器格数"/>
     </bean>
     <bean name="DefenseMapConfig" group="c">
         <var name="MapId" type="string#ref=TbMap"/>

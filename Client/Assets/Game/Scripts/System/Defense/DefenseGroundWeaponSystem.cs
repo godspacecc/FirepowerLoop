@@ -10,6 +10,7 @@ namespace Game
     {
         private DefenseGroundWeaponModel Model => this.GetModel<DefenseGroundWeaponModel>();
         private SurvivorWeaponSystem Weapons => this.GetSystem<SurvivorWeaponSystem>();
+        private DefenseBackpackSystem Backpack => this.GetSystem<DefenseBackpackSystem>();
         private readonly Dictionary<string, DefenseGroundWeaponDefinition> definitions = new();
         private IUnRegister defeated;
 
@@ -17,8 +18,9 @@ namespace Game
         internal const int FistSlot = -1;
         internal int ActiveSlot => Weapons.IsDefenseUnarmed ? FistSlot : Model.LastWeaponSlot;
         internal bool HasEmptySlot => Array.IndexOf(Model.Slots, null) >= 0;
+        internal bool HasBackpackRoom => Backpack?.HasRoom == true;
+        internal bool CanOpenBackpack => CanInteract && Backpack?.Capacity > 0;
         internal string WeaponInSlot(int slot) => Model.Slots[slot];
-
         protected override void OnInit() => defeated = this.RegisterEvent<SurvivorEnemyDefeatedEvent>(OnEnemyDefeated);
         protected override void OnDeinit() { defeated?.UnRegister(); Stop(); }
 
@@ -69,19 +71,17 @@ namespace Game
             Model.Pickups.Add(id, new DefenseGroundWeaponPickup(id, evt.CarriedWeaponId, evt.Position));
         }
 
-        /// <summary>在可见且可达的不同武器里选择最近目标。</summary>
+        /// <summary>在可见且可达的武器里选择最近目标。</summary>
         internal bool TryGetNearby(out DefenseGroundWeaponPickup pickup)
         {
             pickup = default;
             if (this.GetModel<DefenseRunModel>().Phase != DefenseRunPhase.Playing) return false;
             var position = this.GetSystem<SurvivorPlayerSystem>().Position;
-            string replacedWeapon = HasEmptySlot ? Weapons.EquippedPrimary.Id : Model.Slots[Model.LastWeaponSlot];
             float nearest = DefenseFacilitySystem.InteractionDistanceSquared;
             foreach (var candidate in Model.Pickups.Values)
             {
                 float distance = (candidate.Position - position).sqrMagnitude;
-                if (distance > nearest || candidate.WeaponId == replacedWeapon ||
-                    !Weapons.CanReachGroundWeapon(candidate.Position)) continue;
+                if (distance > nearest || !Weapons.CanReachGroundWeapon(candidate.Position)) continue;
                 if (distance == nearest && pickup.Id != null && string.CompareOrdinal(candidate.Id, pickup.Id) >= 0) continue;
                 nearest = distance;
                 pickup = candidate;
@@ -112,7 +112,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>优先补空槽，满槽时将换下的手持武器留在原位置。</summary>
+        /// <summary>拾取时优先补空快捷槽，随后尝试放进背包。</summary>
         internal bool TryPickup(string pickupId)
         {
             if (!CanInteract || !TryGetNearby(out var pickup) || pickup.Id != pickupId ||
@@ -120,25 +120,58 @@ namespace Game
             int emptySlot = Array.IndexOf(Model.Slots, null);
             if (emptySlot >= 0)
             {
+                if (Model.Slots[Model.LastWeaponSlot] == null)
+                {
+                    if (!Weapons.TryEquipDefenseWeapon(pickup.WeaponId)) return false;
+                    Model.LastWeaponSlot = emptySlot;
+                }
                 Model.Slots[emptySlot] = pickup.WeaponId;
-                Model.Pickups.Remove(pickup.Id);
-                this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.Pickup));
-                return true;
             }
+            else if (Backpack?.TryAdd(pickup.WeaponId) != true)
+                return false;
 
-            int activeSlot = Model.LastWeaponSlot;
-            string previous = Model.Slots[activeSlot];
-            if (!definitions.ContainsKey(previous)) return false;
-            if (!Weapons.TryEquipDefenseWeapon(pickup.WeaponId)) return false;
-            Model.Slots[activeSlot] = pickup.WeaponId;
-            Model.Pickups[pickup.Id] = new DefenseGroundWeaponPickup(pickup.Id, previous, pickup.Position);
+            Model.Pickups.Remove(pickup.Id);
             this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.Pickup));
             return true;
         }
 
-        /// <summary>暂停、阻塞界面和非战斗阶段都拒绝武器操作。</summary>
-        private bool CanInteract => this.GetModel<DefenseRunModel>().Phase == DefenseRunPhase.Playing &&
-            !UIHelper.HasUIOpen && this.GetModel<AppStateModel>().CurrentState.Value == AppState.Playing &&
+        /// <summary>把背包武器与指定快捷槽交换，必要时同步切换手持武器。</summary>
+        internal bool TrySwapBackpackWeapon(int backpackSlot, int weaponSlot)
+        {
+            if (!CanManageWeapons || weaponSlot < 0 || weaponSlot >= Model.Slots.Length) return false;
+            string incoming = Backpack?.WeaponInSlot(backpackSlot);
+            if (incoming == null) return false;
+            string outgoing = Model.Slots[weaponSlot];
+            if (incoming == outgoing) return false;
+
+            bool held = ActiveSlot == weaponSlot;
+            if (held ? !Weapons.TryEquipDefenseWeapon(incoming) : !Weapons.CanEquipDefenseWeapon(incoming))
+                return false;
+            Model.Slots[weaponSlot] = incoming;
+            Backpack.ReplaceWeapon(backpackSlot, outgoing);
+            if (held) this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.WeaponSwitch));
+            return true;
+        }
+
+        /// <summary>将包内武器移到玩家脚边，继续沿用已有地面拾取表现。</summary>
+        internal bool TryDropBackpackWeapon(int backpackSlot)
+        {
+            if (!CanManageWeapons) return false;
+            string weaponId = Backpack?.WeaponInSlot(backpackSlot);
+            if (weaponId == null || !definitions.ContainsKey(weaponId)) return false;
+
+            string id = "backpack." + Guid.NewGuid().ToString("N");
+            var position = this.GetSystem<SurvivorPlayerSystem>().Position;
+            Model.Pickups.Add(id, new DefenseGroundWeaponPickup(id, weaponId, position));
+            Backpack.ReplaceWeapon(backpackSlot, null);
+            return true;
+        }
+
+        /// <summary>地面操作和快捷键服从阻断界面，背包面板可在自身可见时整理武器。</summary>
+        private bool CanInteract => !UIHelper.HasUIOpen && CanManageWeapons;
+
+        private bool CanManageWeapons => this.GetModel<DefenseRunModel>().Phase == DefenseRunPhase.Playing &&
+            this.GetModel<AppStateModel>().CurrentState.Value == AppState.Playing &&
             !this.GetSystem<SurvivorSystem>().Snapshot.Paused;
 
         internal string DisplayKey(string weaponId) => definitions.TryGetValue(weaponId, out var definition) ? definition.DisplayKey : string.Empty;

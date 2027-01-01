@@ -59,6 +59,8 @@ namespace Game
         public IReadOnlyList<DefenseSupplySourceDefinition> SupplySources { get; internal set; }
         /// <summary>本规则可用的地面武器，按当前地图筛选。</summary>
         internal IReadOnlyList<DefenseGroundWeaponDefinition> GroundWeapons { get; set; } = System.Array.Empty<DefenseGroundWeaponDefinition>();
+        /// <summary>本局背包可存放的备用武器数量。</summary>
+        internal int BackpackCapacity { get; set; }
         public IReadOnlyList<DefenseBuildPointDefinition> BuildPoints { get; internal set; }
         public IReadOnlyList<DefenseFacilityDefinition> Facilities { get; internal set; }
         public IReadOnlyList<DefenseFacilityLevelDefinition> FacilityLevels { get; internal set; }

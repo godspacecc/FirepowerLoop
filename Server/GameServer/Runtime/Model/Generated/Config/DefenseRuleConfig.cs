@@ -29,6 +29,7 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
         EndlessEnemyCountIncrement = _buf.ReadInt();
         EndlessEnemyCountCap = _buf.ReadInt();
         RifleReserveCapacity = _buf.ReadInt();
+        BackpackCapacity = _buf.ReadInt();
     }
 
     public static DefenseRuleConfig DeserializeDefenseRuleConfig(ByteBuf _buf)
@@ -73,6 +74,10 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
     /// 步枪备用弹药上限
     /// </summary>
     public readonly int RifleReserveCapacity;
+    /// <summary>
+    /// 背包武器格数
+    /// </summary>
+    public readonly int BackpackCapacity;
    
     public const int __ID__ = 842183582;
     public override int GetTypeId() => __ID__;
@@ -97,6 +102,7 @@ public sealed partial class DefenseRuleConfig : Luban.BeanBase
         + "EndlessEnemyCountIncrement:" + EndlessEnemyCountIncrement + ","
         + "EndlessEnemyCountCap:" + EndlessEnemyCountCap + ","
         + "RifleReserveCapacity:" + RifleReserveCapacity + ","
+        + "BackpackCapacity:" + BackpackCapacity + ","
         + "}";
     }
 }

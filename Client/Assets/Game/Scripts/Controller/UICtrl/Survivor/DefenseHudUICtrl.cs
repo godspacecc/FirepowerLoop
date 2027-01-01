@@ -88,6 +88,7 @@ namespace Game
             UI.BtnRebuildBase.onClick.AddListener(() => SelectPlacement(BaseTarget));
             UI.BtnEvacuate.onClick.AddListener(() => Act(this.GetSystem<SurvivorSystem>().TryEvacuateDefense));
             UI.BtnSwapWeapon.onClick.AddListener(PickUpNearbyWeapon);
+            UI.BtnBackpack.onClick.AddListener(OpenBackpack);
             UI.BtnWeaponSlot1.onClick.AddListener(() => SelectWeaponSlot(0));
             UI.BtnWeaponSlot2.onClick.AddListener(() => SelectWeaponSlot(1));
             UI.BtnFistSlot.onClick.AddListener(() => SelectFists(GroundWeapons.TrySelectFists));
@@ -141,6 +142,7 @@ namespace Game
 
         protected override void OnHide()
         {
+            UIHelper.HideUI<DefenseBackpackUICtrl>();
             UIHelper.BlockingUIChanged -= OnBlockingUIChanged;
             SetBuildMenuOpen(false, animate: false);
             UIHelper.HideUI<MapCreateUICtrl>();
@@ -558,6 +560,25 @@ namespace Game
                 research.TryResearchNext(facility.FacilityId);
         }
 
+        /// <summary>只在据点 HUD 可操作，且当前没有选址或确认操作时打开背包。</summary>
+        private void OpenBackpack()
+        {
+            if (!CanAct || placement != null || pendingDemolition != null || !GroundWeapons.CanOpenBackpack)
+                return;
+            PlayButtonClick();
+            UIHelper.ShowUI<DefenseBackpackUICtrl>();
+        }
+
+        private bool ResearchNearbyFacility()
+        {
+            var facility = FindFacility();
+            var next = GetNextLevel(facility);
+            var research = this.GetSystem<DefenseResearchSystem>();
+            return !string.IsNullOrEmpty(next.ResearchId) && facility.UpgradeRemainingSeconds <= 0f &&
+                !research.CanUpgrade(next) && research.GetNextResearch(facility.FacilityId).Id == next.ResearchId &&
+                research.TryResearchNext(facility.FacilityId);
+        }
+
         private void RefreshIfVisible()
         {
             if (IsShow()) Refresh();
@@ -600,20 +621,26 @@ namespace Game
                 Act(() => GroundWeapons.TrySelectSlot(slot));
         }
 
-        /// <summary>显示当前可交换目标和独立于触屏按钮的键盘提示。</summary>
+        /// <summary>显示地面武器会进快捷槽还是背包，并在容量不足时禁用拾取。</summary>
         private void RefreshGroundWeapon()
         {
             swapTarget = null;
+            bool showPrompt = false;
             if (CanAct && placement == null && pendingDemolition == null && GroundWeapons.TryGetNearby(out var pickup))
             {
-                swapTarget = pickup.Id;
+                showPrompt = true;
+                bool hasQuickSlot = GroundWeapons.HasEmptySlot;
+                bool canPickUp = hasQuickSlot || GroundWeapons.HasBackpackRoom;
+                if (canPickUp) swapTarget = pickup.Id;
                 string weaponName = Loc.T(GroundWeapons.DisplayKey(pickup.WeaponId));
-                string label = GroundWeapons.HasEmptySlot
+                string label = hasQuickSlot
                     ? Texts.DefensePickupWeapon(weaponName)
-                    : Texts.DefenseSwapWeapon(weaponName);
-                UI.SwapWeaponText.text = this.GetSystem<MobileInputSystem>().IsMobileInputMode ? label : "E  " + label;
+                    : canPickUp ? Loc.T("ui.defense.backpack.store", weaponName) : Loc.T("ui.defense.backpack.full");
+                bool showKey = canPickUp && !this.GetSystem<MobileInputSystem>().IsMobileInputMode;
+                UI.SwapWeaponText.text = showKey ? "E  " + label : label;
             }
-            UI.BtnSwapWeapon.gameObject.SetActive(swapTarget != null);
+            UI.BtnSwapWeapon.gameObject.SetActive(showPrompt);
+            UI.BtnSwapWeapon.interactable = swapTarget != null;
         }
 
         private void Refresh()
@@ -621,6 +648,8 @@ namespace Game
             RefreshCreateButton();
             RefreshGroundWeapon();
             RefreshWeaponSlots();
+            UI.BtnBackpack.interactable = CanAct && placement == null && pendingDemolition == null &&
+                GroundWeapons.CanOpenBackpack;
             var wave = this.GetModel<DefenseWaveModel>();
             var state = wave.Phase switch
             {

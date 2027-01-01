@@ -72,6 +72,7 @@ namespace Game
             RegisterModel(new RunMissionModel());
             RegisterModel(new DefenseWaveModel());
             RegisterModel(new DefenseSupplyModel());
+            RegisterModel(new DefenseBackpackModel());
             RegisterModel(new DefenseGroundWeaponModel());
             RegisterModel(new DefenseFacilityModel());
             RegisterModel(new DefenseResearchModel());
@@ -187,6 +188,7 @@ namespace Game
             RegisterSystem(new DefenseWaveSystem());
             RegisterSystem(new DefenseDeploymentSystem());
             RegisterSystem(new DefenseSupplySystem());
+            RegisterSystem(new DefenseBackpackSystem());
             RegisterSystem(new DefenseGroundWeaponSystem());
             RegisterSystem(new DefenseFacilitySystem());
             RegisterSystem(new DefenseResearchSystem());

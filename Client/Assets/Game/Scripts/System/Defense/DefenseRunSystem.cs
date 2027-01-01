@@ -103,6 +103,7 @@ namespace Game
             Research.BeginRun();
             Waves.BeginRun();
             Targets.BeginRun(Vector2.zero, Vector2.zero);
+            this.GetSystem<DefenseBackpackSystem>()?.Begin(config.BackpackCapacity);
             var groundWeapons = this.GetSystem<DefenseGroundWeaponSystem>();
             if (groundWeapons != null)
             {
@@ -445,6 +446,7 @@ namespace Game
             waveCheckpoint = null;
             Targets.Stop();
             this.GetSystem<DefenseGroundWeaponSystem>()?.Stop();
+            this.GetSystem<DefenseBackpackSystem>()?.Stop();
             Model.Clear();
             this.GetModel<DefenseWaveModel>().Clear();
             this.GetModel<DefenseSupplyModel>().Clear();

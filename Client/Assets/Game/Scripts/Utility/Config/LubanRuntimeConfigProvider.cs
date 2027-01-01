@@ -429,6 +429,11 @@ namespace Game
                     error = $"TbDefenseRule[{rule.Id}].RifleReserveCapacity 必须为正";
                     return false;
                 }
+                if (rule.BackpackCapacity <= 0)
+                {
+                    error = $"TbDefenseRule[{rule.Id}].BackpackCapacity 必须为正";
+                    return false;
+                }
                 var missionRows = tables.TbRunMission.DataList.Where(row => row.RuleId == rule.Id).ToArray();
                 if (missionRows.Any(row => row.PublishSeconds < 0 || row.TargetCount <= 0 || row.RewardMaterials <= 0 ||
                     row.ObjectiveType != RunMissionDefinition.EnemyDefeated || string.IsNullOrWhiteSpace(row.TitleKey) ||
@@ -439,6 +444,7 @@ namespace Game
                 }
                 var catalog = new DefenseConfigCatalogDefinition
                 {
+                    BackpackCapacity = rule.BackpackCapacity,
                     Missions = missionRows.Select(row => new RunMissionDefinition(row.Id, row.TitleKey,
                         row.ObjectiveKey, row.PublishSeconds, row.TargetCount, row.RewardMaterials)).ToArray(),
                     Rule = new DefenseRuleDefinition(rule.Id, rule.MapId, rule.TotalWaves, rule.BaseMaxHealth,

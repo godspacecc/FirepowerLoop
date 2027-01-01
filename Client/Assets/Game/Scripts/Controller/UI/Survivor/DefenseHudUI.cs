@@ -57,5 +57,6 @@ namespace Game
         public Button BtnWeaponSlot2;
         public Image WeaponSlot2Icon;
         public Button BtnFistSlot;
+        public Button BtnBackpack;
     }
 }
