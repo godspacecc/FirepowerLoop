@@ -15,6 +15,19 @@ namespace Game
         internal static int GetDemolitionRefund(long invested, int health, int maxHealth)
             => maxHealth > 0 ? (int)(Math.Min(invested, int.MaxValue) * Mathf.Clamp(health, 0, maxHealth) / maxHealth) : 0;
 
+        /// <summary>按已损失的生命比例计算修复工期和向上取整的建材费用。</summary>
+        internal static bool TryQuoteRepair(long invested, float buildSeconds, int health, int maxHealth,
+            out int cost, out float seconds)
+        {
+            cost = 0;
+            seconds = 0f;
+            if (invested <= 0 || buildSeconds <= 0f || health <= 0 || health >= maxHealth) return false;
+            int missing = maxHealth - health;
+            cost = (int)((Math.Min(invested, int.MaxValue) * missing + maxHealth - 1L) / maxHealth);
+            seconds = buildSeconds * ((float)missing / maxHealth);
+            return true;
+        }
+
         private DefenseSupplyModel Model => this.GetModel<DefenseSupplyModel>();
         private DefenseConfigCatalogDefinition config;
         private readonly List<string> nearby = new();

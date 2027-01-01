@@ -21,14 +21,43 @@ namespace Game
         internal bool HasBackpackRoom => Backpack?.HasRoom == true;
         internal bool CanOpenBackpack => CanInteract && Backpack?.Capacity > 0;
         internal string WeaponInSlot(int slot) => Model.Slots[slot];
+        /// <summary>只允许提交当前出鞘的武器，空手槽不会被提交。</summary>
+        internal string HeldWeaponId => ActiveSlot == FistSlot ? null : Model.Slots[Model.LastWeaponSlot];
+        internal IEnumerable<DefenseGroundWeaponDefinition> Recipes
+        {
+            get
+            {
+                foreach (var definition in definitions.Values)
+                    if (definition.WorkshopResearchSeconds > 0) yield return definition;
+            }
+        }
+
+        internal DefenseGroundWeaponDefinition Recipe(string id) =>
+            id != null && definitions.TryGetValue(id, out var entry) && entry.WorkshopResearchSeconds > 0
+                ? entry : null;
+
+        /// <summary>提交后切到空手，另一随身武器和槽位保持不变。</summary>
+        internal bool TryHandInHeldWeapon(string id)
+        {
+            if (id == null || HeldWeaponId != id || !Weapons.TryEquipDefenseFists()) return false;
+            Model.Slots[Model.LastWeaponSlot] = null;
+            return true;
+        }
+
+        /// <summary>打造完成后沿用正式武器拾取物，在玩家脚边交付。</summary>
+        internal void DropCraftedWeapon(string weaponId, Vector2 position)
+        {
+            string id = "workshop." + Guid.NewGuid().ToString("N");
+            Model.Pickups.Add(id, new DefenseGroundWeaponPickup(id, weaponId, position));
+        }
+
         protected override void OnInit() => defeated = this.RegisterEvent<SurvivorEnemyDefeatedEvent>(OnEnemyDefeated);
         protected override void OnDeinit() { defeated?.UnRegister(); Stop(); }
 
-        /// <summary>按本局地图只注册一次初始武器。</summary>
+        /// <summary>清空携带槽，按本局地图注册地面武器和敌人掉落。</summary>
         internal void Begin(DefenseConfigCatalogDefinition config, string mapId)
         {
             Stop();
-            Model.Slots[0] = Weapons.PrimaryWeapon.Id;
             foreach (var entry in config.GroundWeapons)
             {
                 if (entry.MapId != mapId) continue;
@@ -112,7 +141,7 @@ namespace Game
             return true;
         }
 
-        /// <summary>拾取时优先补空快捷槽，随后尝试放进背包。</summary>
+        /// <summary>首把武器自动装备，之后优先补空槽，满槽时尝试放进背包。</summary>
         internal bool TryPickup(string pickupId)
         {
             if (!CanInteract || !TryGetNearby(out var pickup) || pickup.Id != pickupId ||
@@ -131,6 +160,7 @@ namespace Game
                 return false;
 
             Model.Pickups.Remove(pickup.Id);
+            this.GetSystem<DefenseWorkshopSystem>()?.Discover(pickup.WeaponId);
             this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.Pickup));
             return true;
         }

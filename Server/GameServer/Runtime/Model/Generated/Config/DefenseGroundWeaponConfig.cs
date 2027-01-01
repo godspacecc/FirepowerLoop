@@ -27,6 +27,8 @@ public sealed partial class DefenseGroundWeaponConfig : Luban.BeanBase
         PositionY = _buf.ReadFloat();
         EnemyId = _buf.ReadString();
         DropChance = _buf.ReadFloat();
+        WorkshopResearchSeconds = _buf.ReadInt();
+        WorkshopCraftMaterials = _buf.ReadInt();
     }
 
     public static DefenseGroundWeaponConfig DeserializeDefenseGroundWeaponConfig(ByteBuf _buf)
@@ -45,6 +47,8 @@ public sealed partial class DefenseGroundWeaponConfig : Luban.BeanBase
     public readonly float PositionY;
     public readonly string EnemyId;
     public readonly float DropChance;
+    public readonly int WorkshopResearchSeconds;
+    public readonly int WorkshopCraftMaterials;
    
     public const int __ID__ = 1464590821;
     public override int GetTypeId() => __ID__;
@@ -67,6 +71,8 @@ public sealed partial class DefenseGroundWeaponConfig : Luban.BeanBase
         + "PositionY:" + PositionY + ","
         + "EnemyId:" + EnemyId + ","
         + "DropChance:" + DropChance + ","
+        + "WorkshopResearchSeconds:" + WorkshopResearchSeconds + ","
+        + "WorkshopCraftMaterials:" + WorkshopCraftMaterials + ","
         + "}";
     }
 }

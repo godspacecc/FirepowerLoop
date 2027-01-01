@@ -1,6 +1,8 @@
-##var,Id,RuleId,MapId,WeaponId,PickupPrefabAddress,DisplayKey,SpawnOnMap,PositionX,PositionY,EnemyId,DropChance
-##type,string,string#ref=TbDefenseRule,string#ref=TbDefenseMap,string#ref=TbArcadeWeapon,string,string,bool,float,float,string,float
-##,记录标识,据点规则,地图,武器,拾取Prefab,显示键,开局摆放,横坐标,纵坐标,敌种,掉落概率
-,map_example.rifle,defense.default,map_example,arcade.weapon.basic,Prefabs/Characters/Weapons/BasicWeaponShared,ui.defense.weapon.rifle,false,0,0,,0
-,map_example.short_sword,defense.default,map_example,weapon.short-sword,Prefabs/Characters/Weapons/GrayboxShortSword,item.weapon.short_sword.name,true,-10,-13,shambler,0.08
-,map_example.greatsword,defense.default,map_example,weapon.greatsword,Prefabs/Characters/Weapons/GreatswordShared,item.weapon.greatsword.name,true,3,-6,shambler,0.03
+##var,Id,RuleId,MapId,WeaponId,PickupPrefabAddress,DisplayKey,SpawnOnMap,PositionX,PositionY,EnemyId,DropChance,WorkshopResearchSeconds,WorkshopCraftMaterials
+##type,string,string#ref=TbDefenseRule,string#ref=TbDefenseMap,string#ref=TbArcadeWeapon,string,string,bool,float,float,string,float,int,int
+##,记录标识,据点规则,地图,武器,拾取Prefab,显示键,开局摆放,横坐标,纵坐标,敌种,掉落概率,工坊研究秒数,打造建材
+,map_example.rifle,defense.default,map_example,arcade.weapon.basic,Prefabs/Characters/Weapons/BasicWeaponShared,ui.defense.weapon.rifle,false,0,0,,0,0,0
+,map_example.short_sword,defense.default,map_example,weapon.short-sword,Prefabs/Characters/Weapons/GrayboxShortSword,item.weapon.short_sword.name,true,-10,-13,shambler,0.08,20,15
+,map_example.greatsword,defense.default,map_example,weapon.greatsword,Prefabs/Characters/Weapons/GreatswordShared,item.weapon.greatsword.name,true,3,-6,shambler,0.03,35,25
+,map_example.bow,defense.default,map_example,weapon.bow,Prefabs/Characters/Weapons/GrayboxBow,item.weapon.bow.name,true,-9,-16,,0,0,0
+,map_example.crossbow,defense.default,map_example,weapon.crossbow,Prefabs/Characters/Weapons/GrayboxCrossbow,ui.defense.weapon.crossbow,true,0,-9,,0,0,0

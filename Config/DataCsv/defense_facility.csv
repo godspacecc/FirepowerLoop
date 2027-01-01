@@ -4,3 +4,4 @@
 ,barricade,ui.defense.barricade,Prefabs/SceneObjects/Defense/DefenseBarricade,Blocker,2,building_material:10,true,3,0,0,ui.defense.codex.barricade_description,true
 ,turret,ui.defense.turret,Prefabs/SceneObjects/Defense/DefenseTurret,Attack,3,building_material:20,true,5,0,0,ui.defense.codex.turret_description,false
 ,medical_station,ui.defense.medical_station,Prefabs/SceneObjects/Defense/DefenseMedicalStation,Support,1,building_material:20,true,4,10,25,ui.defense.codex.medical_station_description,true
+,weapon_workshop,ui.defense.workshop,Prefabs/SceneObjects/Defense/DefenseWorkshop,Support,1,building_material:25,true,5,0,0,ui.defense.workshop.description,true

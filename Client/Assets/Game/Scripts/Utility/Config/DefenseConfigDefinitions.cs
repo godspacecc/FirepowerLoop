@@ -79,6 +79,9 @@ namespace Game
         internal UnityEngine.Vector2 Position;
         internal string EnemyId;
         internal float DropChance;
+        /// <summary>两项都为零表示当前武器没有工坊配方。</summary>
+        internal int WorkshopResearchSeconds;
+        internal int WorkshopCraftMaterials;
     }
 
     public readonly struct DefenseRuleDefinition

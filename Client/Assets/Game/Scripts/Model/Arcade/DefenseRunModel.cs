@@ -17,6 +17,10 @@ namespace Game
         internal Vector2 BasePosition { get; set; }
         /// <summary>主据点施工剩余秒数。生命和剩余时间都为零时可以选址重建。</summary>
         internal float BaseBuildRemainingSeconds { get; set; }
+        /// <summary>主据点已扣费的修复剩余对局秒数。</summary>
+        internal float BaseRepairRemainingSeconds { get; set; }
+        /// <summary>主据点修复开工时买下的生命恢复量。</summary>
+        internal int BaseRepairHealth { get; set; }
         public DefenseRunPhase Phase { get; internal set; }
 
         internal void Clear()
@@ -30,6 +34,8 @@ namespace Game
             BaseMaxHealth = 0;
             BasePosition = Vector2.zero;
             BaseBuildRemainingSeconds = 0f;
+            BaseRepairRemainingSeconds = 0f;
+            BaseRepairHealth = 0;
             Phase = DefenseRunPhase.None;
         }
 

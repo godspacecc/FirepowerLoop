@@ -76,8 +76,9 @@ namespace Game.Tests
                 Assert.That(((RectTransform)ui.WaveText.transform.parent).anchorMax.x, Is.EqualTo(.5f));
                 Assert.That(collector.Get<TextMeshProUGUI>(nameof(DefenseHudUI.EvacuateText)), Is.SameAs(ui.EvacuateText));
                 Assert.That(ui.EvacuateText, Is.Not.Null);
+                Assert.That(collector.Get<TextMeshProUGUI>(nameof(DefenseHudUI.RepairText)), Is.SameAs(ui.RepairText));
                 foreach (var button in new[] { ui.BtnDemolish, ui.BtnRebuildBase, ui.BtnConfirmDemolition,
-                             ui.BtnCancelDemolition, ui.BtnEvacuate })
+                             ui.BtnCancelDemolition, ui.BtnEvacuate, ui.BtnRepair })
                 {
                     Assert.That(button, Is.Not.Null);
                     Assert.That(collector.Get<UnityEngine.UI.Button>(button.name), Is.SameAs(button));
@@ -100,7 +101,12 @@ namespace Game.Tests
                 Assert.That(ui.BtnBarricade.gameObject.activeInHierarchy, Is.True);
                 Assert.That(ui.BtnCraft.gameObject.activeInHierarchy, Is.True);
                 Assert.That(((RectTransform)ui.BtnCraft.transform).anchoredPosition.y, Is.EqualTo(-rowStep));
-                Assert.That(viewport.rect.height, Is.EqualTo(rowStep + barricadeRect.rect.height).Within(.001f));
+                bool workshopEnabled = catalog.Facilities.Any(item => item.Id == DefenseWorkshopSystem.FacilityId);
+                Assert.That(ui.BtnBuildWorkshop.gameObject.activeInHierarchy, Is.EqualTo(workshopEnabled));
+                if (workshopEnabled)
+                    Assert.That(((RectTransform)ui.BtnBuildWorkshop.transform).anchoredPosition.y, Is.EqualTo(-2 * rowStep));
+                float expectedHeight = barricadeRect.rect.height + (workshopEnabled ? 2 : 1) * rowStep;
+                Assert.That(viewport.rect.height, Is.EqualTo(expectedHeight).Within(.001f));
                 Assert.That(catalog.Facilities.Any(item => item.Id == "turret"), Is.False);
                 Assert.That(catalog.FacilityLevels.Any(item => item.FacilityId == "turret"), Is.False);
                 Assert.That(catalog.Researches.Any(item => item.Id.StartsWith("research.turret.")), Is.False);
@@ -111,7 +117,7 @@ namespace Game.Tests
                 Assert.That(ui.BuildViewport.blocksRaycasts, Is.False);
                 run.BaseHealth = 0;
 
-                // 单独提供一个可研究的炮塔测试目录，保留研究和升级面板覆盖。
+                // 单独提供一个可研究的炮塔测试目录，保留研究、升级和维修面板覆盖。
                 catalog.Facilities = catalog.Facilities.Append(new DefenseFacilityDefinition(
                     "turret", "ui.defense.turret", "", "Attack", 3, "building_material:20", true, 5, 0, 0)).ToArray();
                 catalog.FacilityLevels = catalog.FacilityLevels.Concat(new[]
@@ -131,7 +137,7 @@ namespace Game.Tests
                 {
                     refresh.Invoke(controller, new object[] { selectedFacility, false, true, materials });
                     foreach (var button in new[] { ui.BtnResearch, ui.BtnUpgrade,
-                                 ui.BtnDemolish, ui.BtnRebuildBase, ui.BtnConfirmDemolition, ui.BtnCancelDemolition })
+                                 ui.BtnDemolish, ui.BtnRebuildBase, ui.BtnConfirmDemolition, ui.BtnCancelDemolition, ui.BtnRepair })
                         Assert.That(button.gameObject.activeInHierarchy, Is.EqualTo(System.Array.IndexOf(visible, button) >= 0),
                             button.name);
                     Assert.That(ui.BtnUse.gameObject.activeInHierarchy, Is.False);
@@ -177,14 +183,25 @@ namespace Game.Tests
                 CheckActions(tower, 100);
 
                 architecture.RegisterModel(new SurvivorPlayerModel());
+                architecture.GetModel<SurvivorPlayerModel>().Health = 100;
                 architecture.RegisterSystem(new SurvivorPlayerSystem());
                 run.Phase = DefenseRunPhase.Playing;
                 wave.Phase = DefenseWavePhase.Rest;
                 tower.Level = 2;
                 tower.Health = 108;
                 tower.MaxHealth = 180;
-                CheckActions(tower, 100, ui.BtnResearch, ui.BtnDemolish);
+                CheckActions(tower, 100, ui.BtnResearch, ui.BtnDemolish, ui.BtnRepair);
                 Assert.That(ui.DemolishText.text, Is.EqualTo(Loc.T("ui.defense.demolish_refund", 27)));
+                Assert.That(ui.RepairText.text, Is.EqualTo(Loc.T("ui.defense.repair_cost", 18)));
+                Assert.That(ui.PointText.text, Does.Contain("2.0"));
+                Assert.That(ui.BtnRepair.interactable, Is.True);
+                CheckActions(tower, 17, ui.BtnResearch, ui.BtnDemolish, ui.BtnRepair);
+                Assert.That(ui.BtnRepair.interactable, Is.False);
+                tower.RepairRemainingSeconds = 1f;
+                CheckActions(tower, 100, ui.BtnDemolish, ui.BtnRepair);
+                Assert.That(ui.RepairText.text, Is.EqualTo(Loc.T("ui.defense.repairing", 1f)));
+                Assert.That(ui.BtnRepair.interactable, Is.False);
+                tower.RepairRemainingSeconds = 0f;
 
                 var pending = typeof(DefenseHudUICtrl).GetField("pendingDemolition", instanceFlags);
                 pending.SetValue(controller, tower.InstanceId);
@@ -192,7 +209,7 @@ namespace Game.Tests
                 Assert.That(ui.PointText.text, Is.EqualTo(Loc.T("ui.defense.demolish_prompt", Loc.T("ui.defense.turret"), 27)));
 
                 wave.Phase = DefenseWavePhase.Assault;
-                CheckActions(tower, 100, ui.BtnResearch);
+                CheckActions(tower, 100, ui.BtnResearch, ui.BtnRepair);
                 Assert.That(pending.GetValue(controller), Is.Null);
             }
             finally

@@ -101,6 +101,8 @@ namespace Game
                         return false;
                     }
             Research.BeginRun();
+            this.GetSystem<DefenseWorkshopSystem>()?.BeginRun(
+                this.GetSystem<OnlineAccountSystem>()?.Snapshot.PlayerId ?? 0);
             Waves.BeginRun();
             Targets.BeginRun(Vector2.zero, Vector2.zero);
             this.GetSystem<DefenseBackpackSystem>()?.Begin(config.BackpackCapacity);
@@ -130,7 +132,36 @@ namespace Game
         {
             if (!Model.Active || damage <= 0 || Model.BaseHealth <= 0) return false;
             Model.BaseHealth = System.Math.Max(0, Model.BaseHealth - damage);
+            if (Model.BaseHealth == 0) ClearBaseRepair();
             return true;
+        }
+
+        /// <summary>读取玩家靠近时主据点的修复费用及预计工期。</summary>
+        internal bool TryGetBaseRepairQuote(out int cost, out float seconds)
+        {
+            cost = 0;
+            seconds = 0f;
+            return CanOperateBase && Model.BaseBuildRemainingSeconds <= 0f && Model.BaseRepairRemainingSeconds <= 0f &&
+                this.GetSystem<SurvivorPlayerSystem>().Health > 0 &&
+                DefenseSupplySystem.TryQuoteRepair(rule.BaseBuildCost, rule.BaseBuildSeconds,
+                    Model.BaseHealth, Model.BaseMaxHealth, out cost, out seconds);
+        }
+
+        /// <summary>扣费后开始修复主据点，记录本次购买的恢复量。</summary>
+        internal bool TryRepairBase()
+        {
+            if (!TryGetBaseRepairQuote(out int cost, out float seconds) ||
+                !Supplies.TrySpend(DefenseSupplySystem.BuildingMaterialId, cost)) return false;
+            Model.BaseRepairHealth = Model.BaseMaxHealth - Model.BaseHealth;
+            Model.BaseRepairRemainingSeconds = seconds;
+            return true;
+        }
+
+        /// <summary>清除完工、已拆除或已摧毁主据点的修复状态。</summary>
+        private void ClearBaseRepair()
+        {
+            Model.BaseRepairRemainingSeconds = 0f;
+            Model.BaseRepairHealth = 0;
         }
 
         /// <summary>读取休整期内玩家可拆除的主据点及其预计返料。</summary>
@@ -147,6 +178,7 @@ namespace Game
         {
             if (!TryGetBaseDemolitionRefund(out var refund)) return false;
             Model.BaseHealth = 0;
+            ClearBaseRepair();
             Supplies.Add(DefenseSupplySystem.BuildingMaterialId, refund);
             return true;
         }
@@ -184,9 +216,14 @@ namespace Game
         internal bool CanEvacuate => CanUseCompletedBase;
 
         /// <summary>接受一次撤离请求，将本局置为撤离成功。</summary>
-        internal bool TryEvacuate()
+        internal bool TryEvacuate() => TryEvacuate(out _);
+
+        internal bool TryEvacuate(out string error)
         {
+            error = null;
             if (!CanEvacuate) return false;
+            var workshop = this.GetSystem<DefenseWorkshopSystem>();
+            if (workshop != null && !workshop.TryCommitEvacuation(out error)) return false;
             Model.Phase = DefenseRunPhase.Evacuated;
             this.GetSystem<RunMissionSystem>()?.Stop();
             return true;
@@ -212,11 +249,21 @@ namespace Game
             }
             this.GetSystem<RunMissionSystem>()?.Tick(seconds);
             Research.Tick(seconds);
+            this.GetSystem<DefenseWorkshopSystem>()?.Tick(seconds);
             if (Model.BaseBuildRemainingSeconds > 0f && seconds > 0f)
             {
                 Model.BaseBuildRemainingSeconds = Facilities.AdvanceConstruction(Model.BaseBuildRemainingSeconds, seconds,
                     Model.BasePosition, DefenseFacilitySystem.BaseHalfExtents);
                 if (Model.BaseBuildRemainingSeconds <= 0f) Model.BaseHealth = Model.BaseMaxHealth;
+            }
+            if (Model.BaseRepairRemainingSeconds > 0f && seconds > 0f)
+            {
+                Model.BaseRepairRemainingSeconds = Mathf.Max(0f, Model.BaseRepairRemainingSeconds - seconds);
+                if (Model.BaseRepairRemainingSeconds <= 0f)
+                {
+                    Model.BaseHealth += Mathf.Min(Model.BaseRepairHealth, Model.BaseMaxHealth - Model.BaseHealth);
+                    ClearBaseRepair();
+                }
             }
             Facilities.TickWork(seconds);
             Facilities.Tick(seconds);
@@ -271,6 +318,8 @@ namespace Game
                 BaseHealth = Model.BaseHealth, BaseMaxHealth = Model.BaseMaxHealth,
                 BasePosition = CapturePosition(Model.BasePosition),
                 BaseBuildRemainingSeconds = Model.BaseBuildRemainingSeconds,
+                BaseRepairRemainingSeconds = Model.BaseRepairRemainingSeconds,
+                BaseRepairHealth = Model.BaseRepairHealth,
                 Wave = new DefenseWaveSaveData
                 {
                     WaveIndex = Wave.WaveIndex,
@@ -301,7 +350,8 @@ namespace Game
                     QuarterTurns = item.QuarterTurns, IsMapPreset = item.IsMapPreset,
                     Level = item.Level, Health = item.Health, MaxHealth = item.MaxHealth,
                     HasTakenDamage = item.HasTakenDamage, AttackCooldown = item.AttackCooldown,
-                    UpgradeRemainingSeconds = item.UpgradeRemainingSeconds
+                    UpgradeRemainingSeconds = item.UpgradeRemainingSeconds,
+                    RepairRemainingSeconds = item.RepairRemainingSeconds, RepairHealth = item.RepairHealth
                 });
             var research = this.GetModel<DefenseResearchModel>();
             data.Research.UnlockedResearchIds.AddRange(research.UnlockedResearchIds);
@@ -327,6 +377,11 @@ namespace Game
             Model.BaseMaxHealth = data.BaseMaxHealth;
             if (TryRestorePosition(data.BasePosition, out var basePosition)) Model.BasePosition = basePosition;
             Model.BaseBuildRemainingSeconds = data.BaseHealth <= 0 ? RestoreRemaining(data.BaseBuildRemainingSeconds) : 0f;
+            if (data.BaseHealth > 0 && data.BaseRepairHealth > 0)
+            {
+                Model.BaseRepairRemainingSeconds = RestoreRemaining(data.BaseRepairRemainingSeconds);
+                if (Model.BaseRepairRemainingSeconds > 0f) Model.BaseRepairHealth = data.BaseRepairHealth;
+            }
             Wave.WaveIndex = data.Wave.WaveIndex;
             Wave.Phase = DefenseWavePhase.Rest;
             float preparation = savedWave.PreparationSeconds;
@@ -356,7 +411,7 @@ namespace Game
                     if (item == null || string.IsNullOrEmpty(item.InstanceId) ||
                         (!TryRestorePosition(item.Position, out var position) &&
                          !TryRestoreLegacyPosition(config, item.PointId, out position))) continue;
-                    facility.Facilities[item.InstanceId] = new DefenseFacilityState
+                    var restored = new DefenseFacilityState
                     {
                         InstanceId = item.InstanceId, FacilityId = item.FacilityId, Position = position,
                         QuarterTurns = (byte)(item.QuarterTurns % 4), IsMapPreset = item.IsMapPreset,
@@ -366,6 +421,13 @@ namespace Game
                         AttackCooldown = item.AttackCooldown,
                         UpgradeRemainingSeconds = RestoreRemaining(item.UpgradeRemainingSeconds)
                     };
+                    if (restored.Health > 0 && restored.BuildRemainingSeconds <= 0f &&
+                        restored.UpgradeRemainingSeconds <= 0f && item.RepairHealth > 0)
+                    {
+                        restored.RepairRemainingSeconds = RestoreRemaining(item.RepairRemainingSeconds);
+                        if (restored.RepairRemainingSeconds > 0f) restored.RepairHealth = item.RepairHealth;
+                    }
+                    facility.Facilities[item.InstanceId] = restored;
                 }
             if (data.Facility?.PendingBuilds != null)
                 foreach (var item in data.Facility.PendingBuilds)
@@ -447,6 +509,7 @@ namespace Game
             Targets.Stop();
             this.GetSystem<DefenseGroundWeaponSystem>()?.Stop();
             this.GetSystem<DefenseBackpackSystem>()?.Stop();
+            this.GetSystem<DefenseWorkshopSystem>()?.Stop();
             Model.Clear();
             this.GetModel<DefenseWaveModel>().Clear();
             this.GetModel<DefenseSupplyModel>().Clear();

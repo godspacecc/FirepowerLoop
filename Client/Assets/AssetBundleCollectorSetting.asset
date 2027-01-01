@@ -37,7 +37,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Scenes/Main.unity
         CollectorGUID: 78829969fdd70484b9b7c6a77c0158ce
         CollectorType: 0
@@ -45,7 +45,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Scenes/TaskSampleMap.unity
         CollectorGUID: 47b7fb22445815245a5cd89faf2d6a4f
         CollectorType: 0
@@ -53,7 +53,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Scenes/TaskSampleMap
         CollectorGUID: da97b6d126bc0d547b36fcb8566f8670
         CollectorType: 0
@@ -61,7 +61,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Scenes/Maps
         CollectorGUID: fc397ab7582d89045acd9626fe9a6527
         CollectorType: 0
@@ -82,7 +82,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Art/UI/TiliRing.png
         CollectorGUID: fd78b4fe37afdab4bb9beee35cb4a8ec
         CollectorType: 0
@@ -90,7 +90,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup;arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Art/UI/Loading
         CollectorGUID: 38518e4660df86d42bbcbd65c5f56bcd
         CollectorType: 0
@@ -98,7 +98,7 @@ MonoBehaviour:
         PackRuleName: PackDirectory
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Art/UI/ArcadeBackgrounds/08-fort.png
         CollectorGUID: 18951d9b0f78fdc45b1cf22dfeb8ca1a
         CollectorType: 0
@@ -114,7 +114,7 @@ MonoBehaviour:
         PackRuleName: PackDirectory
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Art/UI/Icons/Characters
         CollectorGUID: 0eee54566404ffc41ada5395dc377a46
         CollectorType: 0
@@ -183,7 +183,7 @@ MonoBehaviour:
         PackRuleName: PackDirectory
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
     - GroupName: Configs
       GroupDesc: "\u914D\u7F6E\u6570\u636E"
       AssetTags: 
@@ -196,7 +196,7 @@ MonoBehaviour:
         PackRuleName: PackDirectory
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
     - GroupName: SharedMaterials
       GroupDesc: Shared materials
       AssetTags:
@@ -222,7 +222,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
     - GroupName: PrefabsUI
       GroupDesc: "UI\u9884\u5236\u4F53"
       AssetTags: 
@@ -235,7 +235,7 @@ MonoBehaviour:
         PackRuleName: PackDirectory
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/UI/Diagnostics
         CollectorGUID: 9b829c1f66a3cab4ba34c66a88718fac
         CollectorType: 0
@@ -243,7 +243,7 @@ MonoBehaviour:
         PackRuleName: PackDirectory
         FilterRuleName: CollectAll
         AssetTags: development
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/UI/Home
         CollectorGUID: 04cf7ba4721f0804598a144ad7ab85d4
         CollectorType: 0
@@ -251,7 +251,7 @@ MonoBehaviour:
         PackRuleName: PackDirectory
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/UI/Notify
         CollectorGUID: 7ff334a45636f4a4e8cc33c2bcd96413
         CollectorType: 0
@@ -259,7 +259,7 @@ MonoBehaviour:
         PackRuleName: PackDirectory
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/UI/Online
         CollectorGUID: d9f777341ffdd284f9fa345eeb4d43ca
         CollectorType: 0
@@ -267,7 +267,7 @@ MonoBehaviour:
         PackRuleName: PackDirectory
         FilterRuleName: CollectAll
         AssetTags: startup;arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/UI/World
         CollectorGUID: 326bca04b1c82b04f9193708b64236f3
         CollectorType: 0
@@ -275,7 +275,7 @@ MonoBehaviour:
         PackRuleName: PackDirectory
         FilterRuleName: CollectAll
         AssetTags: startup;arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/UI/Survivor
         CollectorGUID: 34ad826327472b248b9e2d04bd938b01
         CollectorType: 0
@@ -360,7 +360,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/ZombieGaunt.prefab
         CollectorGUID: 277522346e4f78e4fb04f2af31d7543b
         CollectorType: 0
@@ -368,7 +368,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/ZombieBloated.prefab
         CollectorGUID: f53c4dff82a2dbd4d98d0f52e71e9c66
         CollectorType: 0
@@ -376,7 +376,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/EnemyBasic.prefab
         CollectorGUID: d9222defc7046c147a7de9ac30b621a4
         CollectorType: 0
@@ -384,7 +384,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/GrayboxArcher.prefab
         CollectorGUID: 287ee895903b5c546a40ad4461b3a54b
         CollectorType: 0
@@ -392,7 +392,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/GrayboxEnemy.prefab
         CollectorGUID: d933df056ecf412499e882c8e99af67b
         CollectorType: 0
@@ -400,7 +400,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/GrayboxPlayer.prefab
         CollectorGUID: 2e96af74810a335438a1d61070bb3a0f
         CollectorType: 0
@@ -408,7 +408,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: game-player
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/Weapons/BasicWeaponShared.prefab
         CollectorGUID: 2231aa87f77d13d408729f75c1f1de23
         CollectorType: 0
@@ -416,7 +416,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/Weapons/GrenadeWeaponShared.prefab
         CollectorGUID: ec28aed751271714fadb284d6fcaddfa
         CollectorType: 0
@@ -424,7 +424,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/Weapons/PiercingWeaponShared.prefab
         CollectorGUID: f863bb1c96d7e654fb5586f485bf0c59
         CollectorType: 0
@@ -432,7 +432,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/Weapons/RapidWeaponShared.prefab
         CollectorGUID: 085ebed63c416fd4faedf03868932dda
         CollectorType: 0
@@ -440,7 +440,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/Weapons/RocketWeaponShared.prefab
         CollectorGUID: 143c2dbb0cbf9144d9fb4ed5b969c6e4
         CollectorType: 0
@@ -448,7 +448,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/Weapons/GrayboxBow.prefab
         CollectorGUID: 3d4660e60636497458cc7c38cd5d5f9e
         CollectorType: 0
@@ -456,7 +456,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/Weapons/GrayboxShortSword.prefab
         CollectorGUID: 0511a04291284994cabf996ab36e3c8b
         CollectorType: 0
@@ -464,7 +464,15 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
+      - CollectPath: Assets/Game/Prefabs/Characters/Weapons/GrayboxCrossbow.prefab
+        CollectorGUID: a9b88cc0d3d58684282def53cf5bc0cf
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: startup
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Characters/Weapons/GreatswordShared.prefab
         CollectorGUID: 8f382e9e75f57de48b87f4a6e4943fd6
         CollectorType: 0
@@ -472,7 +480,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
     - GroupName: PrefabsCombat
       GroupDesc: "Combat\u9884\u5236\u4F53"
       AssetTags: 
@@ -485,7 +493,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Combat/GrayboxBullet.prefab
         CollectorGUID: 15e7a80e25db3224bb652ac94f7088e1
         CollectorType: 0
@@ -493,7 +501,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Combat/GrayboxGrenade.prefab
         CollectorGUID: 389266813ee633e489faac722f4fbf27
         CollectorType: 0
@@ -501,7 +509,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Combat/GrayboxPlasma.prefab
         CollectorGUID: 4f95c7cdea105c94980f1ac6ae6c54dd
         CollectorType: 0
@@ -509,7 +517,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/Combat/GrayboxRocket.prefab
         CollectorGUID: ba88962d0295b6d4daf2ac0a466d2533
         CollectorType: 0
@@ -517,7 +525,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
     - GroupName: PrefabsSceneObjects
       GroupDesc: "\u573A\u666F\u7269\u4F53\u9884\u5236\u4F53"
       AssetTags: 
@@ -530,7 +538,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/AmmoGrenadePickup.prefab
         CollectorGUID: cd1f372768e7dfa46affef53321091fa
         CollectorType: 0
@@ -538,7 +546,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/AmmoRocketPickup.prefab
         CollectorGUID: b08ca307534ba3d4b98dbf3f729b37f5
         CollectorType: 0
@@ -546,7 +554,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/Arcade/ArcadeObstacleVisualSet.prefab
         CollectorGUID: eabe57b37084e214f9602f53724ad16d
         CollectorType: 0
@@ -554,7 +562,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeBootsSpeedEffect.prefab
         CollectorGUID: aa2d5ef7ff8bdf24daeaeebc1735f6f5
         CollectorType: 0
@@ -562,7 +570,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeChickenCompanion.prefab
         CollectorGUID: df79d95c43e78b441870c0724b582824
         CollectorType: 0
@@ -570,7 +578,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeDropBarrel.prefab
         CollectorGUID: 5202158f029c08547b00b39fcbc33906
         CollectorType: 0
@@ -578,7 +586,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/MapCreate/WoodenBarrel.prefab
         CollectorGUID: b0643368030b66748b4d64f138d1543e
         CollectorType: 0
@@ -626,7 +634,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeDropBoots.prefab
         CollectorGUID: 29acac6e973055a4ba6fe6390568baed
         CollectorType: 0
@@ -634,7 +642,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeDropChicken.prefab
         CollectorGUID: f263bb9c640086e418486b7fc968a0d0
         CollectorType: 0
@@ -642,7 +650,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeDropClock.prefab
         CollectorGUID: 4cdbc52a5f8e6204fa72f57e184874ec
         CollectorType: 0
@@ -650,7 +658,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeDropCoin.prefab
         CollectorGUID: 626861d3da04edf418f8baec76753d8e
         CollectorType: 0
@@ -658,7 +666,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/SurvivorExperienceCrystal.prefab
         CollectorGUID: 5da29900a1dda324dab5b748268e5d71
         CollectorType: 0
@@ -674,7 +682,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeDropDecoy.prefab
         CollectorGUID: 059732a3c2b585442bbcb12aab27616f
         CollectorType: 0
@@ -682,7 +690,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeDropElectricOrb.prefab
         CollectorGUID: 8e5425640a81b5c41b4cc83d53618df4
         CollectorType: 0
@@ -690,7 +698,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeDropFirstPerson.prefab
         CollectorGUID: 54fbfe5a4465f8c4dafe47067404f12d
         CollectorType: 0
@@ -706,7 +714,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeDropLightning.prefab
         CollectorGUID: de4e7b0d4e421454bad8086818de07aa
         CollectorType: 0
@@ -714,7 +722,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeDropMagnet.prefab
         CollectorGUID: 1ccb6fde5683a7242b2d9fa2c423c9f5
         CollectorType: 0
@@ -722,7 +730,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeDropShield.prefab
         CollectorGUID: 8a330a8b263492349b546b2a2c315098
         CollectorType: 0
@@ -730,7 +738,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeDropSkullPurple.prefab
         CollectorGUID: 2c4918128db3b7949afa9cc6b5107d2e
         CollectorType: 0
@@ -762,7 +770,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeLootBeam.prefab
         CollectorGUID: cbf4615154751ff4998d94b07c9d4f30
         CollectorType: 0
@@ -770,7 +778,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeLootGoldBeam.prefab
         CollectorGUID: 0e8e708030788094e96340cb751d70d6
         CollectorType: 0
@@ -778,7 +786,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeLootWeaponBeam.prefab
         CollectorGUID: b2efd8792f9e576418db52ba57404fce
         CollectorType: 0
@@ -786,7 +794,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeMagnetEffect.prefab
         CollectorGUID: 50fab9be902d4c04681a3351b11c5246
         CollectorType: 0
@@ -794,7 +802,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadePanzerschreck.prefab
         CollectorGUID: decc4fc9a9ed494489b9ddde33760f91
         CollectorType: 0
@@ -802,7 +810,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadePiercingGun.prefab
         CollectorGUID: bb7d8015d509ac04abbbbb705befe63d
         CollectorType: 0
@@ -810,7 +818,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeRifle.prefab
         CollectorGUID: 246547f6eb88fa64a8faaa4b045e10b2
         CollectorType: 0
@@ -818,7 +826,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeSawBlade.prefab
         CollectorGUID: 6964f10f3385d50419b0f78e83ffe6ef
         CollectorType: 0
@@ -826,7 +834,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeSentryTurret.prefab
         CollectorGUID: 1e8ed2391d092cf4a9f5a47dffc1899d
         CollectorType: 0
@@ -834,7 +842,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeShieldEffect.prefab
         CollectorGUID: 4bc1097fab1d05945afcb2f0fd58cb80
         CollectorType: 0
@@ -842,7 +850,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeSupportDroneVisual.prefab
         CollectorGUID: 849107d38a6d0b64fa25c0e3b397608f
         CollectorType: 0
@@ -850,7 +858,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/ArcadeTimedDroneVisual.prefab
         CollectorGUID: 58b6c08cb7e52894cb08132c2e51772c
         CollectorType: 0
@@ -882,7 +890,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/Defense/DefenseBase.prefab
         CollectorGUID: 7a4045e6749f51948b967960d8d6dbbb
         CollectorType: 0
@@ -923,6 +931,14 @@ MonoBehaviour:
         FilterRuleName: CollectAll
         AssetTags: survivor
         UserData:
+      - CollectPath: Assets/Game/Prefabs/SceneObjects/Defense/DefenseWorkshop.prefab
+        CollectorGUID: 6da6643c8f2276f49b5df92c8a3f5d14
+        CollectorType: 0
+        AddressRuleName: AddressByGameRelativePathNoExtension
+        PackRuleName: PackSeparately
+        FilterRuleName: CollectAll
+        AssetTags: survivor
+        UserData:
       - CollectPath: Assets/Game/Prefabs/SceneObjects/Defense/DefensePickup.prefab
         CollectorGUID: 543ff73924fb1a3448b4895257f4d791
         CollectorType: 0
@@ -943,7 +959,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
     - GroupName: Sound
       GroupDesc: "\u97F3\u6548\u8D44\u6E90"
       AssetTags: 
@@ -972,7 +988,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeBombExplosion.wav
         CollectorGUID: ea8133c41f376c7459c3bd3f1621522b
         CollectorType: 0
@@ -980,7 +996,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeHerdHoof.wav
         CollectorGUID: 1a25aec112dccb946ac95d0d8035283c
         CollectorType: 0
@@ -988,7 +1004,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeHerdHoof2.wav
         CollectorGUID: d93350cf3215e6b4d8087403242123b3
         CollectorType: 0
@@ -996,7 +1012,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeHerdHoof3.wav
         CollectorGUID: 5e7482cbc5a08c44bacb03ee27553fa3
         CollectorType: 0
@@ -1004,7 +1020,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeHerdHoof4.wav
         CollectorGUID: 48ab29df89ad93845b1fd388798412ae
         CollectorType: 0
@@ -1012,7 +1028,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeHerdScrape.wav
         CollectorGUID: 2d2b0dc253166424180bf782c17e1c64
         CollectorType: 0
@@ -1020,7 +1036,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeHerdSnort.wav
         CollectorGUID: 2c2f1a2bbd6c2f14b9e95660bb3195c0
         CollectorType: 0
@@ -1028,7 +1044,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeHerdImpact.wav
         CollectorGUID: 7cc55f737b7c42243bd3ee1d65aefc66
         CollectorType: 0
@@ -1036,7 +1052,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeExplosion.wav
         CollectorGUID: 4eeeee3db5aca4f4eb28204c0b44a635
         CollectorType: 0
@@ -1044,7 +1060,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeExplosionSciFi.wav
         CollectorGUID: 69368180475a5f74b9b26763b21279d3
         CollectorType: 0
@@ -1052,7 +1068,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeFireBasic.wav
         CollectorGUID: 3b508bb9f89333a4fab7826866335a27
         CollectorType: 0
@@ -1060,7 +1076,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeFireLauncher.wav
         CollectorGUID: aa9692ad52e10f0468933f196d33d48b
         CollectorType: 0
@@ -1068,7 +1084,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeFirePiercing.wav
         CollectorGUID: 8878e9bb4dcdb03428ca6a64736f49fd
         CollectorType: 0
@@ -1076,7 +1092,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeElectricCharge.wav
         CollectorGUID: e5da697f0d21486982f462083eb46bcc
         CollectorType: 0
@@ -1084,7 +1100,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeElectricDischarge.wav
         CollectorGUID: 6b22b74524054cadb831f8a5221b73cd
         CollectorType: 0
@@ -1092,7 +1108,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeElectricPowerOn.wav
         CollectorGUID: 42ed992b27f04de2af43b24e18446f3f
         CollectorType: 0
@@ -1100,7 +1116,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeElectricHit.wav
         CollectorGUID: cb7527cf4d164e018fbef11a4f487526
         CollectorType: 0
@@ -1108,7 +1124,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeFireFlameLoop.wav
         CollectorGUID: 8528513f3f494a5a83f7ed57d8a22b8f
         CollectorType: 0
@@ -1132,7 +1148,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeUiClick.wav
         CollectorGUID: f26ee3784e0923f488f4492371d764ee
         CollectorType: 0
@@ -1140,7 +1156,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeUiConfirm.wav
         CollectorGUID: def3c5b157e28a94b99214d4fd8e29be
         CollectorType: 0
@@ -1148,7 +1164,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/ArcadeUiPurchase.wav
         CollectorGUID: fc37edd2c3549224ab3ab52e70c4c713
         CollectorType: 0
@@ -1156,7 +1172,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/CombatBulletBody01.wav
         CollectorGUID: 7a19186dce3154e4faf8aad601559e59
         CollectorType: 0
@@ -1164,7 +1180,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/CombatBulletBody02.wav
         CollectorGUID: c1a98b33acd6a564fb0ab3992f4bb47b
         CollectorType: 0
@@ -1172,7 +1188,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/CombatBulletIce.wav
         CollectorGUID: 3c35add994ec38747acac783d8c95706
         CollectorType: 0
@@ -1180,7 +1196,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/CombatBulletMetal01.wav
         CollectorGUID: 1045c03bee69c374e9c745e45f6f6514
         CollectorType: 0
@@ -1188,7 +1204,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/CombatBulletMetal02.wav
         CollectorGUID: 03099a16812e13342b901d4f34e807d6
         CollectorType: 0
@@ -1196,7 +1212,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: arcade
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/CombatPunchHit01.wav
         CollectorGUID: 3c58b7cbcb103354697e13797faa4dc0
         CollectorType: 0
@@ -1204,7 +1220,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/CombatPunchHit02.wav
         CollectorGUID: 4ac719012767c1a44a20c29cdd2bbf8e
         CollectorType: 0
@@ -1212,7 +1228,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/CombatSwing01.wav
         CollectorGUID: 9a92c161a06654245a65f8490254e006
         CollectorType: 0
@@ -1220,7 +1236,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/CombatSwing02.wav
         CollectorGUID: 47a4d3966dab9f4478f551adbdc225aa
         CollectorType: 0
@@ -1228,7 +1244,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/FoleyCollectItem.wav
         CollectorGUID: e0d64334e86566a4687174932977d241
         CollectorType: 0
@@ -1236,7 +1252,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/FoundationClick.wav
         CollectorGUID: 3f92e1a7820e0e24087289d85146d89a
         CollectorType: 0
@@ -1244,7 +1260,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/FoundationSpatial.wav
         CollectorGUID: a5373558b1e26654c8735a7b2f5e30c2
         CollectorType: 0
@@ -1252,7 +1268,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/WeaponDryFire.wav
         CollectorGUID: 87868583d0ab9ed438caea7ef3dad562
         CollectorType: 0
@@ -1260,7 +1276,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/WeaponHandling.wav
         CollectorGUID: 26f1e29bc4433674dad037ad2eb80013
         CollectorType: 0
@@ -1268,7 +1284,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/WeaponMagazineIn.wav
         CollectorGUID: 1051f84d58ca14342946368aa38e84bf
         CollectorType: 0
@@ -1276,7 +1292,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/WeaponMagazineOut.wav
         CollectorGUID: 235db2031b6d6624d92b2282617f8745
         CollectorType: 0
@@ -1284,7 +1300,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/WeaponShotgunCock.wav
         CollectorGUID: 7a5491eb1c3feef4caa9b8ec549b79ee
         CollectorType: 0
@@ -1292,7 +1308,7 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:
       - CollectPath: Assets/Game/Audio/Sound/WeaponShotgunLoad.wav
         CollectorGUID: 2c1b07d29465f614dacf317efd636b67
         CollectorType: 0
@@ -1300,4 +1316,4 @@ MonoBehaviour:
         PackRuleName: PackSeparately
         FilterRuleName: CollectAll
         AssetTags: startup
-        UserData: 
+        UserData:

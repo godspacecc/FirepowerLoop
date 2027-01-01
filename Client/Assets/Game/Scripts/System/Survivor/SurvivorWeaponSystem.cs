@@ -12,12 +12,16 @@ namespace Game
         private SurvivorConfiguration config;
         private ArcadeConfigCatalogDefinition catalog;
         private ArcadeWeaponDefinition weapon;
-        /// <summary>据点换装后的手持武器，空值表示本局初始步枪。</summary>
+        /// <summary>据点当前的武器或拳头配置，空值表示使用共用步枪。</summary>
         private ArcadeWeaponDefinition? defenseWeapon;
         /// <summary>由本图玩家配置提供的徒手近战参数，空标识表示没有实际装备。</summary>
         private ArcadeWeaponDefinition? defenseFists;
         /// <summary>记录本次按住攻击的状态，空仓时一次按键只响一次。</summary>
         private bool defenseAttackHeld;
+        /// <summary>本次弩射击的装填周期，仅用于表现进度。</summary>
+        private float crossbowCycleSeconds;
+        private const string CrossbowId = "weapon.crossbow";
+        private const float CrossbowRecoilFraction = .12f;
         internal ArcadeWeaponDefinition EquippedPrimary => defenseWeapon ?? weapon;
         internal bool HasRifleEquipped => defenseWeapon == null;
         internal bool IsDefenseUnarmed => defenseWeapon.HasValue && string.IsNullOrEmpty(defenseWeapon.Value.Id);
@@ -74,6 +78,15 @@ namespace Game
         /// <summary>新局由武器系统建立槽位集合，初始主武器占用第一槽。</summary>
         public void BeginRun(int capacity)=>State.Loadout=new SurvivorLoadout(capacity,"Rifle");
 
+        /// <summary>角色准备好后，据点防守从拳头起步，街机幸存者显示初始步枪。</summary>
+        internal void EquipStartingWeapon()
+        {
+            if (defenseFists.HasValue)
+                TryEquipDefenseFists();
+            else
+                playerView.SetPlayerWeapon(weapon);
+        }
+
         /// <summary>读取武器槽中某类武器的等级。</summary>
         public int WeaponLevel(string kind)=>State.Loadout?.LevelOf(kind)??0;
         public int WeaponSlotCapacity=>State.Loadout?.Capacity??0;
@@ -116,6 +129,7 @@ namespace Game
         {
             defenseWeapon = null;
             defenseAttackHeld = false;
+            crossbowCycleSeconds = 0f;
             State.Stop();
         }
 
@@ -146,8 +160,13 @@ namespace Game
                 this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.DryFire));
             if (!attackHeld || fireClock > 0f) return;
 
-            if (defenseWeapon.HasValue)
-                SwingDefenseWeapon(defenseWeapon.Value);
+            if (defenseWeapon is ArcadeWeaponDefinition equipped)
+            {
+                if (equipped.Behavior == global::ArcadeWeaponBehavior.Melee)
+                    SwingDefenseWeapon(equipped);
+                else
+                    ShootDefenseArrow(equipped);
+            }
             else if (Magazine.CanFire && TryFirePrimary())
                 FireRifle(config.WeaponLevel("Rifle", State.Loadout.LevelOf("Rifle")));
         }
@@ -160,6 +179,7 @@ namespace Game
         internal bool TryEquipDefenseWeapon(string id)
         {
             if (!TryResolveDefenseWeapon(id, out var replacement)) return false;
+            if (EquippedPrimary.Id != id) crossbowCycleSeconds = 0f;
             defenseWeapon = replacement;
             rifleFacingTarget = 0;
             playerView.SetPlayerWeapon(EquippedPrimary);
@@ -170,6 +190,7 @@ namespace Game
         internal bool TryEquipDefenseFists()
         {
             if (!defenseFists.HasValue || IsDefenseUnarmed) return false;
+            crossbowCycleSeconds = 0f;
             defenseWeapon = defenseFists;
             rifleFacingTarget = 0;
             playerView.SetPlayerWeapon((string)null);
@@ -186,11 +207,46 @@ namespace Game
             if (id == weapon.Id) return true;
             foreach (var candidate in catalog.Weapons)
             {
-                if (candidate.Id != id || candidate.Behavior != global::ArcadeWeaponBehavior.Melee) continue;
+                if (candidate.Id != id) continue;
+                if (candidate.Behavior != global::ArcadeWeaponBehavior.Melee &&
+                    (candidate.Behavior != global::ArcadeWeaponBehavior.Direct || candidate.MuzzleFlash ||
+                     candidate.ProjectileSpeed <= 0f || candidate.ProjectileLifetimeSeconds <= 0f ||
+                     string.IsNullOrEmpty(candidate.ProjectileVisualResourceName))) return false;
                 replacement = candidate;
                 return true;
             }
             return false;
+        }
+
+        /// <summary>弓弩沿瞄准方向发射单箭，共用弹丸预算与命中结算。</summary>
+        private void ShootDefenseArrow(ArcadeWeaponDefinition equipped)
+        {
+            if (!TryFirePrimary()) return;
+            var arrow = new ArcadeProjectileRuntime
+            {
+                Id = Model.NextEntityId(),
+                Position = player,
+                Velocity = facing * equipped.ProjectileSpeed,
+                Damage = (int)Math.Min(int.MaxValue, equipped.Damage * (1 + Bonus("Damage"))),
+                RemainingSeconds = equipped.ProjectileLifetimeSeconds,
+                SourceWeaponId = equipped.Id,
+                ProjectileVisualResourceName = equipped.ProjectileVisualResourceName
+            };
+            bullets.Add(arrow.Id, arrow);
+            fireClock = equipped.FireIntervalSeconds / (float)(1 + Bonus("FireRate"));
+            if (equipped.Id == CrossbowId) crossbowCycleSeconds = fireClock;
+            playerView.SetPlayerFireSequence(++fireSequence, fireClock);
+        }
+
+        /// <summary>先播短促发射反馈，再用剩余攻击冷却推进弩的装填动作。</summary>
+        internal bool TryGetCrossbowReloadProgress(out float progress)
+        {
+            progress = 0f;
+            if (crossbowCycleSeconds <= 0f || fireClock <= 0f) return false;
+            float reloadSeconds = crossbowCycleSeconds * (1f - CrossbowRecoilFraction);
+            if (fireClock > reloadSeconds) return false;
+            progress = 1f - fireClock / reloadSeconds;
+            return true;
         }
 
         /// <summary>沿当前朝向挥击，伤害扇形内未被遮挡的可见目标。</summary>
@@ -267,7 +323,8 @@ namespace Game
             {
                 if(bullet.SourceWeaponId=="survivor.drone")
                     projectileView.SetDroneProjectile(bullet.Id,bullet.Position,bullet.Velocity.normalized,weapon.ProjectileVisualResourceName,droneVisual.VisualOffset.y);
-                else projectileView.SetProjectile(bullet.Id,false,bullet.Position,bullet.Velocity.normalized,weapon.ProjectileVisualResourceName,!Modifiers.IsSplitProjectile(bullet.Id));
+                else projectileView.SetProjectile(bullet.Id,false,bullet.Position,bullet.Velocity.normalized,
+                    bullet.ProjectileVisualResourceName ?? weapon.ProjectileVisualResourceName,!Modifiers.IsSplitProjectile(bullet.Id));
             }
         }
 
@@ -446,7 +503,8 @@ namespace Game
                     if(!EnemyOwner.TryGetTarget(hit.Id,out var enemy))continue;
                     var point=Vector2.Lerp(old,next,hit.Fraction);if(Blocked(old,point)){remove=true;break;}
                     bullet.HitEnemyIds.Add(hit.Id);EnemyOwner.ApplyDamage(enemy.Id,bullet.Damage,enemy.Position-bullet.Velocity);
-                    if (limited && defending) this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.BulletHit, point));
+                    if (limited && defending && bullet.ProjectileVisualResourceName == null)
+                        this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.BulletHit, point));
                     Modifiers.OnProjectileHit(bullet,hit.Id,point);
                     bullet.RemainingHits=Math.Max(1,bullet.RemainingHits)-1;
                     if(bullet.RemainingHits==0){remove=true;break;}

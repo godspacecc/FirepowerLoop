@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Game
 {
-    /// <summary>从已校验的据点防守配置渲染大厅建筑图鉴。</summary>
+    /// <summary>渲染据点建筑和已经成功撤离带出的武器图鉴。</summary>
     public sealed class BuildingCodexUICtrl : BaseUICtrl
     {
         private BuildingCodexUI UI => (BuildingCodexUI)BaseUI;
@@ -15,6 +15,10 @@ namespace Game
         /// <summary>当前打开时所用的主据点规则和默认可建造设施。</summary>
         private DefenseRuleDefinition rule;
         private DefenseFacilityDefinition[] facilities = Array.Empty<DefenseFacilityDefinition>();
+        /// <summary>只显示正式存档里已经确认的发现与研究。</summary>
+        private DefenseGroundWeaponDefinition[] weapons = Array.Empty<DefenseGroundWeaponDefinition>();
+        private DefenseWeaponCodexSaveData weaponProgress;
+        private bool showWeapons;
 
         public override UILayer Layer() => UILayer.Dialog;
         protected override string Path() => "Home/BuildingCodex";
@@ -30,6 +34,8 @@ namespace Game
         protected override void OnInit()
         {
             UI.BtnClose.onClick.AddListener(Hide);
+            UI.BtnBuildings.onClick.AddListener(() => SelectTab(false));
+            UI.BtnWeapons.onClick.AddListener(() => SelectTab(true));
             UI.Entries.AddItemRefreshListener(RenderEntry);
             this.RegisterEvent<LanguageChangedEvent>(_ =>
             {
@@ -40,7 +46,7 @@ namespace Game
 
         protected override void OnShow() => RefreshEntries();
 
-        /// <summary>主据点默认可用，设施需有可建造的一级配置。本局研究不改变大厅图鉴。</summary>
+        /// <summary>每次从大厅打开时读取当前玩家已经带出的武器记录。</summary>
         internal void Open(DefenseConfigCatalogDefinition config)
         {
             var buildableIds = config.FacilityLevels
@@ -51,15 +57,39 @@ namespace Game
             facilities = config.Facilities
                 .Where(facility => facility.BuildSeconds > 0 && buildableIds.Contains(facility.Id))
                 .ToArray();
+            var store = new DefenseWeaponCodexFileStore(this.GetSystem<OnlineAccountSystem>().Snapshot.PlayerId);
+            if (store.TryRead(out weaponProgress, out var error))
+                weapons = config.GroundWeapons
+                    .Where(weapon => weaponProgress.Discovered.Contains(weapon.WeaponId))
+                    .GroupBy(weapon => weapon.WeaponId, StringComparer.Ordinal)
+                    .Select(group => group.First())
+                    .ToArray();
+            else
+            {
+                weapons = Array.Empty<DefenseGroundWeaponDefinition>();
+                Log.Warning($"[BuildingCodexUICtrl] {error}");
+            }
+            showWeapons = false;
             if (IsShow())
                 RefreshEntries();
             Show();
         }
 
+        private void SelectTab(bool weaponsSelected)
+        {
+            showWeapons = weaponsSelected;
+            RefreshEntries();
+            if (showWeapons && weaponProgress == null)
+                Notify.ShowFloatTips(Loc.T("ui.defense.codex.read_failed"));
+        }
+
         /// <summary>先更新列表数量，再将滚动位置恢复到顶部。</summary>
         private void RefreshEntries()
         {
-            UI.Entries.totalCount = 1 + facilities.Length;
+            UI.BtnBuildings.targetGraphic.color = showWeapons ? new Color(.17f, .29f, .27f) : new Color(.31f, .46f, .42f);
+            UI.BtnWeapons.targetGraphic.color = showWeapons ? new Color(.31f, .46f, .42f) : new Color(.17f, .29f, .27f);
+            UI.EmptyWeapons.SetActive(showWeapons && weaponProgress != null && weapons.Length == 0);
+            UI.Entries.totalCount = showWeapons ? weapons.Length : 1 + facilities.Length;
             UI.Entries.RefreshCells();
             LayoutRebuilder.ForceRebuildLayoutImmediate(UI.Scroll.content);
             UI.Scroll.StopMovement();
@@ -70,6 +100,15 @@ namespace Game
         private void RenderEntry(Transform item, int index)
         {
             var row = item.GetComponent<BuildingCodexEntryBoxUI>();
+            if (showWeapons)
+            {
+                var weapon = weapons[index];
+                row.NameText.text = Loc.T(weapon.DisplayKey);
+                row.DescriptionText.text = string.Empty;
+                row.CostText.text = Loc.T(weaponProgress.Researched.Contains(weapon.WeaponId)
+                    ? "ui.defense.codex.weapon_researched" : "ui.defense.codex.weapon_found");
+                return;
+            }
             if (index == 0)
             {
                 row.NameText.text = Loc.T(rule.BaseDisplayKey);
@@ -100,6 +139,8 @@ namespace Game
             UI.Entries.ClearCells();
             rule = default;
             facilities = Array.Empty<DefenseFacilityDefinition>();
+            weapons = Array.Empty<DefenseGroundWeaponDefinition>();
+            weaponProgress = null;
         }
     }
 }

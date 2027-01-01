@@ -51,93 +51,6 @@ namespace Game.Tests
             SurvivorTestRuntimeAccess.ConfigureEnemyFeatures(architecture,config,Get<ArcadeConfigCatalogDefinition>("catalog"),Get<ISurvivorTestCombatViewPort>("view"),obstacles,model);
         }
         [Test]
-        public void DefenseWeaponSlotsFillThenStowAndKeepRifleAmmo()
-        {
-            Assert.That(provider.TryGetDefenseMap("map_example", out var map, out var defense, out var error), Is.True, error);
-            Assert.That(provider.TryGetMapSpawns(map.MapId, out var spawns, out error), Is.True, error);
-            var spawn = spawns.Single(value => value.ObjectType == MapSpawnObjectType.Player);
-            Assert.That(provider.TryGetPlayer(spawn.ConfigId, out var fighter, out error), Is.True, error);
-            var view = Get<ISurvivorTestCombatViewPort>("view");
-            weaponSystem.Configure(config, Get<ArcadeConfigCatalogDefinition>("catalog"), weaponSystem.PrimaryWeapon,
-                default, Array.Empty<ArcadeObstacleDefinition>(), view, view, view, fighter);
-            architecture.RegisterModel(new DefenseRunModel { Phase = DefenseRunPhase.Playing });
-            architecture.RegisterModel(new DefenseGroundWeaponModel());
-            architecture.RegisterModel(new DefenseBackpackModel());
-            var backpack = new DefenseBackpackSystem();
-            architecture.RegisterSystem(backpack);
-            backpack.Begin(defense.BackpackCapacity);
-            var app = new AppStateModel();
-            app.CurrentState.Value = AppState.Playing;
-            architecture.RegisterModel(app);
-            architecture.RegisterSystem(system);
-            var groundWeapons = new DefenseGroundWeaponSystem();
-            architecture.RegisterSystem(groundWeapons);
-            groundWeapons.Begin(defense, map.MapId);
-
-            var magazine = architecture.GetSystem<SurvivorMagazineSystem>();
-            magazine.BeginRun(defense.Rule.RifleReserveCapacity);
-            Assert.That(magazine.TryConsumeRound(), Is.True);
-            var before = magazine.Snapshot;
-            var sword = defense.GroundWeapons.Single(x => x.WeaponId == "weapon.short-sword");
-            var greatsword = defense.GroundWeapons.Single(x => x.WeaponId == "weapon.greatsword");
-            Assert.That(groundWeapons.WeaponInSlot(0), Is.EqualTo(config.WeaponId));
-            Assert.That(groundWeapons.WeaponInSlot(1), Is.Null);
-            Assert.That(groundWeapons.TrySelectSlot(1), Is.False);
-            playerModel.Position = sword.Position + Vector2.down * 5f;
-            Assert.That(groundWeapons.TryGetNearby(out _), Is.False);
-            playerModel.Position = sword.Position;
-            Assert.That(groundWeapons.TryGetNearby(out var nearby), Is.True);
-            Assert.That(nearby.WeaponId, Is.EqualTo(sword.WeaponId));
-            Assert.That(groundWeapons.TryToggleFists(), Is.True);
-            Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(DefenseGroundWeaponSystem.FistSlot));
-            Assert.That(weaponSystem.HasRifleEquipped, Is.False);
-            Assert.That(weaponSystem.EquippedPrimary.Damage, Is.EqualTo(fighter.UnarmedAttackDamage));
-            Assert.That(weaponSystem.EquippedPrimary.MeleeRange, Is.EqualTo(fighter.UnarmedAttackRange));
-            Assert.That(weaponSystem.EquippedPrimary.FireIntervalSeconds, Is.EqualTo(fighter.UnarmedAttackCooldownSeconds));
-            Assert.That(weaponSystem.EquippedPrimary.MeleeArcDegrees, Is.EqualTo(fighter.UnarmedMeleeArcDegrees));
-            var enemies = Get<Dictionary<int, ArcadeEnemyRuntime>>("enemies");
-            var aimed = new ArcadeEnemyRuntime
-            {
-                Id = 100, Health = 100, Position = playerModel.Position + Vector2.right * (fighter.UnarmedAttackRange * .75f)
-            };
-            enemies.Add(aimed.Id, aimed);
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aimed.Position, true);
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aimed.Position, true);
-            Assert.That(aimed.Health, Is.EqualTo(100 - fighter.UnarmedAttackDamage));
-            enemies.Remove(aimed.Id);
-            Assert.That(groundWeapons.TryPickup(nearby.Id), Is.True);
-            Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(DefenseGroundWeaponSystem.FistSlot));
-            Assert.That(groundWeapons.TryToggleFists(), Is.True);
-            Assert.That(weaponSystem.HasRifleEquipped, Is.True);
-            Assert.That(groundWeapons.WeaponInSlot(1), Is.EqualTo(sword.WeaponId));
-            Assert.That(groundWeapons.TryGetNearby(out _), Is.False);
-            Assert.That(groundWeapons.TrySelectSlot(1), Is.True);
-            Assert.That(weaponSystem.EquippedPrimary.Id, Is.EqualTo(sword.WeaponId));
-            Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(1));
-
-            playerModel.Position = greatsword.Position;
-            Assert.That(groundWeapons.TrySelectFists(), Is.True);
-            Assert.That(groundWeapons.TryGetNearby(out var replacement), Is.True);
-            Assert.That(groundWeapons.TryPickup(replacement.Id), Is.True);
-            Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(DefenseGroundWeaponSystem.FistSlot));
-            Assert.That(backpack.WeaponInSlot(0), Is.EqualTo(greatsword.WeaponId));
-            Assert.That(groundWeapons.TryGetNearby(out _), Is.False);
-            Assert.That(groundWeapons.TryToggleFists(), Is.True);
-            Assert.That(groundWeapons.TrySwapBackpackWeapon(0, 1), Is.True);
-            Assert.That(weaponSystem.EquippedPrimary.Id, Is.EqualTo(greatsword.WeaponId));
-            Assert.That(backpack.WeaponInSlot(0), Is.EqualTo(sword.WeaponId));
-            Assert.That(groundWeapons.WeaponInSlot(0), Is.EqualTo(config.WeaponId));
-            Assert.That(groundWeapons.TryDropBackpackWeapon(0), Is.True);
-            Assert.That(groundWeapons.TryGetNearby(out var dropped), Is.True);
-            Assert.That(dropped.WeaponId, Is.EqualTo(sword.WeaponId));
-            Assert.That(groundWeapons.TryPickup(dropped.Id), Is.True);
-            Assert.That(backpack.WeaponInSlot(0), Is.EqualTo(sword.WeaponId));
-            Assert.That(magazine.Snapshot.Rounds, Is.EqualTo(before.Rounds));
-            Assert.That(magazine.Snapshot.ReserveRounds, Is.EqualTo(before.ReserveRounds));
-            groundWeapons.Stop();
-        }
-
-        [Test]
         public void SpawnSwitchPausesBothSpawnPathsAndExistingEnemiesKeepMoving()
         {
             Prepare();
@@ -344,12 +257,12 @@ namespace Game.Tests
             {
                 var facility = new DefenseFacilityState
                 {
-                    InstanceId = id, FacilityId = id, Health = 100, BuildRemainingSeconds = .05f
+                    InstanceId = id, FacilityId = id, QuarterTurns = 1, Health = 100, BuildRemainingSeconds = .05f
                 };
                 facilities.Facilities.Add(id, facility);
                 Assert.That(facilitySystem.TryBlockMovement(origin, destination, radius, out _, out _), Is.False);
                 facility.BuildRemainingSeconds = 0f;
-                AssertBlocked(DefenseTargetKind.Facility, DefenseFacilitySystem.GetHalfExtents(id).x);
+                AssertBlocked(DefenseTargetKind.Facility, DefenseFacilitySystem.GetHalfExtents(id, 1).x);
                 Assert.That(facilitySystem.Destroy(id), Is.True);
                 Assert.That(facilitySystem.TryBlockMovement(origin, destination, radius, out _, out _), Is.False);
             }
@@ -368,6 +281,37 @@ namespace Game.Tests
                 Assert.That(stopped.x, Is.EqualTo(-halfWidth - radius - .001f).Within(.0001f));
                 Assert.That(facilitySystem.GetAttackPoint(blocker, stopped), Is.EqualTo(new Vector2(-halfWidth, origin.y)));
             }
+        }
+
+        /// <summary>同一个波次刷新点允许敌人生成，并且会挡住玩家和建筑。</summary>
+        [Test]
+        public void DefenseWaveSpawnPointBlocksOnlyPlayerAndConstruction()
+        {
+            var catalog = Get<ArcadeConfigCatalogDefinition>("catalog");
+            var view = Get<ISurvivorTestCombatViewPort>("view");
+            var player = architecture.GetSystem<SurvivorPlayerSystem>();
+            var enemies = architecture.GetSystem<SurvivorEnemySystem>();
+            var spawn = new Vector2(config.MinimumSpawnDistance + 3f, 0f);
+            var halfSize = Vector2.one * (spawn.x + 10f);
+            var points = new[] { spawn };
+            var obstacles = Array.Empty<ArcadeObstacleDefinition>();
+            player.Configure(config, catalog, config.Layout, obstacles, view, halfSize);
+            Assert.That(enemies.Configure(config, catalog, config.Layout, obstacles, view, view,
+                (_, _) => 0f, _ => { }, out var error, halfSize, points), Is.True, error);
+            player.AddWaveSpawnObstacles(points, enemies.MaximumBodyRadius);
+            player.BeginRun(Vector2.zero, config.PlayerMaxHealth);
+            Assert.That(enemies.TrySpawnEnemyForMode("shambler", out error), Is.True, error);
+            Assert.That(Get<Dictionary<int, ArcadeEnemyRuntime>>("enemies").Values.Single().Position, Is.EqualTo(spawn));
+
+            float edge = spawn.x - enemies.MaximumBodyRadius - catalog.Rule.PlayerRadius;
+            playerModel.Position = new Vector2(edge - .1f, 0f);
+            player.Advance(.2f / config.PlayerMoveSpeed, Vector2.right, 1f);
+            Assert.That(player.Position.x, Is.EqualTo(edge).Within(.0001f));
+            playerModel.Position = Vector2.zero;
+            Assert.That(player.HasBuildingClearance(spawn, DefenseFacilitySystem.BaseHalfExtents), Is.False);
+
+            player.Configure(config, catalog, config.Layout, obstacles, view, halfSize);
+            Assert.That(player.HasBuildingClearance(spawn, DefenseFacilitySystem.BaseHalfExtents), Is.True);
         }
 
         /// <summary>驻守怪开局可见、依视线追击、回到出生点后逐步回血，且独立于波次。</summary>
@@ -421,6 +365,112 @@ namespace Game.Tests
             Assert.That(enemy.GuardPhase, Is.EqualTo(DefenseGuardPhase.Chasing));
             enemies.ApplyDamage(enemy.Id, enemy.Health);
             Assert.That(enemies.ActiveEnemyCount, Is.Zero);
+        }
+
+        /// <summary>据点空手开局，武器依次补齐快捷槽和背包，满包时留在地上。</summary>
+        [Test]
+        public void DefenseStartsUnarmedAndEquipsOnlyTheFirstPickupBeforeSlotsFill()
+        {
+            Assert.That(provider.TryGetDefenseMap("map_example", out var map, out var defense, out var error), Is.True, error);
+            Assert.That(provider.TryGetMapSpawns(map.MapId, out var spawns, out error), Is.True, error);
+            var spawn = spawns.Single(value => value.ObjectType == MapSpawnObjectType.Player);
+            Assert.That(provider.TryGetPlayer(spawn.ConfigId, out var fighter, out error), Is.True, error);
+            var view = Get<ISurvivorTestCombatViewPort>("view");
+            weaponSystem.Configure(config, Get<ArcadeConfigCatalogDefinition>("catalog"), weaponSystem.PrimaryWeapon,
+                default, Array.Empty<ArcadeObstacleDefinition>(), view, view, view, fighter);
+            architecture.RegisterModel(new DefenseRunModel { Phase = DefenseRunPhase.Playing });
+            var inventory = new DefenseGroundWeaponModel();
+            architecture.RegisterModel(inventory);
+            architecture.RegisterModel(new DefenseBackpackModel());
+            var backpack = new DefenseBackpackSystem();
+            architecture.RegisterSystem(backpack);
+            backpack.Begin(defense.BackpackCapacity);
+            var app = new AppStateModel();
+            app.CurrentState.Value = AppState.Playing;
+            architecture.RegisterModel(app);
+            architecture.RegisterSystem(system);
+            var groundWeapons = new DefenseGroundWeaponSystem();
+            architecture.RegisterSystem(groundWeapons);
+            weaponSystem.EquipStartingWeapon();
+            groundWeapons.Begin(defense, map.MapId);
+
+            var sword = defense.GroundWeapons.Single(x => x.WeaponId == "weapon.short-sword");
+            var greatsword = defense.GroundWeapons.Single(x => x.WeaponId == "weapon.greatsword");
+            Assert.That(inventory.Pickups.Values.Select(pickup => pickup.WeaponId),
+                Is.EquivalentTo(new[] { sword.WeaponId, greatsword.WeaponId, "weapon.bow", "weapon.crossbow" }));
+            Assert.That(groundWeapons.WeaponInSlot(0), Is.Null);
+            Assert.That(groundWeapons.WeaponInSlot(1), Is.Null);
+            Assert.That(groundWeapons.TrySelectSlot(0), Is.False);
+            Assert.That(groundWeapons.TrySelectSlot(1), Is.False);
+            Assert.That(groundWeapons.TryToggleFists(), Is.False);
+            float leftmostPickup = inventory.Pickups.Values.Min(pickup => pickup.Position.x);
+            playerModel.Position = new Vector2(leftmostPickup - 5f, sword.Position.y);
+            Assert.That(groundWeapons.TryGetNearby(out _), Is.False);
+            playerModel.Position = sword.Position;
+            Assert.That(groundWeapons.TryGetNearby(out var nearby), Is.True);
+            Assert.That(nearby.WeaponId, Is.EqualTo(sword.WeaponId));
+            Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(DefenseGroundWeaponSystem.FistSlot));
+            Assert.That(weaponSystem.HasRifleEquipped, Is.False);
+            Assert.That(weaponSystem.EquippedPrimary.Damage, Is.EqualTo(fighter.UnarmedAttackDamage));
+            Assert.That(weaponSystem.EquippedPrimary.MeleeRange, Is.EqualTo(fighter.UnarmedAttackRange));
+            Assert.That(weaponSystem.EquippedPrimary.FireIntervalSeconds, Is.EqualTo(fighter.UnarmedAttackCooldownSeconds));
+            Assert.That(weaponSystem.EquippedPrimary.MeleeArcDegrees, Is.EqualTo(fighter.UnarmedMeleeArcDegrees));
+            var enemies = Get<Dictionary<int, ArcadeEnemyRuntime>>("enemies");
+            var aimed = new ArcadeEnemyRuntime
+            {
+                Id = 100, Health = 100, Position = playerModel.Position + Vector2.right * (fighter.UnarmedAttackRange * .75f)
+            };
+            enemies.Add(aimed.Id, aimed);
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aimed.Position, true);
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aimed.Position, true);
+            Assert.That(aimed.Health, Is.EqualTo(100 - fighter.UnarmedAttackDamage));
+            enemies.Remove(aimed.Id);
+            Assert.That(groundWeapons.TryPickup(nearby.Id), Is.True);
+            Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(0));
+            Assert.That(groundWeapons.WeaponInSlot(0), Is.EqualTo(sword.WeaponId));
+            Assert.That(groundWeapons.WeaponInSlot(1), Is.Null);
+            Assert.That(weaponSystem.EquippedPrimary.Id, Is.EqualTo(sword.WeaponId));
+            Assert.That(groundWeapons.TryGetNearby(out _), Is.False);
+
+            playerModel.Position = greatsword.Position;
+            Assert.That(groundWeapons.TryToggleFists(), Is.True);
+            Assert.That(groundWeapons.TryGetNearby(out var second), Is.True);
+            Assert.That(groundWeapons.TryPickup(second.Id), Is.True);
+            Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(DefenseGroundWeaponSystem.FistSlot));
+            Assert.That(groundWeapons.WeaponInSlot(1), Is.EqualTo(greatsword.WeaponId));
+            Assert.That(groundWeapons.TryToggleFists(), Is.True);
+            Assert.That(weaponSystem.EquippedPrimary.Id, Is.EqualTo(sword.WeaponId));
+            Assert.That(groundWeapons.TrySelectSlot(1), Is.True);
+
+            const string dropId = "enemy.101";
+            inventory.Pickups.Add(dropId, new DefenseGroundWeaponPickup(dropId, sword.WeaponId, greatsword.Position));
+            Assert.That(groundWeapons.TrySelectFists(), Is.True);
+            Assert.That(groundWeapons.TryPickup(dropId), Is.True);
+            Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(DefenseGroundWeaponSystem.FistSlot));
+            Assert.That(inventory.Pickups.ContainsKey(dropId), Is.False);
+            Assert.That(backpack.WeaponInSlot(0), Is.EqualTo(sword.WeaponId));
+            Assert.That(groundWeapons.WeaponInSlot(1), Is.EqualTo(greatsword.WeaponId));
+
+            Assert.That(groundWeapons.TryToggleFists(), Is.True);
+            Assert.That(groundWeapons.TrySwapBackpackWeapon(0, 1), Is.True);
+            Assert.That(groundWeapons.ActiveSlot, Is.EqualTo(1));
+            Assert.That(weaponSystem.EquippedPrimary.Id, Is.EqualTo(sword.WeaponId));
+            Assert.That(groundWeapons.WeaponInSlot(0), Is.EqualTo(sword.WeaponId));
+            Assert.That(backpack.WeaponInSlot(0), Is.EqualTo(greatsword.WeaponId));
+
+            for (int slot = 1; slot < backpack.Capacity; slot++)
+                Assert.That(backpack.TryAdd(sword.WeaponId), Is.True);
+            inventory.Pickups.Add(dropId, new DefenseGroundWeaponPickup(dropId, greatsword.WeaponId, greatsword.Position));
+            Assert.That(groundWeapons.TryPickup(dropId), Is.False);
+            Assert.That(groundWeapons.TryGetNearby(out var dropped), Is.True);
+            Assert.That(dropped.Id, Is.EqualTo(dropId));
+
+            Assert.That(groundWeapons.TryDropBackpackWeapon(0), Is.True);
+            Assert.That(backpack.WeaponInSlot(0), Is.Null);
+            Assert.That(inventory.Pickups.Values.Any(item => item.Id != dropId &&
+                item.WeaponId == greatsword.WeaponId && item.Position == greatsword.Position), Is.True);
+            backpack.Stop();
+            groundWeapons.Stop();
         }
 
         /// <summary>武器在出生时确定，死亡时只掉落敌人实际携带的武器。</summary>
@@ -597,6 +647,60 @@ namespace Game.Tests
             Assert.That(bullets.Values.Any(projectile => projectile.Velocity.normalized == Vector2.up), Is.True);
         }
 
+        /// <summary>据点弓箭沿瞄准方向发射，换装前后都不消耗步枪弹药。</summary>
+        [Test]
+        public void DefenseBowFiresConfiguredArrowWithoutConsumingRifleAmmo()
+        {
+            playerModel.Position = Vector2.zero;
+            Assert.That(weaponSystem.TryEquipDefenseWeapon("weapon.bow"), Is.True);
+            var bow = weaponSystem.EquippedPrimary;
+            var magazine = architecture.GetSystem<SurvivorMagazineSystem>();
+            int rounds = magazine.Snapshot.Rounds;
+            var bullets = Get<Dictionary<int, ArcadeProjectileRuntime>>("bullets");
+
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.up, false);
+            Assert.That(bullets, Is.Empty);
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.up, true);
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
+
+            var arrow = bullets.Values.Single();
+            Assert.That(arrow.Velocity, Is.EqualTo(Vector2.up * bow.ProjectileSpeed));
+            Assert.That(arrow.Damage, Is.EqualTo(bow.Damage));
+            Assert.That(arrow.RemainingSeconds, Is.EqualTo(bow.ProjectileLifetimeSeconds));
+            Assert.That(weaponSystem.TryEquipDefenseWeapon("weapon.short-sword"), Is.True);
+            Assert.That(arrow.SourceWeaponId, Is.EqualTo(bow.Id));
+            Assert.That(arrow.ProjectileVisualResourceName, Is.EqualTo(bow.ProjectileVisualResourceName));
+            Assert.That(magazine.Snapshot.Rounds, Is.EqualTo(rounds));
+        }
+
+        /// <summary>弩发射后要完成装填，切换武器时收起装填表现。</summary>
+        [Test]
+        public void DefenseCrossbowUsesLongerCycleAndStopsShowingReloadAfterSwap()
+        {
+            playerModel.Position = Vector2.zero;
+            Assert.That(weaponSystem.TryEquipDefenseWeapon("weapon.bow"), Is.True);
+            var bow = weaponSystem.EquippedPrimary;
+            Assert.That(weaponSystem.TryEquipDefenseWeapon("weapon.crossbow"), Is.True);
+            var crossbow = weaponSystem.EquippedPrimary;
+            Assert.That(crossbow.Damage, Is.GreaterThan(bow.Damage));
+            Assert.That(crossbow.FireIntervalSeconds, Is.GreaterThan(bow.FireIntervalSeconds));
+            var bullets = Get<Dictionary<int, ArcadeProjectileRuntime>>("bullets");
+
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
+            Assert.That(weaponSystem.TryGetCrossbowReloadProgress(out _), Is.False);
+            weaponSystem.AdvanceFrameClock(bow.FireIntervalSeconds);
+            Assert.That(weaponSystem.TryGetCrossbowReloadProgress(out var progress), Is.True);
+            Assert.That(progress, Is.InRange(0f, 1f));
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
+            Assert.That(bullets.Values.Single().Damage, Is.EqualTo(crossbow.Damage));
+            weaponSystem.AdvanceFrameClock(crossbow.FireIntervalSeconds);
+            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
+            Assert.That(bullets.Count, Is.EqualTo(2));
+
+            Assert.That(weaponSystem.TryEquipDefenseWeapon("weapon.bow"), Is.True);
+            Assert.That(weaponSystem.TryGetCrossbowReloadProgress(out _), Is.False);
+        }
+
         /// <summary>据点近战使用鼠标扇形，背后更近的敌人也不会吸引挥击。</summary>
         [Test]
         public void DefenseMeleeHitsOnlyInManualAimArc()
@@ -615,6 +719,78 @@ namespace Game.Tests
             weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
             Assert.That(aimed.Health, Is.EqualTo(1000 - blade.Damage));
             Assert.That(behind.Health, Is.EqualTo(1000));
+        }
+
+        [Test]
+        public void DefenseBuildingsBlockPlayerAndRepairOverTime()
+        {
+            Assert.That(provider.TryGetDefense(out var catalog, out var error), Is.True, error);
+            var run = new DefenseRunModel();
+            var facilities = new DefenseFacilityModel();
+            architecture.RegisterModel(run);
+            architecture.RegisterModel(facilities);
+            architecture.RegisterModel(new DefenseWaveModel());
+            architecture.RegisterModel(new DefenseSupplyModel());
+            architecture.RegisterModel(new DefenseResearchModel());
+            var runSystem = new DefenseRunSystem();
+            var facilitySystem = new DefenseFacilitySystem();
+            var supplies = new DefenseSupplySystem();
+            architecture.RegisterSystem(runSystem);
+            architecture.RegisterSystem(facilitySystem);
+            architecture.RegisterSystem(supplies);
+            architecture.RegisterSystem(new DefenseEnemyTargetSystem());
+            architecture.RegisterSystem(new DefenseWaveSystem());
+            architecture.RegisterSystem(new DefenseResearchSystem());
+            Assert.That(runSystem.StartNew("repair", 1, catalog, out error), Is.True, error);
+
+            run.BasePosition = new Vector2(0f, 4f);
+            run.BaseHealth = run.BaseMaxHealth / 2;
+            var barricade = new DefenseFacilityState
+            {
+                InstanceId = "barricade-test", FacilityId = "barricade", Level = 2,
+                Position = Vector2.zero, Health = 200, MaxHealth = 400
+            };
+            facilities.Facilities.Add(barricade.InstanceId, barricade);
+            var origin = new Vector2(-2f, 0f);
+            var destination = new Vector2(2f, 0f);
+            Assert.That(facilitySystem.ResolvePlayerMovement(origin, destination, .3f).x, Is.LessThan(-.7f));
+            Assert.That(facilitySystem.ResolvePlayerMovement(Vector2.zero, destination, .3f), Is.EqualTo(destination));
+            Assert.That(facilitySystem.TryBlockMovement(origin, destination, .3f, out _, out var blocker), Is.True);
+            Assert.That(blocker.Id, Is.EqualTo(barricade.InstanceId));
+            var baseCrossing = facilitySystem.ResolvePlayerMovement(origin + run.BasePosition, destination + run.BasePosition, .3f);
+            Assert.That(baseCrossing.x, Is.LessThan(-1.45f));
+            barricade.BuildRemainingSeconds = 1f;
+            Assert.That(facilitySystem.ResolvePlayerMovement(origin, destination, .3f), Is.EqualTo(destination));
+            barricade.BuildRemainingSeconds = 0f;
+
+            const string material = DefenseSupplySystem.BuildingMaterialId;
+            playerModel.Position = origin;
+            Assert.That(facilitySystem.TryGetRepairQuote(barricade.InstanceId, out int cost, out float seconds), Is.True);
+            Assert.That(cost, Is.EqualTo(13));
+            Assert.That(seconds, Is.EqualTo(1.5f));
+            Assert.That(facilitySystem.TryRepair(barricade.InstanceId), Is.False);
+            supplies.Add(material, 50);
+            Assert.That(facilitySystem.TryRepair(barricade.InstanceId), Is.True);
+            Assert.That(facilitySystem.TryRepair(barricade.InstanceId), Is.False);
+            Assert.That(supplies.Count(material), Is.EqualTo(37));
+            facilitySystem.TickWork(.5f);
+            Assert.That(barricade.Health, Is.EqualTo(200));
+            Assert.That(facilitySystem.TryApplyDamage(barricade.InstanceId, 10), Is.True);
+
+            playerModel.Position = run.BasePosition;
+            Assert.That(runSystem.TryRepairBase(), Is.True);
+            Assert.That(run.BaseRepairRemainingSeconds, Is.EqualTo(catalog.Rule.BaseBuildSeconds * .5f));
+            var capture = typeof(DefenseRunSystem).GetMethod("CaptureRestCheckpoint", flags);
+            var checkpoint = (DefenseRunSaveData)capture.Invoke(runSystem, new object[] { 10f });
+            runSystem.Stop();
+            Assert.That(runSystem.TryRestore(checkpoint, catalog, out error), Is.True, error);
+            var restored = facilities.Facilities[barricade.InstanceId];
+            Assert.That(restored.RepairRemainingSeconds, Is.EqualTo(1f));
+            runSystem.Tick(1f);
+            Assert.That(restored.Health, Is.EqualTo(390));
+            Assert.That(run.BaseHealth, Is.EqualTo(run.BaseMaxHealth / 2));
+            Assert.That(runSystem.TryApplyBaseDamage(run.BaseHealth), Is.True);
+            Assert.That(run.BaseRepairRemainingSeconds, Is.Zero);
         }
 
         /// <summary>主动拆除按耐久返料，敌人仍可追击主角，主据点完工后重新成为目标。</summary>

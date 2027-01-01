@@ -33,6 +33,10 @@ namespace Game
         public bool HasTakenDamage;
         /// <summary>升级剩余对局秒数，期间继续使用当前等级。</summary>
         public float UpgradeRemainingSeconds;
+        /// <summary>已扣费的修复还需经过的对局秒数。</summary>
+        internal float RepairRemainingSeconds;
+        /// <summary>修复开工时买下的生命恢复量。</summary>
+        internal int RepairHealth;
         public float AttackCooldown;
     }
 }

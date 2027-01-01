@@ -86,8 +86,8 @@ namespace Game
     /// <summary>据点防守进行中对局的普通数据快照。</summary>
     public sealed class DefenseRunSaveData
     {
-        /// <summary>第四版记录自由选址坐标和主据点施工进度。</summary>
-        public const int CurrentVersion = 4;
+        /// <summary>第五版记录已扣费的建筑修复进度。</summary>
+        public const int CurrentVersion = 5;
         public int SaveVersion { get; set; } = CurrentVersion;
         public string RunId { get; set; }
         public string RuleId { get; set; }
@@ -97,6 +97,9 @@ namespace Game
         public int BaseMaxHealth { get; set; }
         public DefensePickupLocation BasePosition { get; set; }
         public float BaseBuildRemainingSeconds { get; set; }
+        /// <summary>主据点的修复剩余秒数和完工恢复量。</summary>
+        public float BaseRepairRemainingSeconds { get; set; }
+        public int BaseRepairHealth { get; set; }
         public DefensePlayerSaveData Player { get; set; }
         public System.Collections.Generic.Dictionary<string, int> CraftedItems { get; set; } = new();
         public DefenseWaveSaveData Wave { get; set; }
@@ -173,6 +176,9 @@ namespace Game
         public bool HasTakenDamage { get; set; }
         /// <summary>已扣费的设施升级剩余时间。</summary>
         public float UpgradeRemainingSeconds { get; set; }
+        /// <summary>设施的修复剩余秒数和完工恢复量。</summary>
+        public float RepairRemainingSeconds { get; set; }
+        public int RepairHealth { get; set; }
         public float AttackCooldown { get; set; }
     }
 

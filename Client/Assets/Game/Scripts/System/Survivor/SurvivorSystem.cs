@@ -277,7 +277,7 @@ namespace Game
                 }
                 else arenaView.UseAuthoredMap(this.GetModel<MapSceneModel>().CurrentHandle.Context.MapContentRoot.transform, mapBlockers);
                 if (map?.GuardPoints.Length > 0) EnemySystem.SpawnGuards(map.GuardPoints);
-                playerView.SetPlayerWeapon(WeaponSystem.PrimaryWeapon);
+                WeaponSystem.EquipStartingWeapon();
                 input.Enable();
                 Publish();
                 return true;
@@ -359,10 +359,11 @@ namespace Game
         }
 
         /// <summary>接受主据点撤离后立即结算，避免等待下一帧战斗推进。</summary>
-        internal bool TryEvacuateDefense()
+        internal bool TryEvacuateDefense(out string error)
         {
+            error = null;
             if (!Model.Active || Model.Paused || Model.State == null || Model.State.Finished ||
-                !this.GetSystem<DefenseRunSystem>().TryEvacuate()) return false;
+                !this.GetSystem<DefenseRunSystem>().TryEvacuate(out error)) return false;
             FinishNaturally();
             return true;
         }
@@ -498,8 +499,16 @@ namespace Game
             m.MolotovCooldownRemaining=Throwable.MolotovCooldownRemaining;m.MolotovCooldownDuration=Throwable.MolotovCooldownDuration;
             m.SlimeBottleCooldownRemaining=Throwable.SlimeBottleCooldownRemaining;m.SlimeBottleCooldownDuration=Throwable.SlimeBottleCooldownDuration;
             m.RocketCooldownRemaining=Support.CooldownRemaining;m.RocketCooldownDuration=Support.CooldownDuration;
-            bool reloading=WeaponSystem.HasRifleEquipped&&m.Active&&m.State!=null&&!m.State.Finished&&magazine.ReloadRemaining>0&&magazine.ReloadDuration>0;
-            playerView?.SetPlayerReload(reloading,reloading?magazine.ReloadProgress:0f);
+            bool showingCombat = m.Active && m.State != null && !m.State.Finished;
+            bool reloading = showingCombat && WeaponSystem.HasRifleEquipped &&
+                magazine.ReloadRemaining > 0 && magazine.ReloadDuration > 0;
+            float reloadProgress = reloading ? magazine.ReloadProgress : 0f;
+            if (showingCombat && WeaponSystem.TryGetCrossbowReloadProgress(out var crossbowProgress))
+            {
+                reloading = true;
+                reloadProgress = crossbowProgress;
+            }
+            playerView?.SetPlayerReload(reloading, reloadProgress);
             // 余弹改由底部武器图标外圈显示，隐藏重复的头顶数字；换弹动作与进度仍保留。
             playerView?.SetPlayerAmmo(false,magazine.Rounds,magazine.Capacity);
             this.SendEvent<SurvivorChangedEvent>();

@@ -33,6 +33,8 @@ namespace Game
         public TextMeshProUGUI ConfirmDemolitionText;
         public Button BtnEvacuate;
         public TextMeshProUGUI EvacuateText;
+        public Button BtnRepair;
+        public TextMeshProUGUI RepairText;
         public Button BtnBuildMenu;
         public TextMeshProUGUI BuildMenuText;
         public Button BtnFixedBuildingMenu;
@@ -44,19 +46,25 @@ namespace Game
         public TextMeshProUGUI RebuildBaseCostText;
         public TextMeshProUGUI RifleAmmoText;
         public TextMeshProUGUI RifleAmmoHintText;
-        public Button BtnRefillAmmo;
-        public TextMeshProUGUI RefillAmmoText;
         public Button BtnSwapWeapon;
         public TextMeshProUGUI SwapWeaponText;
+        public Button BtnRefillAmmo;
+        public TextMeshProUGUI RefillAmmoText;
         public CustomListView MissionList;
         public Sprite RifleSlotSprite;
         public Sprite ShortSwordSlotSprite;
         public Sprite GreatswordSlotSprite;
         public Button BtnWeaponSlot1;
+        public Sprite BowSlotSprite;
+        public Sprite CrossbowSlotSprite;
         public Image WeaponSlot1Icon;
         public Button BtnWeaponSlot2;
         public Image WeaponSlot2Icon;
         public Button BtnFistSlot;
+        public Button BtnBuildWorkshop;
+        public TextMeshProUGUI WorkshopBuildText;
+        public TextMeshProUGUI WorkshopBuildCostText;
+        public Button BtnOpenWorkshop;
         public Button BtnBackpack;
     }
 }

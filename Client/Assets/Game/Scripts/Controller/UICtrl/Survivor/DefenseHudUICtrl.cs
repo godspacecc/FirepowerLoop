@@ -77,6 +77,8 @@ namespace Game
             UI.BtnConfirmDemolition.onClick.AddListener(PlayButtonClick);
             UI.BtnCraft.onClick.AddListener(PlayButtonClick);
             UI.BtnUse.onClick.AddListener(PlayButtonClick);
+            UI.BtnBuildWorkshop.onClick.AddListener(PlayButtonClick);
+            UI.BtnOpenWorkshop.onClick.AddListener(PlayButtonClick);
 
             buildMenuHeight = ((RectTransform)UI.BuildViewport.transform).rect.height;
             buildMenuRowStep = ((RectTransform)UI.BtnBarricade.transform).anchoredPosition.y -
@@ -86,20 +88,24 @@ namespace Game
             UI.BtnBarricade.onClick.AddListener(() => SelectPlacement(Barricade));
             UI.BtnTurret.onClick.AddListener(() => SelectPlacement(Turret));
             UI.BtnRebuildBase.onClick.AddListener(() => SelectPlacement(BaseTarget));
-            UI.BtnEvacuate.onClick.AddListener(() => Act(this.GetSystem<SurvivorSystem>().TryEvacuateDefense));
+            UI.BtnEvacuate.onClick.AddListener(() => Act(Evacuate));
             UI.BtnSwapWeapon.onClick.AddListener(PickUpNearbyWeapon);
-            UI.BtnBackpack.onClick.AddListener(OpenBackpack);
             UI.BtnWeaponSlot1.onClick.AddListener(() => SelectWeaponSlot(0));
             UI.BtnWeaponSlot2.onClick.AddListener(() => SelectWeaponSlot(1));
             UI.BtnFistSlot.onClick.AddListener(() => SelectFists(GroundWeapons.TrySelectFists));
             UI.BtnRefillAmmo.onClick.AddListener(() => Act(this.GetSystem<SurvivorSystem>().TryRequestBaseAmmoRefill));
             UI.BtnResearch.onClick.AddListener(() => Act(ResearchNearbyFacility));
             UI.BtnUpgrade.onClick.AddListener(() => Act(() => Facilities.TryUpgrade(FindFacility()?.InstanceId)));
+            UI.BtnRepair.onClick.AddListener(() => Act(RepairNearbyBuilding));
             UI.BtnDemolish.onClick.AddListener(RequestDemolition);
             UI.BtnCancelDemolition.onClick.AddListener(CancelAction);
             UI.BtnConfirmDemolition.onClick.AddListener(ConfirmDemolition);
             UI.BtnCraft.onClick.AddListener(() => SelectPlacement(DefenseFacilitySystem.MedicalStationId));
-            UI.BtnUse.onClick.AddListener(() => Act(() => Facilities.TryTreatPlayer(FindFacility(medicalOnly: true)?.InstanceId)));
+            UI.BtnUse.onClick.AddListener(() => Act(() => Facilities.TryTreatPlayer(
+                FindFacility(DefenseFacilitySystem.MedicalStationId)?.InstanceId)));
+            UI.BtnBuildWorkshop.onClick.AddListener(() => SelectPlacement(DefenseWorkshopSystem.FacilityId));
+            UI.BtnOpenWorkshop.onClick.AddListener(OpenWorkshop);
+            UI.BtnBackpack.onClick.AddListener(OpenBackpack);
             UI.MissionList?.AddItemRefreshListener(BindMissionBar);
             this.RegisterEvent<RunMissionsChangedEvent>(_ => RefreshMissionBars()).UnRegisterWhenGameObjectDestroyed(BaseUI);
             this.RegisterEvent<SurvivorChangedEvent>(_ =>
@@ -142,10 +148,10 @@ namespace Game
 
         protected override void OnHide()
         {
-            UIHelper.HideUI<DefenseBackpackUICtrl>();
             UIHelper.BlockingUIChanged -= OnBlockingUIChanged;
             SetBuildMenuOpen(false, animate: false);
             UIHelper.HideUI<MapCreateUICtrl>();
+            UIHelper.HideUI<DefenseBackpackUICtrl>();
             ClearPlacement();
             config = null;
             pendingDemolition = null;
@@ -301,6 +307,18 @@ namespace Game
             RefreshIfVisible();
         }
 
+        /// <summary>图鉴保存失败时保留本局，使玩家能够再次撤离。</summary>
+        private bool Evacuate()
+        {
+            if (this.GetSystem<SurvivorSystem>().TryEvacuateDefense(out var error)) return true;
+            if (!string.IsNullOrEmpty(error))
+            {
+                Log.Warning($"[DefenseHudUICtrl] {error}");
+                Notify.ShowFloatTips(Loc.T("ui.defense.codex.save_failed"));
+            }
+            return false;
+        }
+
         private void SelectPlacement(string facilityId)
         {
             if (!CanAct || !CanSelectPlacement(facilityId)) return;
@@ -316,7 +334,8 @@ namespace Game
         /// <summary>切换右侧建造列表，选址继续由原有入口处理。</summary>
         private void ToggleBuildMenu()
         {
-            if (CanAct && config != null) SetBuildMenuOpen(!buildMenuOpen, animate: true);
+            if (!CanAct || config == null) return;
+            SetBuildMenuOpen(!buildMenuOpen, animate: true);
         }
 
         /// <summary>只有可操作的制作模式允许打开独立创造面板。</summary>
@@ -526,21 +545,29 @@ namespace Game
 
         private string GetSelectedTarget() => FindFacility()?.InstanceId ?? (IsNearBase() ? BaseTarget : null);
 
+        /// <summary>将当前附近建筑的修复请求交给对应的规则系统。</summary>
+        private bool RepairNearbyBuilding()
+        {
+            var target = GetSelectedTarget();
+            return placement == null && pendingDemolition == null &&
+                (target == BaseTarget ? RunSystem.TryRepairBase() : Facilities.TryRepair(target));
+        }
+
         private bool IsNearBase()
             => (Run.BaseHealth > 0 || Run.BaseBuildRemainingSeconds > 0f) &&
                 (this.GetSystem<SurvivorPlayerSystem>().Position - Run.BasePosition).sqrMagnitude <=
                     DefenseFacilitySystem.InteractionDistanceSquared;
 
         /// <summary>选择最近的设施，主据点更近时由面板显示主据点操作。</summary>
-        private DefenseFacilityState FindFacility(bool medicalOnly = false)
+        private DefenseFacilityState FindFacility(string completedFacilityId = null)
         {
             DefenseFacilityState result = null;
             var position = this.GetSystem<SurvivorPlayerSystem>().Position;
-            float best = !medicalOnly && IsNearBase() ? (position - Run.BasePosition).sqrMagnitude
+            float best = completedFacilityId == null && IsNearBase() ? (position - Run.BasePosition).sqrMagnitude
                 : DefenseFacilitySystem.InteractionDistanceSquared;
             foreach (var facility in this.GetModel<DefenseFacilityModel>().Facilities.Values)
             {
-                if (medicalOnly && (facility.FacilityId != DefenseFacilitySystem.MedicalStationId ||
+                if (completedFacilityId != null && (facility.FacilityId != completedFacilityId ||
                     facility.Health <= 0 || facility.BuildRemainingSeconds > 0f)) continue;
                 float distance = (facility.Position - position).sqrMagnitude;
                 if (distance > best) continue;
@@ -550,14 +577,13 @@ namespace Game
             return result;
         }
 
-        private bool ResearchNearbyFacility()
+        /// <summary>靠近完工工坊时，从战斗 HUD 打开对应工坊实例。</summary>
+        private void OpenWorkshop()
         {
-            var facility = FindFacility();
-            var next = GetNextLevel(facility);
-            var research = this.GetSystem<DefenseResearchSystem>();
-            return !string.IsNullOrEmpty(next.ResearchId) && facility.UpgradeRemainingSeconds <= 0f &&
-                !research.CanUpgrade(next) && research.GetNextResearch(facility.FacilityId).Id == next.ResearchId &&
-                research.TryResearchNext(facility.FacilityId);
+            if (!CanAct || placement != null) return;
+            var facility = FindFacility(DefenseWorkshopSystem.FacilityId);
+            if (facility != null && this.GetSystem<DefenseWorkshopSystem>().CanUse(facility.InstanceId))
+                UIHelper.GetOrCreateUI<DefenseWorkshopUICtrl>().Open(facility.InstanceId);
         }
 
         /// <summary>只在据点 HUD 可操作，且当前没有选址或确认操作时打开背包。</summary>
@@ -667,11 +693,16 @@ namespace Game
             RefreshRifleAmmo(available);
             RefreshFacility(FindFacility(), IsNearBase(), available, materials);
 
-            var station = FindFacility(medicalOnly: true);
+            var station = FindFacility(DefenseFacilitySystem.MedicalStationId);
             int treatmentCost = Facilities.TreatmentCost;
             bool showTreatment = station != null && placement == null && treatmentCost > 0;
+            var workshop = FindFacility(DefenseWorkshopSystem.FacilityId);
+            bool showWorkshop = placement == null && workshop != null;
+            UI.BtnOpenWorkshop.gameObject.SetActive(showWorkshop);
+            UI.BtnOpenWorkshop.interactable = available && showWorkshop &&
+                this.GetSystem<DefenseWorkshopSystem>().CanUse(workshop.InstanceId);
             UI.BtnUse.gameObject.SetActive(showTreatment);
-            UI.BtnUse.transform.parent.gameObject.SetActive(showTreatment);
+            UI.BtnUse.transform.parent.gameObject.SetActive(showTreatment || showWorkshop);
             if (!showTreatment) return;
 
             LabelCost(UI.UseText, "ui.defense.treat", treatmentCost);
@@ -695,6 +726,8 @@ namespace Game
                 null => null,
                 "weapon.short-sword" => UI.ShortSwordSlotSprite,
                 "weapon.greatsword" => UI.GreatswordSlotSprite,
+                "weapon.bow" => UI.BowSlotSprite,
+                "weapon.crossbow" => UI.CrossbowSlotSprite,
                 _ when weaponId == rifle => UI.RifleSlotSprite,
                 _ => null
             };
@@ -752,6 +785,8 @@ namespace Game
             RefreshBuildOption(UI.BtnBarricade, UI.BarricadeText, UI.BarricadeCostText, Barricade, available);
             RefreshBuildOption(UI.BtnTurret, UI.TurretText, UI.TurretCostText, Turret, available);
             RefreshBuildOption(UI.BtnCraft, UI.CraftText, UI.CraftCostText, DefenseFacilitySystem.MedicalStationId, available);
+            RefreshBuildOption(UI.BtnBuildWorkshop, UI.WorkshopBuildText, UI.WorkshopBuildCostText,
+                DefenseWorkshopSystem.FacilityId, available);
             bool showRebuild = Run.BaseHealth == 0 && Run.BaseBuildRemainingSeconds <= 0f && config != null;
             UI.BtnRebuildBase.gameObject.SetActive(showRebuild);
             UI.BtnRebuildBase.interactable = available && showRebuild && RunSystem.CanRebuildBase;
@@ -770,6 +805,7 @@ namespace Game
             PositionBuildRow(UI.BtnBarricade, ref row);
             PositionBuildRow(UI.BtnTurret, ref row);
             PositionBuildRow(UI.BtnCraft, ref row);
+            PositionBuildRow(UI.BtnBuildWorkshop, ref row);
             PositionBuildRow(UI.BtnRebuildBase, ref row);
             float height = row == 0 ? 0f : (row - 1) * buildMenuRowStep +
                 ((RectTransform)UI.BtnBarricade.transform).rect.height;
@@ -804,6 +840,7 @@ namespace Game
             UI.FacilityPanel.SetActive(placement != null || facility != null || nearBase);
             UI.BtnResearch.gameObject.SetActive(false);
             UI.BtnUpgrade.gameObject.SetActive(false);
+            UI.BtnRepair.gameObject.SetActive(false);
             UI.BtnDemolish.gameObject.SetActive(false);
             UI.BtnConfirmDemolition.gameObject.SetActive(false);
             UI.BtnCancelDemolition.gameObject.SetActive(false);
@@ -827,7 +864,9 @@ namespace Game
 
             string target = facility?.InstanceId ?? (nearBase ? BaseTarget : null);
             string label = FacilityLabel(facility?.FacilityId ?? BaseTarget);
-            if (RefreshDemolition(target, label, available) || facility == null || facility.Health <= 0) return;
+            if (RefreshDemolition(target, label, available)) return;
+            bool repairing = RefreshRepair(target, facility, available, materials);
+            if (repairing || facility == null || facility.Health <= 0) return;
 
             var research = this.GetSystem<DefenseResearchSystem>();
             var nextLevel = GetNextLevel(facility);
@@ -844,6 +883,30 @@ namespace Game
             int upgradeCost = Cost(nextLevel.UpgradeCost);
             RefreshWorkButton(UI.BtnUpgrade, UI.UpgradeText, remaining > 0f || upgradeUnlocked, "ui.defense.upgrade",
                 upgradeCost, available && upgradeUnlocked && materials >= upgradeCost, "ui.defense.upgrading", remaining);
+        }
+
+        /// <summary>显示附近建筑的修复报价，开工后用同一入口呈现剩余时间。</summary>
+        private bool RefreshRepair(string target, DefenseFacilityState facility, bool available, int materials)
+        {
+            if (target == null) return false;
+            float remaining = target == BaseTarget ? Run.BaseRepairRemainingSeconds : facility.RepairRemainingSeconds;
+            if (remaining > 0f)
+            {
+                UI.RepairText.text = Loc.T("ui.defense.repairing", Mathf.Ceil(remaining * 10f) / 10f);
+                UI.BtnRepair.interactable = false;
+                UI.BtnRepair.gameObject.SetActive(true);
+                return true;
+            }
+
+            bool canRepair = target == BaseTarget
+                ? RunSystem.TryGetBaseRepairQuote(out int cost, out float seconds)
+                : Facilities.TryGetRepairQuote(target, out cost, out seconds);
+            if (!canRepair) return false;
+            UI.PointText.text = Loc.T("ui.defense.repair_estimate", UI.PointText.text, Mathf.Ceil(seconds * 10f) / 10f);
+            UI.RepairText.text = Loc.T("ui.defense.repair_cost", cost);
+            UI.BtnRepair.interactable = available && materials >= cost;
+            UI.BtnRepair.gameObject.SetActive(true);
+            return false;
         }
 
         private bool RefreshDemolition(string target, string label, bool available)
@@ -888,6 +951,7 @@ namespace Game
                 Barricade => Loc.T("ui.defense.barricade"),
                 Turret => Loc.T("ui.defense.turret"),
                 DefenseFacilitySystem.MedicalStationId => Loc.T("ui.defense.medical_station"),
+                DefenseWorkshopSystem.FacilityId => Loc.T("ui.defense.workshop"),
                 BaseTarget => Loc.T("ui.defense.base_name"),
                 _ => null
             };

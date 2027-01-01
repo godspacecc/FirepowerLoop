@@ -60,6 +60,7 @@ namespace Game
             {
                 "barricade" => BarricadeHalfExtents,
                 MedicalStationId => MedicalStationHalfExtents,
+                DefenseWorkshopSystem.FacilityId => Vector2.one * .5f,
                 _ => TurretHalfExtents
             };
             return (quarterTurns & 1) == 0 ? extents : new Vector2(extents.y, extents.x);
@@ -180,11 +181,44 @@ namespace Game
                 (facility.Position - this.GetSystem<SurvivorPlayerSystem>().Position).sqrMagnitude > InteractionDistanceSquared)
                 return false;
 
-            long invested = facility.IsMapPreset ? 0 : BuildingMaterials(FindFacility(facility.FacilityId).BuildCost);
+            refund = DefenseSupplySystem.GetDemolitionRefund(InvestedMaterials(facility), facility.Health, facility.MaxHealth);
+            return true;
+        }
+
+        /// <summary>合计初建与已完成升级投入的建材。</summary>
+        private long InvestedMaterials(DefenseFacilityState facility, bool includePresetBaseCost = false)
+        {
+            long invested = facility.IsMapPreset && !includePresetBaseCost ? 0
+                : BuildingMaterials(FindFacility(facility.FacilityId).BuildCost);
             for (var level = 2; level <= facility.Level; level++)
                 invested += BuildingMaterials(FindLevel(facility.FacilityId, level).UpgradeCost);
+            return invested;
+        }
 
-            refund = DefenseSupplySystem.GetDemolitionRefund(invested, facility.Health, facility.MaxHealth);
+        /// <summary>读取附近受损设施的修复费用和工期，修复与升级互斥。</summary>
+        internal bool TryGetRepairQuote(string instanceId, out int cost, out float seconds)
+        {
+            cost = 0;
+            seconds = 0f;
+            var player = this.GetSystem<SurvivorPlayerSystem>();
+            return config != null && !string.IsNullOrEmpty(instanceId) &&
+                this.GetModel<DefenseRunModel>().Phase == DefenseRunPhase.Playing && player.Health > 0 &&
+                Model.Facilities.TryGetValue(instanceId, out var facility) &&
+                facility.BuildRemainingSeconds <= 0f && facility.UpgradeRemainingSeconds <= 0f &&
+                facility.RepairRemainingSeconds <= 0f &&
+                (facility.Position - player.Position).sqrMagnitude <= InteractionDistanceSquared &&
+                DefenseSupplySystem.TryQuoteRepair(InvestedMaterials(facility, includePresetBaseCost: true), FindFacility(facility.FacilityId).BuildSeconds,
+                    facility.Health, facility.MaxHealth, out cost, out seconds);
+        }
+
+        /// <summary>重新核对设施状态并扣费，锁定本次修复恢复量。</summary>
+        internal bool TryRepair(string instanceId)
+        {
+            if (!TryGetRepairQuote(instanceId, out int cost, out float seconds) ||
+                !Supplies.TrySpend(DefenseSupplySystem.BuildingMaterialId, cost)) return false;
+            var facility = Model.Facilities[instanceId];
+            facility.RepairHealth = facility.MaxHealth - facility.Health;
+            facility.RepairRemainingSeconds = seconds;
             return true;
         }
 
@@ -316,7 +350,7 @@ namespace Game
         {
             if (config == null || string.IsNullOrEmpty(instanceId) ||
                 !Model.Facilities.TryGetValue(instanceId, out var facility) ||
-                facility.Health <= 0 || facility.UpgradeRemainingSeconds > 0f) return false;
+                facility.Health <= 0 || facility.UpgradeRemainingSeconds > 0f || facility.RepairRemainingSeconds > 0f) return false;
             var definition = FindFacility(facility.FacilityId);
             if (string.IsNullOrEmpty(definition.Id) || facility.Level >= definition.MaxLevel) return false;
             var nextLevel = FindLevel(facility.FacilityId, facility.Level + 1);
@@ -340,7 +374,18 @@ namespace Game
                         facility.Health = facility.MaxHealth = FindLevel(facility.FacilityId, 1).MaxHealth;
                     continue;
                 }
-                if (facility.Health <= 0 || facility.UpgradeRemainingSeconds <= 0f) continue;
+                if (facility.Health <= 0) continue;
+                if (facility.RepairRemainingSeconds > 0f)
+                {
+                    facility.RepairRemainingSeconds = Mathf.Max(0f, facility.RepairRemainingSeconds - seconds);
+                    if (facility.RepairRemainingSeconds <= 0f)
+                    {
+                        facility.Health += Math.Min(facility.RepairHealth, facility.MaxHealth - facility.Health);
+                        facility.RepairHealth = 0;
+                    }
+                    continue;
+                }
+                if (facility.UpgradeRemainingSeconds <= 0f) continue;
                 facility.UpgradeRemainingSeconds = Math.Max(0f, facility.UpgradeRemainingSeconds - seconds);
                 if (facility.UpgradeRemainingSeconds > 0f) continue;
                 var nextLevel = FindLevel(facility.FacilityId, facility.Level + 1);
