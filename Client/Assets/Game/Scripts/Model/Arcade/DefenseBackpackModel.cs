@@ -3,14 +3,14 @@ using QFramework;
 
 namespace Game
 {
-    /// <summary>保存本局备用武器，每个格子保存一把武器及其耐久。</summary>
+    /// <summary>保存本局备用武器，每个格子保存一个武器配置 ID。</summary>
     public sealed class DefenseBackpackModel : AbstractModel
     {
-        internal DefenseWeaponInstance[] Slots { get; private set; } = Array.Empty<DefenseWeaponInstance>();
+        internal string[] Slots { get; private set; } = Array.Empty<string>();
 
         /// <summary>按本局容量配置创建空背包，零格用于对局外状态。</summary>
         internal void Reset(int capacity) =>
-            Slots = capacity > 0 ? new DefenseWeaponInstance[capacity] : Array.Empty<DefenseWeaponInstance>();
+            Slots = capacity > 0 ? new string[capacity] : Array.Empty<string>();
 
         protected override void OnInit() => Reset(0);
     }

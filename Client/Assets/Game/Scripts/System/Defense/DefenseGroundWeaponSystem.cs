@@ -20,10 +20,9 @@ namespace Game
         internal bool HasEmptySlot => Array.IndexOf(Model.Slots, null) >= 0;
         internal bool HasBackpackRoom => Backpack?.HasRoom == true;
         internal bool CanOpenBackpack => CanInteract && Backpack?.Capacity > 0;
-        internal string WeaponInSlot(int slot) => InstanceInSlot(slot)?.Id;
-        internal DefenseWeaponInstance InstanceInSlot(int slot) => Model.Slots[slot];
+        internal string WeaponInSlot(int slot) => Model.Slots[slot];
         /// <summary>只允许提交当前出鞘的武器，空手槽不会被提交。</summary>
-        internal string HeldWeaponId => ActiveSlot == FistSlot ? null : WeaponInSlot(Model.LastWeaponSlot);
+        internal string HeldWeaponId => ActiveSlot == FistSlot ? null : Model.Slots[Model.LastWeaponSlot];
         internal IEnumerable<DefenseGroundWeaponDefinition> Recipes
         {
             get
@@ -48,10 +47,8 @@ namespace Game
         /// <summary>打造完成后沿用正式武器拾取物，在玩家脚边交付。</summary>
         internal void DropCraftedWeapon(string weaponId, Vector2 position)
         {
-            if (!definitions.TryGetValue(weaponId, out var definition)) return;
             string id = "workshop." + Guid.NewGuid().ToString("N");
-            Model.Pickups.Add(id, new DefenseGroundWeaponPickup(id,
-                new DefenseWeaponInstance(weaponId, definition.MaxDurability), position));
+            Model.Pickups.Add(id, new DefenseGroundWeaponPickup(id, weaponId, position));
         }
 
         protected override void OnInit() => defeated = this.RegisterEvent<SurvivorEnemyDefeatedEvent>(OnEnemyDefeated);
@@ -67,8 +64,7 @@ namespace Game
                 definitions.Add(entry.WeaponId, entry);
                 if (!entry.SpawnOnMap) continue;
                 string id = "map." + entry.WeaponId;
-                Model.Pickups.Add(id, new DefenseGroundWeaponPickup(id,
-                    new DefenseWeaponInstance(entry.WeaponId, entry.MaxDurability), entry.Position));
+                Model.Pickups.Add(id, new DefenseGroundWeaponPickup(id, entry.WeaponId, entry.Position));
             }
         }
 
@@ -98,11 +94,10 @@ namespace Game
         private void OnEnemyDefeated(SurvivorEnemyDefeatedEvent evt)
         {
             if (this.GetModel<DefenseRunModel>().Phase != DefenseRunPhase.Playing ||
-                string.IsNullOrEmpty(evt.CarriedWeaponId) || !definitions.TryGetValue(evt.CarriedWeaponId, out var definition)) return;
+                string.IsNullOrEmpty(evt.CarriedWeaponId) || !definitions.ContainsKey(evt.CarriedWeaponId)) return;
             string id = "enemy." + evt.EnemyId;
             if (Model.Pickups.ContainsKey(id)) return;
-            Model.Pickups.Add(id, new DefenseGroundWeaponPickup(id,
-                new DefenseWeaponInstance(evt.CarriedWeaponId, definition.MaxDurability), evt.Position));
+            Model.Pickups.Add(id, new DefenseGroundWeaponPickup(id, evt.CarriedWeaponId, evt.Position));
         }
 
         /// <summary>在可见且可达的武器里选择最近目标。</summary>
@@ -127,7 +122,7 @@ namespace Game
         internal bool TrySelectSlot(int slot)
         {
             if (!CanInteract || slot < 0 || slot >= Model.Slots.Length || slot == ActiveSlot ||
-                Model.Slots[slot] is not { IsBroken: false } weapon || !Weapons.TryEquipDefenseWeapon(weapon.Id)) return false;
+                !Weapons.TryEquipDefenseWeapon(Model.Slots[slot])) return false;
             Model.LastWeaponSlot = slot;
             this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.WeaponSwitch));
             return true;
@@ -154,14 +149,14 @@ namespace Game
             int emptySlot = Array.IndexOf(Model.Slots, null);
             if (emptySlot >= 0)
             {
-                if (!pickup.Weapon.IsBroken && Model.Slots[Model.LastWeaponSlot] == null)
+                if (Model.Slots[Model.LastWeaponSlot] == null)
                 {
                     if (!Weapons.TryEquipDefenseWeapon(pickup.WeaponId)) return false;
                     Model.LastWeaponSlot = emptySlot;
                 }
-                Model.Slots[emptySlot] = pickup.Weapon;
+                Model.Slots[emptySlot] = pickup.WeaponId;
             }
-            else if (Backpack?.TryAdd(pickup.Weapon) != true)
+            else if (Backpack?.TryAdd(pickup.WeaponId) != true)
                 return false;
 
             Model.Pickups.Remove(pickup.Id);
@@ -174,13 +169,13 @@ namespace Game
         internal bool TrySwapBackpackWeapon(int backpackSlot, int weaponSlot)
         {
             if (!CanManageWeapons || weaponSlot < 0 || weaponSlot >= Model.Slots.Length) return false;
-            var incoming = Backpack?.InstanceInSlot(backpackSlot);
+            string incoming = Backpack?.WeaponInSlot(backpackSlot);
             if (incoming == null) return false;
-            var outgoing = Model.Slots[weaponSlot];
+            string outgoing = Model.Slots[weaponSlot];
+            if (incoming == outgoing) return false;
 
             bool held = ActiveSlot == weaponSlot;
-            if (!Weapons.CanEquipDefenseWeapon(incoming.Id)) return false;
-            if (held && !(incoming.IsBroken ? Weapons.TryEquipDefenseFists() : Weapons.TryEquipDefenseWeapon(incoming.Id)))
+            if (held ? !Weapons.TryEquipDefenseWeapon(incoming) : !Weapons.CanEquipDefenseWeapon(incoming))
                 return false;
             Model.Slots[weaponSlot] = incoming;
             Backpack.ReplaceWeapon(backpackSlot, outgoing);
@@ -192,22 +187,14 @@ namespace Game
         internal bool TryDropBackpackWeapon(int backpackSlot)
         {
             if (!CanManageWeapons) return false;
-            var weapon = Backpack?.InstanceInSlot(backpackSlot);
-            if (weapon == null || !definitions.ContainsKey(weapon.Id)) return false;
+            string weaponId = Backpack?.WeaponInSlot(backpackSlot);
+            if (weaponId == null || !definitions.ContainsKey(weaponId)) return false;
 
             string id = "backpack." + Guid.NewGuid().ToString("N");
             var position = this.GetSystem<SurvivorPlayerSystem>().Position;
-            Model.Pickups.Add(id, new DefenseGroundWeaponPickup(id, weapon, position));
+            Model.Pickups.Add(id, new DefenseGroundWeaponPickup(id, weaponId, position));
             Backpack.ReplaceWeapon(backpackSlot, null);
             return true;
-        }
-
-        /// <summary>一次有效攻击磨损当前武器，损坏后收起武器并保留原槽。</summary>
-        internal void WearHeldWeapon()
-        {
-            if (ActiveSlot == FistSlot || Model.Slots[Model.LastWeaponSlot]?.Wear() != true) return;
-            if (Weapons.TryEquipDefenseFists())
-                this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.WeaponSwitch));
         }
 
         /// <summary>地面操作和快捷键服从阻断界面，背包面板可在自身可见时整理武器。</summary>

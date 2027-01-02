@@ -168,9 +168,7 @@ namespace Game
 
             if (!TryFirePrimary()) return false;
             FacePrimaryDirection(direction);
-            if (FireRifle(config.WeaponLevel("Rifle", State.Loadout.LevelOf("Rifle"))) &&
-                this.GetSystem<DefenseRunSystem>()?.IsActive == true)
-                this.GetSystem<DefenseGroundWeaponSystem>()?.WearHeldWeapon();
+            FireRifle(config.WeaponLevel("Rifle", State.Loadout.LevelOf("Rifle")));
             return true;
         }
 
@@ -244,7 +242,6 @@ namespace Game
             fireClock = equipped.FireIntervalSeconds / (float)(1 + Bonus("FireRate"));
             if (equipped.Id == CrossbowId) crossbowCycleSeconds = fireClock;
             playerView.SetPlayerFireSequence(++fireSequence, fireClock);
-            this.GetSystem<DefenseGroundWeaponSystem>()?.WearHeldWeapon();
         }
 
         /// <summary>先播短促发射反馈，再用剩余攻击冷却推进弩的装填动作。</summary>
@@ -270,7 +267,6 @@ namespace Game
             }
             else playerView.SetPlayerFireSequence(++fireSequence, fireClock);
             float minimumDot = Mathf.Cos(blade.MeleeArcDegrees * .5f * Mathf.Deg2Rad);
-            bool effectiveHit = false;
             EnemyOwner.QueryTargets(player, range, targetCandidates);
             foreach (var id in targetCandidates)
             {
@@ -278,7 +274,6 @@ namespace Game
                 var offset = enemy.Position - player;
                 if (offset.sqrMagnitude > range * range ||
                     (offset.sqrMagnitude > .0001f && Vector2.Dot(facing, offset.normalized) < minimumDot)) continue;
-                effectiveHit |= blade.Damage > 0;
                 EnemyOwner.ApplyDamage(id, blade.Damage, player);
                 this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.MeleeHit, enemy.Position));
             }
@@ -290,11 +285,8 @@ namespace Game
                 FindMeleeObject(obstacles);
                 FindMeleeObject(mapBuild.HitOnlyShapes);
                 if (closestObject != 0)
-                    effectiveHit |= mapBuild.ApplyObjectDamage(closestObject, blade.Damage);
+                    mapBuild.ApplyObjectDamage(closestObject, blade.Damage);
             }
-
-            if (effectiveHit && !IsDefenseUnarmed)
-                this.GetSystem<DefenseGroundWeaponSystem>()?.WearHeldWeapon();
 
             void FindMeleeObject(IReadOnlyList<ArcadeObstacleDefinition> candidates)
             {
@@ -355,12 +347,11 @@ namespace Game
 
         /// <summary>敌人可见且无遮挡时步枪才自动发射，沿用最近目标和编号打平规则。</summary>
         /// <summary>手动与自动步枪共用齐射、冷却和开火表现。</summary>
-        private bool FireRifle(SurvivorWeaponLevelDefinition level)
+        private void FireRifle(SurvivorWeaponLevelDefinition level)
         {
             fireClock=level.FireIntervalSeconds/(float)(1+Bonus("FireRate"));
-            int fired = ShootRifleVolley(level);
+            ShootRifleVolley(level);
             playerView.SetPlayerFireSequence(++fireSequence, fireClock);
-            return fired > 0;
         }
 
         /// <summary>无有效射击时跟随移动输入，松开后保留最后朝向。</summary>
@@ -371,9 +362,9 @@ namespace Game
         }
 
         /// <summary>步枪齐射逐颗扣弹，余弹和共用弹丸预算共同限制条数。</summary>
-        private int ShootRifleVolley(SurvivorWeaponLevelDefinition level)
+        private void ShootRifleVolley(SurvivorWeaponLevelDefinition level)
         {
-            return ShootWeaponVolley(player,facing,level,"Rifle",Math.Min(Magazine.Rounds,config.MaxProjectiles-bullets.Count));
+            ShootWeaponVolley(player,facing,level,"Rifle",Math.Min(Magazine.Rounds,config.MaxProjectiles-bullets.Count));
         }
 
         /// <summary>齐射强化只作用于选中的武器；后续弹丸效果沿用发射时的武器设置。</summary>

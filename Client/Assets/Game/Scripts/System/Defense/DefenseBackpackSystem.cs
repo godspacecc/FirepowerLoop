@@ -15,16 +15,15 @@ namespace Game
         internal void Begin(int capacity) => Model.Reset(capacity);
         internal void Stop() => Model.Reset(0);
 
-        internal string WeaponInSlot(int slot) => InstanceInSlot(slot)?.Id;
-        internal DefenseWeaponInstance InstanceInSlot(int slot) => IsValidSlot(slot) ? Model.Slots[slot] : null;
+        internal string WeaponInSlot(int slot) => IsValidSlot(slot) ? Model.Slots[slot] : null;
 
         /// <summary>将武器放入第一个空格，背包满时拒绝入包。</summary>
-        internal bool TryAdd(DefenseWeaponInstance weapon)
+        internal bool TryAdd(string weaponId)
         {
-            if (weapon == null) return false;
+            if (string.IsNullOrEmpty(weaponId)) return false;
             int slot = System.Array.IndexOf(Model.Slots, null);
             if (slot < 0) return false;
-            Model.Slots[slot] = weapon;
+            Model.Slots[slot] = weaponId;
             return true;
         }
 
@@ -39,7 +38,7 @@ namespace Game
         }
 
         /// <summary>将指定格交换成交付后的武器，传空表示该格腾出。</summary>
-        internal void ReplaceWeapon(int slot, DefenseWeaponInstance weapon) => Model.Slots[slot] = weapon;
+        internal void ReplaceWeapon(int slot, string weaponId) => Model.Slots[slot] = weaponId;
 
         private bool IsValidSlot(int slot) => slot >= 0 && slot < Capacity;
     }

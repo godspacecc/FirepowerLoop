@@ -85,12 +85,11 @@ namespace Game
 
         private void BindQuickSlot(int index, Button button, TMP_Text title, GameObject heldBadge)
         {
-            var weapon = Weapons.InstanceInSlot(index);
-            string weaponId = weapon?.Id;
+            string weaponId = Weapons.WeaponInSlot(index);
             bool isHeld = Weapons.ActiveSlot == index && weaponId != null;
             title.text = (index + 1) + "    " + (weaponId == null
                 ? Loc.T("ui.defense.backpack.empty")
-                : WeaponName(weaponId) + "    " + DefenseHudUICtrl.WeaponDurabilityText(weapon));
+                : WeaponName(weaponId));
             button.image.color = index == quickSlot ? SelectedColor : isHeld ? HeldColor : UnselectedQuickColor;
             heldBadge.SetActive(isHeld);
         }
@@ -104,9 +103,7 @@ namespace Game
         private void BindSlot(Transform item, int index)
         {
             var view = item.GetComponent<DefenseBackpackSlotBoxUI>();
-            var weapon = Backpack.InstanceInSlot(index);
-            string weaponId = weapon?.Id;
-            DefenseHudUICtrl.RenderWeaponDurability(weapon, view.DurabilityText, view.DurabilityFill);
+            string weaponId = Backpack.WeaponInSlot(index);
             view.WeaponText.text = weaponId == null ? string.Empty : WeaponName(weaponId);
             view.Background.color = index == selectedSlot && weaponId != null
                 ? SelectedColor

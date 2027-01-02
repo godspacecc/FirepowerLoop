@@ -1065,6 +1065,5 @@
   "ui.defense.backpack.empty": "Empty",
   "ui.defense.backpack.full": "Backpack full",
   "ui.defense.backpack.store": "Store {0} in backpack",
-  "ui.defense.backpack.unavailable": "Weapons cannot be managed right now",
-  "ui.defense.weapon.broken": "Broken"
+  "ui.defense.backpack.unavailable": "Weapons cannot be managed right now"
 }
