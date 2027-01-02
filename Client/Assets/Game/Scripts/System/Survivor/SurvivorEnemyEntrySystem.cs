@@ -53,8 +53,9 @@ namespace Game
             }
         }
 
-        /// <summary>从玩家附近有界抽样完整爬行路径，并验证两端留白、障碍和导航可达性。</summary>
-        internal bool TrySampleSpawn(float radius, Vector2 player, float minimumDistance, out SurvivorGroundEntryState state)
+        /// <summary>从玩家附近有界抽样完整爬行路径，优先使用符合方向要求的有效起点。</summary>
+        internal bool TrySampleSpawn(float radius, Vector2 player, float minimumDistance,
+            out SurvivorGroundEntryState state, Func<Vector2, bool> prefersPosition = null)
         {
             state = default;
             if (config == null || validatePath == null || radius <= 0) return false;
@@ -68,7 +69,7 @@ namespace Game
                 float clearance = Mathf.Max(radius, .9f * radius / enemyContactRadius);
                 if (Vector2.Distance(end, player) < minimumDistance || !validatePath(radius, origin, end) ||
                     !HasClearance(origin, clearance) || !HasClearance(end, clearance)) continue;
-                state = new SurvivorGroundEntryState
+                var candidate = new SurvivorGroundEntryState
                 {
                     Started = true,
                     StartX = origin.x,
@@ -76,9 +77,14 @@ namespace Game
                     ForwardX = forward.x,
                     ForwardZ = forward.y,
                 };
-                return true;
+                if (prefersPosition == null || prefersPosition(origin))
+                {
+                    state = candidate;
+                    return true;
+                }
+                if (!state.Started) state = candidate;
             }
-            return false;
+            return state.Started;
         }
 
         private bool HasClearance(Vector2 point, float clearance)

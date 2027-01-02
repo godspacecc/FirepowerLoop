@@ -442,6 +442,13 @@ namespace Game
                     error = $"TbRunMission[{rule.Id}] 的任务目标、发布时间、文案或建材奖励无效";
                     return false;
                 }
+                var invalidWave = tables.TbDefenseWave.DataList.FirstOrDefault(row =>
+                    row.RuleId == rule.Id && (row.SecondarySpawnPercent < 0 || row.SecondarySpawnPercent >= 50));
+                if (invalidWave != null)
+                {
+                    error = $"TbDefenseWave[{invalidWave.Id}].SecondarySpawnPercent 必须在 0 至 49 之间";
+                    return false;
+                }
                 var catalog = new DefenseConfigCatalogDefinition
                 {
                     BackpackCapacity = rule.BackpackCapacity,
@@ -452,7 +459,9 @@ namespace Game
                         rule.EndlessWaves, rule.EndlessEnemyCountIncrement, rule.EndlessEnemyCountCap,
                         rule.RifleReserveCapacity),
                     DeploymentZone = Rect.MinMaxRect(deploymentZone.MinX, deploymentZone.MinY, deploymentZone.MaxX, deploymentZone.MaxY),
-                    Waves = tables.TbDefenseWave.DataList.Select(row => new DefenseWaveDefinition(row.Id, row.RuleId, row.WaveIndex, row.PreparationSeconds, row.DurationSeconds, row.EnemyCount, row.SpawnIntervalSeconds, row.EnemyWeights)).ToArray(),
+                    Waves = tables.TbDefenseWave.DataList.Select(row => new DefenseWaveDefinition(row.Id, row.RuleId,
+                        row.WaveIndex, row.PreparationSeconds, row.DurationSeconds, row.EnemyCount,
+                        row.SpawnIntervalSeconds, row.EnemyWeights, row.SecondarySpawnPercent)).ToArray(),
                     Supplies = tables.TbDefenseSupply.DataList.Select(row => new DefenseSupplyDefinition(row.Id, row.DisplayKey, row.PickupPrefabAddress, row.StackLimit)).ToArray(),
                     SupplySources = tables.TbDefenseSupplySource.DataList.Select(row => new DefenseSupplySourceDefinition(row.Id, row.RuleId, row.SourceType, row.SourceId, row.MinCount, row.MaxCount, row.Chance, row.PositionX, row.PositionY)).ToArray(),
                     GroundWeapons = tables.TbDefenseGroundWeapon.DataList.Where(row => row.RuleId == rule.Id)
@@ -497,6 +506,11 @@ namespace Game
                     {
                         error = $"TbDefenseFacility[{facility.Id}] 的治疗费用与回血比例必须同时有效";
                         return false;
+                    }
+                    if (facility.Id == DefenseFacilitySystem.MedicalStationId)
+                    {
+                        catalog.BaseTreatmentCost = facility.TreatmentCost;
+                        catalog.BaseTreatmentHealPercent = facility.TreatmentHealPercent;
                     }
                 }
                 var researchByFacilityLevel = new HashSet<(string FacilityId, string ResearchId)>();

@@ -54,43 +54,33 @@ namespace Game
             Weapons.Recipes.Where(recipe => KnowsRecipe(recipe.WeaponId)).ToArray();
 
         /// <summary>打开界面和执行操作共用实际交互范围及建筑完工检查。</summary>
-        internal bool CanUse(string instanceId)
-        {
-            if (string.IsNullOrEmpty(instanceId) ||
-                this.GetModel<DefenseRunModel>().Phase != DefenseRunPhase.Playing ||
-                this.GetSystem<SurvivorSystem>().Snapshot.Paused ||
-                !TryGetCompletedWorkshop(instanceId, out var facility))
-                return false;
-            var player = this.GetSystem<SurvivorPlayerSystem>();
-            return player.Health > 0 && (player.Position - facility.Position).sqrMagnitude <=
-                DefenseFacilitySystem.InteractionDistanceSquared;
-        }
+        internal bool CanUse() => this.GetSystem<DefenseRunSystem>().CanUseCompletedBase &&
+            !this.GetSystem<SurvivorSystem>().Snapshot.Paused;
 
-        internal bool CanSubmit(string instanceId, string weaponId) =>
-            weaponId != null && CanUse(instanceId) && Work.WeaponId == null &&
+        internal bool CanSubmit(string weaponId) =>
+            weaponId != null && CanUse() && Work.WeaponId == null &&
             HeldRecipe?.WeaponId == weaponId && !KnowsRecipe(weaponId);
 
-        internal bool TrySubmit(string instanceId, string weaponId)
+        internal bool TrySubmit(string weaponId)
         {
-            if (!CanSubmit(instanceId, weaponId)) return false;
+            if (!CanSubmit(weaponId)) return false;
             var recipe = HeldRecipe;
             if (!Weapons.TryHandInHeldWeapon(weaponId)) return false;
             Work.WeaponId = weaponId;
-            Work.FacilityInstanceId = instanceId;
             Work.RemainingSeconds = recipe.WorkshopResearchSeconds;
             return true;
         }
 
-        internal bool CanCraft(string instanceId, string weaponId)
+        internal bool CanCraft(string weaponId)
         {
             var recipe = Weapons.Recipe(weaponId);
-            return recipe != null && CanUse(instanceId) && KnowsRecipe(weaponId) &&
+            return recipe != null && CanUse() && KnowsRecipe(weaponId) &&
                 Supplies.Count(DefenseSupplySystem.BuildingMaterialId) >= recipe.WorkshopCraftMaterials;
         }
 
-        internal bool TryCraft(string instanceId, string weaponId)
+        internal bool TryCraft(string weaponId)
         {
-            if (!CanCraft(instanceId, weaponId)) return false;
+            if (!CanCraft(weaponId)) return false;
             var recipe = Weapons.Recipe(weaponId);
             if (!Supplies.TrySpend(DefenseSupplySystem.BuildingMaterialId, recipe.WorkshopCraftMaterials))
                 return false;
@@ -98,11 +88,11 @@ namespace Game
             return true;
         }
 
-        /// <summary>工坊被毁会终止未完成的研究，已经完成的配方可在其他工坊使用。</summary>
+        /// <summary>离开主据点后研究继续，主据点被毁时中止未完成的研究。</summary>
         internal void Tick(float seconds)
         {
             if (Work.WeaponId == null) return;
-            if (!TryGetCompletedWorkshop(Work.FacilityInstanceId, out _))
+            if (this.GetModel<DefenseRunModel>().BaseHealth <= 0)
             {
                 Work.Clear();
                 return;
@@ -113,8 +103,5 @@ namespace Game
             Work.Clear();
         }
 
-        private bool TryGetCompletedWorkshop(string id, out DefenseFacilityState facility) =>
-            this.GetModel<DefenseFacilityModel>().Facilities.TryGetValue(id, out facility) &&
-            facility.FacilityId == FacilityId && facility.Health > 0 && facility.BuildRemainingSeconds <= 0f;
     }
 }

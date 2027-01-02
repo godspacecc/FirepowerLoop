@@ -11,18 +11,13 @@ namespace Game
         private DefenseWorkshopUI UI => (DefenseWorkshopUI)BaseUI;
         private DefenseWorkshopSystem Workshop => this.GetSystem<DefenseWorkshopSystem>();
         private DefenseGroundWeaponDefinition[] recipes = Array.Empty<DefenseGroundWeaponDefinition>();
-        private string instanceId;
         private string submissionId;
 
         protected override string Path() => "Survivor/DefenseWorkshop";
         public override UILayer Layer() => UILayer.Dialog;
 
-        /// <summary>由战斗 HUD 校验可用性后传入当前工坊实例。</summary>
-        internal void Open(string workshopInstanceId)
-        {
-            instanceId = workshopInstanceId;
-            Show();
-        }
+        /// <summary>由战斗 HUD 校验主据点可用性后打开工坊。</summary>
+        internal void Open() => Show();
 
         protected override void OnInit()
         {
@@ -53,7 +48,7 @@ namespace Game
                 : held != null
                     ? Loc.T("ui.defense.workshop.held", Loc.T(held.DisplayKey))
                     : Loc.T("ui.defense.workshop.no_sample");
-            UI.BtnSubmit.interactable = Workshop.CanSubmit(instanceId, submissionId);
+            UI.BtnSubmit.interactable = Workshop.CanSubmit(submissionId);
             recipes = Workshop.GetKnownRecipes();
             UI.EmptyRecipes.SetActive(recipes.Length == 0);
             UI.Entries.totalCount = recipes.Length;
@@ -62,7 +57,7 @@ namespace Game
 
         private void Submit()
         {
-            Workshop.TrySubmit(instanceId, submissionId);
+            Workshop.TrySubmit(submissionId);
             Refresh();
         }
 
@@ -72,11 +67,11 @@ namespace Game
             var recipe = recipes[index];
             row.NameText.text = Loc.T(recipe.DisplayKey);
             row.CostText.text = Loc.T("ui.defense.build_material_cost", recipe.WorkshopCraftMaterials);
-            row.BtnCraft.interactable = Workshop.CanCraft(instanceId, recipe.WeaponId);
+            row.BtnCraft.interactable = Workshop.CanCraft(recipe.WeaponId);
             row.BtnCraft.onClick.RemoveAllListeners();
             row.BtnCraft.onClick.AddListener(() =>
             {
-                if (Workshop.TryCraft(instanceId, recipe.WeaponId))
+                if (Workshop.TryCraft(recipe.WeaponId))
                     Notify.ShowFloatTips(Loc.T("ui.defense.workshop.crafted"));
                 Refresh();
             });
@@ -90,7 +85,6 @@ namespace Game
                 eventSystem.SetSelectedGameObject(null);
             UI.Entries.ClearCells();
             recipes = Array.Empty<DefenseGroundWeaponDefinition>();
-            instanceId = null;
             submissionId = null;
         }
     }

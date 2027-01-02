@@ -144,28 +144,22 @@ namespace Game
         /// <summary>摧毁设施并立即释放其占地和升级状态。</summary>
         public bool Destroy(string instanceId) => Model.Facilities.Remove(instanceId);
 
-        /// <summary>读取医疗站单次治疗的建材费用，与当前阶段能否新建无关。</summary>
-        internal int TreatmentCost => config == null ? 0 : FindFacility(MedicalStationId).TreatmentCost;
+        /// <summary>读取主据点单次治疗的建材费用。</summary>
+        internal int TreatmentCost => config?.BaseTreatmentCost ?? 0;
 
-        /// <summary>玩家靠近完好的治疗设施时，消耗建材并立即恢复生命。</summary>
-        internal bool TryTreatPlayer(string instanceId)
+        /// <summary>玩家靠近完工的主据点时，消耗建材并立即恢复生命。</summary>
+        internal bool TryTreatPlayer()
         {
             var player = this.GetSystem<SurvivorPlayerSystem>();
-            if (config == null || string.IsNullOrEmpty(instanceId) ||
-                this.GetModel<DefenseRunModel>().Phase != DefenseRunPhase.Playing ||
-                player.Health <= 0 || player.Health >= player.MaximumHealth ||
-                !Model.Facilities.TryGetValue(instanceId, out var facility) ||
-                facility.Health <= 0 || facility.BuildRemainingSeconds > 0f ||
-                (facility.Position - player.Position).sqrMagnitude > InteractionDistanceSquared)
+            if (config == null || !this.GetSystem<DefenseRunSystem>().CanUseCompletedBase ||
+                this.GetModel<SurvivorModel>().Paused || player.Health >= player.MaximumHealth)
                 return false;
 
-            var definition = FindFacility(facility.FacilityId);
-            if (definition.TreatmentCost <= 0 || definition.TreatmentHealPercent <= 0 ||
-                definition.TreatmentHealPercent > 100 ||
-                !Supplies.TrySpend(DefenseSupplySystem.BuildingMaterialId, definition.TreatmentCost))
+            if (TreatmentCost <= 0 || config.BaseTreatmentHealPercent <= 0 ||
+                !Supplies.TrySpend(DefenseSupplySystem.BuildingMaterialId, TreatmentCost))
                 return false;
 
-            var healthToRestore = (int)((long)player.MaximumHealth * definition.TreatmentHealPercent / 100);
+            var healthToRestore = (int)((long)player.MaximumHealth * config.BaseTreatmentHealPercent / 100);
             player.TryHeal(Math.Max(1, healthToRestore));
             return true;
         }

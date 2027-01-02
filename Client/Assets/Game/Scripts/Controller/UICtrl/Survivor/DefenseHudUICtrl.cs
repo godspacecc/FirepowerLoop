@@ -94,16 +94,13 @@ namespace Game
             UI.BtnWeaponSlot2.onClick.AddListener(() => SelectWeaponSlot(1));
             UI.BtnFistSlot.onClick.AddListener(() => SelectFists(GroundWeapons.TrySelectFists));
             UI.BtnRefillAmmo.onClick.AddListener(() => Act(this.GetSystem<SurvivorSystem>().TryRequestBaseAmmoRefill));
-            UI.BtnResearch.onClick.AddListener(() => Act(ResearchNearbyFacility));
+            UI.BtnResearch.onClick.AddListener(() => Act(ResearchAtBase));
             UI.BtnUpgrade.onClick.AddListener(() => Act(() => Facilities.TryUpgrade(FindFacility()?.InstanceId)));
             UI.BtnRepair.onClick.AddListener(() => Act(RepairNearbyBuilding));
             UI.BtnDemolish.onClick.AddListener(RequestDemolition);
             UI.BtnCancelDemolition.onClick.AddListener(CancelAction);
             UI.BtnConfirmDemolition.onClick.AddListener(ConfirmDemolition);
-            UI.BtnCraft.onClick.AddListener(() => SelectPlacement(DefenseFacilitySystem.MedicalStationId));
-            UI.BtnUse.onClick.AddListener(() => Act(() => Facilities.TryTreatPlayer(
-                FindFacility(DefenseFacilitySystem.MedicalStationId)?.InstanceId)));
-            UI.BtnBuildWorkshop.onClick.AddListener(() => SelectPlacement(DefenseWorkshopSystem.FacilityId));
+            UI.BtnUse.onClick.AddListener(() => Act(Facilities.TryTreatPlayer));
             UI.BtnOpenWorkshop.onClick.AddListener(OpenWorkshop);
             UI.BtnBackpack.onClick.AddListener(OpenBackpack);
             UI.MissionList?.AddItemRefreshListener(BindMissionBar);
@@ -559,16 +556,14 @@ namespace Game
                     DefenseFacilitySystem.InteractionDistanceSquared;
 
         /// <summary>选择最近的设施，主据点更近时由面板显示主据点操作。</summary>
-        private DefenseFacilityState FindFacility(string completedFacilityId = null)
+        private DefenseFacilityState FindFacility()
         {
             DefenseFacilityState result = null;
             var position = this.GetSystem<SurvivorPlayerSystem>().Position;
-            float best = completedFacilityId == null && IsNearBase() ? (position - Run.BasePosition).sqrMagnitude
+            float best = IsNearBase() ? (position - Run.BasePosition).sqrMagnitude
                 : DefenseFacilitySystem.InteractionDistanceSquared;
             foreach (var facility in this.GetModel<DefenseFacilityModel>().Facilities.Values)
             {
-                if (completedFacilityId != null && (facility.FacilityId != completedFacilityId ||
-                    facility.Health <= 0 || facility.BuildRemainingSeconds > 0f)) continue;
                 float distance = (facility.Position - position).sqrMagnitude;
                 if (distance > best) continue;
                 best = distance;
@@ -577,13 +572,12 @@ namespace Game
             return result;
         }
 
-        /// <summary>靠近完工工坊时，从战斗 HUD 打开对应工坊实例。</summary>
+        /// <summary>靠近完工主据点时，从战斗 HUD 打开工坊。</summary>
         private void OpenWorkshop()
         {
-            if (!CanAct || placement != null) return;
-            var facility = FindFacility(DefenseWorkshopSystem.FacilityId);
-            if (facility != null && this.GetSystem<DefenseWorkshopSystem>().CanUse(facility.InstanceId))
-                UIHelper.GetOrCreateUI<DefenseWorkshopUICtrl>().Open(facility.InstanceId);
+            if (CanAct && placement == null && pendingDemolition == null &&
+                this.GetSystem<DefenseWorkshopSystem>().CanUse())
+                UIHelper.GetOrCreateUI<DefenseWorkshopUICtrl>().Open();
         }
 
         /// <summary>只在据点 HUD 可操作，且当前没有选址或确认操作时打开背包。</summary>
@@ -595,14 +589,11 @@ namespace Game
             UIHelper.ShowUI<DefenseBackpackUICtrl>();
         }
 
-        private bool ResearchNearbyFacility()
+        private bool ResearchAtBase()
         {
-            var facility = FindFacility();
-            var next = GetNextLevel(facility);
             var research = this.GetSystem<DefenseResearchSystem>();
-            return !string.IsNullOrEmpty(next.ResearchId) && facility.UpgradeRemainingSeconds <= 0f &&
-                !research.CanUpgrade(next) && research.GetNextResearch(facility.FacilityId).Id == next.ResearchId &&
-                research.TryResearchNext(facility.FacilityId);
+            var project = research.GetBaseResearch(out var facilityId);
+            return !string.IsNullOrEmpty(project.Id) && research.TryResearchNext(facilityId);
         }
 
         private void RefreshIfVisible()
@@ -691,24 +682,39 @@ namespace Game
             RefreshBuildOptions(available);
             RefreshEvacuation(available);
             RefreshRifleAmmo(available);
-            RefreshFacility(FindFacility(), IsNearBase(), available, materials);
+            var selectedFacility = FindFacility();
+            bool showBaseServices = selectedFacility == null && RunSystem.CanUseCompletedBase &&
+                placement == null && pendingDemolition == null;
+            RefreshFacility(selectedFacility, IsNearBase(), available, materials);
+            RefreshBaseServices(showBaseServices, available, materials);
+        }
 
-            var station = FindFacility(DefenseFacilitySystem.MedicalStationId);
+        /// <summary>主据点集中展示服务，各业务系统在执行时重新校验。</summary>
+        private void RefreshBaseServices(bool show, bool available, int materials)
+        {
+            UI.BtnUse.transform.parent.gameObject.SetActive(show);
+            if (!show) return;
             int treatmentCost = Facilities.TreatmentCost;
-            bool showTreatment = station != null && placement == null && treatmentCost > 0;
-            var workshop = FindFacility(DefenseWorkshopSystem.FacilityId);
-            bool showWorkshop = placement == null && workshop != null;
-            UI.BtnOpenWorkshop.gameObject.SetActive(showWorkshop);
-            UI.BtnOpenWorkshop.interactable = available && showWorkshop &&
-                this.GetSystem<DefenseWorkshopSystem>().CanUse(workshop.InstanceId);
-            UI.BtnUse.gameObject.SetActive(showTreatment);
-            UI.BtnUse.transform.parent.gameObject.SetActive(showTreatment || showWorkshop);
-            if (!showTreatment) return;
-
+            UI.BtnUse.gameObject.SetActive(true);
             LabelCost(UI.UseText, "ui.defense.treat", treatmentCost);
             var player = this.GetSystem<SurvivorPlayerSystem>();
-            UI.BtnUse.interactable = available && materials >= treatmentCost &&
+            UI.BtnUse.interactable = available && treatmentCost > 0 && materials >= treatmentCost &&
                 player.Health > 0 && player.Health < player.MaximumHealth;
+            UI.BtnOpenWorkshop.gameObject.SetActive(true);
+            UI.BtnOpenWorkshop.interactable = available && this.GetSystem<DefenseWorkshopSystem>().CanUse();
+            var research = this.GetSystem<DefenseResearchSystem>();
+            var project = research.GetBaseResearch(out _);
+            int cost = Cost(project.Cost);
+            UI.BtnResearch.gameObject.SetActive(true);
+            if (string.IsNullOrEmpty(project.Id))
+            {
+                UI.ResearchText.text = Loc.T("ui.defense.research");
+                UI.BtnResearch.interactable = false;
+            }
+            else
+                RefreshWorkButton(UI.BtnResearch, UI.ResearchText, true, project.DisplayKey, cost,
+                    available && materials >= cost && this.GetModel<DefenseResearchModel>().PendingResearchId == null,
+                    "ui.defense.researching", research.RemainingSeconds(project.Id));
         }
 
         /// <summary>根据本局携带的武器刷新两个固定槽位。</summary>
@@ -762,7 +768,7 @@ namespace Game
             if (empty) UI.RifleAmmoHintText.text = Loc.T("ui.defense.rifle_ammo_empty");
 
             bool canReachBase = rifle && RunSystem.CanUseCompletedBase && placement == null && pendingDemolition == null;
-            UI.BtnRefillAmmo.gameObject.SetActive(canReachBase);
+            UI.BtnRefillAmmo.gameObject.SetActive(true);
             UI.BtnRefillAmmo.interactable = available && canReachBase && magazine.CanRefill;
             UI.RefillAmmoText.text = Loc.T("ui.defense.refill_ammo");
         }
@@ -784,9 +790,8 @@ namespace Game
             RefreshBuildMenuLabel();
             RefreshBuildOption(UI.BtnBarricade, UI.BarricadeText, UI.BarricadeCostText, Barricade, available);
             RefreshBuildOption(UI.BtnTurret, UI.TurretText, UI.TurretCostText, Turret, available);
-            RefreshBuildOption(UI.BtnCraft, UI.CraftText, UI.CraftCostText, DefenseFacilitySystem.MedicalStationId, available);
-            RefreshBuildOption(UI.BtnBuildWorkshop, UI.WorkshopBuildText, UI.WorkshopBuildCostText,
-                DefenseWorkshopSystem.FacilityId, available);
+            UI.BtnCraft.gameObject.SetActive(false);
+            UI.BtnBuildWorkshop.gameObject.SetActive(false);
             bool showRebuild = Run.BaseHealth == 0 && Run.BaseBuildRemainingSeconds <= 0f && config != null;
             UI.BtnRebuildBase.gameObject.SetActive(showRebuild);
             UI.BtnRebuildBase.interactable = available && showRebuild && RunSystem.CanRebuildBase;
@@ -804,8 +809,6 @@ namespace Game
             int row = 0;
             PositionBuildRow(UI.BtnBarricade, ref row);
             PositionBuildRow(UI.BtnTurret, ref row);
-            PositionBuildRow(UI.BtnCraft, ref row);
-            PositionBuildRow(UI.BtnBuildWorkshop, ref row);
             PositionBuildRow(UI.BtnRebuildBase, ref row);
             float height = row == 0 ? 0f : (row - 1) * buildMenuRowStep +
                 ((RectTransform)UI.BtnBarricade.transform).rect.height;
@@ -838,7 +841,6 @@ namespace Game
         private void RefreshFacility(DefenseFacilityState facility, bool nearBase, bool available, int materials)
         {
             UI.FacilityPanel.SetActive(placement != null || facility != null || nearBase);
-            UI.BtnResearch.gameObject.SetActive(false);
             UI.BtnUpgrade.gameObject.SetActive(false);
             UI.BtnRepair.gameObject.SetActive(false);
             UI.BtnDemolish.gameObject.SetActive(false);
@@ -871,14 +873,6 @@ namespace Game
             var research = this.GetSystem<DefenseResearchSystem>();
             var nextLevel = GetNextLevel(facility);
             float remaining = facility.UpgradeRemainingSeconds;
-            bool canResearch = remaining <= 0f && !string.IsNullOrEmpty(nextLevel.ResearchId) && !research.CanUpgrade(nextLevel);
-            var nextResearch = canResearch ? research.GetNextResearch(facility.FacilityId) : default;
-            int researchCost = Cost(nextResearch.Cost);
-            RefreshWorkButton(UI.BtnResearch, UI.ResearchText, canResearch && nextResearch.Id == nextLevel.ResearchId,
-                nextResearch.DisplayKey, researchCost, available && materials >= researchCost &&
-                this.GetModel<DefenseResearchModel>().PendingResearchId == null,
-                "ui.defense.researching", research.RemainingSeconds(nextResearch.Id));
-
             bool upgradeUnlocked = nextLevel.UpgradeSeconds > 0 && research.CanUpgrade(nextLevel);
             int upgradeCost = Cost(nextLevel.UpgradeCost);
             RefreshWorkButton(UI.BtnUpgrade, UI.UpgradeText, remaining > 0f || upgradeUnlocked, "ui.defense.upgrade",

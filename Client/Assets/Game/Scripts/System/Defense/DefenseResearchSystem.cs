@@ -49,12 +49,29 @@ namespace Game
             return default;
         }
 
+        /// <summary>主据点优先显示正在进行的研究，其次显示首个开放项目。</summary>
+        internal DefenseResearchDefinition GetBaseResearch(out string facilityId)
+        {
+            facilityId = null;
+            if (config == null) return default;
+            foreach (var facility in config.Facilities)
+            {
+                var research = GetNextResearch(facility.Id);
+                if (string.IsNullOrEmpty(research.Id) ||
+                    (Model.PendingResearchId != null && Model.PendingResearchId != research.Id)) continue;
+                facilityId = facility.Id;
+                return research;
+            }
+            return default;
+        }
+
         /// <summary>消耗材料，按等级顺序启动下一项本局共享研究。</summary>
         public bool TryResearchNext(string facilityId)
         {
             if (Model.PendingResearchId != null) return false;
             var research = GetNextResearch(facilityId);
             if (string.IsNullOrEmpty(research.Id) || research.ResearchSeconds <= 0 ||
+                !this.GetSystem<DefenseRunSystem>().CanUseCompletedBase || this.GetModel<SurvivorModel>().Paused ||
                 !TryParseCost(research.Cost, out var supplyId, out var cost) || !Supplies.TrySpend(supplyId, cost)) return false;
             Model.PendingResearchId = research.Id;
             Model.RemainingSeconds = research.ResearchSeconds;

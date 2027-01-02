@@ -50,6 +50,9 @@ namespace Game
         internal DefenseMapOption Map { get; set; }
         internal DefenseMapGameplayData Gameplay { get; set; }
         public DefenseRuleDefinition Rule { get; internal set; }
+        /// <summary>主据点单次治疗消耗的建材与恢复的最大生命百分比。</summary>
+        internal int BaseTreatmentCost { get; set; }
+        internal int BaseTreatmentHealPercent { get; set; }
         /// <summary>匹配当前据点规则的局内任务配置。</summary>
         internal IReadOnlyList<RunMissionDefinition> Missions { get; set; } = System.Array.Empty<RunMissionDefinition>();
         /// <summary>当前据点地图的玩家投放矩形。</summary>
@@ -131,8 +134,19 @@ namespace Game
 
     public readonly struct DefenseWaveDefinition
     {
-        public DefenseWaveDefinition(string id, string ruleId, int waveIndex, float preparationSeconds, float durationSeconds, int enemyCount, float spawnIntervalSeconds, string enemyWeights)
-        { Id = id; RuleId = ruleId; WaveIndex = waveIndex; PreparationSeconds = preparationSeconds; DurationSeconds = durationSeconds; EnemyCount = enemyCount; SpawnIntervalSeconds = spawnIntervalSeconds; EnemyWeights = enemyWeights; }
+        public DefenseWaveDefinition(string id, string ruleId, int waveIndex, float preparationSeconds, float durationSeconds,
+            int enemyCount, float spawnIntervalSeconds, string enemyWeights, int secondarySpawnPercent = 0)
+        {
+            Id = id;
+            RuleId = ruleId;
+            WaveIndex = waveIndex;
+            PreparationSeconds = preparationSeconds;
+            DurationSeconds = durationSeconds;
+            EnemyCount = enemyCount;
+            SpawnIntervalSeconds = spawnIntervalSeconds;
+            EnemyWeights = enemyWeights;
+            SecondarySpawnPercent = secondarySpawnPercent;
+        }
         public string Id { get; }
         public string RuleId { get; }
         public int WaveIndex { get; }
@@ -141,6 +155,8 @@ namespace Game
         public int EnemyCount { get; }
         public float SpawnIntervalSeconds { get; }
         public string EnemyWeights { get; }
+        /// <summary>副攻分配比例，零表示使用无方向偏好的刷怪方式。</summary>
+        public int SecondarySpawnPercent { get; }
     }
 
     public readonly struct DefenseSupplyDefinition

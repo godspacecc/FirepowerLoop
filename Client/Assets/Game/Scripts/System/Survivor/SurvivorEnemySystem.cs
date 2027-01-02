@@ -168,8 +168,9 @@ namespace Game
         /// <summary>创建普通敌人；找不到可用地面时本次不生成。</summary>
         public bool TrySpawnEnemy(out string error) => TrySpawnEnemyForMode(null, out error);
 
-        /// <summary>据点防守可以明确指定本波的敌人配置。</summary>
-        internal bool TrySpawnEnemyForMode(string enemyId, out string error)
+        /// <summary>据点防守可指定敌种，并优先从主据点指定一侧生成。</summary>
+        internal bool TrySpawnEnemyForMode(string enemyId, out string error,
+            Vector2 preferredDirection = default, Vector2 directionOrigin = default)
         {
             error=null;
             if(enemyRoster==null&&!PrepareEnemyRoster(out error))return false;
@@ -183,21 +184,19 @@ namespace Game
                 return false;
             }
             float radius=catalog.Rule.EnemyContactRadius*choice.BodyRadiusMultiplier;
+            Func<Vector2, bool> prefersPosition = preferredDirection == Vector2.zero ? null : point =>
+            {
+                Vector2 offset = point - directionOrigin;
+                float forward = Vector2.Dot(offset, preferredDirection);
+                float sideways = offset.x * preferredDirection.y - offset.y * preferredDirection.x;
+                return forward > 0f && forward >= Mathf.Abs(sideways);
+            };
             SurvivorGroundEntryState groundEntry = default;
-            Vector2 position;
-            if (authoredSpawnPoints?.Count > 0)
+            if (!TryPickAuthoredSpawn(radius, prefersPosition, out var position))
             {
-                int start = enemyRandom.Next(authoredSpawnPoints.Count);
-                int offset = 0;
-                for (; offset < authoredSpawnPoints.Count; offset++)
-                    if (IsValidAuthoredSpawn(authoredSpawnPoints[(start + offset) % authoredSpawnPoints.Count], radius))
-                        break;
-                if (offset == authoredSpawnPoints.Count) return true;
-                position = authoredSpawnPoints[(start + offset) % authoredSpawnPoints.Count];
-            }
-            else
-            {
-                if(!Entry.TrySampleSpawn(radius,player,config.MinimumSpawnDistance,out groundEntry))return true;
+                if (authoredSpawnPoints?.Count > 0 && prefersPosition == null) return true;
+                if (!Entry.TrySampleSpawn(radius, player, config.MinimumSpawnDistance, out groundEntry, prefersPosition))
+                    return true;
                 position=SurvivorGroundEntryRules.Position(groundEntry);
             }
             var enemy = CreateModeEnemy(choice, position);
@@ -206,6 +205,29 @@ namespace Game
                     ?.SelectCarriedWeapon(enemy.ConfigId, UnityEngine.Random.value));
             Entry.Track(enemy.Id,groundEntry);
             return true;
+        }
+
+        /// <summary>从随机起点查找有效刷怪点，目标方向不可用时回退到首个有效点。</summary>
+        private bool TryPickAuthoredSpawn(float radius, Func<Vector2, bool> prefersPosition, out Vector2 position)
+        {
+            position = default;
+            if (authoredSpawnPoints == null || authoredSpawnPoints.Count == 0) return false;
+            int start = enemyRandom.Next(authoredSpawnPoints.Count);
+            bool found = false;
+            for (int offset = 0; offset < authoredSpawnPoints.Count; offset++)
+            {
+                var candidate = authoredSpawnPoints[(start + offset) % authoredSpawnPoints.Count];
+                if (!IsValidAuthoredSpawn(candidate, radius)) continue;
+                if (prefersPosition == null || prefersPosition(candidate))
+                {
+                    position = candidate;
+                    return true;
+                }
+                if (found) continue;
+                position = candidate;
+                found = true;
+            }
+            return found;
         }
 
         /// <summary>校验驻守点有合法敌种，且敌人的身体能放在地图地面上。</summary>

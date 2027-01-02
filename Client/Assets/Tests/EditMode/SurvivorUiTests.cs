@@ -58,7 +58,9 @@ namespace Game.Tests
                 Assert.That(ui.BtnCraft.transform.parent, Is.SameAs(ui.BtnBarricade.transform.parent));
                 Assert.That(ui.BtnCraft.transform.IsChildOf(ui.BuildViewport.transform), Is.True);
                 Assert.That(ui.BtnUse.transform.IsChildOf(ui.BuildViewport.transform), Is.False);
-                Assert.That(ui.BtnUse.transform.parent.parent, Is.SameAs(ui.FacilityPanel.transform.parent));
+                Assert.That(ui.BtnUse.transform.parent.parent, Is.SameAs(ui.FacilityPanel.transform));
+                foreach (var service in new[] { ui.BtnRefillAmmo, ui.BtnResearch, ui.BtnOpenWorkshop })
+                    Assert.That(service.transform.parent, Is.SameAs(ui.BtnUse.transform.parent));
                 Assert.That(ui.BuildViewport.gameObject.activeSelf, Is.False);
                 Assert.That(ui.BtnBuildMenu.gameObject.activeSelf, Is.True);
                 Assert.That(ui.BaseText.gameObject.activeSelf, Is.False);
@@ -99,14 +101,9 @@ namespace Game.Tests
                 setMenuOpen.Invoke(controller, new object[] { true, false });
                 Assert.That(ui.BtnTurret.gameObject.activeInHierarchy, Is.False);
                 Assert.That(ui.BtnBarricade.gameObject.activeInHierarchy, Is.True);
-                Assert.That(ui.BtnCraft.gameObject.activeInHierarchy, Is.True);
-                Assert.That(((RectTransform)ui.BtnCraft.transform).anchoredPosition.y, Is.EqualTo(-rowStep));
-                bool workshopEnabled = catalog.Facilities.Any(item => item.Id == DefenseWorkshopSystem.FacilityId);
-                Assert.That(ui.BtnBuildWorkshop.gameObject.activeInHierarchy, Is.EqualTo(workshopEnabled));
-                if (workshopEnabled)
-                    Assert.That(((RectTransform)ui.BtnBuildWorkshop.transform).anchoredPosition.y, Is.EqualTo(-2 * rowStep));
-                float expectedHeight = barricadeRect.rect.height + (workshopEnabled ? 2 : 1) * rowStep;
-                Assert.That(viewport.rect.height, Is.EqualTo(expectedHeight).Within(.001f));
+                Assert.That(ui.BtnCraft.gameObject.activeInHierarchy, Is.False);
+                Assert.That(ui.BtnBuildWorkshop.gameObject.activeInHierarchy, Is.False);
+                Assert.That(viewport.rect.height, Is.EqualTo(barricadeRect.rect.height).Within(.001f));
                 Assert.That(catalog.Facilities.Any(item => item.Id == "turret"), Is.False);
                 Assert.That(catalog.FacilityLevels.Any(item => item.FacilityId == "turret"), Is.False);
                 Assert.That(catalog.Researches.Any(item => item.Id.StartsWith("research.turret.")), Is.False);
@@ -136,6 +133,8 @@ namespace Game.Tests
                     params UnityEngine.UI.Button[] visible)
                 {
                     refresh.Invoke(controller, new object[] { selectedFacility, false, true, materials });
+                    typeof(DefenseHudUICtrl).GetMethod("RefreshBaseServices", instanceFlags)
+                        .Invoke(controller, new object[] { false, true, materials });
                     foreach (var button in new[] { ui.BtnResearch, ui.BtnUpgrade,
                                  ui.BtnDemolish, ui.BtnRebuildBase, ui.BtnConfirmDemolition, ui.BtnCancelDemolition, ui.BtnRepair })
                         Assert.That(button.gameObject.activeInHierarchy, Is.EqualTo(System.Array.IndexOf(visible, button) >= 0),
@@ -155,15 +154,15 @@ namespace Game.Tests
                 selection.SetValue(controller, null);
                 var tower = new DefenseFacilityState { InstanceId = "tower", FacilityId = "turret", Level = 1, Health = 150, MaxHealth = 150 };
                 facilities.Facilities.Add(tower.InstanceId, tower);
-                CheckActions(tower, 100, ui.BtnResearch);
-                Assert.That(ui.BtnResearch.interactable, Is.True);
+                CheckActions(tower, 100);
+                Assert.That(researchSystem.GetBaseResearch(out var researchFacility).Id, Is.EqualTo("test.turret.2"));
+                Assert.That(researchFacility, Is.EqualTo("turret"));
 
                 string researchId = researchSystem.GetNextResearch("turret").Id;
                 research.PendingResearchId = researchId;
                 research.RemainingSeconds = 5f;
-                CheckActions(tower, 100, ui.BtnResearch);
-                Assert.That(ui.ResearchText.text, Is.EqualTo(Loc.T("ui.defense.researching", 5)));
-                Assert.That(ui.BtnResearch.interactable, Is.False);
+                CheckActions(tower, 100);
+                Assert.That(researchSystem.RemainingSeconds(researchSystem.GetBaseResearch(out _).Id), Is.EqualTo(5));
                 researchSystem.Tick(5f);
                 CheckActions(tower, 0, ui.BtnUpgrade);
                 Assert.That(ui.BtnUpgrade.interactable, Is.False);
@@ -176,7 +175,7 @@ namespace Game.Tests
                 Assert.That(ui.BtnUpgrade.interactable, Is.False);
                 tower.UpgradeRemainingSeconds = 0f;
                 tower.Level = 2;
-                CheckActions(tower, 100, ui.BtnResearch);
+                CheckActions(tower, 100);
                 tower.Level = 3;
                 CheckActions(tower, 100);
                 CheckActions(null, 100);
@@ -190,12 +189,12 @@ namespace Game.Tests
                 tower.Level = 2;
                 tower.Health = 108;
                 tower.MaxHealth = 180;
-                CheckActions(tower, 100, ui.BtnResearch, ui.BtnDemolish, ui.BtnRepair);
+                CheckActions(tower, 100, ui.BtnDemolish, ui.BtnRepair);
                 Assert.That(ui.DemolishText.text, Is.EqualTo(Loc.T("ui.defense.demolish_refund", 27)));
                 Assert.That(ui.RepairText.text, Is.EqualTo(Loc.T("ui.defense.repair_cost", 18)));
                 Assert.That(ui.PointText.text, Does.Contain("2.0"));
                 Assert.That(ui.BtnRepair.interactable, Is.True);
-                CheckActions(tower, 17, ui.BtnResearch, ui.BtnDemolish, ui.BtnRepair);
+                CheckActions(tower, 17, ui.BtnDemolish, ui.BtnRepair);
                 Assert.That(ui.BtnRepair.interactable, Is.False);
                 tower.RepairRemainingSeconds = 1f;
                 CheckActions(tower, 100, ui.BtnDemolish, ui.BtnRepair);
@@ -209,7 +208,7 @@ namespace Game.Tests
                 Assert.That(ui.PointText.text, Is.EqualTo(Loc.T("ui.defense.demolish_prompt", Loc.T("ui.defense.turret"), 27)));
 
                 wave.Phase = DefenseWavePhase.Assault;
-                CheckActions(tower, 100, ui.BtnResearch, ui.BtnRepair);
+                CheckActions(tower, 100, ui.BtnRepair);
                 Assert.That(pending.GetValue(controller), Is.Null);
             }
             finally

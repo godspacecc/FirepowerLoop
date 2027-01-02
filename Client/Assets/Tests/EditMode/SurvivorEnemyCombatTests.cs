@@ -967,27 +967,29 @@ namespace Game.Tests
             Assert.That(run.BasePosition, Is.EqualTo(Vector2.zero));
             Assert.That(facilities.Facilities["legacy-turret"].Position, Is.EqualTo(new Vector2(0f, 4f)));
 
-            // 医疗站完工后就地治疗，远离、满血及被摧毁时不消耗建材。
-            var stationPosition = new Vector2(1f, -2f);
+            // 主据点完工后就地治疗，远离、满血及被摧毁时不消耗建材。
             supplies.Add(material, 40);
-            Assert.That(facilitySystem.TryBuildAt(DefenseFacilitySystem.MedicalStationId, stationPosition), Is.True);
-            var station = facilities.Facilities.Values.Single(item => item.FacilityId == DefenseFacilitySystem.MedicalStationId);
+            Assert.That(facilitySystem.TryGetBuildOption(DefenseFacilitySystem.MedicalStationId, out _), Is.False);
+            Assert.That(facilitySystem.TryGetBuildOption(DefenseWorkshopSystem.FacilityId, out _), Is.False);
+            Assert.That(facilitySystem.TryGetBuildOption("turret", out _), Is.False);
             playerModel.Health = 50;
             int beforeTreatment = supplies.Count(material);
-            Assert.That(facilitySystem.TryTreatPlayer(station.InstanceId), Is.False);
-            facilitySystem.TickWork(station.BuildRemainingSeconds);
-            playerModel.Position = stationPosition + Vector2.right * 4f;
-            Assert.That(facilitySystem.TryTreatPlayer(station.InstanceId), Is.False);
+            playerModel.Position = run.BasePosition;
+            run.BaseBuildRemainingSeconds = 1f;
+            Assert.That(facilitySystem.TryTreatPlayer(), Is.False);
+            run.BaseBuildRemainingSeconds = 0f;
+            playerModel.Position = run.BasePosition + Vector2.right * 4f;
+            Assert.That(facilitySystem.TryTreatPlayer(), Is.False);
             Assert.That(supplies.Count(material), Is.EqualTo(beforeTreatment));
-            playerModel.Position = stationPosition + Vector2.right * 2f;
-            Assert.That(facilitySystem.TryTreatPlayer(station.InstanceId), Is.True);
+            playerModel.Position = run.BasePosition + Vector2.right * 2f;
+            Assert.That(facilitySystem.TryTreatPlayer(), Is.True);
             Assert.That(playerModel.Health, Is.EqualTo(75));
             Assert.That(supplies.Count(material), Is.EqualTo(beforeTreatment - 10));
             playerModel.Health = playerModel.MaximumHealth;
-            Assert.That(facilitySystem.TryTreatPlayer(station.InstanceId), Is.False);
-            Assert.That(facilitySystem.TryApplyDamage(station.InstanceId, station.Health), Is.True);
+            Assert.That(facilitySystem.TryTreatPlayer(), Is.False);
+            run.BaseHealth = 0;
             playerModel.Health = 50;
-            Assert.That(facilitySystem.TryTreatPlayer(station.InstanceId), Is.False);
+            Assert.That(facilitySystem.TryTreatPlayer(), Is.False);
             Assert.That(supplies.Count(material), Is.EqualTo(beforeTreatment - 10));
 
             playerModel.Health = 0;

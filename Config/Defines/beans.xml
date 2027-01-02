@@ -768,6 +768,7 @@
         <var name="EnemyCount" type="int"/>
         <var name="SpawnIntervalSeconds" type="float"/>
         <var name="EnemyWeights" type="string"/>
+        <var name="SecondarySpawnPercent" type="int" comment="副攻刷怪占比，0 表示沿用任意方向生成，最大 49"/>
     </bean>
     <bean name="DefenseSupplyConfig" group="e">
         <var name="Id" type="string"/>

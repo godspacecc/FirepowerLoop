@@ -24,6 +24,7 @@ public sealed partial class DefenseWaveConfig : Luban.BeanBase
         EnemyCount = _buf.ReadInt();
         SpawnIntervalSeconds = _buf.ReadFloat();
         EnemyWeights = _buf.ReadString();
+        SecondarySpawnPercent = _buf.ReadInt();
     }
 
     public static DefenseWaveConfig DeserializeDefenseWaveConfig(ByteBuf _buf)
@@ -39,6 +40,10 @@ public sealed partial class DefenseWaveConfig : Luban.BeanBase
     public readonly int EnemyCount;
     public readonly float SpawnIntervalSeconds;
     public readonly string EnemyWeights;
+    /// <summary>
+    /// 副攻刷怪占比，0 表示沿用任意方向生成，最大 49
+    /// </summary>
+    public readonly int SecondarySpawnPercent;
    
     public const int __ID__ = 1897201115;
     public override int GetTypeId() => __ID__;
@@ -58,6 +63,7 @@ public sealed partial class DefenseWaveConfig : Luban.BeanBase
         + "EnemyCount:" + EnemyCount + ","
         + "SpawnIntervalSeconds:" + SpawnIntervalSeconds + ","
         + "EnemyWeights:" + EnemyWeights + ","
+        + "SecondarySpawnPercent:" + SecondarySpawnPercent + ","
         + "}";
     }
 }

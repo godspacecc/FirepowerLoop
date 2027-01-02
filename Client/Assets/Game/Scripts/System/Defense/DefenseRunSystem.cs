@@ -240,10 +240,10 @@ namespace Game
                 return;
             }
             bool wavesPaused = this.GetSystem<MapBuildSystem>()?.WavesPaused == true;
-            if (!wavesPaused && Waves.TryConsumeSpawn(seconds, out var enemyId))
+            if (!wavesPaused && Waves.TryConsumeSpawn(seconds, out var enemyId, out var preferredDirection))
             {
                 var before = Enemies.ActiveEnemyCount;
-                if (!Enemies.TrySpawnEnemyForMode(enemyId, out var error))
+                if (!Enemies.TrySpawnEnemyForMode(enemyId, out var error, preferredDirection, Model.BasePosition))
                     Log.Error($"[DefenseRunSystem] 刷怪失败：{error}");
                 if (Enemies.ActiveEnemyCount > before) Waves.ConfirmSpawn();
             }
@@ -408,7 +408,7 @@ namespace Game
             if (data.Facility?.Facilities != null)
                 foreach (var item in data.Facility.Facilities)
                 {
-                    if (item == null || string.IsNullOrEmpty(item.InstanceId) ||
+                    if (item == null || string.IsNullOrEmpty(item.InstanceId) || IsMergedService(item.FacilityId) ||
                         (!TryRestorePosition(item.Position, out var position) &&
                          !TryRestoreLegacyPosition(config, item.PointId, out position))) continue;
                     var restored = new DefenseFacilityState
@@ -432,7 +432,8 @@ namespace Game
             if (data.Facility?.PendingBuilds != null)
                 foreach (var item in data.Facility.PendingBuilds)
                 {
-                    if (item == null || string.IsNullOrEmpty(item.FacilityId) || RestoreRemaining(item.RemainingSeconds) <= 0f ||
+                    if (item == null || string.IsNullOrEmpty(item.FacilityId) || IsMergedService(item.FacilityId) ||
+                        RestoreRemaining(item.RemainingSeconds) <= 0f ||
                         !TryRestoreLegacyPosition(config, item.PointId, out var position)) continue;
                     string instanceId = "legacy-build." + item.PointId;
                     facility.Facilities.TryAdd(instanceId, new DefenseFacilityState
@@ -480,6 +481,10 @@ namespace Game
         /// <summary>用现有检查点坐标格式保存建筑的战场平面位置。</summary>
         private static DefensePickupLocation CapturePosition(Vector2 position)
             => new DefensePickupLocation { X = position.x, Y = position.y };
+
+        /// <summary>旧存档中的独立服务设施已归入主据点，无须恢复占地。</summary>
+        private static bool IsMergedService(string facilityId) =>
+            facilityId == DefenseFacilitySystem.MedicalStationId || facilityId == DefenseWorkshopSystem.FacilityId;
 
         private static bool TryRestorePosition(DefensePickupLocation data, out Vector2 position)
         {

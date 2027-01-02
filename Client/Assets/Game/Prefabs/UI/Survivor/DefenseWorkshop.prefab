@@ -1396,6 +1396,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8232854153262485756}
   - component: {fileID: 7624074216682575008}
+  - component: {fileID: -6225111497999116351}
   m_Layer: 5
   m_Name: DefenseWorkshop
   m_TagString: Untagged
@@ -1454,6 +1455,24 @@ MonoBehaviour:
   - key: EmptyRecipes
     gameObject: {fileID: 7435344634410559956}
     TypeName: UnityEngine.GameObject
+--- !u!114 &-6225111497999116351
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7706750701160761325}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c24d340de89b69f499835c18925bf36b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  BtnClose: {fileID: 5173441497894707500}
+  Entries: {fileID: 7988407382025260498}
+  Scroll: {fileID: 6527847382116784094}
+  ResearchStatus: {fileID: 547583672045466209}
+  BtnSubmit: {fileID: 154152073295930959}
+  EmptyRecipes: {fileID: 7435344634410559956}
 --- !u!1 &8924073070331141645
 GameObject:
   m_ObjectHideFlags: 0

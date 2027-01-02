@@ -1,5 +1,7 @@
 using System;
 using QFramework;
+using UnityEngine;
+using Random = System.Random;
 
 namespace Game
 {
@@ -65,8 +67,13 @@ namespace Game
         }
 
         public bool TryConsumeSpawn(float seconds, out string enemyId)
+            => TryConsumeSpawn(seconds, out enemyId, out _);
+
+        /// <summary>按本波已生成序号分配敌种及偏好的来敌方向。</summary>
+        internal bool TryConsumeSpawn(float seconds, out string enemyId, out Vector2 preferredDirection)
         {
             enemyId = null;
+            preferredDirection = default;
             if (config == null || Model.Phase != DefenseWavePhase.Assault || Model.WaveIndex <= 0) return false;
             if (!TryGetWave(config, Model.WaveIndex, out var wave) || Model.SpawnedCount >= wave.EnemyCount) return false;
             Model.SpawnClock -= Math.Max(0, seconds);
@@ -93,6 +100,7 @@ namespace Game
                 if (roll < weights[i])
                 {
                     enemyId = ids[i];
+                    preferredDirection = GetPreferredDirection(Model.WaveIndex, Model.SpawnedCount, wave.SecondarySpawnPercent);
                     return true;
                 }
                 roll -= weights[i];
@@ -102,6 +110,23 @@ namespace Game
 
         /// <summary>敌人真正创建后才消耗本波配额。</summary>
         internal void ConfirmSpawn() => Model.SpawnedCount++;
+
+        /// <summary>主攻方向逐波轮换，副攻从相邻方向均匀穿插，重试沿用同一序号。</summary>
+        private static Vector2 GetPreferredDirection(int waveIndex, int spawnedCount, int secondaryPercent)
+        {
+            if (secondaryPercent == 0) return Vector2.zero;
+            // 以比例区间的中间位置刷出副攻，避免副攻集中到波次尾部。
+            long scaled = (long)spawnedCount * secondaryPercent + 50;
+            bool secondary = (scaled + secondaryPercent) / 100 > scaled / 100;
+            int directionIndex = ((waveIndex - 1) % 4 + (secondary ? 1 : 0)) % 4;
+            return directionIndex switch
+            {
+                0 => Vector2.up,
+                1 => Vector2.right,
+                2 => Vector2.down,
+                _ => Vector2.left
+            };
+        }
 
         /// <summary>按实际波次解析配置，末波之后沿用末波参数并增加敌人配额。</summary>
         internal static bool TryGetWave(DefenseConfigCatalogDefinition config, int index, out DefenseWaveDefinition result)
@@ -121,7 +146,7 @@ namespace Game
                 var extraEnemies = (long)(index - templateIndex) * config.Rule.EndlessEnemyCountIncrement;
                 var enemyCount = (int)Math.Min(config.Rule.EndlessEnemyCountCap, wave.EnemyCount + extraEnemies);
                 result = new DefenseWaveDefinition(wave.Id, wave.RuleId, index, wave.PreparationSeconds,
-                    wave.DurationSeconds, enemyCount, wave.SpawnIntervalSeconds, wave.EnemyWeights);
+                    wave.DurationSeconds, enemyCount, wave.SpawnIntervalSeconds, wave.EnemyWeights, wave.SecondarySpawnPercent);
                 return true;
             }
             return false;
