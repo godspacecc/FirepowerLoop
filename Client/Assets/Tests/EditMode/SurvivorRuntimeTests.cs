@@ -723,6 +723,26 @@ namespace Game.Tests
             bullets.Add(99,new ArcadeProjectileRuntime{Id=99});system.Stop();
             Assert.That(bullets,Is.Empty,"退出应由武器运行模块释放弹丸状态");
         }
+        /// <summary>省略主武器攻击能力时，战斗帧仍推进，满弹也不会自动开火。</summary>
+        [Test] public void BattleFrameAdvancesWithoutPrimaryAttack()
+        {
+            UIHelper.ResetForTests();
+            var app = new AppStateModel();
+            architecture.RegisterModel(app);
+            app.CurrentState.Value = AppState.Playing;
+            Set("spawningEnabled", false);
+            var enemy = new ArcadeEnemyRuntime { Id = 901, Health = 100, MaxHealth = 100, Position = playerModel.Position + Vector2.up * 2 };
+            Get<Dictionary<int, ArcadeEnemyRuntime>>("enemies").Add(enemy.Id, enemy);
+            int rounds = magazineModel.Rounds;
+            var elapsed = model.State.ElapsedSeconds;
+
+            Call("TickFrame", .05f);
+
+            Assert.That(model.State.ElapsedSeconds, Is.GreaterThan(elapsed));
+            Assert.That(magazineModel.Rounds, Is.EqualTo(rounds));
+            Assert.That(weaponSystem.ProjectileCount, Is.Zero);
+        }
+
         /// <summary>经验与金币拾取重复更新时复用同一 ID 缓冲区，退出只清内容不替换实例。</summary>
         [Test] public void DropUpdateReusesStableScratchBuffers()
         {
@@ -818,19 +838,19 @@ namespace Game.Tests
                 Assert.That(magazineSystem.TryConsumeRound(), Is.True);
 
                 var aim = playerModel.Position + Vector2.right;
-                weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aim, true);
+                architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, aim, true);
                 Assert.That(dryFireCues, Is.Zero);
 
                 magazineSystem.AdvanceReload(magazineSystem.ReloadDuration);
                 Assert.That(magazineSystem.TryConsumeRound(), Is.True);
-                weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aim, true);
+                architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, aim, true);
                 Assert.That(dryFireCues, Is.Zero);
 
                 for (int press = 1; press <= 2; press++)
                 {
-                    weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aim, false);
-                    weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aim, true);
-                    weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aim, true);
+                    architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, aim, false);
+                    architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, aim, true);
+                    architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, aim, true);
                     Assert.That(dryFireCues, Is.EqualTo(press));
                 }
             }

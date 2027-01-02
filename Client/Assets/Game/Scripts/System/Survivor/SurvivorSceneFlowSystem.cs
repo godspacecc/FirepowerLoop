@@ -34,14 +34,14 @@ namespace Game
         /// <summary>系统持有完整开局互斥、加载界面及资源准备，不依赖菜单界面的存活状态。</summary>
         /// <param name="cancellationToken">请求取消本次开局时使用的信号。</param>
         public UniTask<SurvivorSceneFlowResult> StartAsync(CancellationToken cancellationToken = default)
-            => StartRunAsync(null, null, cancellationToken);
+            => StartRunAsync(null, null, () => this.GetSystem<SurvivorAutoAttackSystem>(), cancellationToken);
 
         /// <summary>通过统一的场景流程启动据点防守新局。</summary>
         public UniTask<SurvivorSceneFlowResult> StartDefenseAsync(CancellationToken cancellationToken = default)
         {
             if (!this.GetUtility<IRuntimeConfigProvider>().TryGetDefense(out var config, out var error))
                 return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.ResourcePreparationFailed, error));
-            return StartRunAsync(config, null, cancellationToken);
+            return StartRunAsync(config, null, BeginDefensePrimaryAttack, cancellationToken);
         }
 
         /// <summary>按玩家选中的地图开始据点对局。</summary>
@@ -49,11 +49,22 @@ namespace Game
         {
             if (!this.GetUtility<IRuntimeConfigProvider>().TryGetDefenseMap(mapId, out _, out var config, out var error))
                 return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.ResourcePreparationFailed, error));
-            return StartRunAsync(config, null, cancellationToken);
+            return StartRunAsync(config, null, BeginDefensePrimaryAttack, cancellationToken);
+        }
+
+        /// <summary>据点开局与续局共用手动攻击，输入来自当前战场 HUD。</summary>
+        private ISurvivorPrimaryAttack BeginDefensePrimaryAttack() =>
+            this.GetSystem<SurvivorManualAttackSystem>().BeginRun(ReadDefensePrimaryAim);
+
+        private static Vector2? ReadDefensePrimaryAim(out bool held)
+        {
+            held = false;
+            return UIHelper.GetUICtrl<DefenseHudUICtrl>()?.ReadPrimaryAim(out held);
         }
 
         private async UniTask<SurvivorSceneFlowResult> StartRunAsync(
-            DefenseConfigCatalogDefinition defenseConfig, DefenseRunSaveData save, CancellationToken cancellationToken)
+            DefenseConfigCatalogDefinition defenseConfig, DefenseRunSaveData save,
+            Func<ISurvivorPrimaryAttack> createPrimaryAttack, CancellationToken cancellationToken)
         {
             if (cancellationToken.IsCancellationRequested || lifetime.IsCancellationRequested)
             {
@@ -123,7 +134,8 @@ namespace Game
                     return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled, "开局资源未准备完成");
                 linked.Token.ThrowIfCancellationRequested();
 
-                var result = await StartSurvivorSceneAsync(linked.Token, loading, loadingRequest, defenseConfig, save);
+                var result = await StartSurvivorSceneAsync(linked.Token, loading, loadingRequest, defenseConfig,
+                    save, createPrimaryAttack);
                 ready = result.Success;
                 return result;
             }
@@ -156,7 +168,8 @@ namespace Game
         /// <summary>先准备所需资源，再检查开局配置并进入地图；任一步失败都会清理本次开局。</summary>
         private async UniTask<SurvivorSceneFlowResult> StartSurvivorSceneAsync(
             CancellationToken cancellationToken, LoadingUICtrl loading, int loadingRequest,
-            DefenseConfigCatalogDefinition defenseConfig, DefenseRunSaveData save)
+            DefenseConfigCatalogDefinition defenseConfig, DefenseRunSaveData save,
+            Func<ISurvivorPrimaryAttack> createPrimaryAttack)
         {
             if (cancellationToken.IsCancellationRequested || lifetime.IsCancellationRequested)
                 return SurvivorSceneFlowResult.Fail(SurvivorErrorCode.EntryCancelled, "幸存者开局已取消");
@@ -192,7 +205,7 @@ namespace Game
                 if (defenseConfig != null && save == null)
                     deploymentPosition = this.GetSystem<DefenseDeploymentSystem>().PickPlayerSpawn(defenseConfig);
                 if (!system.TryStart(out errorCode, out errorDetail, deploymentPosition, defenseConfig?.Gameplay,
-                        defenseConfig?.Rule.RifleReserveCapacity ?? 0))
+                        defenseConfig?.Rule.RifleReserveCapacity ?? 0, createPrimaryAttack))
                     throw new SurvivorErrorException(errorCode, errorDetail);
                 // 地图加载完成不代表农场资源已就绪；资源出错时仍按本次进入失败处理。
                 loading?.ReportEntryPreparationText(loadingRequest, .85f, () => Texts.ArcadeIslandLoading);
@@ -417,7 +430,7 @@ namespace Game
                 return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.ResourcePreparationFailed, configError));
             if (save.RuleId != defenseConfig.Rule.Id)
                 return UniTask.FromResult(SurvivorSceneFlowResult.Fail(SurvivorErrorCode.Unexpected, "据点防守存档与当前地图配置不匹配"));
-            return StartRunAsync(defenseConfig, save, cancellationToken);
+            return StartRunAsync(defenseConfig, save, BeginDefensePrimaryAttack, cancellationToken);
         }
 
         /// <summary>重开前先保存并清理当前对局，再按新局流程开始，避免沿用旧敌人和强化。</summary>

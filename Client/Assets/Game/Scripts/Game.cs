@@ -179,6 +179,8 @@ namespace Game
             RegisterSystem(new SurvivorSupportWeaponSystem());
             RegisterSystem(new SurvivorWeaponModifierSystem());
             RegisterSystem(new SurvivorWeaponSystem());
+            RegisterSystem(new SurvivorAutoAttackSystem());
+            RegisterSystem(new SurvivorManualAttackSystem());
             RegisterSystem(new SurvivorUpgradeSystem());
             RegisterSystem(new SurvivorRecoverySystem());
             RegisterSystem(new SurvivorWeaponUpgradeSystem());

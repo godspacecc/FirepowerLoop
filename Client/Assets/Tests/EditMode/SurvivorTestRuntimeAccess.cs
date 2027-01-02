@@ -54,6 +54,8 @@ namespace Game.Tests
             EnsureSystem(architecture,()=>new SurvivorWeaponUpgradeSystem());
             EnsureSystem(architecture,()=>new SurvivorWeaponModifierSystem());
             EnsureSystem(architecture,()=>new SurvivorWeaponSystem());
+            EnsureSystem(architecture,()=>new SurvivorAutoAttackSystem());
+            EnsureSystem(architecture,()=>new SurvivorManualAttackSystem());
             EnsureSystem(architecture,()=>new SurvivorPickupSystem());
             EnsureSystem(architecture,()=>new SurvivorThrowableSystem());
             EnsureSystem(architecture,()=>new SurvivorDroneSystem());
@@ -175,7 +177,7 @@ namespace Game.Tests
             if(name=="Fire")
             {
                 var input=Get<PlayerInputCtrl>(system,"input");
-                architecture.GetSystem<SurvivorWeaponSystem>().TickPrimaryWeapon(input.MoveInput);
+                architecture.GetSystem<SurvivorAutoAttackSystem>().Tick(input.MoveInput);
                 return null;
             }
 

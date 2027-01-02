@@ -26,6 +26,8 @@ namespace Game
         private ISurvivorSupportWeaponPresentationPort supportView;
         private ISurvivorPickupFeedbackPresentationPort pickupView;
         private PlayerInputCtrl input;
+        /// <summary>开局时由模式选定的主武器攻击能力。</summary>
+        private ISurvivorPrimaryAttack primaryAttack;
         private SurvivorResultFileStore store;
         /// <summary>玩家移动、生命和受击状态由玩家系统维护。</summary>
         private float spawnClock;
@@ -241,11 +243,13 @@ namespace Game
         }
         /// <summary>使用当前布局的默认出生坐标开始对局准备。</summary>
         public bool TryStart(out SurvivorErrorCode errorCode,out string errorDetail)
-            => TryStart(out errorCode, out errorDetail, null);
+            => TryStart(out errorCode, out errorDetail, null,
+                createPrimaryAttack: () => this.GetSystem<SurvivorAutoAttackSystem>());
 
         /// <summary>据点进场可传入投放坐标、地图与本局备用弹药上限。</summary>
         internal bool TryStart(out SurvivorErrorCode errorCode, out string errorDetail, Vector2? deploymentPosition,
-            DefenseMapGameplayData map = null, int rifleReserveCapacity = 0)
+            DefenseMapGameplayData map = null, int rifleReserveCapacity = 0,
+            Func<ISurvivorPrimaryAttack> createPrimaryAttack = null)
         {
             errorCode=SurvivorErrorCode.None;errorDetail=null;
             if(Model.Active){errorCode=SurvivorErrorCode.RunAlreadyActive;errorDetail="幸存者局已经开始";return false;}
@@ -278,6 +282,7 @@ namespace Game
                 else arenaView.UseAuthoredMap(this.GetModel<MapSceneModel>().CurrentHandle.Context.MapContentRoot.transform, mapBlockers);
                 if (map?.GuardPoints.Length > 0) EnemySystem.SpawnGuards(map.GuardPoints);
                 WeaponSystem.EquipStartingWeapon();
+                primaryAttack = createPrimaryAttack?.Invoke();
                 input.Enable();
                 Publish();
                 return true;
@@ -285,7 +290,7 @@ namespace Game
             catch(Exception ex){Stop();errorCode=SurvivorErrorCode.Unexpected;errorDetail=ex.Message;return false;}
         }
         /// <summary>清理本局，不改闯关进度；正常退出前必须先保存结算结果。</summary>
-        public void Stop(){Weather?.Stop();spawningEnabled=true;dayNightTimeOffset=0;battlePrepared=false;input?.Disable();Recovery.Stop();Player.Stop();Pickup.Stop();Horde.Stop();EnemySystem.Stop();EnemyAura.Stop();EnemyAbility.Stop();Throwable.Stop();Drone.Stop();Support.Stop();Modifier.Stop();WeaponSystem.Stop();Magazine.Stop();UpgradeSystem.Stop();WeaponUpgradeSystem.Stop();DraftSystem.Stop();StatusEffectOwner.EndRun();if(ownsView)view?.End();ownsView=false;Model.Active=false;Model.Paused=false;Model.RifleAmmo=Model.RifleMagazineSize=0;Model.RifleReloadTimeRemaining=Model.RifleReloadProgress=0;Model.MolotovCooldownRemaining=Model.MolotovCooldownDuration=0;Model.SlimeBottleCooldownRemaining=Model.SlimeBottleCooldownDuration=0;Model.RocketCooldownRemaining=Model.RocketCooldownDuration=0;}
+        public void Stop(){primaryAttack?.Stop();primaryAttack=null;Weather?.Stop();spawningEnabled=true;dayNightTimeOffset=0;battlePrepared=false;input?.Disable();Recovery.Stop();Player.Stop();Pickup.Stop();Horde.Stop();EnemySystem.Stop();EnemyAura.Stop();EnemyAbility.Stop();Throwable.Stop();Drone.Stop();Support.Stop();Modifier.Stop();WeaponSystem.Stop();Magazine.Stop();UpgradeSystem.Stop();WeaponUpgradeSystem.Stop();DraftSystem.Stop();StatusEffectOwner.EndRun();if(ownsView)view?.End();ownsView=false;Model.Active=false;Model.Paused=false;Model.RifleAmmo=Model.RifleMagazineSize=0;Model.RifleReloadTimeRemaining=Model.RifleReloadProgress=0;Model.MolotovCooldownRemaining=Model.MolotovCooldownDuration=0;Model.SlimeBottleCooldownRemaining=Model.SlimeBottleCooldownDuration=0;Model.RocketCooldownRemaining=Model.RocketCooldownDuration=0;}
 
         /// <summary>允许在幸存者生存局暂停期间切换刷怪，离场后恢复默认。</summary>
         internal bool TrySetSpawningForTests(bool enabled, out string message)
@@ -574,14 +579,8 @@ namespace Game
             // 保持旧武器帧内顺序；每个可选功能由各自 System 推进。
             Modifier.TickEffects(dt);
             if (WeaponSystem.HasRifleEquipped) Magazine.AdvanceReload(dt);
-            if (defending)
-            {
-                var hud = UIHelper.GetUICtrl<DefenseHudUICtrl>();
-                bool attackHeld = false;
-                var aimPoint = hud?.ReadPrimaryAim(out attackHeld);
-                WeaponSystem.TickDefensePrimaryWeapon(input.MoveInput, aimPoint, attackHeld);
-            }
-            else WeaponSystem.TickPrimaryWeapon(input.MoveInput);
+            if (primaryAttack != null) primaryAttack.Tick(input.MoveInput);
+            else WeaponSystem.FaceMovementWhenNotFiring(input.MoveInput);
             Drone.Tick(dt);
             Throwable.Tick(dt);
             Support.Tick(dt);

@@ -16,8 +16,6 @@ namespace Game
         private ArcadeWeaponDefinition? defenseWeapon;
         /// <summary>由本图玩家配置提供的徒手近战参数，空标识表示没有实际装备。</summary>
         private ArcadeWeaponDefinition? defenseFists;
-        /// <summary>记录本次按住攻击的状态，空仓时一次按键只响一次。</summary>
-        private bool defenseAttackHeld;
         /// <summary>本次弩射击的装填周期，仅用于表现进度。</summary>
         private float crossbowCycleSeconds;
         private const string CrossbowId = "weapon.crossbow";
@@ -46,7 +44,7 @@ namespace Game
         private List<int> segmentCandidates=>State.segmentCandidates;
         private float fireClock {get=>State.fireClock;set=>State.fireClock=value;}
         private int fireSequence {get=>State.fireSequence;set=>State.fireSequence=value;}
-        private int rifleFacingTarget {get=>State.rifleFacingTarget;set=>State.rifleFacingTarget=value;}
+        internal int rifleFacingTarget {get=>State.rifleFacingTarget;set=>State.rifleFacingTarget=value;}
         private Vector2 player=>Player.Position;
         private Vector2 facing {get=>Player.Facing;set=>Player.SetFacing(value);}
 
@@ -128,7 +126,6 @@ namespace Game
         public void Stop()
         {
             defenseWeapon = null;
-            defenseAttackHeld = false;
             crossbowCycleSeconds = 0f;
             State.Stop();
         }
@@ -139,37 +136,48 @@ namespace Game
         /// <summary>唯一战斗帧在既有时钟位置推进步枪冷却。</summary>
         internal void AdvanceFrameClock(float deltaTime)=>fireClock-=deltaTime;
 
-        /// <summary>街机幸存者步枪继续按原规则自动索敌。</summary>
-        internal void TickPrimaryWeapon(Vector2 moveInput) => Fire(moveInput);
+        /// <summary>按当前武器的攻击距离和视野限制确定自动选敌范围。</summary>
+        internal float PrimaryTargetRange => Mathf.Min(CurrentAimRange, defenseWeapon is ArcadeWeaponDefinition equipped
+            ? equipped.Behavior == global::ArcadeWeaponBehavior.Melee ? equipped.MeleeRange : equipped.ProjectileSpeed * equipped.ProjectileLifetimeSeconds
+            : config.WeaponLevel("Rifle", State.Loadout.LevelOf("Rifle")).Range);
 
-        /// <summary>据点手持武器朝玩家指定的方向攻击，冷却期间仍可转动瞄准。</summary>
-        internal void TickDefensePrimaryWeapon(Vector2 moveInput, Vector2? aimPoint, bool attackHeld)
+        /// <summary>供攻击方式查询当前武器是否正在冷却或等待弹药。</summary>
+        internal bool PrimaryCoolingDown => fireClock > 0f;
+        internal bool PrimaryHasAmmo => !HasRifleEquipped || Magazine.CanFire;
+
+        /// <summary>按攻击方式提交的方向尝试使用当前武器，手动按下时允许播放空仓反馈。</summary>
+        internal bool TryAttackPrimary(Vector2 direction, bool attackPressed)
         {
-            bool pressed = attackHeld && !defenseAttackHeld;
-            defenseAttackHeld = attackHeld;
-            if (!aimPoint.HasValue)
-            {
-                FaceMovementWhenNotFiring(moveInput);
-                return;
-            }
-
-            var direction = aimPoint.Value - player;
-            if (direction.sqrMagnitude <= .0001f) return;
-            facing = direction.normalized;
-            if (pressed && HasRifleEquipped && Magazine.Rounds == 0 && !Magazine.IsReloading)
+            if (attackPressed && HasRifleEquipped && Magazine.Rounds == 0 && !Magazine.IsReloading)
                 this.SendEvent(new DefenseSoundCueEvent(DefenseSoundCueKind.DryFire));
-            if (!attackHeld || fireClock > 0f) return;
+            if (PrimaryCoolingDown || !PrimaryHasAmmo) return false;
 
             if (defenseWeapon is ArcadeWeaponDefinition equipped)
             {
                 if (equipped.Behavior == global::ArcadeWeaponBehavior.Melee)
+                {
+                    FacePrimaryDirection(direction);
                     SwingDefenseWeapon(equipped);
-                else
-                    ShootDefenseArrow(equipped);
+                    return true;
+                }
+                if (!TryFirePrimary()) return false;
+                FacePrimaryDirection(direction);
+                ShootDefenseArrow(equipped);
+                return true;
             }
-            else if (Magazine.CanFire && TryFirePrimary() &&
-                     FireRifle(config.WeaponLevel("Rifle", State.Loadout.LevelOf("Rifle"))))
+
+            if (!TryFirePrimary()) return false;
+            FacePrimaryDirection(direction);
+            if (FireRifle(config.WeaponLevel("Rifle", State.Loadout.LevelOf("Rifle"))) &&
+                this.GetSystem<DefenseRunSystem>()?.IsActive == true)
                 this.GetSystem<DefenseGroundWeaponSystem>()?.WearHeldWeapon();
+            return true;
+        }
+
+        /// <summary>按照有效攻击方向转身，重合时保留原方向。</summary>
+        internal void FacePrimaryDirection(Vector2 direction)
+        {
+            if (direction.sqrMagnitude > .0001f) facing = direction.normalized;
         }
 
         /// <summary>武器在同一视野内，且与角色之间没有墙体。</summary>
@@ -222,7 +230,6 @@ namespace Game
         /// <summary>弓弩沿瞄准方向发射单箭，共用弹丸预算与命中结算。</summary>
         private void ShootDefenseArrow(ArcadeWeaponDefinition equipped)
         {
-            if (!TryFirePrimary()) return;
             var arrow = new ArcadeProjectileRuntime
             {
                 Id = Model.NextEntityId(),
@@ -267,7 +274,7 @@ namespace Game
             EnemyOwner.QueryTargets(player, range, targetCandidates);
             foreach (var id in targetCandidates)
             {
-                if (!TryGetMeleeTarget(id, out var enemy)) continue;
+                if (!TryGetAimTarget(id, out var enemy)) continue;
                 var offset = enemy.Position - player;
                 if (offset.sqrMagnitude > range * range ||
                     (offset.sqrMagnitude > .0001f && Vector2.Dot(facing, offset.normalized) < minimumDot)) continue;
@@ -310,7 +317,7 @@ namespace Game
         }
 
         /// <summary>沿用现有地面可攻击判定，避免击中尚未进入地面的敌人。</summary>
-        private bool TryGetMeleeTarget(int id, out SurvivorEnemySnapshot enemy) =>
+        internal bool TryGetAimTarget(int id, out SurvivorEnemySnapshot enemy) =>
             EnemyOwner.TryGetTarget(id, out enemy) && enemy.Health > 0 && CanSeeTarget(enemy.Position) &&
             !Blocked(player, enemy.Position) && EnemyOwner.CanAimGroundBody(id, player, .75f);
         /// <summary>由幸存者帧编排者推进共享弹丸集合。</summary>
@@ -347,30 +354,6 @@ namespace Game
         }
 
         /// <summary>敌人可见且无遮挡时步枪才自动发射，沿用最近目标和编号打平规则。</summary>
-        private void Fire(Vector2 moveInput)
-        {
-            if(fireClock>0){UpdateFacingBetweenRifleShots(moveInput);return;}
-            var level=config.WeaponLevel("Rifle",State.Loadout.LevelOf("Rifle"));
-            float range=Mathf.Min(CurrentAimRange,level.Range);
-            EnemyOwner.QueryTargets(player,range,targetCandidates);
-            int target=0;float nearest=range*range;
-            foreach(int id in targetCandidates)
-            {
-                if(!EnemyOwner.TryGetTarget(id,out var enemy)||enemy.Health<=0)continue;
-                float distance=(enemy.Position-player).sqrMagnitude;
-                if(distance>nearest||!CanSeeTarget(enemy.Position)||Blocked(player,enemy.Position)||!EnemyOwner.CanAimGroundBody(id,player,.75f))continue;
-                if(distance==nearest&&target!=0&&id>target)continue;
-                target=id;nearest=distance;
-            }
-            if(target==0||!Magazine.CanFire||!TryFirePrimary())
-            {FaceMovementWhenNotFiring(moveInput);return;}
-            rifleFacingTarget=target;
-            if(!EnemyOwner.TryGetTarget(target,out var selected))return;
-            var aim=selected.Position-player;
-            if(aim.sqrMagnitude>.0001f)facing=aim.normalized;
-            FireRifle(level);
-        }
-
         /// <summary>手动与自动步枪共用齐射、冷却和开火表现。</summary>
         private bool FireRifle(SurvivorWeaponLevelDefinition level)
         {
@@ -380,29 +363,11 @@ namespace Game
             return fired > 0;
         }
 
-        /// <summary>冷却中只检查上次目标；失效后立即恢复移动朝向。</summary>
-        private void UpdateFacingBetweenRifleShots(Vector2 moveInput)
-        {
-            if(rifleFacingTarget!=0&&Magazine.CanFire&&
-                EnemyOwner.TryGetTarget(rifleFacingTarget,out var enemy)&&enemy.Health>0)
-            {
-                float range=Mathf.Min(CurrentAimRange,config.WeaponLevel("Rifle",State.Loadout.LevelOf("Rifle")).Range);
-                var direction=enemy.Position-player;
-                if(direction.sqrMagnitude<=range*range&&CanSeeTarget(enemy.Position)&&!Blocked(player,enemy.Position)&&
-                    EnemyOwner.CanAimGroundBody(rifleFacingTarget,player,.75f))
-                {
-                    if(direction.sqrMagnitude>.0001f)facing=direction.normalized;
-                    return;
-                }
-            }
-            FaceMovementWhenNotFiring(moveInput);
-        }
-
         /// <summary>无有效射击时跟随移动输入，松开后保留最后朝向。</summary>
-        private void FaceMovementWhenNotFiring(Vector2 moveInput)
+        internal void FaceMovementWhenNotFiring(Vector2 moveInput)
         {
-            rifleFacingTarget=0;
-            if(moveInput.sqrMagnitude>.0001f)facing=moveInput.normalized;
+            rifleFacingTarget = 0;
+            FacePrimaryDirection(moveInput);
         }
 
         /// <summary>步枪齐射逐颗扣弹，余弹和共用弹丸预算共同限制条数。</summary>

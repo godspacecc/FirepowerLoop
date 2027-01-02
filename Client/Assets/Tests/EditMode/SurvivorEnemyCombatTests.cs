@@ -421,8 +421,8 @@ namespace Game.Tests
                 Id = 100, Health = 100, Position = playerModel.Position + Vector2.right * (fighter.UnarmedAttackRange * .75f)
             };
             enemies.Add(aimed.Id, aimed);
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aimed.Position, true);
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, aimed.Position, true);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, aimed.Position, true);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, aimed.Position, true);
             Assert.That(aimed.Health, Is.EqualTo(100 - fighter.UnarmedAttackDamage));
             enemies.Remove(aimed.Id);
             Assert.That(groundWeapons.TryPickup(nearby.Id), Is.True);
@@ -629,20 +629,20 @@ namespace Game.Tests
             int initialRounds = magazine.Snapshot.Rounds;
             var bullets = Get<Dictionary<int, ArcadeProjectileRuntime>>("bullets");
 
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, false);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.right, false);
             Assert.That(playerModel.Facing, Is.EqualTo(Vector2.right));
             Assert.That(bullets, Is.Empty);
 
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.right, true);
             Assert.That(bullets.Values.Single().Velocity.normalized, Is.EqualTo(Vector2.right));
             Assert.That(magazine.Snapshot.Rounds, Is.EqualTo(initialRounds - 1));
 
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.up, true);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.up, true);
             Assert.That(bullets.Count, Is.EqualTo(1));
             weaponSystem.AdvanceFrameClock(1f);
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.up, false);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.up, false);
             Assert.That(bullets.Count, Is.EqualTo(1));
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.up, true);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.up, true);
             Assert.That(bullets.Count, Is.EqualTo(2));
             Assert.That(bullets.Values.Any(projectile => projectile.Velocity.normalized == Vector2.up), Is.True);
         }
@@ -659,10 +659,10 @@ namespace Game.Tests
             int rounds = magazine.Snapshot.Rounds;
             var bullets = Get<Dictionary<int, ArcadeProjectileRuntime>>("bullets");
 
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.up, false);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.up, false);
             Assert.That(bullets, Is.Empty);
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.up, true);
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.up, true);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.right, true);
 
             var arrow = bullets.Values.Single();
             Assert.That(arrow.Velocity, Is.EqualTo(Vector2.up * bow.ProjectileSpeed));
@@ -688,19 +688,37 @@ namespace Game.Tests
             Assert.That(crossbow.FireIntervalSeconds, Is.GreaterThan(bow.FireIntervalSeconds));
             var bullets = Get<Dictionary<int, ArcadeProjectileRuntime>>("bullets");
 
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.right, true);
             Assert.That(weaponSystem.TryGetCrossbowReloadProgress(out _), Is.False);
             weaponSystem.AdvanceFrameClock(bow.FireIntervalSeconds);
             Assert.That(weaponSystem.TryGetCrossbowReloadProgress(out var progress), Is.True);
             Assert.That(progress, Is.InRange(0f, 1f));
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.right, true);
             Assert.That(bullets.Values.Single().Damage, Is.EqualTo(crossbow.Damage));
             weaponSystem.AdvanceFrameClock(crossbow.FireIntervalSeconds);
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.right, true);
             Assert.That(bullets.Count, Is.EqualTo(2));
 
             Assert.That(weaponSystem.TryEquipDefenseWeapon("weapon.bow"), Is.True);
             Assert.That(weaponSystem.TryGetCrossbowReloadProgress(out _), Is.False);
+        }
+
+        /// <summary>自动攻击接入据点装备时，走同一套弓箭与耐久规则。</summary>
+        [Test]
+        public void AutoAttackUsesEquippedDefenseBowAndWearsIt()
+        {
+            playerModel.Position = Vector2.zero;
+            var equipped = TrackDefenseWeapon("weapon.bow");
+            Assert.That(weaponSystem.TryEquipDefenseWeapon("weapon.bow"), Is.True);
+            var enemy = new ArcadeEnemyRuntime { Id = 100, Health = 100, Position = new Vector2(0, 2) };
+            Get<Dictionary<int, ArcadeEnemyRuntime>>("enemies").Add(enemy.Id, enemy);
+
+            architecture.GetSystem<SurvivorAutoAttackSystem>().Tick(Vector2.zero);
+
+            var arrow = Get<Dictionary<int, ArcadeProjectileRuntime>>("bullets").Values.Single();
+            Assert.That(arrow.SourceWeaponId, Is.EqualTo("weapon.bow"));
+            Assert.That(arrow.Velocity, Is.EqualTo(Vector2.up * weaponSystem.EquippedPrimary.ProjectileSpeed));
+            Assert.That(equipped.Durability, Is.EqualTo(99));
         }
 
         /// <summary>据点近战使用鼠标扇形，背后更近的敌人也不会吸引挥击。</summary>
@@ -717,15 +735,15 @@ namespace Game.Tests
             enemies.Add(aimed.Id, aimed);
             enemies.Add(behind.Id, behind);
 
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, false);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.right, false);
             Assert.That(aimed.Health, Is.EqualTo(1000));
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.right, true);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.right, true);
             Assert.That(aimed.Health, Is.EqualTo(1000 - blade.Damage));
             Assert.That(behind.Health, Is.EqualTo(1000));
             Assert.That(equipped.Durability, Is.EqualTo(99));
 
             weaponSystem.AdvanceFrameClock(blade.FireIntervalSeconds);
-            weaponSystem.TickDefensePrimaryWeapon(Vector2.zero, Vector2.up, true);
+            architecture.GetSystem<SurvivorManualAttackSystem>().TickInput(Vector2.zero, Vector2.up, true);
             Assert.That(equipped.Durability, Is.EqualTo(99));
         }
 
